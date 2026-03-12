@@ -1,0 +1,175 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using Ukai.ReplayableActions.Objects;
+using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
+using TestHelper.UI.Extensions;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ukai.ReplayableActions
+{
+    public class TextInputActionTest
+    {
+        private const string EnterText = "Hello, Hurry?";
+
+        [Test]
+        [SuppressMessage("ReSharper", "ConvertToConstant.Local")]
+        public void ConstructorWithInputField_SetsProperties()
+        {
+            var frameCount = Time.frameCount;
+            var unscaledTime = Time.unscaledTime;
+
+            var parentName = "Parent";
+            var parent = new GameObject(parentName);
+
+            var inputFieldName = "Constructor test input-field";
+            var inputFieldPath = $"/{parentName}/{inputFieldName}";
+            var inputField = new GameObject(inputFieldName).AddComponent<InputField>();
+            inputField.transform.SetParent(parent.transform);
+
+            var inputText = $"{inputFieldName} text";
+            var text = new GameObject().AddComponent<Text>();
+            text.transform.SetParent(inputField.transform);
+            text.text = inputText;
+            inputField.textComponent = text;
+            inputField.text = EnterText;
+
+            var actual = new TextInputAction(inputField);
+            Assert.That(actual.FrameCount, Is.EqualTo(frameCount));
+            Assert.That(actual.UnscaledTime, Is.EqualTo(unscaledTime));
+            Assert.That(actual.Screenshot, Is.Null);
+            Assert.That(actual.InputTarget, Is.TypeOf<ReplayableObject>());
+            Assert.That(actual.InputTarget.Name, Is.EqualTo(inputFieldName));
+            Assert.That(actual.InputTarget.Path, Is.EqualTo(inputFieldPath));
+            Assert.That(actual.Text, Is.EqualTo(EnterText));
+        }
+
+        [Test]
+        [LoadScene("../../Scenes/InputFieldTest.unity")]
+        public async Task ReplayActionAsync_WithReplayableObject_InputText()
+        {
+            var inputField = GameObject.FindAnyObjectByType<InputField>();
+            Assume.That(inputField.text, Is.EqualTo(string.Empty));
+
+            var sut = new TextInputAction(
+                inputTarget: new ReplayableObject(
+                    name: inputField.gameObject.name,
+                    path: inputField.gameObject.transform.GetPath()),
+                text: EnterText,
+                paginator: null,
+                frameCount: 0,
+                unscaledTime: 0f,
+                screenshot: null);
+            var controller = ReplayController.Instance;
+            controller.SetupTools(new ReplayConfig { TimeoutSeconds = 0.1f });
+            await sut.ReplayActionAsync(controller);
+
+            Assert.That(inputField.text, Is.EqualTo(EnterText));
+        }
+
+        [Test]
+        [LoadScene("../../Scenes/InputFieldOnScrollView.unity")]
+        public async Task ReplayActionAsync_WithPaginator_InputText()
+        {
+            var inputField = GameObject.FindAnyObjectByType<InputField>();
+            Assume.That(inputField, Is.Not.Null);
+            Assume.That(inputField.text, Is.EqualTo(string.Empty));
+
+            var scroller = GameObject.FindAnyObjectByType<ScrollRect>();
+            Assume.That(scroller, Is.Not.Null);
+
+            var sut = new TextInputAction(
+                inputTarget: new ReplayableToggle(
+                    name: inputField.gameObject.name,
+                    path: inputField.gameObject.transform.GetPath(),
+                    text: null),
+                text: EnterText,
+                paginator: new ReplayableObject(
+                    name: null,
+                    path: scroller.gameObject.transform.GetPath()),
+                frameCount: 0,
+                unscaledTime: 0f,
+                screenshot: null);
+            var controller = ReplayController.Instance;
+            controller.SetupTools(new ReplayConfig { TimeoutSeconds = 0.1f });
+            await sut.ReplayActionAsync(controller);
+
+            Assert.That(inputField.text, Is.EqualTo(EnterText));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene("../../Scenes/InputFieldTest.unity")]
+        [TakeScreenshot]
+        public async Task RoundTripTest_LegacyInputField_ReproduceOperation()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var inputField = GameObject.FindAnyObjectByType<InputField>();
+            inputField.text = EnterText;
+            var action = new TextInputAction(inputField);
+
+            // Serialize
+            CaptureController.DisposeInstance();
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(captureConfig);
+            await captureController.CaptureActionAsync(action, false);
+            await captureController.StopCaptureAsync();
+
+            // Reset
+            inputField.text = string.Empty;
+            await Awaitable.NextFrameAsync();
+
+            // Deserialize
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig { FilePath = path };
+            var replayController = ReplayController.Instance;
+            await replayController.StartReplayAsync(replayConfig);
+
+            Assert.That(inputField.text, Is.EqualTo(EnterText));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene("../../Scenes/InputFieldTest.unity")]
+        [TakeScreenshot]
+        public async Task RoundTripTest_TmpInputField_ReproduceOperation()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var inputField = GameObject.FindAnyObjectByType<TMP_InputField>();
+            inputField.text = EnterText;
+            var action = new TextInputAction(inputField);
+
+            // Serialize
+            CaptureController.DisposeInstance();
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(captureConfig);
+            await captureController.CaptureActionAsync(action, false);
+            await captureController.StopCaptureAsync();
+
+            // Reset
+            inputField.text = string.Empty;
+            await Awaitable.NextFrameAsync();
+
+            // Deserialize
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            var replayController = ReplayController.Instance;
+            await replayController.StartReplayAsync(replayConfig);
+
+            Assert.That(inputField.text, Is.EqualTo(EnterText));
+        }
+    }
+}

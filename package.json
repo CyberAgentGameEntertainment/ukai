@@ -1,0 +1,39 @@
+{
+  "name": "jp.co.cyberagent.ukai",
+  "description": "Capture and replay framework for games made with Unity",
+  "version": "0.11.0",
+  "author": "CyberAgent, Inc.",
+  "dependencies": {
+    "com.cysharp.unitask": "2.5.1",
+    "com.nowsprinting.test-helper.ui": "1.2.2"
+  },
+  "displayName": "Ukai",
+  "files": [
+    "Documentation~/",
+    "Editor/",
+    "Editor.meta",
+    "Resources/",
+    "Resources.meta",
+    "Runtime/",
+    "Runtime.meta",
+    "Samples~/",
+    "Tests/",
+    "Tests.meta",
+    "LICENSE.txt*",
+    "package.json*",
+    "README.md*"
+  ],
+  "keywords": [
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/CyberAgentGameEntertainment/ukai",
+  "samples": [
+    {
+      "displayName": "Anjin Extensions",
+      "description": "Reference implementation of an Agent that replays capture data on Anjin.",
+      "path": "Samples~/AnjinExtensions"
+    }
+  ],
+  "unity": "2023.1",
+  "unityRelease": "0f1"
+}

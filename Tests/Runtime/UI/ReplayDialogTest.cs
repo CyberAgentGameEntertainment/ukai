@@ -1,0 +1,412 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using NUnit.Framework;
+using TestHelper.Attributes;
+using TestHelper.UI;
+using TestHelper.UI.GameObjectMatchers;
+using TestHelper.UI.Operators;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ukai.UI
+{
+    [TestFixture]
+    public class ReplayDialogTest
+    {
+        private static readonly GameObjectFinder s_finder = new(0.1D);
+        private ReplayConfig _config;
+
+        private const string PlayerPrefsKeyPrefix = "ukai.ui.replaydialog.";
+        private const string PlayerPrefsKeyTimeout = PlayerPrefsKeyPrefix + "timeout";
+        private const string TestDirectoryPath = "/Path/To/YAML/";
+
+        private static IEnumerable<YamlEntity> TestYamlEntities()
+        {
+            yield return new YamlEntity(TestDirectoryPath + "123.yaml", null, null);
+            yield return new YamlEntity(TestDirectoryPath + "456.yaml", null, null);
+            yield return new YamlEntity(TestDirectoryPath + "789.yaml", null, null);
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            UkaiCanvas.DisposeInstance();
+            ReplayDialog.ClearPlayerPrefs();
+            _config = new ReplayConfig { DirectoryPath = TestDirectoryPath };
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            ReplayDialog.ClearPlayerPrefs(_config);
+            UkaiCanvas.DisposeInstance();
+        }
+
+        private static async UniTask Click(string name)
+        {
+            var matcher = new ComponentMatcher(componentType: typeof(Button), name: name);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true);
+            Assume.That(finderResult.GameObject, Is.Not.Null);
+
+            var clickOperator = new UguiClickOperator();
+            await clickOperator.OperateAsync(finderResult.GameObject, finderResult.RaycastResult,
+                CancellationToken.None);
+        }
+
+        private static async UniTask Toggle(string name, bool isOn)
+        {
+            var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: name);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true);
+            Assume.That(finderResult.GameObject, Is.Not.Null);
+
+            var toggleOperator = new UguiToggleOperator();
+            await toggleOperator.OperateAsync(finderResult.GameObject, isOn, finderResult.RaycastResult,
+                CancellationToken.None);
+        }
+
+        private static async UniTask TextInput(string name, string value)
+        {
+            var matcher = new ComponentMatcher(componentType: typeof(InputField), name: name);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true);
+            Assume.That(finderResult.GameObject, Is.Not.Null);
+
+            var inputOperator = new UguiTextInputOperator();
+            await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
+        }
+
+        private static int? GetIntFromPlayerPrefs(string key)
+        {
+            if (PlayerPrefs.HasKey(key))
+            {
+                return PlayerPrefs.GetInt(key, int.MinValue);
+            }
+
+            return null;
+        }
+
+        private static void WriteIntToPlayerPrefs(string key, int? value)
+        {
+            if (value == null)
+            {
+                PlayerPrefs.DeleteKey(key);
+            }
+            else
+            {
+                PlayerPrefs.SetInt(key, value.Value);
+            }
+
+            PlayerPrefs.Save();
+        }
+
+        private static string GetStringFromPlayerPrefs(string key)
+        {
+            if (PlayerPrefs.HasKey(key))
+            {
+                return PlayerPrefs.GetString(key, null);
+            }
+
+            return null;
+        }
+
+        private static void WriteStringToPlayerPrefs(string key, string value)
+        {
+            if (value == null)
+            {
+                PlayerPrefs.DeleteKey(key);
+            }
+            else
+            {
+                PlayerPrefs.SetString(key, value);
+            }
+
+            PlayerPrefs.Save();
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickCancelButton_Cancelled()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("CancelButton");
+
+            Assert.That(sut.IsCanceled, Is.True);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickCancelButton_NotSaveToPlayerPrefs()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FinderTimeout", "123");
+            await Click("CancelButton");
+
+            Assert.That(GetIntFromPlayerPrefs(PlayerPrefsKeyTimeout), Is.Null);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickStartButton_NotCancelled()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+
+            Assert.That(sut.IsCanceled, Is.False);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_NotInputFinderTimeout_SetDefaultValue()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+
+            Assert.That(_config.TimeoutSeconds, Is.EqualTo(10.0f));
+            Assert.That(GetIntFromPlayerPrefs(PlayerPrefsKeyTimeout), Is.EqualTo(10));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_SetDefaultToConfig_UseSetValue()
+        {
+            _config.TimeoutSeconds = 2f;
+
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+
+            Assert.That(_config.TimeoutSeconds, Is.EqualTo(2.0f));
+            Assert.That(GetIntFromPlayerPrefs(PlayerPrefsKeyTimeout), Is.EqualTo(2));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_InputFinderTimeout_SetInputValue()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FinderTimeout", "3");
+            await Click("StartButton");
+
+            Assert.That(_config.TimeoutSeconds, Is.EqualTo(3.0f));
+            Assert.That(GetIntFromPlayerPrefs(PlayerPrefsKeyTimeout), Is.EqualTo(3));
+        }
+
+        [TestCase(0, TestDirectoryPath + "123.yaml")]
+        [TestCase(1, TestDirectoryPath + "456.yaml")]
+        [TestCase(2, TestDirectoryPath + "789.yaml")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_SelectYamlFile(int index, string yamlFilePath)
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var matcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+            var finderResult = await s_finder.FindByMatcherAsync(matcher);
+            var dropdown = finderResult.GameObject.GetComponent<Dropdown>();
+            dropdown.value = index;
+
+            await Click("StartButton");
+
+            Assert.That(_config.FilePath, Is.EqualTo(yamlFilePath));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_SelectProgressAnchor([Values] DelayMode delayMode)
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var matcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "DelayMode");
+            var finderResult = await s_finder.FindByMatcherAsync(matcher);
+            var dropdown = finderResult.GameObject.GetComponent<Dropdown>();
+            dropdown.value = (int)delayMode;
+
+            await Click("StartButton");
+
+            Assert.That(_config.DelayMode, Is.EqualTo(delayMode));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_EmptyFinderTimeout_GetDefaultValue()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FinderTimeout", string.Empty);
+            await Click("StartButton");
+
+            Assert.That(_config.TimeoutSeconds, Is.EqualTo(10));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_InputFinderTimeout_GetInputValue()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FinderTimeout", "567");
+            await Click("StartButton");
+
+            Assert.That(_config.TimeoutSeconds, Is.EqualTo(567));
+        }
+
+        [TestCase(null, false, false)]
+        [TestCase(null, true, true)]
+        [TestCase(0, false, false)]
+        [TestCase(0, true, false)]
+        [TestCase(1, false, true)]
+        [TestCase(1, true, true)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_WithCustomBoolProperty_ShowToggle(int? savedValue, bool defaultValue,
+            bool expected)
+        {
+            const string Label = "Custom bool prop";
+            const string Key = PlayerPrefsKeyPrefix + "custom-bool-prop";
+            WriteIntToPlayerPrefs(Key, savedValue);
+
+            _config.CustomProperties.Add(Label, (typeof(bool), defaultValue));
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var matcher = new ComponentMatcher(typeof(Toggle), Label);
+            var result = await s_finder.FindByMatcherAsync(matcher);
+            var toggle = result.GameObject.GetComponent<Toggle>();
+            Assert.That(toggle.isOn, Is.EqualTo(expected));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SaveCustomPropertiesToConfig_WithCustomBoolProperty_SetValueToConfig([Values] bool isOn)
+        {
+            const string Label = "Custom bool prop";
+            const string Key = PlayerPrefsKeyPrefix + "custom-bool-prop";
+            WriteIntToPlayerPrefs(Key, null);
+
+            _config.CustomProperties.Add(Label, (typeof(bool), !isOn));
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Toggle(Label, isOn);
+            await Click("StartButton");
+
+            var (_, actual) = _config.CustomProperties[Label];
+            Assert.That(actual, Is.EqualTo(isOn));
+        }
+
+        [TestCase(false, 0)]
+        [TestCase(true, 1)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SaveSettings_WithCustomBoolProperty_SetValueToPlayerPrefs(bool isOn, int expected)
+        {
+            const string Label = "Custom bool prop";
+            const string Key = PlayerPrefsKeyPrefix + "custom-bool-prop";
+            WriteIntToPlayerPrefs(Key, null);
+
+            _config.CustomProperties.Add(Label, (typeof(bool), !isOn));
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Toggle(Label, isOn);
+            await Click("StartButton");
+
+            var actual = GetIntFromPlayerPrefs(Key);
+            Assert.That(actual, Is.EqualTo(expected));
+        }
+
+        [TestCase(null, "foo", "foo")]
+        [TestCase("bar", "foo", "bar")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_WithCustomStringProperty_ShowToggle(string savedValue, string defaultValue,
+            string expected)
+        {
+            const string Label = "Custom string prop";
+            const string Key = PlayerPrefsKeyPrefix + "custom-string-prop";
+            WriteStringToPlayerPrefs(Key, savedValue);
+
+            _config.CustomProperties.Add(Label, (typeof(string), defaultValue));
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var matcher = new ComponentMatcher(typeof(InputField), Label);
+            var result = await s_finder.FindByMatcherAsync(matcher);
+            var inputField = result.GameObject.GetComponent<InputField>();
+            Assert.That(inputField.text, Is.EqualTo(expected));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SaveCustomPropertiesToConfig_WithCustomStringProperty_SetValueToConfig()
+        {
+            const string Label = "Custom string prop";
+            const string Key = PlayerPrefsKeyPrefix + "custom-string-prop";
+            const string InputValue = "input value";
+            WriteStringToPlayerPrefs(Key, null);
+
+            _config.CustomProperties.Add(Label, (typeof(string), string.Empty));
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput(Label, InputValue);
+            await Click("StartButton");
+
+            var (_, actual) = _config.CustomProperties[Label];
+            Assert.That(actual, Is.EqualTo(InputValue));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SaveSettings_WithCustomStringProperty_SetValueToPlayerPrefs()
+        {
+            const string Label = "Custom string prop";
+            const string Key = PlayerPrefsKeyPrefix + "custom-string-prop";
+            const string InputValue = "input value 2";
+            WriteStringToPlayerPrefs(Key, null);
+
+            _config.CustomProperties.Add(Label, (typeof(string), null));
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput(Label, InputValue);
+            await Click("StartButton");
+
+            var actual = GetStringFromPlayerPrefs(Key);
+            Assert.That(actual, Is.EqualTo(InputValue));
+        }
+    }
+}

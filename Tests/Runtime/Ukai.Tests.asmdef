@@ -1,0 +1,30 @@
+{
+  "name": "Ukai.Tests",
+  "rootNamespace": "Ukai",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+      "Unity.InputSystem",
+      "Ukai",
+      "UniTask",
+      "TestHelper",
+      "TestHelper.RuntimeInternals",
+      "TestHelper.UI",
+      "TestHelper.Random",
+      "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "YamlDotNet.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

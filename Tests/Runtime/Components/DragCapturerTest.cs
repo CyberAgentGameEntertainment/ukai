@@ -1,0 +1,135 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System.Threading.Tasks;
+using NUnit.Framework;
+using Ukai.ReplayableActions.Utils;
+using Ukai.TestUtils;
+using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
+using TestHelper.UI;
+using TestHelper.UI.Operators;
+using UnityEngine;
+
+namespace Ukai.Components
+{
+    [TestFixture]
+    [GameViewResolution(GameViewResolution.VGA)]
+    public class DragCapturerTest
+    {
+        private const string TestScene = "../../Scenes/DragCapturerTest.unity";
+
+        [SetUp]
+        public void SetUp()
+        {
+            CaptureController.DisposeInstance();
+            ParallelActionHelper.ResetActionId();
+            ReplayController.DisposeInstance();
+            // Note: Startでインスタンスを保持しているので、テストシーンのロード直後に破棄
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task Drag_Captured()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(captureConfig);
+
+            var finder = new GameObjectFinder();
+            var result = await finder.FindByNameAsync("Image");
+
+            var @operator = new UguiDragAndDropOperator();
+            await @operator.OperateAsync(result.GameObject, new Vector2(270f, 190f),
+                raycastResult: result.RaycastResult);
+
+            await captureController.StopCaptureAsync();
+
+            var actual = await YamlUtils.ReadActionFromYamlAsync(path, "DragAction");
+            Assert.That(actual, Has.Count.EqualTo(2));
+            Assert.That(actual[0], Does.Match(@"!DragAction
+dragTarget: !ReplayableObject
+  name: 'Image'
+  path: '/Canvas/Image'
+beginPosition: '\[50, 50\]'
+endPosition: '\[0, 0\]'
+notes: """"
+frameCount: \d+
+unscaledTime: \d+\.\d+
+screenshot:\s
+actionId: 0
+actionPhase: Start
+duration: 0
+"));
+            Assert.That(actual[1], Does.Match(@"!DragAction
+dragTarget: !ReplayableObject
+  name: 'Image'
+  path: '/Canvas/Image'
+beginPosition: '\[50, 50\]'
+endPosition: '\[270, 190\]'
+notes: """"
+frameCount: \d+
+unscaledTime: \d+\.\d+
+screenshot: Capture_0002\.png
+actionId: 0
+actionPhase: End
+duration: \d+\.\d+
+"));
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task Drag_Cancel_WriteEndEntry()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(captureConfig);
+
+            var finder = new GameObjectFinder();
+            var result = await finder.FindByNameAsync("Image");
+
+            var @operator = new UguiDragAndDropOperator();
+            var task = @operator.OperateAsync(result.GameObject, new Vector2(270f, 190f),
+                raycastResult: result.RaycastResult);
+            await Task.Delay(100);
+            GameObject.Destroy(result.GameObject);
+            await Awaitable.NextFrameAsync();
+
+            await captureController.StopCaptureAsync();
+
+            var actual = await YamlUtils.ReadActionFromYamlAsync(path, "DragAction");
+            Assert.That(actual, Has.Count.EqualTo(2));
+            Assert.That(actual[0], Does.Match(@"!DragAction
+dragTarget: !ReplayableObject
+  name: 'Image'
+  path: '/Canvas/Image'
+beginPosition: '\[50, 50\]'
+endPosition: '\[0, 0\]'
+notes: """"
+frameCount: \d+
+unscaledTime: \d+\.\d+
+screenshot:\s
+actionId: 0
+actionPhase: Start
+duration: 0
+"));
+            Assert.That(actual[1], Does.Match(@"!DragAction
+dragTarget: !ReplayableObject
+  name: 'Image'
+  path: '/Canvas/Image'
+beginPosition: '\[50, 50\]'
+endPosition: '\[0, 0\]'
+notes: 'Drag canceled due to destroy GameObject'
+frameCount: \d+
+unscaledTime: \d+\.\d+
+screenshot: Capture_0002\.png
+actionId: 0
+actionPhase: End
+duration: \d+\.\d+
+"));
+        }
+    }
+}

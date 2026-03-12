@@ -1,0 +1,27 @@
+{
+  "name": "Ukai",
+  "rootNamespace": "Ukai",
+  "references": [
+    "Unity.TextMeshPro",
+    "UniTask",
+    "VYaml.Core",
+    "TestHelper.Random",
+    "TestHelper.RuntimeInternals",
+    "TestHelper.UI"
+  ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "VYaml.Annotations.dll",
+    "VYaml.dll",
+    "YamlDotNet.dll"
+  ],
+    "autoReferenced": true,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS || ENABLE_CYBERAGENT_UKAI"
+  ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

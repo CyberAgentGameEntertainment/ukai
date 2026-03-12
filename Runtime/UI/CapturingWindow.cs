@@ -1,0 +1,87 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Ukai.UI
+{
+    internal sealed class CapturingWindow : IDisposable
+    {
+        private const string PlayerPrefsKeyPrefix = "ukai.ui.captureingwindow.";
+        internal const string PlayerPrefsKeyX = PlayerPrefsKeyPrefix + "x";
+        internal const string PlayerPrefsKeyY = PlayerPrefsKeyPrefix + "y";
+
+        private readonly GameObject _windowRoot;
+        private readonly Text _progressText;
+
+        public string ProgressMessage
+        {
+            get => _progressText.text;
+            set => _progressText.text = value;
+        }
+
+        public CapturingWindow(Action onStopClick, int canvasSortingOrder)
+        {
+            var canvas = UkaiCanvas.GetInstance(canvasSortingOrder).CanvasRoot;
+            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CapturingWindow");
+            _windowRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _progressText = _windowRoot.GetComponentInChildren<Text>();
+
+            var stopButton = _windowRoot.GetComponentInChildren<Button>();
+            stopButton.onClick.AddListener(() => onStopClick?.Invoke());
+
+            SetWindowPosition(_windowRoot);
+        }
+
+        private static void SetWindowPosition(GameObject window)
+        {
+            var rectTransform = window.GetComponent<RectTransform>();
+            var canvasRectTransform = window.transform.parent as RectTransform;
+            var defaultX = 0;
+            var defaultY = canvasRectTransform!.rect.height * 0.5f - rectTransform.rect.height * 0.75f;
+            var x = PlayerPrefs.GetFloat(PlayerPrefsKeyX, defaultX);
+            var y = PlayerPrefs.GetFloat(PlayerPrefsKeyY, defaultY);
+
+            if (x < 0 || x >= canvasRectTransform.rect.width || y < 0 || y >= canvasRectTransform.rect.height)
+            {
+                x = defaultX;
+                y = defaultY;
+            }
+
+            rectTransform.anchoredPosition = new Vector2(x, y);
+        }
+
+        public void SetErrorMessage(string message)
+        {
+            ProgressMessage = $"<color=red>{message}</color>";
+            var stopButton = _windowRoot.GetComponentInChildren<Button>();
+            stopButton.gameObject.SetActive(false);
+        }
+
+        public void Dispose()
+        {
+            if (_windowRoot == null)
+            {
+                return;
+            }
+
+            var rectTransform = _windowRoot.GetComponent<RectTransform>();
+            PlayerPrefs.SetFloat(PlayerPrefsKeyX, rectTransform.anchoredPosition.x);
+            PlayerPrefs.SetFloat(PlayerPrefsKeyY, rectTransform.anchoredPosition.y);
+            PlayerPrefs.Save();
+
+            Object.Destroy(_windowRoot);
+        }
+
+        internal static void ClearPlayerPrefs()
+        {
+            PlayerPrefs.DeleteKey(PlayerPrefsKeyX);
+            PlayerPrefs.DeleteKey(PlayerPrefsKeyY);
+            PlayerPrefs.Save();
+        }
+    }
+}

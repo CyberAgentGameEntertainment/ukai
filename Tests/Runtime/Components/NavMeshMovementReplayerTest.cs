@@ -1,0 +1,150 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using NUnit.Framework;
+using Ukai.Visualizers;
+using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.TestTools.Utils;
+
+namespace Ukai.Components
+{
+    [TestFixture]
+    public class NavMeshMovementReplayerTest
+    {
+        private const string TestScene = "../../Scenes/MoveOnFieldTest.unity";
+
+        private GameObject _capsule;
+        private NavMeshMovementReplayer _sut;
+
+        [SetUp]
+        public async Task SetTp()
+        {
+            await Awaitable.NextFrameAsync();
+
+            _capsule = GameObject.Find("Capsule");
+            Assume.That(_capsule, Is.Not.Null);
+
+            _sut = _capsule.AddComponent<NavMeshMovementReplayer>();
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        [Timeout(5000)]
+        [TimeScale(10.0f)]
+        public async Task MoveTo_MoveToDestination()
+        {
+            var destination = new Vector3(2f, 1.08f, -7f);
+            var duration = 2.0f;
+
+            await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
+
+            Assert.That(_capsule.transform.position, Is.EqualTo(destination)
+                .Using(new Vector3EqualityComparer(0.01f)));
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        [Timeout(5000)]
+        [TimeScale(10.0f)]
+        public async Task MoveTo_WithDuration_AffectsTravelTime([Values(1.0f, 3.0f)] float duration)
+        {
+            var destination = new Vector3(2f, 1.08f, -7f);
+            var beforeTime = Time.time;
+
+            _sut.GetComponent<NavMeshAgent>().speed = 1.0f; // to lower the min speed
+
+            await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
+            var time = Time.time - beforeTime;
+
+            Assert.That(time, Is.InRange(duration, duration + 2f));
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        [Timeout(5000)]
+        [TimeScale(10.0f)]
+        public async Task MoveTo_Cancel_StopMoveWithoutErrors()
+        {
+            var origin = _capsule.transform.position;
+            var destination = new Vector3(2f, 1.08f, -7f);
+            var midpoint = Vector3.Lerp(origin, destination, 0.5f); // cancel point
+            var duration = 1.0f;
+
+            using var cts = new CancellationTokenSource();
+
+            _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(), cts.Token)
+                .Forget();
+            await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false, cancellationToken: cts.Token);
+
+            cts.Cancel();
+
+            Assert.That(_capsule.transform.position, Is.EqualTo(midpoint)
+                .Using(new Vector3EqualityComparer(1.0f)));
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        [Timeout(5000)]
+        [TimeScale(10.0f)]
+        public async Task MoveTo_DestroyComponent_StopMoveWithoutErrors()
+        {
+            var origin = _capsule.transform.position;
+            var destination = new Vector3(2f, 1.08f, -7f);
+            var midpoint = Vector3.Lerp(origin, destination, 0.5f); // destroy point
+            var duration = 1.0f;
+
+            _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+            await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
+
+            Object.DestroyImmediate(_sut);
+
+            Assert.That(_capsule.transform.position, Is.EqualTo(midpoint)
+                .Using(new Vector3EqualityComparer(1.0f)));
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        [Timeout(5000)]
+        [TimeScale(10.0f)]
+        public async Task MoveTo_DestroyGameObject_StopMoveWithoutErrors()
+        {
+            var destination = new Vector3(2f, 1.08f, -7f);
+            var duration = 1.0f;
+
+            _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+            await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
+
+            Object.DestroyImmediate(_capsule);
+            // no exceptions and errors
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        [Timeout(5000)]
+        [TimeScale(10.0f)]
+        public async Task MoveTo_InsertLoadScene_ContinuousReplay()
+        {
+            var destination = new Vector3(2f, 1.08f, -7f);
+            var duration = 1.0f;
+            var visualizer = new DebugMovementVisualizer();
+
+            _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, visualizer).Forget();
+            await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
+
+            await SceneManagerHelper.LoadSceneAsync(TestScene);
+            await SetTp();
+
+            await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, visualizer);
+
+            Assert.That(_capsule.transform.position, Is.EqualTo(destination)
+                .Using(new Vector3EqualityComparer(0.01f)));
+        }
+    }
+}

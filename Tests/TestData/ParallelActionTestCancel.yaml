@@ -1,0 +1,77 @@
+---
+!InitializeAction
+schemaVersion: 5
+captureDateTime: 2026-01-10T18:49:07.3969940+09:00
+deviceUniqueIdentifier: 'DAE711DC-2998-5A3D-B203-5EF55B4634FA'
+deviceName: 'CA-20027163'
+deviceModel: 'Mac14,6'
+operatingSystem: 'Mac OS X 15.4.1'
+screenWidth: 640
+screenHeight: 480
+applicationVersion: 0.1.0
+unityVersion: 6000.0.35f1
+activeSceneName: 'ParallelActionTest'
+timeoutSeconds: 1
+frameCount: 14432
+unscaledTime: 91.1698
+screenshot:
+---
+!VerifyActiveSceneAction
+activeSceneName: 'ParallelActionTest'
+frameCount: 14435
+unscaledTime: 91.18318
+screenshot:
+---
+!DragAction
+dragTarget: !ReplayableObject
+  name: 'DraggableImage'
+  path: '/Canvas/DraggableImage'
+beginPosition: '[70, 66]'
+endPosition: '[0, 0]'
+notes: "This action will be canceled."
+frameCount: 14724
+unscaledTime: 92.10203
+screenshot:
+actionId: 0
+actionPhase: Start
+duration: 0
+---
+!ClickAction
+clickTarget: !ReplayableButton
+  name: 'Button'
+  path: '/Canvas/Button'
+  text: 'Button1'
+  texture: 'UISprite'
+clickPosition: '[580, 71]'
+notes: ""
+paginator:
+frameCount: 14800
+unscaledTime: 92.52428
+screenshot: Capture_0001.png
+---
+!DragAction
+dragTarget: !ReplayableObject
+  name: 'DraggableImage'
+  path: '/Canvas/DraggableImage'
+beginPosition: '[70, 66]'
+endPosition: '[2, 3]'
+notes: "Dummy"
+frameCount: 14724
+unscaledTime: 92.10203
+screenshot:
+actionId: 0
+actionPhase: Cancel
+duration: 4.0
+---
+!ClickAction
+clickTarget: !ReplayableButton
+  name: 'Button2'
+  path: '/Canvas/Button2'
+  text: 'Button2'
+  texture: 'UISprite'
+clickPosition: '[580, 71]'
+notes: ""
+paginator:
+frameCount: 15177
+unscaledTime: 93.68572
+screenshot: Capture_0002.png

@@ -1,0 +1,48 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System.Threading.Tasks;
+using NUnit.Framework;
+using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
+using UnityEngine;
+
+namespace Ukai.ReplayableActions
+{
+    public class InitializeActionTest
+    {
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene("../../Scenes/ButtonTest.unity")]
+        public async Task RoundTripTest_SetPrecondition()
+        {
+            await Awaitable.NextFrameAsync(); // Apply GameView resolution
+
+            var frameCount = Time.frameCount;
+            var unscaledTime = Time.unscaledTime;
+
+            // Serialize
+            CaptureController.DisposeInstance();
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(captureConfig);
+            await captureController.StopCaptureAsync();
+
+            await Awaitable.WaitForSecondsAsync(0.2f);
+
+            // Deserialize
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            var replayController = ReplayController.Instance;
+            await replayController.StartReplayAsync(replayConfig);
+
+            Assert.That(replayController.InitialCondition.ScreenWidth, Is.EqualTo(400));
+            Assert.That(replayController.InitialCondition.ScreenHeight, Is.EqualTo(240));
+            Assert.That(replayController.InitialCondition.ActiveSceneName, Is.EqualTo("ButtonTest"));
+            Assert.That(replayController.InitialCondition.FrameCount, Is.EqualTo(frameCount));
+            Assert.That(replayController.InitialCondition.UnscaledTime, Is.EqualTo(unscaledTime).Within(0.001));
+        }
+    }
+}

@@ -1,0 +1,870 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using NUnit.Framework;
+using Ukai.ReplayableActions;
+using Ukai.TestDoubles;
+using Ukai.TestUtils;
+using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Utils;
+using Object = UnityEngine.Object;
+
+namespace Ukai
+{
+    [TestFixture]
+    public class ReplayControllerTest
+    {
+        private const string TestScene = "../Scenes/ButtonTest.unity";
+
+        private static ReplayConfig CreateConfig()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, @"!NoteAction
+notes: 'foo'
+frameCount: 30
+unscaledTime: 1.0
+screenshot:
+---
+!NoteAction
+notes: 'bar'
+frameCount: 60
+unscaledTime: 2.0
+screenshot:
+");
+            return new ReplayConfig { FilePath = path, Verbose = true, LogException = true };
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            CaptureController.DisposeInstance();
+            ReplayController.DisposeInstance();
+        }
+
+        [Test]
+        public void Instance_ShouldReturnSingletonInstance()
+        {
+            var instance1 = ReplayController.Instance;
+            var instance2 = ReplayController.Instance;
+            Assert.That(instance1, Is.SameAs(instance2));
+        }
+
+        [Test]
+        public void Constructor_StateIsStopped()
+        {
+            var controller = ReplayController.Instance;
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped));
+        }
+
+        [Test]
+        public void IsReplaying_InitiallyFalse()
+        {
+            var controller = ReplayController.Instance;
+            Assert.That(controller.IsReplaying, Is.False);
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task GetScaledScreenPosition_VGAtoWQVGA()
+        {
+            await UniTask.NextFrame();
+
+            var sut = ReplayController.Instance;
+            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, null, null, null, null, 600, 480,
+                "", "", "", 0, 0, 0f, null); // 0.667 x 0.375
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_DeserializeYamlAndReplay()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"!ClickAction
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'
+");
+// Note: 抽象を指定しているのでタグの形で型が出力されている（ClickAction, Button）
+// Note: Vector2はUnityResolverで処理される（配列として扱われている）
+// Note: 終端に改行が入る
+// Note: YamlDotNetでは順序が異なる、screenshot: "null" は出力されない、配列が''で囲まれる → テストを修正（一致する必要はない）
+
+            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            var controller = ReplayController.Instance;
+            await controller.StartReplayAsync(replayConfig);
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            Assert.That(spy.WasClicked, Is.True);
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_YamlDocuments_DeserializeYamlAndReplay()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!ClickAction
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'
+---
+!ClickAction
+frameCount: 5
+unscaledTime: 2.34
+screenshot: null
+clickTarget: !ReplayableButton
+  name: Button
+  path: /Canvas/Button
+  text: Button
+clickPosition: '[5, 7]'
+");
+
+            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            var controller = ReplayController.Instance;
+            await controller.StartReplayAsync(replayConfig);
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            Assert.That(spy.ClickCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_BeyondTheAssembly_DeserializeYamlAndReplay()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"!FakeClickAction
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'
+");
+
+            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            replayConfig.ReplayableTypes.Add(typeof(FakeClickAction));
+            var controller = ReplayController.Instance;
+            await controller.StartReplayAsync(replayConfig);
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            Assert.That(spy.WasClicked, Is.True);
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene(TestScene)]
+        [TimeScale(2.0f)]
+        public async Task StartReplayAsync_WithFastReplay_ChangeTimeScale()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
+
+            // Serialize
+            CaptureController.DisposeInstance();
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(captureConfig);
+            await captureController.CaptureActionAsync(action, false); // index=3 (60%)
+            await captureController.CaptureActionAsync(action, false); // index=4 (80%)
+            await captureController.CaptureActionAsync(action, false); // index=5 (100%)
+            await captureController.StopCaptureAsync();
+
+            const int FastReplayActionCount = 4; // 80% of 5 actions = first 4 actions
+            const int FastReplayTimeScale = 5;
+
+            // Deserialize
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig
+            {
+                FilePath = path, TimeoutSeconds = 0.1f, ShowActionSequenceWindow = false, FastReplay = true,
+                FastReplayActionCount = FastReplayActionCount, // note: not required percent
+                FastReplayTimeScale = FastReplayTimeScale,
+            };
+            var replayController = ReplayController.Instance;
+            replayController.SetupTools(replayConfig);
+            var task = replayController.StartReplayAsync(replayConfig);
+
+            await UniTask.Yield();
+            Assert.That(Time.timeScale, Is.EqualTo(FastReplayTimeScale));
+
+            await UniTask.WaitUntil(() => spy.ClickCount >= 1);
+            Assert.That(Time.timeScale, Is.EqualTo(FastReplayTimeScale));
+
+            await UniTask.WaitUntil(() => spy.ClickCount >= 2);
+            Assert.That(Time.timeScale, Is.EqualTo(2.0f)); // reverted
+
+            await task; // tear down
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene(TestScene)]
+        [TimeScale(2.0f)]
+        public async Task StartReplayAsync_WithFastReplay_Cancel_RevertTimeScale()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
+
+            // Serialize
+            CaptureController.DisposeInstance();
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(captureConfig);
+            await captureController.CaptureActionAsync(action, false); // index=3 (60%)
+            await captureController.CaptureActionAsync(action, false); // index=4 (80%)
+            await captureController.CaptureActionAsync(action, false); // index=5 (100%)
+            await captureController.StopCaptureAsync();
+
+            const int FastReplayActionCount = 4; // 80% of 5 actions = first 4 actions
+            const int FastReplayTimeScale = 5;
+
+            // Deserialize
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig
+            {
+                FilePath = path, TimeoutSeconds = 0.1f, ShowActionSequenceWindow = true, LogException = true,
+                FastReplay = true,
+                FastReplayActionCount = FastReplayActionCount, // note: not required percent
+                FastReplayTimeScale = FastReplayTimeScale
+            };
+            var replayController = ReplayController.Instance;
+            replayController.SetupTools(replayConfig);
+            using var cts = new CancellationTokenSource();
+            var task = replayController.StartReplayAsync(replayConfig, cts.Token);
+
+            await UniTask.Yield();
+            Assume.That(Time.timeScale, Is.EqualTo(FastReplayTimeScale));
+
+            cts.Cancel();
+            await task;
+
+            Assert.That(Time.timeScale, Is.EqualTo(2.0f)); // reverted
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [LoadScene("../Scenes/ParallelActionTest.unity")]
+        [TimeScale(2.0f)]
+        public async Task StartReplayAsync_ParallelAction_Replay()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var spyDrag = GameObject.FindAnyObjectByType<SpyDrag>();
+            var spyButton1 = GameObject.Find("Button").GetComponent<SpyButton>();
+            var spyButton2 = GameObject.Find("Button2").GetComponent<SpyButton>();
+
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig
+            {
+                FilePath = Path.GetFullPath(
+                    "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTest.yaml"),
+                TimeoutSeconds = 0.1f,
+                LogException = true,
+            };
+            var replayController = ReplayController.Instance;
+            replayController.SetupTools(replayConfig);
+            using var cts = new CancellationTokenSource();
+
+            await replayController.StartReplayAsync(replayConfig, cts.Token);
+
+            Assert.That(spyButton1.LastClickTime, Is.GreaterThan(spyDrag.DragStartTime));
+            Assert.That(spyDrag.DragEndTime, Is.GreaterThan(spyButton1.LastClickTime));
+            Assert.That(spyButton2.LastClickTime, Is.GreaterThan(spyDrag.DragEndTime));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene("../Scenes/ParallelActionTest.unity")]
+        [TimeScale(2.0f)]
+        public async Task StartReplayAsync_ParallelActionCancel_ReplayWithoutCancelledAction()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var spyDrag = GameObject.FindAnyObjectByType<SpyDrag>();
+            var spyButton1 = GameObject.Find("Button").GetComponent<SpyButton>();
+            var spyButton2 = GameObject.Find("Button2").GetComponent<SpyButton>();
+
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig
+            {
+                FilePath = Path.GetFullPath(
+                    "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestCancel.yaml"),
+                TimeoutSeconds = 0.1f,
+                LogException = true,
+            };
+            var replayController = ReplayController.Instance;
+            replayController.SetupTools(replayConfig);
+            using var cts = new CancellationTokenSource();
+
+            await replayController.StartReplayAsync(replayConfig, cts.Token);
+
+            Assert.That(spyDrag.DragStartTime, Is.EqualTo(0f));
+            Assert.That(spyButton1.LastClickTime, Is.GreaterThan(spyDrag.DragStartTime));
+            Assert.That(spyButton2.LastClickTime, Is.GreaterThan(spyDrag.DragEndTime));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene("../Scenes/ParallelActionTest.unity")]
+        [TimeScale(2.0f)]
+        public async Task StartReplayAsync_ParallelAction_NoEndAction_ReplayWithWarning()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var spyDrag = GameObject.FindAnyObjectByType<SpyDrag>();
+            var spyButton1 = GameObject.Find("Button").GetComponent<SpyButton>();
+            var spyButton2 = GameObject.Find("Button2").GetComponent<SpyButton>();
+
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig
+            {
+                FilePath = Path.GetFullPath(
+                    "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoEnd.yaml"),
+                TimeoutSeconds = 0.1f,
+                LogException = true,
+            };
+            var replayController = ReplayController.Instance;
+            replayController.SetupTools(replayConfig);
+            using var cts = new CancellationTokenSource();
+
+            await replayController.StartReplayAsync(replayConfig, cts.Token);
+
+            Assert.That(spyDrag.DragStartTime, Is.EqualTo(0f));
+            Assert.That(spyButton1.WasClicked, Is.True); // click is played
+            Assert.That(spyButton2.WasClicked, Is.True); // click is played
+            LogAssert.Expect(LogType.Warning, "Start action without matching End. name: DragAction id: 123");
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene("../Scenes/ParallelActionTest.unity")]
+        [TimeScale(2.0f)]
+        public async Task StartReplayAsync_ParallelAction_NoStartAction_ReplayWithWarning()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var spyDrag = GameObject.FindAnyObjectByType<SpyDrag>();
+            var spyButton1 = GameObject.Find("Button").GetComponent<SpyButton>();
+            var spyButton2 = GameObject.Find("Button2").GetComponent<SpyButton>();
+
+            ReplayController.DisposeInstance();
+            var replayConfig = new ReplayConfig
+            {
+                FilePath = Path.GetFullPath(
+                    "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoStart.yaml"),
+                TimeoutSeconds = 0.1f,
+                LogException = true,
+            };
+            var replayController = ReplayController.Instance;
+            replayController.SetupTools(replayConfig);
+            using var cts = new CancellationTokenSource();
+
+            await replayController.StartReplayAsync(replayConfig, cts.Token);
+
+            Assert.That(spyDrag.DragStartTime, Is.EqualTo(0f));
+            Assert.That(spyButton1.WasClicked, Is.True); // click is played
+            Assert.That(spyButton2.WasClicked, Is.True); // click is played
+            LogAssert.Expect(LogType.Warning, "End action without matching Start. name: DragAction id: 456");
+        }
+
+        [Test]
+        public async Task StartReplayAsync_StateToReplaying()
+        {
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(CreateConfig());
+
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Replaying));
+
+            await task; // tear down
+        }
+
+        [Test]
+        public async Task StartReplayAsync_Complete_StateToStopped()
+        {
+            var controller = ReplayController.Instance;
+            await controller.StartReplayAsync(CreateConfig());
+
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped));
+        }
+
+        [Test]
+        public async Task Pause_StateToPaused()
+        {
+            using var cts = new CancellationTokenSource();
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(CreateConfig(), cts.Token);
+
+            controller.Pause();
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            cts.Cancel();
+            await task;
+
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public async Task Resume_StateToReplaying()
+        {
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(CreateConfig());
+
+            controller.Pause();
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            controller.Resume();
+            await ReplayStateUtil.WaitFor(ReplayState.Replaying);
+
+            await task;
+
+            LogAssert.Expect(LogType.Log, "ReplayController: State transition: Stopped to Replaying");
+            LogAssert.Expect(LogType.Log, new Regex(@"ReplayController: Next action:\n.+"));
+            LogAssert.Expect(LogType.Log, "ReplayController: State transition: Replaying to Paused");
+            LogAssert.Expect(LogType.Log, "ReplayController: State transition: Paused to Replaying");
+            LogAssert.Expect(LogType.Log, "Note: foo");
+            LogAssert.Expect(LogType.Log, new Regex(@"ReplayController: Next action:\n.+"));
+            LogAssert.Expect(LogType.Log, "Note: bar");
+            LogAssert.Expect(LogType.Log, "ReplayController: Replay completed.");
+            LogAssert.Expect(LogType.Log, "ReplayController: State transition: Replaying to Stopped");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public async Task Step_StateToPausedAfterStepping()
+        {
+            using var cts = new CancellationTokenSource();
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(CreateConfig(), cts.Token);
+
+            controller.Pause();
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            controller.Step();
+            await ReplayStateUtil.WaitFor(ReplayState.Stepping);
+
+            // Note: replay one action and return to Paused state
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            cts.Cancel();
+            await task;
+
+            LogAssert.Expect(LogType.Log, "Note: foo");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public async Task Stop_CancelReplaying()
+        {
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(CreateConfig());
+
+            controller.Pause();
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            controller.Stop();
+            await ReplayStateUtil.WaitFor(ReplayState.Stopped);
+
+            await task;
+
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task OnError_WithActionSequenceWindow_StateToPausedOnError()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!VerifyActiveSceneAction
+activeSceneName: 'UndefinedScene to error'
+frameCount: 1
+unscaledTime: 1.0
+screenshot:
+---
+!ClickAction
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'
+");
+            var config = new ReplayConfig { FilePath = path, LogException = false };
+            var controller = ReplayController.Instance;
+
+            using var cts = new CancellationTokenSource();
+            var task = controller.StartReplayAsync(config, cts.Token);
+
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            Assert.That(spy.WasClicked, Is.False); // not click
+
+            cts.Cancel(); // tear down
+            await task;
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task OnError_WithoutActionSequenceWindow_StateToStopped()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!VerifyActiveSceneAction
+activeSceneName: 'UndefinedScene to error'
+frameCount: 1
+unscaledTime: 1.0
+screenshot:
+---
+!ClickAction
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'
+");
+            var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
+            var controller = ReplayController.Instance;
+
+            try
+            {
+                await controller.StartReplayAsync(config);
+                Assert.Fail("Expected ApplicationException was not thrown.");
+            }
+            catch (InvalidDataException)
+            {
+                // pass
+            }
+
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped));
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            Assert.That(spy.WasClicked, Is.False); // not click
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task Skip_SkipErroredActionAndContinueReplaying()
+        {
+            // Setup: PausedOnError state
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!VerifyActiveSceneAction
+activeSceneName: 'UndefinedScene to error'
+frameCount: 1
+unscaledTime: 1.0
+screenshot:
+---
+!ClickAction
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'
+");
+            var config = new ReplayConfig { FilePath = path, LogException = false };
+            var controller = ReplayController.Instance;
+
+            using var cts = new CancellationTokenSource();
+            var task = controller.StartReplayAsync(config, cts.Token);
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            // Exercise: Skip
+            controller.Skip();
+            await task;
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            Assert.That(spy.WasClicked, Is.True); // skip and click
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        [Timeout(5000)]
+        [SuppressMessage("ReSharper", "MethodSupportsCancellation")]
+        public async Task Retry_RetryErroredActionAndContinueReplaying()
+        {
+            // Setup: PausedOnError state
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!ClickAction
+frameCount: 1
+unscaledTime: 1.0
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'
+---
+!ClickAction
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'
+");
+            var config = new ReplayConfig { FilePath = path, TimeoutSeconds = 0.1f, LogException = false };
+            var controller = ReplayController.Instance;
+
+            var button = GameObject.Find("Button");
+            button.SetActive(false); // make error
+            await Awaitable.NextFrameAsync();
+
+            using var cts = new CancellationTokenSource();
+            var task = controller.StartReplayAsync(config, cts.Token);
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            button.SetActive(true); // recover error
+            await Awaitable.NextFrameAsync();
+
+            // Exercise: Retry
+            controller.Retry();
+            await task;
+
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            Assert.That(spy.ClickCount, Is.EqualTo(2)); // retry and click
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_ThrowsExceptionInAction_WithActionSequenceWindow_StateToPausedOnError()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"!StubActionThatThrowsException
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+");
+            var config = new ReplayConfig { FilePath = path, LogException = true };
+            config.ReplayableTypes.Add(typeof(StubActionThatThrowsException));
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed action:\n.+"));
+            LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_ThrowsExceptionInAction_WithoutActionSequenceWindow_ThrowsException()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"!StubActionThatThrowsException
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+");
+            var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
+            config.ReplayableTypes.Add(typeof(StubActionThatThrowsException));
+            var controller = ReplayController.Instance;
+
+            try
+            {
+                await controller.StartReplayAsync(config);
+                Assert.Fail("Expected ApplicationException was not thrown.");
+            }
+            catch (ApplicationException)
+            {
+                // pass
+            }
+
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed action:\n.+"));
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_ErrorOnParallelAction_WithActionSequenceWindow_StateToPaused()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!StubParallelActionThatCallsOnError
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+actionId: 0
+actionPhase: Start
+---
+!StubParallelActionThatCallsOnError
+frameCount: 4
+unscaledTime: 5.67
+screenshot: null
+actionId: 0
+actionPhase: End
+---
+!NoteAction
+notes: 'foo'
+frameCount: 30
+unscaledTime: 1.0
+screenshot:
+");
+            var config = new ReplayConfig { FilePath = path, LogException = true };
+            config.ReplayableTypes.Add(typeof(StubParallelActionThatCallsOnError));
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            LogAssert.Expect(LogType.Warning,
+                new Regex(@"ReplayController: Not completed parallel action:\n[\s\S]*actionPhase: Start[\s\S]*"));
+            LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
+
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_ErrorOnParallelAction_WithoutActionSequenceWindow_StateToStopped()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!StubParallelActionThatCallsOnError
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+actionId: 0
+actionPhase: Start
+---
+!StubParallelActionThatCallsOnError
+frameCount: 4
+unscaledTime: 5.67
+screenshot: null
+actionId: 0
+actionPhase: End
+");
+            var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
+            config.ReplayableTypes.Add(typeof(StubParallelActionThatCallsOnError));
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            LogAssert.Expect(LogType.Warning,
+                new Regex(@"ReplayController: Not completed parallel action:\n[\s\S]*actionPhase: Start[\s\S]*"));
+            LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
+
+            await ReplayStateUtil.WaitFor(ReplayState.Stopped);
+
+            // tear down
+            await task;
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_ThrowsExceptionInParallelAction_WithActionSequenceWindow_StateToPaused()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!StubParallelActionThatThrowsException
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+actionId: 0
+actionPhase: Start
+---
+!StubParallelActionThatThrowsException
+frameCount: 4
+unscaledTime: 5.67
+screenshot: null
+actionId: 0
+actionPhase: End
+---
+!NoteAction
+notes: 'foo'
+frameCount: 30
+unscaledTime: 1.0
+screenshot:
+");
+            var config = new ReplayConfig { FilePath = path, LogException = true };
+            config.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            LogAssert.Expect(LogType.Warning,
+                new Regex(@"ReplayController: Not completed parallel action:\n[\s\S]*actionPhase: End[\s\S]*"));
+            LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
+
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        [Test]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_ThrowsExceptionInParallelAction_WithoutActionSequenceWindow_StateToStopped()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, @"---
+!StubParallelActionThatThrowsException
+frameCount: 2
+unscaledTime: 1.23
+screenshot: null
+actionId: 0
+actionPhase: Start
+---
+!StubParallelActionThatThrowsException
+frameCount: 4
+unscaledTime: 5.67
+screenshot: null
+actionId: 0
+actionPhase: End
+");
+            var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
+            config.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            LogAssert.Expect(LogType.Warning,
+                new Regex(@"ReplayController: Not completed parallel action:\n[\s\S]*actionPhase: End[\s\S]*"));
+            LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
+
+            await ReplayStateUtil.WaitFor(ReplayState.Stopped);
+
+            // tear down
+            await task;
+        }
+    }
+}
