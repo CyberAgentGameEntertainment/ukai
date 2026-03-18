@@ -20,7 +20,7 @@ defaults:
 
 jobs:
   release-drafter:
-    if: github.repository_owner == 'nowsprinting' # Skip on forked repo
+    if: github.event.pull_request.head.repo.fork == false # Skip on public fork, because can not read secrets.
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
