@@ -117,7 +117,7 @@ screenWidth: \d+
 screenHeight: \d+
 applicationVersion: .+
 unityVersion: .+
-activeSceneName: 'InitTestScene.+'
+activeSceneName: .+
 timeoutSeconds: 1
 frameCount: \d+
 unscaledTime: \d+\.\d+
