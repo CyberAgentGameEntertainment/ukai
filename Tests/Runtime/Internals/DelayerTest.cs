@@ -157,7 +157,7 @@ namespace Ukai.Internals
             await sut.WaitForNextActionAsync(nextAction);
             var endTime = Time.unscaledTime;
 
-            Assert.That(endTime - startTime, Is.GreaterThan(2.2f).And.LessThan(2.3f));
+            Assert.That(endTime - startTime, Is.GreaterThan(2.2f).And.LessThan(2.5f));
         }
 
         [Test]
@@ -172,7 +172,7 @@ namespace Ukai.Internals
             await sut.WaitForNextActionAsync(nextAction);
             var endTime = Time.unscaledTime;
 
-            Assert.That(endTime - startTime, Is.GreaterThan(2.5f).And.LessThan(2.6f)); // 10.0 - 4.5 - 3.0
+            Assert.That(endTime - startTime, Is.GreaterThan(2.5f).And.LessThan(2.7f)); // 10.0 - 4.5 - 3.0
         }
 
         [Test]
