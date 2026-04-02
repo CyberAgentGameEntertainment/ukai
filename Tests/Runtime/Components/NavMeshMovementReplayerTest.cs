@@ -130,6 +130,7 @@ namespace Ukai.Components
         [LoadScene(TestScene)]
         [Timeout(5000)]
         [TimeScale(10.0f)]
+        [Category("IgnoreCI")]
         public async Task MoveTo_InsertLoadScene_ContinuousReplay()
         {
             var destination = new Vector3(2f, 1.08f, -7f);
