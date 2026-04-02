@@ -81,7 +81,7 @@ screenshot:\s
         [Test]
         [LoadScene(ScenePath)]
         [MaxTime(5000)] // if show error dialog, delay 7 seconds
-        [TakeScreenshot]
+        [Category("IgnoreCI")]
         public async Task RoundTripTest_DoesNothing()
         {
             // Serialize

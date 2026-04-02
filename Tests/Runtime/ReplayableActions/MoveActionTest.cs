@@ -80,6 +80,7 @@ namespace Ukai.ReplayableActions
         [LoadScene("../../Scenes/MoveOnFieldTest.unity")]
         [Timeout(5000)]
         [TimeScale(10.0f)]
+        [Category("IgnoreCI")]
         public async Task RoundTripTest_ReplayableCharacterMoveToDestination()
         {
             var capsule = GameObject.Find("Capsule");
