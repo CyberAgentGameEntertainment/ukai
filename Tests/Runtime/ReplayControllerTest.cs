@@ -678,7 +678,7 @@ screenshot: null
 
             await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
 
-            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed action:\n.+"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed action: .+\n.+"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 
             // tear down
@@ -710,7 +710,8 @@ screenshot: null
                 // pass
             }
 
-            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed action:\n.+"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed action: .+\n.+"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Rethrowing the exception.+"));
         }
 
         [Test]
@@ -745,7 +746,7 @@ screenshot:
             var task = controller.StartReplayAsync(config);
 
             LogAssert.Expect(LogType.Warning,
-                new Regex(@"ReplayController: Not completed parallel action:\n[\s\S]*actionPhase: Start[\s\S]*"));
+                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: Start[\s\S]*"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 
             await ReplayStateUtil.WaitFor(ReplayState.Paused);
@@ -781,7 +782,8 @@ actionPhase: End
             var task = controller.StartReplayAsync(config);
 
             LogAssert.Expect(LogType.Warning,
-                new Regex(@"ReplayController: Not completed parallel action:\n[\s\S]*actionPhase: Start[\s\S]*"));
+                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: Start[\s\S]*"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Parallel action failed.+"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 
             await ReplayStateUtil.WaitFor(ReplayState.Stopped);
@@ -822,7 +824,7 @@ screenshot:
             var task = controller.StartReplayAsync(config);
 
             LogAssert.Expect(LogType.Warning,
-                new Regex(@"ReplayController: Not completed parallel action:\n[\s\S]*actionPhase: End[\s\S]*"));
+                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: End[\s\S]*"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 
             await ReplayStateUtil.WaitFor(ReplayState.Paused);
@@ -858,7 +860,8 @@ actionPhase: End
             var task = controller.StartReplayAsync(config);
 
             LogAssert.Expect(LogType.Warning,
-                new Regex(@"ReplayController: Not completed parallel action:\n[\s\S]*actionPhase: End[\s\S]*"));
+                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: End[\s\S]*"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Parallel action failed.+"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 
             await ReplayStateUtil.WaitFor(ReplayState.Stopped);

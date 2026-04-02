@@ -236,13 +236,11 @@ namespace Ukai
                 VerboseLogger?.Log(nameof(ReplayController), "Task canceled, stopping replay.");
                 throw;
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                VerboseLogger?.Log(nameof(ReplayController), "Unexpected exception occurred, stopping replay.");
-                if (_actionSequenceWindow == null || Config.LogException)
-                {
-                    throw;
-                }
+                VerboseLogger?.Log(nameof(ReplayController),
+                    $"Unexpected exception occurred, stopping replay. Exception: {e.Message}");
+                throw;
             }
             finally
             {
@@ -279,11 +277,14 @@ namespace Ukai
                 catch (Exception e)
                 {
                     var yaml = Config.GetOrCreateSerializer().Serialize(action);
-                    Logger.LogWarning(nameof(ReplayController), $"Not completed action:\n{yaml}");
+                    Logger.LogWarning(nameof(ReplayController), $"Not completed action: {e.Message}\n{yaml}");
 
                     if (_actionSequenceWindow == null)
                     {
-                        throw; // rethrow if action seq window is not used
+                        Logger.LogWarning(nameof(ReplayController),
+                            "Rethrowing the exception because ActionSequenceWindow is not enabled. "
+                            + "Enable ShowActionSequenceWindow in ReplayConfig to retry or skip failed actions.");
+                        throw;
                     }
 
                     if (Config.LogException)
@@ -491,10 +492,14 @@ namespace Ukai
             // Note: no transition state check for parallel action errors.
 
             var yaml = Config.GetOrCreateSerializer().Serialize(action);
-            Logger.LogWarning(nameof(ReplayController), $"Not completed parallel action:\n{yaml}");
+            Logger.LogWarning(nameof(ReplayController), $"Not completed parallel action: {e.Message}\n{yaml}");
 
             if (_actionSequenceWindow == null)
             {
+                Logger.LogWarning(nameof(ReplayController),
+                    "Parallel action failed and ActionSequenceWindow is not enabled. "
+                    + "Stopping replay because retry/skip is not available without the window. "
+                    + "Enable ShowActionSequenceWindow in ReplayConfig to handle errors interactively.");
                 Logger.LogException(e);
                 _cancelByStopButtonTokenSource?.Cancel();
                 return;
