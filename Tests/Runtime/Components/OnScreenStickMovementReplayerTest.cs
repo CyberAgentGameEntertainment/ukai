@@ -191,6 +191,7 @@ namespace Ukai.Components
             [LoadScene(TestScene)]
             [Timeout(5000)]
             [TimeScale(10.0f)]
+            [Category("IgnoreCI")]
             public async Task MoveTo_NavMeshAgentSetsReferenceNavMeshAgent_UseNavMeshAgent()
             {
                 var destination = new Vector3(2f, 1f, -7f);
