@@ -186,25 +186,25 @@ screenshot:\s
 
             // Start: pointer down
             var gameObject = new GameObject("ClickTargetGameObject");
-            var action = new ClickAndHoldAction(gameObject, new Vector2(2f, 3f), "foo bar");
+            var action = new DragAction(gameObject, new Vector2(2f, 3f), "foo bar");
             await controller.CaptureActionAsync(action, false);
             await Awaitable.WaitForSecondsAsync(0.2f);
 
             // End: pointer up
-            action.EndAction("foo bar baz");
+            action.EndAction(new Vector2(10f, 20f), "foo bar baz");
             await controller.CaptureActionAsync(action, false);
             await controller.StopCaptureAsync();
 
             // Verify YAML content
-            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(ClickAndHoldAction));
+            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(DragAction));
             Assert.That(yaml, Has.Count.EqualTo(2));
-            Assert.That(yaml[0], Does.Match(@"\!ClickAndHoldAction
-clickTarget: \!ReplayableObject
+            Assert.That(yaml[0], Does.Match(@"\!DragAction
+dragTarget: \!ReplayableObject
   name: 'ClickTargetGameObject'
   path: '/ClickTargetGameObject'
-clickPosition: '\[2, 3\]'
+beginPosition: '\[2, 3\]'
+endPosition: '\[0, 0\]'
 notes: 'foo bar'
-paginator:\s
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot:\s
@@ -212,13 +212,13 @@ actionId: 0
 actionPhase: Start
 duration: 0
 "));
-            Assert.That(yaml[1], Does.Match(@"\!ClickAndHoldAction
-clickTarget: \!ReplayableObject
+            Assert.That(yaml[1], Does.Match(@"\!DragAction
+dragTarget: \!ReplayableObject
   name: 'ClickTargetGameObject'
   path: '/ClickTargetGameObject'
-clickPosition: '\[2, 3\]'
+beginPosition: '\[2, 3\]'
+endPosition: '\[10, 20\]'
 notes: 'foo bar baz'
-paginator:\s
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot:\s
@@ -238,35 +238,35 @@ duration: 0\.\d+
 
             // Start: pointer down 1
             var gameObject = new GameObject("ClickTargetGameObject");
-            var action = new ClickAndHoldAction(gameObject, new Vector2(2f, 3f));
+            var action = new DragAction(gameObject, new Vector2(2f, 3f));
             await controller.CaptureActionAsync(action, false);
 
             // Start: pointer down 2
             var gameObject2 = new GameObject("ClickTarget2");
-            var action2 = new ClickAndHoldAction(gameObject2, new Vector2(4f, 5f));
+            var action2 = new DragAction(gameObject2, new Vector2(4f, 5f));
             await controller.CaptureActionAsync(action2, false);
 
             // End: pointer up 2
             await Awaitable.WaitForSecondsAsync(0.2f);
-            action2.EndAction();
+            action2.EndAction(new Vector2(10f, 20f));
             await controller.CaptureActionAsync(action2, false);
 
             // End: pointer up 1
             await Awaitable.WaitForSecondsAsync(0.2f);
-            action.EndAction();
+            action.EndAction(new Vector2(30f, 40f));
             await controller.CaptureActionAsync(action, false);
             await controller.StopCaptureAsync();
 
             // Verify YAML content
-            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(ClickAndHoldAction));
+            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(DragAction));
             Assert.That(yaml, Has.Count.EqualTo(4));
-            Assert.That(yaml[0], Does.Match(@"\!ClickAndHoldAction
-clickTarget: \!ReplayableObject
+            Assert.That(yaml[0], Does.Match(@"\!DragAction
+dragTarget: \!ReplayableObject
   name: 'ClickTargetGameObject'
   path: '/ClickTargetGameObject'
-clickPosition: '\[2, 3\]'
+beginPosition: '\[2, 3\]'
+endPosition: '\[0, 0\]'
 notes: """"
-paginator:\s
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot:\s
@@ -274,13 +274,13 @@ actionId: 0
 actionPhase: Start
 duration: 0
 "));
-            Assert.That(yaml[1], Does.Match(@"\!ClickAndHoldAction
-clickTarget: \!ReplayableObject
+            Assert.That(yaml[1], Does.Match(@"\!DragAction
+dragTarget: \!ReplayableObject
   name: 'ClickTarget2'
   path: '/ClickTarget2'
-clickPosition: '\[4, 5\]'
+beginPosition: '\[4, 5\]'
+endPosition: '\[0, 0\]'
 notes: """"
-paginator:\s
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot:\s
@@ -288,13 +288,13 @@ actionId: 1
 actionPhase: Start
 duration: 0
 "));
-            Assert.That(yaml[2], Does.Match(@"\!ClickAndHoldAction
-clickTarget: \!ReplayableObject
+            Assert.That(yaml[2], Does.Match(@"\!DragAction
+dragTarget: \!ReplayableObject
   name: 'ClickTarget2'
   path: '/ClickTarget2'
-clickPosition: '\[4, 5\]'
+beginPosition: '\[4, 5\]'
+endPosition: '\[10, 20\]'
 notes: """"
-paginator:\s
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot:\s
@@ -302,13 +302,13 @@ actionId: 1
 actionPhase: End
 duration: 0\.\d+
 "));
-            Assert.That(yaml[3], Does.Match(@"\!ClickAndHoldAction
-clickTarget: \!ReplayableObject
+            Assert.That(yaml[3], Does.Match(@"\!DragAction
+dragTarget: \!ReplayableObject
   name: 'ClickTargetGameObject'
   path: '/ClickTargetGameObject'
-clickPosition: '\[2, 3\]'
+beginPosition: '\[2, 3\]'
+endPosition: '\[30, 40\]'
 notes: """"
-paginator:\s
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot:\s
