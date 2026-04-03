@@ -90,8 +90,8 @@ namespace Ukai
 
         private CancellationTokenSource _cancelByStopButtonTokenSource;
         private InitializeAction _initialCondition;
-        private float _screenWidthRatio;
-        private float _screenHeightRatio;
+        private float _screenLongSideRatio;
+        private float _screenShortSideRatio;
 
         internal InitializeAction InitialCondition
         {
@@ -99,8 +99,12 @@ namespace Ukai
             set
             {
                 _initialCondition = value;
-                _screenWidthRatio = (float)Screen.width / InitialCondition.ScreenWidth;
-                _screenHeightRatio = (float)Screen.height / InitialCondition.ScreenHeight;
+                var capturedLongSide = Math.Max(value.ScreenWidth, value.ScreenHeight);
+                var capturedShortSide = Math.Min(value.ScreenWidth, value.ScreenHeight);
+                var currentLongSide = Math.Max(Screen.width, Screen.height);
+                var currentShortSide = Math.Min(Screen.width, Screen.height);
+                _screenLongSideRatio = (float)currentLongSide / capturedLongSide;
+                _screenShortSideRatio = (float)currentShortSide / capturedShortSide;
             }
         }
         // Note: YAMLの先頭に入っており `InitializeAction.ReplayActionAsync()` でここにセットされる
@@ -118,7 +122,9 @@ namespace Ukai
         /// </summary>
         public Vector2 GetScaledScreenPosition(Vector2 capturedPosition)
         {
-            return new Vector2(capturedPosition.x * _screenWidthRatio, capturedPosition.y * _screenHeightRatio);
+            var widthRatio = Screen.width >= Screen.height ? _screenLongSideRatio : _screenShortSideRatio;
+            var heightRatio = Screen.height >= Screen.width ? _screenLongSideRatio : _screenShortSideRatio;
+            return new Vector2(capturedPosition.x * widthRatio, capturedPosition.y * heightRatio);
         }
 
         /// <summary>
