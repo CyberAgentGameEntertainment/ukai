@@ -82,10 +82,55 @@ screenshot:
 
             var sut = ReplayController.Instance;
             sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, null, null, null, null, 600, 480,
-                "", "", "", 0, 0, 0f, null); // 0.667 x 0.375
+                "", "", "", 0, 0, 0f, null); // longRatio=0.667 x shortRatio=0.5
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task GetScaledScreenPosition_PortraitCaptureToLandscapeReplay()
+        {
+            await UniTask.NextFrame();
+
+            var sut = ReplayController.Instance;
+            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, null, null, null, null, 480, 600,
+                "", "", "", 0, 0, 0f, null); // portrait capture: longSide=600, shortSide=480
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task GetScaledScreenPosition_SquareCaptureToLandscapeReplay()
+        {
+            await UniTask.NextFrame();
+
+            var sut = ReplayController.Instance;
+            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, null, null, null, null, 400, 400,
+                "", "", "", 0, 0, 0f, null); // square capture: longSide=shortSide=400
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(200f, 60.0f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [GameViewResolution(400, 400)]
+        public async Task GetScaledScreenPosition_LandscapeCaptureToSquareReplay()
+        {
+            await UniTask.NextFrame();
+
+            var sut = ReplayController.Instance;
+            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, null, null, null, null, 400, 240,
+                "", "", "", 0, 0, 0f, null); // WQVGA capture: longSide=400, shortSide=240
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(200f, 100f))
                 .Using(new Vector2EqualityComparer(0.1f)));
         }
 
