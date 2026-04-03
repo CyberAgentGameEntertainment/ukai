@@ -188,7 +188,7 @@ namespace Ukai
             {
                 SetupTools(config);
 
-                VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Replaying}");
+                VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.Replaying}");
                 State = ReplayState.Replaying;
 
                 var delayer = new Delayer(config.DelayMode, this, _actionSequenceWindow);
@@ -211,7 +211,7 @@ namespace Ukai
                     if (VerboseLogger != null)
                     {
                         var yaml = Config.GetOrCreateSerializer().Serialize(action);
-                        VerboseLogger.Log(this.GetType().Name, $"Next action:\n{yaml}");
+                        VerboseLogger.Log(nameof(ReplayController), $"Next action:\n{yaml}");
                     }
 
                     fastReplayController?.NextAction();
@@ -228,21 +228,19 @@ namespace Ukai
                     }
                 }
 
-                VerboseLogger?.Log(this.GetType().Name, $"Replay completed.");
+                VerboseLogger?.Log(nameof(ReplayController), $"Replay completed.");
                 // TODO: lingering
             }
             catch (OperationCanceledException)
             {
-                VerboseLogger?.Log(this.GetType().Name, "Task canceled, stopping replay.");
+                VerboseLogger?.Log(nameof(ReplayController), "Task canceled, stopping replay.");
                 throw;
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                VerboseLogger?.Log(this.GetType().Name, "Unexpected exception occurred, stopping replay.");
-                if (_actionSequenceWindow == null || Config.LogException)
-                {
-                    throw;
-                }
+                VerboseLogger?.Log(nameof(ReplayController),
+                    $"Unexpected exception occurred, stopping replay. Exception: {e.Message}");
+                throw;
             }
             finally
             {
@@ -252,7 +250,7 @@ namespace Ukai
                 _cancelByStopButtonTokenSource?.Dispose();
                 _cancelByStopButtonTokenSource = null;
 
-                VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Stopped}");
+                VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.Stopped}");
                 State = ReplayState.Stopped;
             }
         }
@@ -279,11 +277,14 @@ namespace Ukai
                 catch (Exception e)
                 {
                     var yaml = Config.GetOrCreateSerializer().Serialize(action);
-                    Logger.LogWarning(this.GetType().Name, $"Not completed action:\n{yaml}");
+                    Logger.LogWarning(nameof(ReplayController), $"Not completed action: {e.Message}\n{yaml}");
 
                     if (_actionSequenceWindow == null)
                     {
-                        throw; // rethrow if action seq window is not used
+                        Logger.LogWarning(nameof(ReplayController),
+                            "Rethrowing the exception because ActionSequenceWindow is not enabled. "
+                            + "Enable ShowActionSequenceWindow in ReplayConfig to retry or skip failed actions.");
+                        throw;
                     }
 
                     if (Config.LogException)
@@ -391,7 +392,7 @@ namespace Ukai
                 throw new InvalidOperationException($"Can pause only when replaying or stepping, but was {State}.");
             }
 
-            VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Paused}");
+            VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.Paused}");
             State = ReplayState.Paused;
         }
 
@@ -403,7 +404,7 @@ namespace Ukai
                 throw new InvalidOperationException($"Can resume only when paused, but was {State}.");
             }
 
-            VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Replaying}");
+            VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.Replaying}");
             State = ReplayState.Replaying;
         }
 
@@ -415,7 +416,7 @@ namespace Ukai
                 throw new InvalidOperationException($"Can step only when paused, but was {State}.");
             }
 
-            VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Stepping}");
+            VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.Stepping}");
             State = ReplayState.Stepping;
         }
 
@@ -427,7 +428,7 @@ namespace Ukai
                 throw new InvalidOperationException($"Can stop only when paused, but was {State}.");
             }
 
-            VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Stopped}");
+            VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.Stopped}");
             _cancelByStopButtonTokenSource?.Cancel();
         }
 
@@ -439,7 +440,8 @@ namespace Ukai
                 throw new InvalidOperationException($"Can retry only when paused-on-error, but was {State}.");
             }
 
-            VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Replaying} (skipped)");
+            VerboseLogger?.Log(nameof(ReplayController),
+                $"State transition: {State} to {ReplayState.Replaying} (skipped)");
             State = ReplayState.Replaying;
         }
 
@@ -451,7 +453,7 @@ namespace Ukai
                 throw new InvalidOperationException($"Can retry only when paused-on-error, but was {State}.");
             }
 
-            VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Retrying}");
+            VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.Retrying}");
             State = ReplayState.Retrying;
         }
 
@@ -462,7 +464,7 @@ namespace Ukai
                 throw new InvalidOperationException($"Can retry-completed only when retrying, but was {State}.");
             }
 
-            VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.Replaying}");
+            VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.Replaying}");
             State = ReplayState.Replaying;
         }
 
@@ -474,7 +476,7 @@ namespace Ukai
                     $"Can on-error only when replaying, stepping, or retrying, but was {State}.");
             }
 
-            VerboseLogger?.Log(this.GetType().Name, $"State transition: {State} to {ReplayState.PausedOnError}");
+            VerboseLogger?.Log(nameof(ReplayController), $"State transition: {State} to {ReplayState.PausedOnError}");
             State = ReplayState.PausedOnError;
             _actionSequenceWindow?.OnError(e, action);
         }
@@ -490,10 +492,14 @@ namespace Ukai
             // Note: no transition state check for parallel action errors.
 
             var yaml = Config.GetOrCreateSerializer().Serialize(action);
-            Logger.LogWarning(this.GetType().Name, $"Not completed parallel action:\n{yaml}");
+            Logger.LogWarning(nameof(ReplayController), $"Not completed parallel action: {e.Message}\n{yaml}");
 
             if (_actionSequenceWindow == null)
             {
+                Logger.LogWarning(nameof(ReplayController),
+                    "Parallel action failed and ActionSequenceWindow is not enabled. "
+                    + "Stopping replay because retry/skip is not available without the window. "
+                    + "Enable ShowActionSequenceWindow in ReplayConfig to handle errors interactively.");
                 Logger.LogException(e);
                 _cancelByStopButtonTokenSource?.Cancel();
                 return;
@@ -504,7 +510,7 @@ namespace Ukai
                 Logger.LogException(e);
             }
 
-            VerboseLogger?.Log(this.GetType().Name,
+            VerboseLogger?.Log(nameof(ReplayController),
                 $"State transition: {State} to {ReplayState.Paused} (on parallel action error)");
             State = ReplayState.Paused; // Note: errored parallel actions are not retryable and skippable.
             _actionSequenceWindow?.OnError(e, action);
