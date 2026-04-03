@@ -6,7 +6,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
 using Ukai.TestDoubles;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
@@ -21,8 +20,6 @@ namespace Ukai.ReplayableActions
         [SuppressMessage("ReSharper", "ConvertToConstant.Local")]
         public void ConstructorWithButton_SetsProperties()
         {
-            ParallelActionHelper.ResetActionId();
-
             var frameCount = Time.frameCount;
             var unscaledTime = Time.unscaledTime;
 
@@ -45,16 +42,17 @@ namespace Ukai.ReplayableActions
             image.sprite.name = buttonTexture;
 
             var clickPosition = new Vector2(100, 60);
+            var duration = 0.5f;
+            var durationFrames = 30;
 
-            var actual = new ClickAndHoldAction(button, clickPosition);
+            var actual = new ClickAndHoldAction(button, duration, durationFrames, clickPosition);
             Assert.That(actual.FrameCount, Is.EqualTo(frameCount));
             Assert.That(actual.UnscaledTime, Is.EqualTo(unscaledTime));
             Assert.That(actual.Screenshot, Is.Null);
             Assert.That(actual.ClickTarget, Is.TypeOf<ReplayableButton>());
             Assert.That(actual.ClickPosition, Is.EqualTo(clickPosition));
-            Assert.That(actual.ActionId, Is.EqualTo(0));
-            Assert.That(actual.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(actual.Duration, Is.EqualTo(0f));
+            Assert.That(actual.Duration, Is.EqualTo(duration));
+            Assert.That(actual.DurationFrames, Is.EqualTo(durationFrames));
 
             var actualButton = (ReplayableButton)actual.ClickTarget;
             Assert.That(actualButton.Name, Is.EqualTo(buttonName));
@@ -67,8 +65,6 @@ namespace Ukai.ReplayableActions
         [SuppressMessage("ReSharper", "ConvertToConstant.Local")]
         public void ConstructorWithGameObject_SetsProperties()
         {
-            ParallelActionHelper.ResetActionId();
-
             var frameCount = Time.frameCount;
             var unscaledTime = Time.unscaledTime;
 
@@ -81,8 +77,10 @@ namespace Ukai.ReplayableActions
             gameObject.transform.SetParent(parent.transform);
 
             var clickPosition = new Vector2(100, 60);
+            var duration = 0.5f;
+            var durationFrames = 30;
 
-            var actual = new ClickAndHoldAction(gameObject, clickPosition);
+            var actual = new ClickAndHoldAction(gameObject, duration, durationFrames, clickPosition);
             Assert.That(actual.FrameCount, Is.EqualTo(frameCount));
             Assert.That(actual.UnscaledTime, Is.EqualTo(unscaledTime));
             Assert.That(actual.Screenshot, Is.Null);
@@ -90,47 +88,28 @@ namespace Ukai.ReplayableActions
             Assert.That(actual.ClickTarget.Name, Is.EqualTo(gameObjectName));
             Assert.That(actual.ClickTarget.Path, Is.EqualTo(gameObjectPath));
             Assert.That(actual.ClickPosition, Is.EqualTo(clickPosition));
-            Assert.That(actual.ActionId, Is.EqualTo(0));
-            Assert.That(actual.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(actual.Duration, Is.EqualTo(0f));
+            Assert.That(actual.Duration, Is.EqualTo(duration));
+            Assert.That(actual.DurationFrames, Is.EqualTo(durationFrames));
         }
 
         [Test]
-        [CreateScene]
-        public async Task EndAction_WithNote_ModProperties()
+        public void Constructor_WithNotes_SetsNotes()
         {
-            var expectedNotes = "notes in the end action";
-            var expectedDuration = 0.2f;
+            var expectedNotes = "notes in the constructor";
 
             var gameObject = new GameObject();
-            var clickPosition = new Vector2(100, 60);
-            var sut = new ClickAndHoldAction(gameObject, clickPosition, "notes");
-
-            await Awaitable.WaitForSecondsAsync(expectedDuration);
-            sut.EndAction(expectedNotes);
+            var sut = new ClickAndHoldAction(gameObject, 0.5f, 30, new Vector2(100, 60), expectedNotes);
 
             Assert.That(sut.Notes, Is.EqualTo(expectedNotes));
-            Assert.That(sut.ActionPhase, Is.EqualTo(ParallelActionPhase.End));
-            Assert.That(sut.Duration, Is.EqualTo(expectedDuration).Within(0.05f));
         }
 
         [Test]
-        [CreateScene]
-        public async Task EndAction_WithoutNote_ModProperties()
+        public void Constructor_WithoutNotes_NotesIsNull()
         {
-            var expectedNotes = "notes in the start action";
-            var expectedDuration = 0.2f;
-
             var gameObject = new GameObject();
-            var clickPosition = new Vector2(100, 60);
-            var sut = new ClickAndHoldAction(gameObject, clickPosition, expectedNotes);
+            var sut = new ClickAndHoldAction(gameObject, 0.5f, 30, new Vector2(100, 60));
 
-            await Awaitable.WaitForSecondsAsync(expectedDuration);
-            sut.EndAction(); // without note
-
-            Assert.That(sut.Notes, Is.EqualTo(expectedNotes));
-            Assert.That(sut.ActionPhase, Is.EqualTo(ParallelActionPhase.End));
-            Assert.That(sut.Duration, Is.EqualTo(expectedDuration).Within(0.05f));
+            Assert.That(sut.Notes, Is.Null);
         }
 
         [Test]
@@ -141,8 +120,8 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
             var spy = Object.FindAnyObjectByType<SpyButton>();
-            var action = new ClickAndHoldAction(spy.gameObject, new Vector2(2f, 3f));
             var duration = 0.2f;
+            var action = new ClickAndHoldAction(spy.gameObject, duration, 12, new Vector2(2f, 3f));
 
             // Serialize
             CaptureController.DisposeInstance();
@@ -150,11 +129,6 @@ namespace Ukai.ReplayableActions
             var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
-            await captureController.CaptureActionAsync(action, false);
-
-            // Serialize end
-            await Awaitable.WaitForSecondsAsync(duration);
-            action.EndAction();
             await captureController.CaptureActionAsync(action, false);
             await captureController.StopCaptureAsync();
 

@@ -5,10 +5,10 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.ReplayableActions.Objects;
+using Ukai.ReplayableActions.Utils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -21,10 +21,11 @@ namespace Ukai.ReplayableActions
     /// Capture and replay that click-and-hold a <see cref="UnityEngine.UI.Button"/> or <see cref="UnityEngine.GameObject"/>.
     /// </summary>
     /// <remarks>
-    /// Use <see cref="ClickAction"/> instead if you need serial click action.
+    /// Use <see cref="ClickAction"/> instead if you need a simple click action.
+    /// Use <see cref="DragAction"/> instead if you need to capture other actions while holding down.
     /// </remarks>
     [YamlSerializable]
-    public partial struct ClickAndHoldAction : IParallelReplayableAction
+    public partial struct ClickAndHoldAction : IMultiFrameReplayableAction
     {
         /// <summary>
         /// Click target <c>GameObject</c>.
@@ -88,25 +89,21 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public int ActionId { get; set; }
-
-        /// <inheritdoc/>
-        public ParallelActionPhase ActionPhase { get; set; }
-
-        /// <inheritdoc/>
         public float Duration { get; set; }
 
         /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool Invalid { get; set; }
+        public int DurationFrames { get; set; }
 
         /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
         /// <param name="button">Click target <c>GameObject</c> with a <see cref="UnityEngine.UI.Button"/></param>
+        /// <param name="duration">Duration of the action (start to end) in seconds.</param>
+        /// <param name="durationFrames">Duration of the action (start to end) in frames.</param>
         /// <param name="clickPosition">Click screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
-        public ClickAndHoldAction(Button button, Vector2 clickPosition = default, string notes = null)
+        public ClickAndHoldAction(Button button, float duration, int durationFrames,
+            Vector2 clickPosition = default, string notes = null)
         {
             ClickTarget = new ReplayableButton(button);
             ClickPosition = clickPosition;
@@ -116,19 +113,20 @@ namespace Ukai.ReplayableActions
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
             ReplaySequence = 0; // Set in replay time.
-            ActionId = ParallelActionHelper.GetNextActionId();
-            ActionPhase = ParallelActionPhase.Start;
-            Duration = 0f; // Set in EndDrag method.
-            Invalid = false;
+            Duration = duration;
+            DurationFrames = durationFrames;
         }
 
         /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
         /// <param name="gameObject">Click target <see cref="UnityEngine.GameObject"/></param>
+        /// <param name="duration">Duration of the action (start to end) in seconds.</param>
+        /// <param name="durationFrames">Duration of the action (start to end) in frames.</param>
         /// <param name="clickPosition">Click screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
-        public ClickAndHoldAction(GameObject gameObject, Vector2 clickPosition = default, string notes = null)
+        public ClickAndHoldAction(GameObject gameObject, float duration, int durationFrames,
+            Vector2 clickPosition = default, string notes = null)
         {
             ClickTarget = new ReplayableObject(gameObject);
             ClickPosition = clickPosition;
@@ -138,100 +136,49 @@ namespace Ukai.ReplayableActions
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
             ReplaySequence = 0; // Set in replay time.
-            ActionId = ParallelActionHelper.GetNextActionId();
-            ActionPhase = ParallelActionPhase.Start;
-            Duration = 0f; // Set in EndDrag method.
-            Invalid = false;
-        }
-
-        /// <summary>
-        /// Set state when <c>OnPointerUp</c> or <c>OnClick</c> event.
-        /// </summary>
-        /// <param name="notes">Notes for the click object and/or position</param>
-        public void EndAction(string notes = null)
-        {
-            if (!string.IsNullOrEmpty(notes))
-            {
-                Notes = notes;
-            }
-
-            ActionPhase = ParallelActionPhase.End;
-            Duration = Time.unscaledTime - UnscaledTime;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
-        }
-
-        /// <inheritdoc/>
-        public void CancelAction()
-        {
-            Notes = "Cancelled";
-            ActionPhase = ParallelActionPhase.Cancel;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
+            Duration = duration;
+            DurationFrames = durationFrames;
         }
 
         /// <inheritdoc/>
         public async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
-            UguiClickAndHoldOperator clickAndHoldOperator = null;
+            IGameObjectMatcher matcher = ClickTarget switch
+            {
+                ReplayableButton button => new ButtonMatcher(name: button.Name, path: button.Path,
+                    text: button.Text,
+                    texture: button.Texture),
+                ReplayableObject obj => new ComponentMatcher(name: obj.Name, path: obj.Path),
+                _ => throw new ArgumentException("Not supported type", nameof(ClickTarget))
+            };
 
+            var finder = controller.Finder;
+            var paginator = await PaginatorHelper.FindPaginator(Paginator, finder, cancellationToken);
+            var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
+                cancellationToken: cancellationToken);
+
+            RaycastResult raycastResult;
+            if (paginator == null && ClickPosition != default)
+            {
+                raycastResult = new RaycastResult()
+                    { screenPosition = controller.GetScaledScreenPosition(ClickPosition) };
+            }
+            else
+            {
+                raycastResult = result.RaycastResult;
+            }
+
+            var millis = (int)(Duration * 1000);
+            var @operator = controller.OperatorPool.Rent<UguiClickAndHoldOperator>();
             try
             {
-                IGameObjectMatcher matcher = ClickTarget switch
-                {
-                    ReplayableButton button => new ButtonMatcher(name: button.Name, path: button.Path,
-                        text: button.Text,
-                        texture: button.Texture),
-                    ReplayableObject obj => new ComponentMatcher(name: obj.Name, path: obj.Path),
-                    _ => throw new ArgumentException("Not supported type", nameof(ClickTarget))
-                };
-
-                var finder = controller.Finder;
-                var paginator = await PaginatorHelper.FindPaginator(Paginator, finder, cancellationToken);
-                var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
-                    cancellationToken: cancellationToken);
-
-                RaycastResult raycastResult;
-                if (paginator == null && ClickPosition != default)
-                {
-                    raycastResult = new RaycastResult()
-                        { screenPosition = controller.GetScaledScreenPosition(ClickPosition) };
-                }
-                else
-                {
-                    raycastResult = result.RaycastResult;
-                }
-
-                var millis = (int)(Duration * 1000);
-
-                clickAndHoldOperator = controller.OperatorPool.Rent<UguiClickAndHoldOperator>();
-                await clickAndHoldOperator.OperateAsync(result.GameObject, millis, raycastResult, cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                throw; // stop replaying
-            }
-            catch (Exception e)
-            {
-                controller.OnError(e, this);
+                await @operator.OperateAsync(result.GameObject, millis, raycastResult, cancellationToken);
             }
             finally
             {
-                controller.OperatorPool.Return(clickAndHoldOperator);
+                controller.OperatorPool.Return(@operator);
             }
-        }
-
-        /// <inheritdoc/>
-        public void CopyFrom(IParallelReplayableAction endAction)
-        {
-            if (endAction is not ClickAndHoldAction endClickAndHoldAction)
-            {
-                throw new ArgumentException($"Must be of type {nameof(ClickAndHoldAction)}", nameof(endAction));
-            }
-
-            Notes = endClickAndHoldAction.Notes;
-            Duration = endClickAndHoldAction.Duration;
         }
     }
 }

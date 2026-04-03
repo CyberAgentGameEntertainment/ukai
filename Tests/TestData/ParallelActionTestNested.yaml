@@ -36,15 +36,13 @@ actionId: 0
 actionPhase: Start
 duration: 0
 ---
-!ClickAndHoldAction
-clickTarget: !ReplayableButton
+!DragAction
+dragTarget: !ReplayableObject
   name: 'Button'
   path: '/Canvas/Button'
-  text: 'Button1'
-  texture: 'UISprite'
-clickPosition: '[580, 71]'
+beginPosition: '[580, 71]'
+endPosition: '[0, 0]'
 notes: "click start notes"
-paginator:
 frameCount: 14800
 unscaledTime: 92.52428
 screenshot:
@@ -66,15 +64,13 @@ actionId: 0
 actionPhase: End
 duration: 1.0
 ---
-!ClickAndHoldAction
-clickTarget: !ReplayableButton
+!DragAction
+dragTarget: !ReplayableObject
   name: 'Button'
   path: '/Canvas/Button'
-  text: 'Button1'
-  texture: 'UISprite'
-clickPosition: '[580, 71]'
+beginPosition: '[580, 71]'
+endPosition: '[300, 200]'
 notes: "click end notes"
-paginator:
 frameCount: 14800
 unscaledTime: 92.52428
 screenshot: Capture_0002.png

@@ -109,11 +109,12 @@ namespace Ukai.Internals
             Assert.That(dragStart.Notes, Is.EqualTo("drag end notes"));
             Assert.That(dragStart.Duration, Is.EqualTo(1.0f));
 
-            var clickStart = (ClickAndHoldAction)actions[3];
-            Assume.That(clickStart.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(clickStart.Invalid, Is.False);
-            Assert.That(clickStart.Notes, Is.EqualTo("click end notes"));
-            Assert.That(clickStart.Duration, Is.EqualTo(2.0f));
+            var dragStart2 = (DragAction)actions[3];
+            Assume.That(dragStart2.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
+            Assert.That(dragStart2.Invalid, Is.False);
+            Assert.That(dragStart2.EndPosition, Is.EqualTo(new Vector2(300, 200)));
+            Assert.That(dragStart2.Notes, Is.EqualTo("click end notes"));
+            Assert.That(dragStart2.Duration, Is.EqualTo(2.0f));
         }
 
         [Test]
