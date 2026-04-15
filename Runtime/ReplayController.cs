@@ -235,7 +235,6 @@ namespace Ukai
                 }
 
                 VerboseLogger?.Log(nameof(ReplayController), $"Replay completed.");
-                // TODO: lingering
             }
             catch (OperationCanceledException)
             {
