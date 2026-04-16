@@ -97,6 +97,11 @@ namespace Ukai.Internals
                     await UniTask.NextFrame(cancellationToken);
                 }
 
+                if (_replayStateController.State == ReplayState.Stepping)
+                {
+                    break;
+                }
+
                 await UniTask.NextFrame(cancellationToken);
                 frameDiff--;
             }
@@ -118,6 +123,11 @@ namespace Ukai.Internals
                 while (_replayStateController.State == ReplayState.Paused)
                 {
                     await UniTask.NextFrame(cancellationToken);
+                }
+
+                if (_replayStateController.State == ReplayState.Stepping)
+                {
+                    break;
                 }
 
                 if (timeDiff > 1f)
