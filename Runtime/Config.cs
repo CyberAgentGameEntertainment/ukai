@@ -93,8 +93,25 @@ namespace Ukai
         /// </remarks>
         public int CanvasSortingOrder { get; set; } = 10000;
 
-        protected static string BaseDirectory { get; set; } = Path.Combine(Application.persistentDataPath, "Ukai");
-        protected static string YamlDirectory { get; set; } = Path.Combine(BaseDirectory, "MyDevice");
+        private static string s_baseDirectory;
+        private static string s_yamlDirectory;
+
+        protected static string BaseDirectory
+        {
+            get => s_baseDirectory ??= Internals.CommandLineArgs.GetBaseDirectory();
+            set
+            {
+                s_baseDirectory = value;
+                // YamlDirectory must recompute from the new BaseDirectory
+                s_yamlDirectory = null;
+            }
+        }
+
+        protected static string YamlDirectory
+        {
+            get => s_yamlDirectory ??= Path.Combine(BaseDirectory, "MyDevice");
+            set => s_yamlDirectory = value;
+        }
 
         public string MetadataPath => GetMetadataPath(_filePath);
 
