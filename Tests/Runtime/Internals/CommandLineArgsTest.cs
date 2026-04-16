@@ -12,21 +12,6 @@ namespace Ukai.Internals
     public class CommandLineArgsTest
     {
         [Test]
-        public void DictionaryFromCommandLineArgs_FlagAndKeyValue_ParsedCorrectly()
-        {
-            var args = new[] { "-flag1", "-key1", "value1", "-flag2" };
-
-            var actual = CommandLineArgs.DictionaryFromCommandLineArgs(args);
-
-            Assert.That(actual, Is.EquivalentTo(new[]
-            {
-                new System.Collections.Generic.KeyValuePair<string, string>("-flag1", string.Empty),
-                new System.Collections.Generic.KeyValuePair<string, string>("-key1", "value1"),
-                new System.Collections.Generic.KeyValuePair<string, string>("-flag2", string.Empty),
-            }));
-        }
-
-        [Test]
         public void GetBaseDirectory_WithArgument_GotSpecifiedDirectory()
         {
             var actual = CommandLineArgs.GetBaseDirectory(new[] { "-ukaiBaseDirectory", "/custom/path" });

@@ -14,7 +14,7 @@ namespace Ukai.Internals
     /// </summary>
     public static class CommandLineArgs
     {
-        internal static Dictionary<string, string> DictionaryFromCommandLineArgs(string[] args)
+        private static Dictionary<string, string> DictionaryFromCommandLineArgs(string[] args)
         {
             var result = new Dictionary<string, string>();
             for (var i = 0; i < args.Length; i++)
