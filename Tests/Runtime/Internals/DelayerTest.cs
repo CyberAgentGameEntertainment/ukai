@@ -316,5 +316,93 @@ namespace Ukai.Internals
 
             Assert.That(wasPauseCalled, Is.True);
         }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task WaitForNextActionAsync_FrameDelayMode_WhenStateIsStepping_SkipsDelay()
+        {
+            var mockReplayStateController = new MockReplayStateController
+            {
+                State = ReplayState.Stepping,
+                PauseDelegate = () => { }
+            };
+            var sut = new Delayer(DelayMode.DelayByFrameCount, mockReplayStateController)
+                { _lastFrameCount = 0 };
+            var nextAction = CreateFakeAction(frameCount: 1000);
+
+            var startFrame = Time.frameCount;
+            await sut.WaitForNextActionAsync(nextAction);
+            var endFrame = Time.frameCount;
+
+            Assert.That(endFrame - startFrame, Is.EqualTo(0).Or.EqualTo(1));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task WaitForNextActionAsync_TimeDelayMode_WhenStateIsStepping_SkipsDelay()
+        {
+            var mockReplayStateController = new MockReplayStateController
+            {
+                State = ReplayState.Stepping,
+                PauseDelegate = () => { }
+            };
+            var sut = new Delayer(DelayMode.DelayByTimestamp, mockReplayStateController)
+                { _lastTimestamp = 0f };
+            var nextAction = CreateFakeAction(timestamp: 1000f);
+
+            var startTime = Time.unscaledTime;
+            await sut.WaitForNextActionAsync(nextAction);
+            var endTime = Time.unscaledTime;
+
+            Assert.That(endTime - startTime, Is.LessThan(1.0f));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task WaitForNextActionAsync_FrameDelayMode_WhenSteppedDuringDelay_SkipsRemainingDelay()
+        {
+            var mockReplayStateController = new MockReplayStateController
+            {
+                State = ReplayState.Paused,
+                PauseDelegate = () => { }
+            };
+            var sut = new Delayer(DelayMode.DelayByFrameCount, mockReplayStateController)
+                { _lastFrameCount = 0 };
+            var nextAction = CreateFakeAction(frameCount: 1000);
+
+            var startFrame = Time.frameCount;
+            var task = sut.WaitForNextActionAsync(nextAction);
+            await UniTask.NextFrame(); // let delay loop reach the inner pause loop
+
+            mockReplayStateController.State = ReplayState.Stepping;
+            await task;
+            var endFrame = Time.frameCount;
+
+            Assert.That(endFrame - startFrame, Is.LessThan(10));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task WaitForNextActionAsync_TimeDelayMode_WhenSteppedDuringDelay_SkipsRemainingDelay()
+        {
+            var mockReplayStateController = new MockReplayStateController
+            {
+                State = ReplayState.Paused,
+                PauseDelegate = () => { }
+            };
+            var sut = new Delayer(DelayMode.DelayByTimestamp, mockReplayStateController)
+                { _lastTimestamp = 0f };
+            var nextAction = CreateFakeAction(timestamp: 1000f);
+
+            var startTime = Time.unscaledTime;
+            var task = sut.WaitForNextActionAsync(nextAction);
+            await UniTask.NextFrame(); // let delay loop reach the inner pause loop
+
+            mockReplayStateController.State = ReplayState.Stepping;
+            await task;
+            var endTime = Time.unscaledTime;
+
+            Assert.That(endTime - startTime, Is.LessThan(1.0f));
+        }
     }
 }
