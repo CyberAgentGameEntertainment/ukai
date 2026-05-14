@@ -11,7 +11,8 @@
       "TestHelper.RuntimeInternals",
       "TestHelper.UI",
       "TestHelper.Random",
-      "Unity.TextMeshPro"
+      "Unity.TextMeshPro",
+      "Unity.PerformanceTesting"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -25,6 +26,12 @@
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.test-framework.performance",
+            "expression": "3.0.0",
+            "define": "ENABLE_PERFORMANCE_TESTING"
+        }
+    ],
     "noEngineReferences": false
 }
