@@ -122,6 +122,21 @@ namespace Ukai
         public string ScreenshotDirectory =>
             Path.Combine(Path.GetDirectoryName(_filePath) ?? string.Empty, Path.GetFileNameWithoutExtension(_filePath));
 
+        internal VYaml.Serialization.YamlSerializerOptions GetOrCreateSerializerOptions()
+        {
+            throw new NotImplementedException();
+        }
+
+        internal string SerializeToString<T>(T value)
+        {
+            throw new NotImplementedException();
+        }
+
+        internal T DeserializeFromString<T>(string yaml)
+        {
+            throw new NotImplementedException();
+        }
+
         internal ISerializer GetOrCreateSerializer()
         {
             _serializer ??= CreateSerializer();

@@ -51,6 +51,17 @@ namespace Ukai.Internals
         }
 
         /// <summary>
+        /// Test-only constructor. Provides a file-free construction seam for unit tests.
+        /// </summary>
+        /// <param name="bytes">YAML content as bytes, with documents separated by "\n---\n" or starting with "---\n".</param>
+        /// <param name="options">Serializer options to use for deserialization.</param>
+        /// <param name="queueSize">Number of documents to read per ReadForward call.</param>
+        internal YamlReader(byte[] bytes, VYaml.Serialization.YamlSerializerOptions options, int queueSize)
+        {
+            throw new NotImplementedException();
+        }
+
+        /// <summary>
         /// Try to fill the read forward queue up to <see cref="ReadForwardQueue"/>.
         /// While parallel action depth is greater than 0, continue reading beyond the <see cref="_queueSize"/>.
         /// </summary>
