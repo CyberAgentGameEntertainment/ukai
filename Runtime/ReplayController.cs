@@ -107,7 +107,7 @@ namespace Ukai
                 _screenShortSideRatio = (float)currentShortSide / capturedShortSide;
             }
         }
-        // Note: YAMLの先頭に入っており `InitializeAction.ReplayActionAsync()` でここにセットされる
+        // Set by InitializeAction.ReplayActionAsync() from the first document in the YAML file.
 
         /// <inheritdoc/>
         public void Dispose()

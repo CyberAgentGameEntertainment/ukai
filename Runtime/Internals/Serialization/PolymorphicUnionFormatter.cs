@@ -38,10 +38,8 @@ namespace Ukai.Internals.Serialization
             _typeToTag = new Dictionary<Type, string>(tagToType.Count);
             _handlers = new Dictionary<Type, IConcreteHandler>(tagToType.Count);
 
-            // ConcreteHandler`1 is a nested type of the generic outer class, so CLR encodes
-            // it with two type parameters total (TBase from outer + TConcrete from inner).
-            // GetGenericTypeDefinition() gives the fully-open outer, and GetNestedType on
-            // that gives an open nested type with 2 params. MakeGenericType then takes both.
+            // typeof(ConcreteHandler<>) cannot be written directly because ConcreteHandler is a nested
+            // type that shares TBase with its outer class, requiring both type params in MakeGenericType.
             var openOuterType = GetType().GetGenericTypeDefinition();
             var openHandlerType = openOuterType.GetNestedType("ConcreteHandler`1", BindingFlags.NonPublic);
             var tBaseType = GetType().GetGenericArguments()[0];

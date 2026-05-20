@@ -133,6 +133,9 @@ namespace Ukai
             return _serializerOptions;
         }
 
+        internal byte[] SerializeToBytes<T>(T value)
+            => YamlSerializer.Serialize(value, GetOrCreateSerializerOptions()).ToArray();
+
         internal string SerializeToString<T>(T value)
         {
             var memory = YamlSerializer.Serialize(value, GetOrCreateSerializerOptions());

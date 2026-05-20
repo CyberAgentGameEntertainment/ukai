@@ -28,18 +28,15 @@ namespace Ukai.Internals
         /// </summary>
         public Queue<IReplayableAction> ReadForwardQueue { get; } = new();
 
-        /// <inheritdoc/>
         public void Dispose() { }
 
         /// <summary>
         /// Constructor.
         /// </summary>
         public YamlReader(ReplayConfig config)
+            : this(config.GetOrCreateSerializerOptions(), config.ReadForwardQueueSize,
+                File.ReadAllBytes(config.FilePath))
         {
-            _options = config.GetOrCreateSerializerOptions();
-            _queueSize = config.ReadForwardQueueSize;
-            _bytes = File.ReadAllBytes(config.FilePath);
-            _documents = ScanDocuments(_bytes);
         }
 
         /// <summary>
@@ -49,6 +46,11 @@ namespace Ukai.Internals
         /// <param name="options">Serializer options to use for deserialization.</param>
         /// <param name="queueSize">Number of documents to read per ReadForward call.</param>
         internal YamlReader(byte[] bytes, YamlSerializerOptions options, int queueSize)
+            : this(options, queueSize, bytes)
+        {
+        }
+
+        private YamlReader(YamlSerializerOptions options, int queueSize, byte[] bytes)
         {
             _options = options;
             _queueSize = queueSize;
@@ -144,27 +146,27 @@ namespace Ukai.Internals
 
         private static IReadOnlyList<(int Offset, int Length)> ScanDocuments(byte[] bytes)
         {
-            var starts = new List<int>();
+            var docs = new List<(int, int)>();
+            var prevStart = -1;
+
             for (int i = 0; i <= bytes.Length - 4; i++)
             {
                 bool lineStart = i == 0 || bytes[i - 1] == (byte)'\n';
-                if (lineStart &&
-                    bytes[i] == DocumentSeparator[0] &&
-                    bytes[i + 1] == DocumentSeparator[1] &&
-                    bytes[i + 2] == DocumentSeparator[2] &&
-                    bytes[i + 3] == DocumentSeparator[3])
-                {
-                    starts.Add(i);
-                }
+                if (!lineStart ||
+                    bytes[i] != DocumentSeparator[0] ||
+                    bytes[i + 1] != DocumentSeparator[1] ||
+                    bytes[i + 2] != DocumentSeparator[2] ||
+                    bytes[i + 3] != DocumentSeparator[3])
+                    continue;
+
+                if (prevStart >= 0)
+                    docs.Add((prevStart, i - prevStart));
+                prevStart = i;
             }
 
-            var docs = new List<(int, int)>(starts.Count);
-            for (int k = 0; k < starts.Count; k++)
-            {
-                int offset = starts[k];
-                int end = k + 1 < starts.Count ? starts[k + 1] : bytes.Length;
-                docs.Add((offset, end - offset));
-            }
+            if (prevStart >= 0)
+                docs.Add((prevStart, bytes.Length - prevStart));
+
             return docs;
         }
     }

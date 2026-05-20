@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Internals;
@@ -195,7 +194,6 @@ namespace Ukai
                 throw new InvalidOperationException("Replay is in progress.");
             }
 
-            // Create and initialize with stop callback
             var channel = new CaptureChannel(config);
             channel.Initialize(() =>
             {
@@ -203,7 +201,6 @@ namespace Ukai
                 Instance.StopCaptureAsync(config.Channel).Forget();
             });
 
-            // Add to dictionary (thread-safe)
             try
             {
                 await _channelsSemaphore.WaitAsync(cancellationToken);
@@ -214,15 +211,13 @@ namespace Ukai
                 _channelsSemaphore.Release();
             }
 
-            // Write initial action to this channel only
             var initAction = new InitializeAction(1D);
             await CaptureActionAsync(initAction, channel, true, cancellationToken);
             channel.Metadata.CaptureConditions = initAction;
 
-            // Start capture callbacks
             foreach (var callbacks in _captureStartCallbacks.OrderBy(x => x.CallbackOrder))
             {
-                await callbacks.AfterStartAsync(config.Channel, cancellationToken); // only for this channel
+                await callbacks.AfterStartAsync(config.Channel, cancellationToken);
             }
         }
 
@@ -239,15 +234,13 @@ namespace Ukai
                 throw new InvalidOperationException($"Capture is not in progress on channel {channel}.");
             }
 
-            // Stop capture callbacks
             foreach (var callbacks in _captureStopCallbacks.OrderBy(x => x.CallbackOrder))
             {
-                await callbacks.BeforeStopAsync(channel, cancellationToken); // only for this channel
+                await callbacks.BeforeStopAsync(channel, cancellationToken);
             }
 
             await captureChannel.CloseAsync(cancellationToken);
 
-            // Remove from dictionary (thread-safe)
             try
             {
                 await _channelsSemaphore.WaitAsync(cancellationToken);
@@ -305,12 +298,9 @@ namespace Ukai
         public async UniTask CaptureActionAsync(IReplayableAction action, int channel, bool takeScreenshot = true,
             CancellationToken cancellationToken = default)
         {
-            if (!IsCapturing)
-            {
+            if (!IsCapturing || !_channels.TryGetValue(channel, out var captureChannel))
                 return;
-            }
 
-            var captureChannel = _channels.Values.First(x => x.Config.Channel == channel);
             await CaptureActionAsync(action, captureChannel, takeScreenshot, cancellationToken);
         }
 
@@ -333,9 +323,7 @@ namespace Ukai
                 //  we decided not to optimize.
             }
 
-            var yaml = channel.Config.SerializeToString<IReplayableAction>(action);
-            var yamlBytes = Encoding.UTF8.GetBytes(yaml);
-
+            var yamlBytes = channel.Config.SerializeToBytes<IReplayableAction>(action);
             await channel.WriteAsync(yamlBytes, cancellationToken);
             channel.Metadata.LastScreenshot = action.Screenshot;
             channel.UpdateProgressMessage($"Captured:\n{action.GetType().Name}"); // TODO: replace with icon
