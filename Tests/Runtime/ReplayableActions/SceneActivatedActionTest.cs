@@ -44,11 +44,11 @@ namespace Ukai.ReplayableActions
             // Verify YAML content
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, "SceneActivatedAction");
             Assert.That(yaml[0], Does.Match(@"\!SceneActivatedAction
-sceneName: 'ButtonTest'
-scenePath: 'Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity'
+sceneName: ButtonTest
+scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
         }
 

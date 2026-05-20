@@ -4,7 +4,7 @@
 
 using System.Threading;
 using Ukai.ReplayableActions.Utils;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {

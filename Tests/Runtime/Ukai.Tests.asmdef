@@ -21,7 +21,6 @@
     "overrideReferences": true,
     "precompiledReferences": [
         "nunit.framework.dll",
-        "YamlDotNet.dll",
         "VYaml.Annotations.dll",
         "VYaml.dll"
     ],

@@ -32,10 +32,10 @@ namespace Ukai.ReplayableActions
             // Verify YAML content
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, "NoteAction");
             Assert.That(yaml[0], Does.Match(@"\!NoteAction
-notes: 'foo bar'
+notes: foo bar
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
         }
 

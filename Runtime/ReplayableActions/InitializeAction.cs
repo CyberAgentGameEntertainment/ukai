@@ -7,8 +7,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -18,7 +17,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct InitializeAction : IReplayableAction
     {
         private const int CurrentSchemaVersion = 5;
@@ -39,7 +38,6 @@ namespace Ukai.ReplayableActions
         /// Used in conjunction with <see cref="CaptureDateTime"/> as the capture data identifier on the cloud.
         /// </summary>
         /// <see href="https://docs.unity3d.com/ScriptReference/SystemInfo-deviceUniqueIdentifier.html"/>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string DeviceUniqueIdentifier { get; set; }
 
         /// <summary>
@@ -47,21 +45,18 @@ namespace Ukai.ReplayableActions
         /// Use as default display name.
         /// </summary>
         /// <see href="https://docs.unity3d.com/ScriptReference/SystemInfo-deviceModel.html"/>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string DeviceName { get; set; }
 
         /// <summary>
         /// Device model name from <see cref="UnityEngine.SystemInfo"/>.
         /// </summary>
         /// <see href="https://docs.unity3d.com/ScriptReference/SystemInfo-deviceModel.html"/>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string DeviceModel { get; set; }
 
         /// <summary>
         /// Operating system name with version from <see cref="UnityEngine.SystemInfo"/>.
         /// </summary>
         /// <see href="https://docs.unity3d.com/ScriptReference/SystemInfo-operatingSystem.html"/>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string OperatingSystem { get; set; }
 
         /// <summary>
@@ -87,7 +82,6 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Active scene name at the time of starting capture.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string ActiveSceneName { get; set; }
 
         /// <summary>
@@ -125,6 +119,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Constructor to used in tests.
         /// </summary>
+        [YamlConstructor]
         internal InitializeAction(int schemaVersion, DateTime captureDateTime, string deviceUniqueIdentifier,
             string deviceName, string deviceModel, string operatingSystem,
             int screenWidth, int screenHeight, string applicationVersion, string unityVersion, string activeSceneName,

@@ -2,76 +2,76 @@
 !InitializeAction
 schemaVersion: 4
 captureDateTime: 2025-12-17T14:11:54.7199150+09:00
-deviceUniqueIdentifier: 'DAE711DC-2998-5A3D-B203-5EF55B4634FA'
-deviceName: 'CA-20027163'
-deviceModel: 'Mac14,6'
-operatingSystem: 'Mac OS X 15.4.1'
+deviceUniqueIdentifier: DAE711DC-2998-5A3D-B203-5EF55B4634FA
+deviceName: CA-20027163
+deviceModel: Mac14,6
+operatingSystem: Mac OS X 15.4.1
 screenWidth: 1920
 screenHeight: 1080
 applicationVersion: 0.1.0
 unityVersion: 6000.0.35f1
-activeSceneName: 'uGUIDemo'
+activeSceneName: uGUIDemo
 timeoutSeconds: 1
 frameCount: 4777
 unscaledTime: 28.63026
-screenshot: 
+screenshot: null
 ---
 !VerifyActiveSceneAction
-activeSceneName: 'uGUIDemo'
+activeSceneName: uGUIDemo
 frameCount: 4779
 unscaledTime: 28.64969
-screenshot: 
+screenshot: null
 ---
 !ClickAction
 clickTarget: !ReplayableButton
-  name: 'Button (Legacy)'
-  path: '/Canvas/FinderDemo/Button (Legacy)'
-  text: 'Button'
-  texture: 'UISprite'
-clickPosition: '[999, 731]'
-notes: ""
-paginator: 
+  name: Button (Legacy)
+  path: /Canvas/FinderDemo/Button (Legacy)
+  text: Button
+  texture: UISprite
+clickPosition: [999, 731]
+notes: null
+paginator: null
 frameCount: 5032
 unscaledTime: 30.10492
 screenshot: Capture_0001.png
 ---
 !ClickAction
 clickTarget: !ReplayableButton
-  name: 'Button0'
-  path: '/Canvas/FinderDemo/Scroll View/Viewport/Content/Button0'
-  text: 'Button0'
-  texture: 'UISprite'
-clickPosition: '[1502, 816]'
-notes: ""
+  name: Button0
+  path: /Canvas/FinderDemo/Scroll View/Viewport/Content/Button0
+  text: Button0
+  texture: UISprite
+clickPosition: [1502, 816]
+notes: null
 paginator: !ReplayableObject
-  name: 'Scroll View'
-  path: '/Canvas/FinderDemo/Scroll View'
+  name: Scroll View
+  path: /Canvas/FinderDemo/Scroll View
 frameCount: 5451
 unscaledTime: 32.60575
 screenshot: Capture_0002.png
 ---
 !ClickAction
 clickTarget: !ReplayableButton
-  name: 'Button2'
-  path: '/Canvas/FinderDemo/Scroll View/Viewport/Content/Button2'
-  text: 'Button2'
-  texture: 'UISprite'
-clickPosition: '[1670, 611]'
-notes: ""
+  name: Button2
+  path: /Canvas/FinderDemo/Scroll View/Viewport/Content/Button2
+  text: Button2
+  texture: UISprite
+clickPosition: [1670, 611]
+notes: null
 paginator: !ReplayableObject
-  name: 'Scroll View'
-  path: '/Canvas/FinderDemo/Scroll View'
+  name: Scroll View
+  path: /Canvas/FinderDemo/Scroll View
 frameCount: 5618
 unscaledTime: 33.66273
 screenshot: Capture_0003.png
 ---
 !SwipeAction
 swipeTarget: !ReplayableObject
-  name: 'Scrollbar Vertical'
-  path: '/Canvas/FinderDemo/Scroll View/Scrollbar Vertical'
-beginPosition: '[1837, 780]'
-endPosition: '[1849, 505]'
-notes: ""
+  name: Scrollbar Vertical
+  path: /Canvas/FinderDemo/Scroll View/Scrollbar Vertical
+beginPosition: [1837, 780]
+endPosition: [1849, 505]
+notes: null
 frameCount: 5883
 unscaledTime: 35.47005
 screenshot: Capture_0004.png
@@ -80,15 +80,15 @@ durationFrames: 12
 ---
 !ClickAction
 clickTarget: !ReplayableButton
-  name: 'Button30'
-  path: '/Canvas/FinderDemo/Scroll View/Viewport/Content/Button30'
-  text: 'Button30'
-  texture: 'UISprite'
-clickPosition: '[1683, 360]'
-notes: ""
+  name: Button30
+  path: /Canvas/FinderDemo/Scroll View/Viewport/Content/Button30
+  text: Button30
+  texture: UISprite
+clickPosition: [1683, 360]
+notes: null
 paginator: !ReplayableObject
-  name: 'Scroll View'
-  path: '/Canvas/FinderDemo/Scroll View'
+  name: Scroll View
+  path: /Canvas/FinderDemo/Scroll View
 frameCount: 6111
 unscaledTime: 36.9134
 screenshot: Capture_0005.png

@@ -30,17 +30,18 @@ namespace Ukai
         private static ReplayConfig CreateConfig()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(path, @"!NoteAction
-notes: 'foo'
+            File.WriteAllText(path, @"---
+!NoteAction
+notes: foo
 frameCount: 30
 unscaledTime: 1.0
-screenshot:
+screenshot: null
 ---
 !NoteAction
-notes: 'bar'
+notes: bar
 frameCount: 60
 unscaledTime: 2.0
-screenshot:
+screenshot: null
 ");
             return new ReplayConfig { FilePath = path, Verbose = true, LogException = true };
         }
@@ -139,19 +140,16 @@ screenshot:
         public async Task StartReplayAsync_DeserializeYamlAndReplay()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            await File.WriteAllTextAsync(path, @"!ClickAction
+            await File.WriteAllTextAsync(path, @"---
+!ClickAction
 frameCount: 2
 unscaledTime: 1.23
 screenshot: null
 clickTarget: !ReplayableObject
   name: Button
   path: /Canvas/Button
-clickPosition: '[2, 3]'
+clickPosition: [2, 3]
 ");
-// Note: 抽象を指定しているのでタグの形で型が出力されている（ClickAction, Button）
-// Note: Vector2はUnityResolverで処理される（配列として扱われている）
-// Note: 終端に改行が入る
-// Note: YamlDotNetでは順序が異なる、screenshot: "null" は出力されない、配列が''で囲まれる → テストを修正（一致する必要はない）
 
             var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
             var controller = ReplayController.Instance;
@@ -174,7 +172,7 @@ screenshot: null
 clickTarget: !ReplayableObject
   name: Button
   path: /Canvas/Button
-clickPosition: '[2, 3]'
+clickPosition: [2, 3]
 ---
 !ClickAction
 frameCount: 5
@@ -184,7 +182,7 @@ clickTarget: !ReplayableButton
   name: Button
   path: /Canvas/Button
   text: Button
-clickPosition: '[5, 7]'
+clickPosition: [5, 7]
 ");
 
             var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
@@ -200,14 +198,15 @@ clickPosition: '[5, 7]'
         public async Task StartReplayAsync_BeyondTheAssembly_DeserializeYamlAndReplay()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            await File.WriteAllTextAsync(path, @"!FakeClickAction
+            await File.WriteAllTextAsync(path, @"---
+!FakeClickAction
 frameCount: 2
 unscaledTime: 1.23
 screenshot: null
 clickTarget: !ReplayableObject
   name: Button
   path: /Canvas/Button
-clickPosition: '[2, 3]'
+clickPosition: [2, 3]
 ");
 
             var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
@@ -563,7 +562,7 @@ screenshot: null
 clickTarget: !ReplayableObject
   name: Button
   path: /Canvas/Button
-clickPosition: '[2, 3]'
+clickPosition: [2, 3]
 ");
             var config = new ReplayConfig { FilePath = path, LogException = false };
             var controller = ReplayController.Instance;
@@ -599,7 +598,7 @@ screenshot: null
 clickTarget: !ReplayableObject
   name: Button
   path: /Canvas/Button
-clickPosition: '[2, 3]'
+clickPosition: [2, 3]
 ");
             var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
             var controller = ReplayController.Instance;
@@ -640,7 +639,7 @@ screenshot: null
 clickTarget: !ReplayableObject
   name: Button
   path: /Canvas/Button
-clickPosition: '[2, 3]'
+clickPosition: [2, 3]
 ");
             var config = new ReplayConfig { FilePath = path, LogException = false };
             var controller = ReplayController.Instance;
@@ -673,7 +672,7 @@ screenshot: null
 clickTarget: !ReplayableObject
   name: Button
   path: /Canvas/Button
-clickPosition: '[2, 3]'
+clickPosition: [2, 3]
 ---
 !ClickAction
 frameCount: 2
@@ -682,7 +681,7 @@ screenshot: null
 clickTarget: !ReplayableObject
   name: Button
   path: /Canvas/Button
-clickPosition: '[2, 3]'
+clickPosition: [2, 3]
 ");
             var config = new ReplayConfig { FilePath = path, TimeoutSeconds = 0.1f, LogException = false };
             var controller = ReplayController.Instance;
@@ -711,7 +710,8 @@ clickPosition: '[2, 3]'
         public async Task StartReplayAsync_ThrowsExceptionInAction_WithActionSequenceWindow_StateToPausedOnError()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            await File.WriteAllTextAsync(path, @"!StubActionThatThrowsException
+            await File.WriteAllTextAsync(path, @"---
+!StubActionThatThrowsException
 frameCount: 2
 unscaledTime: 1.23
 screenshot: null
@@ -736,7 +736,8 @@ screenshot: null
         public async Task StartReplayAsync_ThrowsExceptionInAction_WithoutActionSequenceWindow_ThrowsException()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            await File.WriteAllTextAsync(path, @"!StubActionThatThrowsException
+            await File.WriteAllTextAsync(path, @"---
+!StubActionThatThrowsException
 frameCount: 2
 unscaledTime: 1.23
 screenshot: null
@@ -770,14 +771,14 @@ frameCount: 2
 unscaledTime: 1.23
 screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 ---
 !StubParallelActionThatCallsOnError
 frameCount: 4
 unscaledTime: 5.67
 screenshot: null
 actionId: 0
-actionPhase: End
+actionPhase: end
 ---
 !NoteAction
 notes: 'foo'
@@ -791,7 +792,7 @@ screenshot:
             var task = controller.StartReplayAsync(config);
 
             LogAssert.Expect(LogType.Warning,
-                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: Start[\s\S]*"));
+                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: start[\s\S]*"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 
             await ReplayStateUtil.WaitFor(ReplayState.Paused);
@@ -812,14 +813,14 @@ frameCount: 2
 unscaledTime: 1.23
 screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 ---
 !StubParallelActionThatCallsOnError
 frameCount: 4
 unscaledTime: 5.67
 screenshot: null
 actionId: 0
-actionPhase: End
+actionPhase: end
 ");
             var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
             config.ReplayableTypes.Add(typeof(StubParallelActionThatCallsOnError));
@@ -827,7 +828,7 @@ actionPhase: End
             var task = controller.StartReplayAsync(config);
 
             LogAssert.Expect(LogType.Warning,
-                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: Start[\s\S]*"));
+                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: start[\s\S]*"));
             LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Parallel action failed.+"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 
@@ -848,14 +849,14 @@ frameCount: 2
 unscaledTime: 1.23
 screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 ---
 !StubParallelActionThatThrowsException
 frameCount: 4
 unscaledTime: 5.67
 screenshot: null
 actionId: 0
-actionPhase: End
+actionPhase: end
 ---
 !NoteAction
 notes: 'foo'
@@ -869,7 +870,7 @@ screenshot:
             var task = controller.StartReplayAsync(config);
 
             LogAssert.Expect(LogType.Warning,
-                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: End[\s\S]*"));
+                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: end[\s\S]*"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 
             await ReplayStateUtil.WaitFor(ReplayState.Paused);
@@ -890,14 +891,14 @@ frameCount: 2
 unscaledTime: 1.23
 screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 ---
 !StubParallelActionThatThrowsException
 frameCount: 4
 unscaledTime: 5.67
 screenshot: null
 actionId: 0
-actionPhase: End
+actionPhase: end
 ");
             var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
             config.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
@@ -905,7 +906,7 @@ actionPhase: End
             var task = controller.StartReplayAsync(config);
 
             LogAssert.Expect(LogType.Warning,
-                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: End[\s\S]*"));
+                new Regex(@"ReplayController: Not completed parallel action: .+\n[\s\S]*actionPhase: end[\s\S]*"));
             LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Parallel action failed.+"));
             LogAssert.Expect(LogType.Exception, "ApplicationException: Throw exception in ReplayActionAsync");
 

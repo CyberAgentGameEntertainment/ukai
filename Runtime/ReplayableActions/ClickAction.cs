@@ -12,8 +12,7 @@ using TestHelper.UI.Operators;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -23,7 +22,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// Use <see cref="ClickAndHoldAction"/> instead if you need parallel click-and-hold action.
     /// </remarks>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct ClickAction : IReplayableAction
     {
         /// <summary>
@@ -41,7 +40,6 @@ namespace Ukai.ReplayableActions
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Notes { get; set; }
 
         /// <summary>
@@ -90,6 +88,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Constructor to used in tests.
         /// </summary>
+        [YamlConstructor]
         public ClickAction(IReplayableObject clickTarget, Vector2 clickPosition, string notes,
             IReplayableObject paginator, int frameCount, float unscaledTime, string screenshot)
         {

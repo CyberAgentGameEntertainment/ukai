@@ -127,7 +127,7 @@ screenshot: Capture_0001\.png
 activeSceneName: .+
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 ---
 \!ClickAction
 clickTarget: \!ReplayableObject
@@ -135,10 +135,10 @@ clickTarget: \!ReplayableObject
   path: /ClickTargetGameObject
 clickPosition: \[2, 3\]
 notes: foo bar
-paginator:\s
+paginator: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
 // Note: 抽象を指定しているのでタグの形で型が出力されている（ClickAction, Button）
 // Note: Vector2はUnityResolverで処理される（flow sequence [x, y] として出力される）
@@ -169,10 +169,10 @@ clickTarget: \!ReplayableObject
   path: /ClickTargetGameObject
 clickPosition: \[2, 3\]
 notes: baz qux
-paginator:\s
+paginator: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
         }
 
@@ -207,9 +207,9 @@ endPosition: \[0, 0\]
 notes: foo bar
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[1], Does.Match(@"\!DragAction
@@ -221,9 +221,9 @@ endPosition: \[10, 20\]
 notes: foo bar baz
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: 0\.\d+
 "));
         }
@@ -266,12 +266,12 @@ dragTarget: \!ReplayableObject
   path: /ClickTargetGameObject
 beginPosition: \[2, 3\]
 endPosition: \[0, 0\]
-notes: """"
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[1], Does.Match(@"\!DragAction
@@ -280,12 +280,12 @@ dragTarget: \!ReplayableObject
   path: /ClickTarget2
 beginPosition: \[4, 5\]
 endPosition: \[0, 0\]
-notes: """"
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 1
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[2], Does.Match(@"\!DragAction
@@ -294,12 +294,12 @@ dragTarget: \!ReplayableObject
   path: /ClickTarget2
 beginPosition: \[4, 5\]
 endPosition: \[10, 20\]
-notes: """"
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 1
-actionPhase: End
+actionPhase: end
 duration: 0\.\d+
 "));
             Assert.That(yaml[3], Does.Match(@"\!DragAction
@@ -308,12 +308,12 @@ dragTarget: \!ReplayableObject
   path: /ClickTargetGameObject
 beginPosition: \[2, 3\]
 endPosition: \[30, 40\]
-notes: """"
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: 0\.\d+
 "));
         }

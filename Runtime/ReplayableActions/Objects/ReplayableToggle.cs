@@ -6,29 +6,25 @@ using Ukai.Extensions;
 using TestHelper.UI.Extensions;
 using TMPro;
 using UnityEngine.UI;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions.Objects
 {
     /// <summary>
     /// Serializable object of the <see cref="UnityEngine.UI.Toggle"/> with any component.
     /// </summary>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct ReplayableToggle : IReplayableObject
     {
         /// <inheritdoc/>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Name { get; set; }
 
         /// <inheritdoc/>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Path { get; set; }
 
         /// <summary>
         /// <c>Text</c> of <see cref="UnityEngine.UI.Toggle"/>.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Text { get; set; }
 
         /// <summary>
@@ -37,6 +33,7 @@ namespace Ukai.ReplayableActions.Objects
         /// <param name="name"></param>
         /// <param name="path"></param>
         /// <param name="text"></param>
+        [YamlConstructor]
         public ReplayableToggle(string name, string path, string text)
         {
             Name = name;

@@ -31,7 +31,7 @@ namespace Ukai.UI
             }
 
             var raw = File.ReadAllText(metaFilePath);
-            var meta = config.GetOrCreateDeserializer().Deserialize<Metadata>(raw);
+            var meta = config.DeserializeFromString<Metadata>(raw);
             if (string.IsNullOrEmpty(meta.Title))
             {
                 meta.Title = Path.GetFileNameWithoutExtension(metaFilePath);

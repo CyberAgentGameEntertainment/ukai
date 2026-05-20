@@ -51,30 +51,30 @@ namespace Ukai.Components
             Assert.That(actual, Has.Count.EqualTo(2));
             Assert.That(actual[0], Does.Match(@"!DragAction
 dragTarget: !ReplayableObject
-  name: 'Image'
-  path: '/Canvas/Image'
-beginPosition: '\[50, 50\]'
-endPosition: '\[0, 0\]'
-notes: """"
+  name: Image
+  path: /Canvas/Image
+beginPosition: \[50, 50\]
+endPosition: \[0, 0\]
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(actual[1], Does.Match(@"!DragAction
 dragTarget: !ReplayableObject
-  name: 'Image'
-  path: '/Canvas/Image'
-beginPosition: '\[50, 50\]'
-endPosition: '\[270, 190\]'
-notes: """"
+  name: Image
+  path: /Canvas/Image
+beginPosition: \[50, 50\]
+endPosition: \[270, 190\]
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: \d+\.\d+
 "));
         }
@@ -104,30 +104,30 @@ duration: \d+\.\d+
             Assert.That(actual, Has.Count.EqualTo(2));
             Assert.That(actual[0], Does.Match(@"!DragAction
 dragTarget: !ReplayableObject
-  name: 'Image'
-  path: '/Canvas/Image'
-beginPosition: '\[50, 50\]'
-endPosition: '\[0, 0\]'
-notes: """"
+  name: Image
+  path: /Canvas/Image
+beginPosition: \[50, 50\]
+endPosition: \[0, 0\]
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(actual[1], Does.Match(@"!DragAction
 dragTarget: !ReplayableObject
-  name: 'Image'
-  path: '/Canvas/Image'
-beginPosition: '\[50, 50\]'
-endPosition: '\[0, 0\]'
-notes: 'Drag canceled due to destroy GameObject'
+  name: Image
+  path: /Canvas/Image
+beginPosition: \[50, 50\]
+endPosition: \[0, 0\]
+notes: Drag canceled due to destroy GameObject
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: \d+\.\d+
 "));
         }

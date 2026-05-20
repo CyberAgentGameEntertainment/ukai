@@ -48,26 +48,26 @@ namespace Ukai.Components
             Assert.That(yaml, Has.Count.EqualTo(2));
             Assert.That(yaml[0], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
-  name: 'Capsule'
-  path: '/Capsule'
-position: '\[0, 0, 0\]'
+  name: Capsule
+  path: /Capsule
+position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[1], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
-  name: 'Capsule'
-  path: '/Capsule'
-position: '\[-?\d+\.?\d*, -?\d+\.?\d*, -?\d+\.?\d*\]'
+  name: Capsule
+  path: /Capsule
+position: \[-?\d+\.?\d*, -?\d+\.?\d*, -?\d+\.?\d*\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: 0\.?\d*
 "));
         }
@@ -114,39 +114,39 @@ duration: 0\.?\d*
             Assert.That(yaml, Has.Count.EqualTo(4));
             Assert.That(yaml[0], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
-  name: 'Capsule'
-  path: '/Capsule'
-position: '\[0, 0, 0\]'
+  name: Capsule
+  path: /Capsule
+position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[1], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
-  name: 'Capsule'
-  path: '/Capsule'
-position: '\[2, 1, 3\]'
+  name: Capsule
+  path: /Capsule
+position: \[2, 1, 3\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: 2\.?\d*
 ")); // Note: move to (2,1,3), duration around 2 seconds
 
             Assert.That(yaml[3], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
-  name: 'Capsule'
-  path: '/Capsule'
-position: '\[5, 1, 7\]'
+  name: Capsule
+  path: /Capsule
+position: \[5, 1, 7\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0003\.png
 actionId: 1
-actionPhase: End
+actionPhase: end
 duration: 2\.?\d*
 ")); // Note: move to (5,1,7), duration around 2 seconds
         }
@@ -179,26 +179,26 @@ duration: 2\.?\d*
             Assert.That(yaml, Has.Count.EqualTo(2));
             Assert.That(yaml[0], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
-  name: 'Capsule'
-  path: '/Capsule'
-position: '\[0, 0, 0\]'
+  name: Capsule
+  path: /Capsule
+position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[1], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
-  name: 'Capsule'
-  path: '/Capsule'
-position: '\[2, 1, 3\]'
+  name: Capsule
+  path: /Capsule
+position: \[2, 1, 3\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: 0\.?\d*
 ")); // Note: move to (2,1,3), duration around 0 seconds
         }

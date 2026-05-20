@@ -7,7 +7,7 @@ using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
 using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -15,7 +15,7 @@ namespace Ukai.ReplayableActions
     /// Capture and replay the local position and angle of the <see cref="Transform"/>.
     /// It is mainly intended to capture the <c>Camera</c> position and angle.
     /// </summary>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct TransformAction : IReplayableAction
     {
         /// <summary>
@@ -66,6 +66,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Constructor to used in tests.
         /// </summary>
+        [YamlConstructor]
         public TransformAction(IReplayableObject transformTarget, Vector3 position, Quaternion rotation, Vector3 scale,
             int frameCount, float unscaledTime, string screenshot)
         {

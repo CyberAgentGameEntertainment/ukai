@@ -9,8 +9,7 @@ using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -20,7 +19,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// Use <see cref="DragAction"/> instead if you need parallel drag-and-drop action.
     /// </remarks>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct SwipeAction : IMultiFrameReplayableAction
     {
         /// <summary>
@@ -43,7 +42,6 @@ namespace Ukai.ReplayableActions
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Notes { get; set; }
 
         /// <inheritdoc/>
@@ -76,6 +74,22 @@ namespace Ukai.ReplayableActions
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
         public string IconText => SwipeTarget.Name;
+
+        [YamlConstructor]
+        internal SwipeAction(IReplayableObject swipeTarget, Vector2 beginPosition, Vector2 endPosition, string notes,
+            int frameCount, float unscaledTime, string screenshot, float duration, int durationFrames)
+        {
+            SwipeTarget = swipeTarget;
+            BeginPosition = beginPosition;
+            EndPosition = endPosition;
+            Notes = notes;
+            FrameCount = frameCount;
+            UnscaledTime = unscaledTime;
+            Screenshot = screenshot;
+            Duration = duration;
+            DurationFrames = durationFrames;
+            ReplaySequence = 0;
+        }
 
         /// <summary>
         /// Constructor to use when capturing an action.

@@ -216,7 +216,7 @@ namespace Ukai
                     var action = yamlReader.ReadForwardQueue.Dequeue();
                     if (VerboseLogger != null)
                     {
-                        var yaml = Config.GetOrCreateSerializer().Serialize(action);
+                        var yaml = Config.SerializeToString<IReplayableAction>(action);
                         VerboseLogger.Log(nameof(ReplayController), $"Next action:\n{yaml}");
                     }
 
@@ -282,7 +282,7 @@ namespace Ukai
                 }
                 catch (Exception e)
                 {
-                    var yaml = Config.GetOrCreateSerializer().Serialize(action);
+                    var yaml = Config.SerializeToString<IReplayableAction>(action);
                     Logger.LogWarning(nameof(ReplayController), $"Not completed action: {e.Message}\n{yaml}");
 
                     if (_actionSequenceWindow == null)
@@ -497,7 +497,7 @@ namespace Ukai
         {
             // Note: no transition state check for parallel action errors.
 
-            var yaml = Config.GetOrCreateSerializer().Serialize(action);
+            var yaml = Config.SerializeToString<IReplayableAction>(action);
             Logger.LogWarning(nameof(ReplayController), $"Not completed parallel action: {e.Message}\n{yaml}");
 
             if (_actionSequenceWindow == null)

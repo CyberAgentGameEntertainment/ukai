@@ -11,8 +11,8 @@ using Ukai.ReplayableActions.Objects;
 using Ukai.ReplayableActions.Utils;
 using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
+using VYaml.Annotations;
 using UnityEngine.AI;
-using YamlDotNet.Serialization;
 
 namespace Ukai.ReplayableActions
 {
@@ -22,7 +22,7 @@ namespace Ukai.ReplayableActions
     /// </summary>
     /// <seealso cref="NavMeshMovementReplayer"/>
     /// <seealso cref="OnScreenStickMovementReplayer"/>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct MoveAction : IParallelReplayableAction
     {
         /// <summary>
@@ -72,6 +72,22 @@ namespace Ukai.ReplayableActions
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
         public bool Invalid { get; set; }
+
+        [YamlConstructor]
+        internal MoveAction(IReplayableObject movingObject, Vector3 position, int frameCount, float unscaledTime,
+            string screenshot, int actionId, ParallelActionPhase actionPhase, float duration)
+        {
+            MovingObject = movingObject;
+            Position = position;
+            FrameCount = frameCount;
+            UnscaledTime = unscaledTime;
+            Screenshot = screenshot;
+            ActionId = actionId;
+            ActionPhase = actionPhase;
+            Duration = duration;
+            Invalid = false;
+            ReplaySequence = 0;
+        }
 
         /// <summary>
         /// Constructor to use when capturing an action.

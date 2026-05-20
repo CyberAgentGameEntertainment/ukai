@@ -6,15 +6,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using Ukai.Converters;
+using System.Text;
 using Ukai.Datastore;
+using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
 using Ukai.UI;
 using UnityEngine;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
-using YamlDotNet.Serialization.NamingConventions;
+using VYaml.Annotations;
+using VYaml.Serialization;
 
 namespace Ukai
 {
@@ -31,8 +31,7 @@ namespace Ukai
         [SuppressMessage("ReSharper", "InconsistentNaming")]
         protected string _filePath;
 
-        private ISerializer _serializer;
-        private IDeserializer _deserializer;
+        private YamlSerializerOptions _serializerOptions;
 
         /// <summary>
         /// List of supported <see cref="IReplayableAction"/> and <see cref="IReplayableObject"/> types.
@@ -64,20 +63,6 @@ namespace Ukai
 
             // metadata of capture data
             typeof(Metadata),
-        };
-
-        /// <summary>
-        /// List of type converters.
-        /// </summary>
-        /// <remarks>
-        /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
-        /// </remarks>
-        public List<IYamlTypeConverter> TypeConverters { get; } = new()
-        {
-            // built-in converters
-            new Vector2Converter(),
-            new Vector3Converter(),
-            new QuaternionConverter(),
         };
 
         /// <summary>
@@ -122,69 +107,42 @@ namespace Ukai
         public string ScreenshotDirectory =>
             Path.Combine(Path.GetDirectoryName(_filePath) ?? string.Empty, Path.GetFileNameWithoutExtension(_filePath));
 
-        internal VYaml.Serialization.YamlSerializerOptions GetOrCreateSerializerOptions()
+        internal YamlSerializerOptions GetOrCreateSerializerOptions()
         {
-            throw new NotImplementedException();
+            if (_serializerOptions != null)
+                return _serializerOptions;
+
+            var tagToType = new Dictionary<string, Type>(ReplayableTypes.Count);
+            foreach (var type in ReplayableTypes)
+                tagToType["!" + type.Name] = type;
+
+            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(tagToType);
+            var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(tagToType);
+            var resolver = CompositeResolver.Create(new IYamlFormatterResolver[]
+            {
+                new UkaiResolver(actionFmt, objectFmt),
+                UnityResolver.Instance,
+                StandardResolver.Instance,
+            });
+
+            _serializerOptions = new YamlSerializerOptions
+            {
+                Resolver = resolver,
+                NamingConvention = NamingConvention.LowerCamelCase,
+            };
+            return _serializerOptions;
         }
 
         internal string SerializeToString<T>(T value)
         {
-            throw new NotImplementedException();
+            var memory = YamlSerializer.Serialize(value, GetOrCreateSerializerOptions());
+            return Encoding.UTF8.GetString(memory.Span);
         }
 
         internal T DeserializeFromString<T>(string yaml)
         {
-            throw new NotImplementedException();
-        }
-
-        internal ISerializer GetOrCreateSerializer()
-        {
-            _serializer ??= CreateSerializer();
-            return _serializer;
-        }
-
-        private ISerializer CreateSerializer()
-        {
-            var builder = new SerializerBuilder();
-
-            foreach (var type in ReplayableTypes)
-            {
-                builder.WithTagMapping(new TagName("!" + type.Name), type);
-            }
-
-            foreach (var converter in TypeConverters)
-            {
-                builder.WithTypeConverter(converter);
-            }
-
-            return builder
-                .WithNamingConvention(CamelCaseNamingConvention.Instance)
-                .Build();
-        }
-
-        public IDeserializer GetOrCreateDeserializer()
-        {
-            _deserializer ??= CreateDeserializer();
-            return _deserializer;
-        }
-
-        private IDeserializer CreateDeserializer()
-        {
-            var builder = new DeserializerBuilder();
-
-            foreach (var type in ReplayableTypes)
-            {
-                builder.WithTagMapping(new TagName("!" + type.Name), type);
-            }
-
-            foreach (var converter in TypeConverters)
-            {
-                builder.WithTypeConverter(converter);
-            }
-
-            return builder
-                .WithNamingConvention(CamelCaseNamingConvention.Instance)
-                .Build();
+            var bytes = Encoding.UTF8.GetBytes(yaml);
+            return YamlSerializer.Deserialize<T>(bytes, GetOrCreateSerializerOptions());
         }
     }
 }

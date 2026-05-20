@@ -11,15 +11,14 @@ using TestHelper.UI.Operators;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
     /// <summary>
     /// Capture and replay that text input in <see cref="UnityEngine.UI.InputField"/> and <see cref="TMPro.TMP_InputField"/>.
     /// </summary>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct TextInputAction : IReplayableAction
     {
         /// <summary>
@@ -30,7 +29,6 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Input text.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Text { get; set; }
 
         /// <summary>
@@ -66,6 +64,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Constructor to used in tests.
         /// </summary>
+        [YamlConstructor]
         public TextInputAction(IReplayableObject inputTarget, string text, IReplayableObject paginator, int frameCount,
             float unscaledTime, string screenshot)
         {

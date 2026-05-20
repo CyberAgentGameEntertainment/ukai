@@ -24,7 +24,7 @@ namespace Ukai.UI
     public class ActionSequenceWindowTest
     {
         private readonly IReplayStateController _controller = new MockReplayStateController();
-        private readonly ReplayConfig _config = new();
+        private readonly ReplayConfig _config = new() { ReplayableTypes = { typeof(DummyAction) } };
 
         private const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
         private const string ActionDetailWindowName = "ActionDetailWindow(Clone)";

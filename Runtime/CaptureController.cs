@@ -333,7 +333,7 @@ namespace Ukai
                 //  we decided not to optimize.
             }
 
-            var yaml = channel.Config.GetOrCreateSerializer().Serialize(action); // Note: YamlDotNetでは型（Action）を指定しないこと
+            var yaml = channel.Config.SerializeToString<IReplayableAction>(action);
             var yamlBytes = Encoding.UTF8.GetBytes(yaml);
 
             await channel.WriteAsync(yamlBytes, cancellationToken);
