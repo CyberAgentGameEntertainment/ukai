@@ -21,7 +21,7 @@ namespace Ukai
     [TestFixture]
     public class PerformanceTest
     {
-        private const string MeasurePackageVersion = "0.11.0";
+        private const string MeasurePackageVersion = "0.11.0-VYaml";
         private const string TestScene = "../Scenes/ButtonTest.unity";
         private const string GcAllocatedInFrame = "GC Allocated In Frame";
         private const string GcAllocatedBytes = "GC.Allocated.Bytes";

@@ -20,7 +20,7 @@ namespace Ukai.ReplayableActions
     [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct InitializeAction : IReplayableAction
     {
-        private const int CurrentSchemaVersion = 5;
+        private const int CurrentSchemaVersion = 6;
 
         /// <summary>
         /// YAML schema version.

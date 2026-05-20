@@ -107,7 +107,7 @@ namespace Ukai
             var yaml = await File.ReadAllTextAsync(path);
             Assert.That(yaml, Does.Match(@"---
 \!InitializeAction
-schemaVersion: 5
+schemaVersion: 6
 captureDateTime: .+
 deviceUniqueIdentifier: .+
 deviceName: .+
