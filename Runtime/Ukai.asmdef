@@ -15,8 +15,7 @@
   "overrideReferences": true,
   "precompiledReferences": [
     "VYaml.Annotations.dll",
-    "VYaml.dll",
-    "YamlDotNet.dll"
+    "VYaml.dll"
   ],
     "autoReferenced": true,
   "defineConstraints": [

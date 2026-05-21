@@ -6,7 +6,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.UI;
 using UnityEngine;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -46,7 +46,7 @@ namespace Ukai.ReplayableActions
         /// Set in <see cref="CaptureController.CaptureActionAsync(IReplayableAction,bool,CancellationToken)"/> method, so it does not need to be set by the constructor or the game title.
         /// </summary>
         /// <remarks>
-        /// Why have a public setter? Because of YamlDotNet limitations.
+        /// Requires a public setter for VYaml source-generated deserialization.
         /// </remarks>
         string Screenshot { get; set; }
 

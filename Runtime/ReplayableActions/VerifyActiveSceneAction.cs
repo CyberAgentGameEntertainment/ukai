@@ -7,8 +7,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -18,13 +17,12 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial class VerifyActiveSceneAction : IReplayableAction, ICaptureStartCallbacks
     {
         /// <summary>
         /// Active scene name.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string ActiveSceneName { get; set; }
 
         /// <inheritdoc/>

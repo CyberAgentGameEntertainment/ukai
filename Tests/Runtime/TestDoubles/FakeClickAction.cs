@@ -13,13 +13,12 @@ using TestHelper.UI.Operators;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 using DelayType = Ukai.ReplayableActions.DelayType;
 
 namespace Ukai.TestDoubles
 {
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct FakeClickAction : IReplayableAction
     {
         /// <summary>
@@ -37,7 +36,6 @@ namespace Ukai.TestDoubles
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Notes { get; set; }
 
         /// <summary>
@@ -73,6 +71,7 @@ namespace Ukai.TestDoubles
         /// <summary>
         /// Constructor to use when replaying an action.
         /// </summary>
+        [YamlConstructor]
         public FakeClickAction(IReplayableObject clickTarget, Vector2 clickPosition, string notes,
             IReplayableObject paginator, int frameCount, float unscaledTime, string screenshot)
         {

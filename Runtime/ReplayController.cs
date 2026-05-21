@@ -107,7 +107,7 @@ namespace Ukai
                 _screenShortSideRatio = (float)currentShortSide / capturedShortSide;
             }
         }
-        // Note: YAMLの先頭に入っており `InitializeAction.ReplayActionAsync()` でここにセットされる
+        // Set by InitializeAction.ReplayActionAsync() from the first document in the YAML file.
 
         /// <inheritdoc/>
         public void Dispose()
@@ -216,7 +216,7 @@ namespace Ukai
                     var action = yamlReader.ReadForwardQueue.Dequeue();
                     if (VerboseLogger != null)
                     {
-                        var yaml = Config.GetOrCreateSerializer().Serialize(action);
+                        var yaml = Config.SerializeToString<IReplayableAction>(action);
                         VerboseLogger.Log(nameof(ReplayController), $"Next action:\n{yaml}");
                     }
 
@@ -282,7 +282,7 @@ namespace Ukai
                 }
                 catch (Exception e)
                 {
-                    var yaml = Config.GetOrCreateSerializer().Serialize(action);
+                    var yaml = Config.SerializeToString<IReplayableAction>(action);
                     Logger.LogWarning(nameof(ReplayController), $"Not completed action: {e.Message}\n{yaml}");
 
                     if (_actionSequenceWindow == null)
@@ -497,7 +497,7 @@ namespace Ukai
         {
             // Note: no transition state check for parallel action errors.
 
-            var yaml = Config.GetOrCreateSerializer().Serialize(action);
+            var yaml = Config.SerializeToString<IReplayableAction>(action);
             Logger.LogWarning(nameof(ReplayController), $"Not completed parallel action: {e.Message}\n{yaml}");
 
             if (_actionSequenceWindow == null)

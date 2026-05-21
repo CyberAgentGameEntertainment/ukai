@@ -1,0 +1,11 @@
+---
+!ClickAction
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: [2, 3]
+notes: null
+paginator: null
+frameCount: 2
+unscaledTime: 1.0
+screenshot: null

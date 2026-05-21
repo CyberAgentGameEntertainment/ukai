@@ -10,15 +10,15 @@ using Ukai.ReplayableActions.Utils;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
+using VYaml.Annotations;
 using UnityEngine.UI;
-using YamlDotNet.Serialization;
 
 namespace Ukai.ReplayableActions
 {
     /// <summary>
     /// Capture and replay that value changed a <see cref="UnityEngine.UI.Toggle"/>.
     /// </summary>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct ToggleAction : IReplayableAction
     {
         /// <summary>
@@ -77,6 +77,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Constructor to used in tests.
         /// </summary>
+        [YamlConstructor]
         public ToggleAction(IReplayableObject toggleTarget, bool isOn, IReplayableObject paginator, int frameCount,
             float unscaledTime, string screenshot)
         {

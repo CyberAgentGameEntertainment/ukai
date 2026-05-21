@@ -5,8 +5,7 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -14,13 +13,12 @@ namespace Ukai.ReplayableActions
     /// Note action that only adds notes to the capture log.
     /// Does nothing during replay.
     /// </summary>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct NoteAction : IReplayableAction
     {
         /// <summary>
         /// Notes.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Notes { get; set; }
 
         /// <inheritdoc/>

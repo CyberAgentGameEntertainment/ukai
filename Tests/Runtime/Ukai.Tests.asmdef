@@ -11,7 +11,9 @@
       "TestHelper.RuntimeInternals",
       "TestHelper.UI",
       "TestHelper.Random",
-      "Unity.TextMeshPro"
+      "Unity.TextMeshPro",
+      "Unity.PerformanceTesting",
+      "VYaml.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -19,12 +21,19 @@
     "overrideReferences": true,
     "precompiledReferences": [
         "nunit.framework.dll",
-        "YamlDotNet.dll"
+        "VYaml.Annotations.dll",
+        "VYaml.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.test-framework.performance",
+            "expression": "3.0.0",
+            "define": "ENABLE_PERFORMANCE_TESTING"
+        }
+    ],
     "noEngineReferences": false
 }

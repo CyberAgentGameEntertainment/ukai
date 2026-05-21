@@ -15,10 +15,11 @@ A capture and replay framework for games made with Unity.
 
 - [UniTask](https://github.com/Cysharp/UniTask) v2.5.1 or newer
 - [UI Test Helper](https://github.com/nowsprinting/test-helper.ui) v1.2.2 or newer
+- [VYaml Unity-specific extensions](https://github.com/hadashiA/VYaml#unity) v1.3.0 or newer
 
 ### NuGet Packages
 
-- [YamlDotNet](https://www.nuget.org/packages/YamlDotNet/) v16.3.0 or newer
+- [VYaml](https://www.nuget.org/packages/VYaml/) v1.3.0 or newer
 
 ### Optional
 

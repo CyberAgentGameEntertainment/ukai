@@ -1,25 +1,22 @@
 using Ukai.ReplayableActions;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.Datastore
 {
     /// <summary>
     /// Metadata for capture data.
     /// </summary>
-    [YamlSerializable]
-    public class Metadata
+    [YamlObject(NamingConvention.LowerCamelCase)]
+    public partial class Metadata
     {
         /// <summary>
         /// Title of the capture data.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Title { get; set; }
 
         /// <summary>
         /// Description of the capture data.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.Literal)]
         public string Description { get; set; }
 
         /// <summary>
@@ -28,7 +25,6 @@ namespace Ukai.Datastore
         /// <remarks>
         /// In the future, we will replay the captured data as an automated test and pass the final screenshot and this prompt to the LLM for pass/fail evaluation.
         /// </remarks>
-        [YamlMember(ScalarStyle = ScalarStyle.Literal)]
         public string Expected { get; set; }
 
         /// <summary>
@@ -44,7 +40,6 @@ namespace Ukai.Datastore
         /// <summary>
         /// Active scene name at the last of capture.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string LastActiveSceneName { get; set; }
 
         /// <summary>

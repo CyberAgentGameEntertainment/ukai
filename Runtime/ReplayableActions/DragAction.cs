@@ -11,8 +11,7 @@ using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -22,7 +21,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// Use <see cref="SwipeAction"/> instead if you need serial swipe/flick action.
     /// </remarks>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct DragAction : IParallelReplayableAction
     {
         /// <summary>
@@ -45,7 +44,6 @@ namespace Ukai.ReplayableActions
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Notes { get; set; }
 
         /// <inheritdoc/>
@@ -85,6 +83,25 @@ namespace Ukai.ReplayableActions
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
         public bool Invalid { get; set; }
+
+        [YamlConstructor]
+        internal DragAction(IReplayableObject dragTarget, Vector2 beginPosition, Vector2 endPosition, string notes,
+            int frameCount, float unscaledTime, string screenshot, int actionId, ParallelActionPhase actionPhase,
+            float duration)
+        {
+            DragTarget = dragTarget;
+            BeginPosition = beginPosition;
+            EndPosition = endPosition;
+            Notes = notes;
+            FrameCount = frameCount;
+            UnscaledTime = unscaledTime;
+            Screenshot = screenshot;
+            ActionId = actionId;
+            ActionPhase = actionPhase;
+            Duration = duration;
+            Invalid = false;
+            ReplaySequence = 0;
+        }
 
         /// <summary>
         /// Constructor to use when capturing an action.

@@ -12,8 +12,7 @@ using Ukai.ReplayableActions.Utils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -24,7 +23,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="ClickAction"/> instead if you need a simple click action.
     /// Use <see cref="DragAction"/> instead if you need to capture other actions while holding down.
     /// </remarks>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     public partial struct ClickAndHoldAction : IMultiFrameReplayableAction
     {
         /// <summary>
@@ -42,7 +41,6 @@ namespace Ukai.ReplayableActions
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Notes { get; set; }
 
         /// <summary>
@@ -93,6 +91,23 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         public int DurationFrames { get; set; }
+
+        [YamlConstructor]
+        internal ClickAndHoldAction(IReplayableObject clickTarget, Vector2 clickPosition, string notes,
+            IReplayableObject paginator, int frameCount, float unscaledTime, string screenshot,
+            float duration, int durationFrames)
+        {
+            ClickTarget = clickTarget;
+            ClickPosition = clickPosition;
+            Notes = notes;
+            Paginator = paginator;
+            FrameCount = frameCount;
+            UnscaledTime = unscaledTime;
+            Screenshot = screenshot;
+            Duration = duration;
+            DurationFrames = durationFrames;
+            ReplaySequence = 0;
+        }
 
         /// <summary>
         /// Constructor to use when capturing an action.

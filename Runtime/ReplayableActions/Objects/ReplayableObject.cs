@@ -4,23 +4,20 @@
 
 using TestHelper.UI.Extensions;
 using UnityEngine;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions.Objects
 {
     /// <summary>
     /// Serializable object of the <see cref="UnityEngine.GameObject"/>.
     /// </summary>
-    [YamlSerializable]
-    public struct ReplayableObject : IReplayableObject
+    [YamlObject(NamingConvention.LowerCamelCase)]
+    public partial struct ReplayableObject : IReplayableObject
     {
         /// <inheritdoc/>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Name { get; set; }
 
         /// <inheritdoc/>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string Path { get; set; }
 
         /// <summary>
@@ -28,6 +25,7 @@ namespace Ukai.ReplayableActions.Objects
         /// </summary>
         /// <param name="name"></param>
         /// <param name="path"></param>
+        [YamlConstructor]
         public ReplayableObject(string name, string path)
         {
             Name = name;

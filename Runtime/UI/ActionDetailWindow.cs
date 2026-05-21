@@ -118,7 +118,7 @@ namespace Ukai.UI
                 }
             }
 
-            _yamlText.text = _config.GetOrCreateSerializer().Serialize(action);
+            _yamlText.text = _config.SerializeToString<IReplayableAction>(action);
             _yamlText.rectTransform.anchoredPosition = new Vector2(5f, yOffset);
 
             _detailContent.SetSizeWithCurrentAnchors(

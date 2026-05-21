@@ -6,8 +6,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
+using VYaml.Annotations;
 
 namespace Ukai.ReplayableActions
 {
@@ -18,19 +17,17 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
-    [YamlSerializable]
+    [YamlObject(NamingConvention.LowerCamelCase)]
     internal partial struct SceneLoadedAction : IReplayableAction
     {
         /// <summary>
         /// Loaded scene name.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string SceneName { get; set; }
 
         /// <summary>
         /// Loaded scene file path.
         /// </summary>
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         public string ScenePath { get; set; }
 
         /// <summary>
@@ -66,6 +63,19 @@ namespace Ukai.ReplayableActions
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
         public string IconText => null;
+
+        [YamlConstructor]
+        internal SceneLoadedAction(string sceneName, string scenePath, string loadSceneMode, int frameCount,
+            float unscaledTime, string screenshot)
+        {
+            SceneName = sceneName;
+            ScenePath = scenePath;
+            LoadSceneMode = loadSceneMode;
+            FrameCount = frameCount;
+            UnscaledTime = unscaledTime;
+            Screenshot = screenshot;
+            ReplaySequence = 0;
+        }
 
         /// <summary>
         /// Constructor to use when capturing an action.

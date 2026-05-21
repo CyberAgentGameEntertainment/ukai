@@ -19,11 +19,11 @@ namespace Ukai.TestUtils
 
             Assert.That(actual[0], Is.EqualTo(@"!SwipeAction
 swipeTarget: !ReplayableObject
-  name: 'Scrollbar Vertical'
-  path: '/Canvas/FinderDemo/Scroll View/Scrollbar Vertical'
-beginPosition: '[1837, 780]'
-endPosition: '[1849, 505]'
-notes: """"
+  name: Scrollbar Vertical
+  path: /Canvas/FinderDemo/Scroll View/Scrollbar Vertical
+beginPosition: [1837, 780]
+endPosition: [1849, 505]
+notes: null
 frameCount: 5883
 unscaledTime: 35.47005
 screenshot: Capture_0004.png

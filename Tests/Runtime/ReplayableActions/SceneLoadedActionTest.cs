@@ -35,12 +35,12 @@ namespace Ukai.ReplayableActions
             // Verify YAML content
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, "SceneLoadedAction");
             Assert.That(yaml[0], Does.Match(@"\!SceneLoadedAction
-sceneName: 'ButtonTest'
-scenePath: 'Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity'
+sceneName: ButtonTest
+scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 loadSceneMode: Additive
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
         }
 
@@ -62,19 +62,19 @@ screenshot:\s
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, "SceneActivatedAction", "SceneLoadedAction");
             Assert.That(yaml, Has.Count.EqualTo(2));
             Assert.That(yaml[0], Does.Match(@"\!SceneActivatedAction
-sceneName: 'ButtonTest'
-scenePath: 'Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity'
+sceneName: ButtonTest
+scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
             Assert.That(yaml[1], Does.Match(@"\!SceneLoadedAction
-sceneName: 'ButtonTest'
-scenePath: 'Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity'
+sceneName: ButtonTest
+scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 loadSceneMode: Single
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
         }
 

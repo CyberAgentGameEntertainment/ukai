@@ -107,7 +107,7 @@ namespace Ukai
             var yaml = await File.ReadAllTextAsync(path);
             Assert.That(yaml, Does.Match(@"---
 \!InitializeAction
-schemaVersion: 5
+schemaVersion: 6
 captureDateTime: .+
 deviceUniqueIdentifier: .+
 deviceName: .+
@@ -127,23 +127,23 @@ screenshot: Capture_0001\.png
 activeSceneName: .+
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 ---
 \!ClickAction
 clickTarget: \!ReplayableObject
-  name: 'ClickTargetGameObject'
-  path: '/ClickTargetGameObject'
-clickPosition: '\[2, 3\]'
-notes: 'foo bar'
-paginator:\s
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+clickPosition: \[2, 3\]
+notes: foo bar
+paginator: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
 // Note: 抽象を指定しているのでタグの形で型が出力されている（ClickAction, Button）
-// Note: Vector2はUnityResolverで処理される（配列として扱われている）
+// Note: Vector2はUnityResolverで処理される（flow sequence [x, y] として出力される）
 // Note: 終端に改行が入る
-// Note: YamlDotNetでは順序が異なる、screenshot: "null" は出力されない、配列が''で囲まれる → テストを修正（一致する必要はない）
+// Note: VYaml ではシングルクォートで囲まれない、配列は flow sequence として [x, y] で出力される
         }
 
         [Test]
@@ -165,14 +165,14 @@ screenshot:\s
             Assert.That(yaml, Has.Count.EqualTo(1));
             Assert.That(yaml[0], Does.Match(@"\!FakeClickAction
 clickTarget: \!ReplayableObject
-  name: 'ClickTargetGameObject'
-  path: '/ClickTargetGameObject'
-clickPosition: '\[2, 3\]'
-notes: 'baz qux'
-paginator:\s
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+clickPosition: \[2, 3\]
+notes: baz qux
+paginator: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 "));
         }
 
@@ -200,30 +200,30 @@ screenshot:\s
             Assert.That(yaml, Has.Count.EqualTo(2));
             Assert.That(yaml[0], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
-  name: 'ClickTargetGameObject'
-  path: '/ClickTargetGameObject'
-beginPosition: '\[2, 3\]'
-endPosition: '\[0, 0\]'
-notes: 'foo bar'
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+beginPosition: \[2, 3\]
+endPosition: \[0, 0\]
+notes: foo bar
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[1], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
-  name: 'ClickTargetGameObject'
-  path: '/ClickTargetGameObject'
-beginPosition: '\[2, 3\]'
-endPosition: '\[10, 20\]'
-notes: 'foo bar baz'
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+beginPosition: \[2, 3\]
+endPosition: \[10, 20\]
+notes: foo bar baz
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: 0\.\d+
 "));
         }
@@ -262,58 +262,58 @@ duration: 0\.\d+
             Assert.That(yaml, Has.Count.EqualTo(4));
             Assert.That(yaml[0], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
-  name: 'ClickTargetGameObject'
-  path: '/ClickTargetGameObject'
-beginPosition: '\[2, 3\]'
-endPosition: '\[0, 0\]'
-notes: """"
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+beginPosition: \[2, 3\]
+endPosition: \[0, 0\]
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[1], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
-  name: 'ClickTarget2'
-  path: '/ClickTarget2'
-beginPosition: '\[4, 5\]'
-endPosition: '\[0, 0\]'
-notes: """"
+  name: ClickTarget2
+  path: /ClickTarget2
+beginPosition: \[4, 5\]
+endPosition: \[0, 0\]
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 1
-actionPhase: Start
+actionPhase: start
 duration: 0
 "));
             Assert.That(yaml[2], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
-  name: 'ClickTarget2'
-  path: '/ClickTarget2'
-beginPosition: '\[4, 5\]'
-endPosition: '\[10, 20\]'
-notes: """"
+  name: ClickTarget2
+  path: /ClickTarget2
+beginPosition: \[4, 5\]
+endPosition: \[10, 20\]
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 1
-actionPhase: End
+actionPhase: end
 duration: 0\.\d+
 "));
             Assert.That(yaml[3], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
-  name: 'ClickTargetGameObject'
-  path: '/ClickTargetGameObject'
-beginPosition: '\[2, 3\]'
-endPosition: '\[30, 40\]'
-notes: """"
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+beginPosition: \[2, 3\]
+endPosition: \[30, 40\]
+notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
-screenshot:\s
+screenshot: null
 actionId: 0
-actionPhase: End
+actionPhase: end
 duration: 0\.\d+
 "));
         }

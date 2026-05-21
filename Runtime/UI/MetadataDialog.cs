@@ -134,7 +134,7 @@ namespace Ukai.UI
 
         private async UniTask SaveMetadata(CancellationToken cancellationToken)
         {
-            var yaml = _config.GetOrCreateSerializer().Serialize(_metadata);
+            var yaml = _config.SerializeToString(_metadata);
             var path = _config.MetadataPath;
             await File.WriteAllTextAsync(path, yaml, Encoding.UTF8, cancellationToken);
         }
