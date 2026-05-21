@@ -1,0 +1,9 @@
+---
+!ClickAction
+frameCount: 2
+unscaledTime: 1.00
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: '[2, 3]'

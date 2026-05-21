@@ -23,99 +23,143 @@ namespace Ukai
     {
         private const string MeasurePackageVersion = "0.11.0";
         private const string TestScene = "../Scenes/ButtonTest.unity";
-        private const int ClickCount = 10;
         private const string GcAllocatedInFrame = "GC Allocated In Frame";
         private const string GcAllocatedBytes = "GC.Allocated.Bytes";
+        private const int WarmupCount = 3;
+        private const int SampleCount = 10;
 
-        private static readonly string YamlPath =
-            Path.GetFullPath("Packages/jp.co.cyberagent.ukai/Tests/TestData/PerformanceClickActions.yaml");
+        private static readonly string s_emptyYamlPath =
+            Path.GetFullPath("Packages/jp.co.cyberagent.ukai/Tests/TestData/PerformanceEmpty.yaml");
 
-        [SetUp]
-        public void SetUp()
+        private static readonly string s_singleClickYamlPath =
+            Path.GetFullPath("Packages/jp.co.cyberagent.ukai/Tests/TestData/PerformanceSingleClickAction.yaml");
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
         {
             CaptureController.DisposeInstance();
             ReplayController.DisposeInstance();
+            System.GC.Collect();
+            yield return null;
         }
 
         [UnityTest]
         [Performance, Version(MeasurePackageVersion)]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene(TestScene)]
-        public IEnumerator MeasureCaptureSession_TenClickActions_RecordsFrameTimeSamples()
+        public IEnumerator MeasureCaptureSession_StartStop_RecordsFrameTimeSamples()
         {
-            yield return UniTask.ToCoroutine(async () =>
+            yield return UniTask.ToCoroutine(async () => await Awaitable.NextFrameAsync());
+
+            var outputPath = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new CaptureConfig
             {
-                await Awaitable.NextFrameAsync();
+                OutputPath = outputPath,
+                ShowMetadataDialog = false,
+                TakeScreenshot = false,
+            };
 
-                var spy = Object.FindAnyObjectByType<SpyButton>();
-                var outputPath = PathHelper.CreateTemporaryFilePath("yaml");
-                var config = new CaptureConfig
-                {
-                    OutputPath = outputPath,
-                    ShowMetadataDialog = false,
-                    TakeScreenshot = false,
-                };
+            yield return MeasureWithGC(() => UniTask.ToCoroutine(async () =>
+            {
+                await CaptureController.Instance.StartCaptureAsync(config);
+                await CaptureController.Instance.StopCaptureAsync();
+            }));
 
-                await MeasureWithGC(async () =>
-                {
-                    await CaptureController.Instance.StartCaptureAsync(config);
+            Assert.That(outputPath, Does.Exist);
+        }
 
-                    for (var i = 0; i < ClickCount; i++)
-                    {
-                        var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
-                        await CaptureController.Instance.CaptureActionAsync(action, false);
-                    }
+        [UnityTest]
+        [Performance, Version(MeasurePackageVersion)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene(TestScene)]
+        public IEnumerator MeasureCaptureSession_ClickAction_RecordsFrameTimeSamples()
+        {
+            yield return UniTask.ToCoroutine(async () => await Awaitable.NextFrameAsync());
 
-                    await CaptureController.Instance.StopCaptureAsync();
-                });
+            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var outputPath = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new CaptureConfig
+            {
+                OutputPath = outputPath,
+                ShowMetadataDialog = false,
+                TakeScreenshot = false,
+            };
 
-                // File.Exists instead of spy.ClickCount: CaptureActionAsync serializes to YAML without firing pointer events.
-                Assert.That(File.Exists(outputPath), Is.True);
-            });
+            yield return UniTask.ToCoroutine(async () =>
+                await CaptureController.Instance.StartCaptureAsync(config));
+
+            yield return MeasureWithGC(() => UniTask.ToCoroutine(async () =>
+            {
+                var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
+                await CaptureController.Instance.CaptureActionAsync(action, false);
+            }));
+
+            yield return UniTask.ToCoroutine(async () =>
+                await CaptureController.Instance.StopCaptureAsync());
+
+            Assert.That(outputPath, Does.Exist);
         }
 
         [UnityTest]
         [Performance, Version(MeasurePackageVersion)]
         [LoadScene(TestScene)]
-        public IEnumerator MeasureReplaySession_TenClickActionsFromYaml_RecordsFrameTimeSamples()
+        public IEnumerator MeasureReplaySession_StartStopOnly_RecordsFrameTimeSamples()
         {
-            yield return UniTask.ToCoroutine(async () =>
+            yield return UniTask.ToCoroutine(async () => await Awaitable.NextFrameAsync());
+
+            var replayConfig = new ReplayConfig
             {
-                await Awaitable.NextFrameAsync();
+                FilePath = s_emptyYamlPath,
+                TimeoutSeconds = 0.1f,
+                ShowActionSequenceWindow = false,
+                LogException = true,
+            };
 
-                var replayConfig = new ReplayConfig
-                {
-                    FilePath = YamlPath,
-                    TimeoutSeconds = 0.1f,
-                    ShowActionSequenceWindow = false,
-                    LogException = true,
-                };
-
-                ReplayController.Instance.SetupTools(replayConfig);
-
-                await MeasureWithGC(() => ReplayController.Instance.StartReplayAsync(replayConfig));
-            });
+            yield return MeasureWithGC(() => UniTask.ToCoroutine(async () =>
+                await ReplayController.Instance.StartReplayAsync(replayConfig)));
         }
 
-        private static async UniTask MeasureWithGC(System.Func<UniTask> body)
+        [UnityTest]
+        [Performance, Version(MeasurePackageVersion)]
+        [LoadScene(TestScene)]
+        public IEnumerator MeasureReplaySession_Replay1ClickAction_RecordsFrameTimeSamples()
         {
-            var gcRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, GcAllocatedInFrame, 1000);
-            try
-            {
-                System.GC.Collect();
+            yield return UniTask.ToCoroutine(async () => await Awaitable.NextFrameAsync());
 
+            var replayConfig = new ReplayConfig
+            {
+                FilePath = s_singleClickYamlPath,
+                TimeoutSeconds = 0.1f,
+                ShowActionSequenceWindow = false,
+                LogException = true,
+            };
+
+            yield return MeasureWithGC(() => UniTask.ToCoroutine(async () =>
+                await ReplayController.Instance.StartReplayAsync(replayConfig)));
+        }
+
+        // WarmupCount warm-up runs followed by SampleCount measured runs — equivalent to
+        // Measure.Frames().WarmupCount(WarmupCount).MeasurementCount(SampleCount).Run(),
+        // but with an async body executed each iteration rather than a bare yield return null.
+        private static IEnumerator MeasureWithGC(System.Func<IEnumerator> body)
+        {
+            for (var i = 0; i < WarmupCount; i++)
+                yield return body();
+
+            using var gcRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, GcAllocatedInFrame, 1000);
+            System.GC.Collect();
+            yield return null;
+
+            for (var i = 0; i < SampleCount; i++)
+            {
                 using (Measure.Frames().Scope())
-                    await body();
+                    yield return body();
+            }
 
-                long totalBytes = 0;
-                for (var i = 0; i < gcRecorder.Count; i++)
-                    totalBytes += gcRecorder.GetSample(i).Value;
-                Measure.Custom(new SampleGroup(GcAllocatedBytes, SampleUnit.Byte), totalBytes);
-            }
-            finally
-            {
-                gcRecorder.Dispose();
-            }
+            long totalBytes = 0;
+            for (var i = 0; i < gcRecorder.Count; i++)
+                totalBytes += gcRecorder.GetSample(i).Value;
+            Measure.Custom(new SampleGroup(GcAllocatedBytes, SampleUnit.Byte), totalBytes);
         }
     }
 }
