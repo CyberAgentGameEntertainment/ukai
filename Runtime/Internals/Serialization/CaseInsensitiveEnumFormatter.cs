@@ -26,9 +26,9 @@ namespace Ukai.Internals.Serialization
             // Enum.TryParse(ignoreCase: true) also accepts numeric strings (e.g. "1" -> value 1).
             // Existing data always serializes enum names, so this has no practical impact.
             _writeDelegate = writeDelegate
-                ?? StandardResolver.Instance.GetFormatter<T>()
-                ?? throw new InvalidOperationException(
-                    $"StandardResolver has no formatter for enum '{typeof(T).Name}'.");
+                             ?? StandardResolver.Instance.GetFormatter<T>()
+                             ?? throw new InvalidOperationException(
+                                 $"StandardResolver has no formatter for enum '{typeof(T).Name}'.");
         }
 
         public void Serialize(ref Utf8YamlEmitter emitter, T value, YamlSerializationContext context)

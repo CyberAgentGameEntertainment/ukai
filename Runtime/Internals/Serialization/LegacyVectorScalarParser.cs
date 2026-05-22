@@ -73,7 +73,7 @@ namespace Ukai.Internals.Serialization
                     return true;
 
                 if (count >= destination.Length)
-                    return false;  // More tokens than destination can hold.
+                    return false; // More tokens than destination can hold.
 
                 int commaIndex = remaining.IndexOf(',');
                 ReadOnlySpan<char> token;

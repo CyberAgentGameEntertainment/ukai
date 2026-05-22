@@ -114,7 +114,8 @@ namespace Ukai.Internals.Serialization
         [TestCase("[1, 2, 3]", 1f, 2f, 3f)]
         [TestCase("[-1, 0, 1]", -1f, 0f, 1f)]
         [TestCase("[1.1, 2.2, 3.3]", 1.1f, 2.2f, 3.3f)]
-        public void ParseVector3_ValidInput_ReturnsExpectedVector(string raw, float expectedX, float expectedY, float expectedZ)
+        public void ParseVector3_ValidInput_ReturnsExpectedVector(string raw, float expectedX, float expectedY,
+            float expectedZ)
         {
             var sut = DefaultLegacyVectorScalarParser.Instance;
 

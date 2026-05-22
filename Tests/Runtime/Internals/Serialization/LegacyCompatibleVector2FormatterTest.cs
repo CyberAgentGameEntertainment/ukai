@@ -149,4 +149,3 @@ namespace Ukai.Internals.Serialization
         }
     }
 }
-
