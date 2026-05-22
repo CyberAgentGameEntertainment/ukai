@@ -1,0 +1,46 @@
+# Legacy YamlDotNet format fixture. DO NOT REGENERATE.
+---
+!InitializeAction
+schemaVersion: 5
+captureDateTime: 2025-01-01T00:00:00.0000000+09:00
+deviceUniqueIdentifier: 00000000-0000-0000-0000-000000000003
+deviceName: test-device
+deviceModel: test-model
+operatingSystem: Mac OS X 15.0.0
+screenWidth: 640
+screenHeight: 480
+applicationVersion: 0.1.0
+unityVersion: 6000.0.0f1
+activeSceneName: TestScene
+timeoutSeconds: 10
+frameCount: 100
+unscaledTime: 1.0
+screenshot: null
+---
+!DragAction
+dragTarget: !ReplayableObject
+  name: DraggableImage
+  path: /Canvas/DraggableImage
+beginPosition: '[70, 66]'
+endPosition: '[0, 0]'
+notes: null
+frameCount: 200
+unscaledTime: 2.0
+screenshot: null
+actionId: 1
+actionPhase: Start
+duration: 0
+---
+!DragAction
+dragTarget: !ReplayableObject
+  name: DraggableImage
+  path: /Canvas/DraggableImage
+beginPosition: '[70, 66]'
+endPosition: '[400, 300]'
+notes: null
+frameCount: 300
+unscaledTime: 3.0
+screenshot: null
+actionId: 1
+actionPhase: End
+duration: 1.0

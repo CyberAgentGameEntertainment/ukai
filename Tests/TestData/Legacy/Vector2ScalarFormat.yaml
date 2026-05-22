@@ -1,0 +1,31 @@
+# Legacy YamlDotNet format fixture. DO NOT REGENERATE.
+---
+!InitializeAction
+schemaVersion: 5
+captureDateTime: 2025-01-01T00:00:00.0000000+09:00
+deviceUniqueIdentifier: 00000000-0000-0000-0000-000000000001
+deviceName: test-device
+deviceModel: test-model
+operatingSystem: Mac OS X 15.0.0
+screenWidth: 640
+screenHeight: 480
+applicationVersion: 0.1.0
+unityVersion: 6000.0.0f1
+activeSceneName: TestScene
+timeoutSeconds: 10
+frameCount: 100
+unscaledTime: 1.0
+screenshot: null
+---
+!ClickAction
+clickTarget: !ReplayableButton
+  name: Button
+  path: /Canvas/Button
+  text: OK
+  texture: UISprite
+clickPosition: '[100, 200]'
+notes: null
+paginator: null
+frameCount: 200
+unscaledTime: 2.0
+screenshot: null
