@@ -16,46 +16,34 @@ namespace Ukai.TestUtils
         {
             var result = new List<string>();
             var currentEntry = new StringBuilder();
-
-            using var reader = new StreamReader(path, Encoding.UTF8);
             string readingActionName = null;
 
-            while (true)
+            using var reader = new StreamReader(path, Encoding.UTF8);
+            string line;
+            while ((line = await reader.ReadLineAsync()) != null)
             {
-                var line = await reader.ReadLineAsync();
-                if (line == null)
-                {
-                    if (actionNames.Contains(readingActionName) && currentEntry.Length > 0)
-                    {
-                        result.Add(currentEntry.ToString());
-                    }
-
-                    break;
-                }
-
                 if (line.StartsWith("---"))
-                {
                     continue;
-                }
 
                 if (line.StartsWith("!"))
                 {
-                    if (actionNames.Contains(readingActionName) && currentEntry.Length > 0)
-                    {
-                        result.Add(currentEntry.ToString());
-                    }
-
+                    FlushEntry(result, actionNames, readingActionName, currentEntry);
                     currentEntry.Clear();
                     readingActionName = line[1..];
                 }
 
                 if (actionNames.Contains(readingActionName))
-                {
                     currentEntry.AppendLine(line);
-                }
             }
 
+            FlushEntry(result, actionNames, readingActionName, currentEntry);
             return result;
+        }
+
+        private static void FlushEntry(List<string> result, string[] actionNames, string actionName, StringBuilder entry)
+        {
+            if (actionNames.Contains(actionName) && entry.Length > 0)
+                result.Add(entry.ToString());
         }
     }
 }

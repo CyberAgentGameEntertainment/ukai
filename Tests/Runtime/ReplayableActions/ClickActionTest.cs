@@ -20,7 +20,7 @@ namespace Ukai.ReplayableActions
     [TestFixture]
     public class ClickActionTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0d);
+        private static readonly GameObjectFinder s_finder = new();
 
         [Test]
         [SuppressMessage("ReSharper", "ConvertToConstant.Local")]

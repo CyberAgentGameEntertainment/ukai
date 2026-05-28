@@ -227,7 +227,7 @@ namespace Ukai.Internals
             // but the byte[] constructor does not use it — we create a temp path just to satisfy the config.
             return new ReplayConfig
             {
-                FilePath = System.IO.Path.GetTempFileName(),
+                FilePath = Path.GetTempFileName(),
                 ReadForwardQueueSize = 3,
             };
         }

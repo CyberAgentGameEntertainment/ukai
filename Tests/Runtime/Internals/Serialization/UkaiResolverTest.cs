@@ -4,7 +4,6 @@
 
 using System.Collections.Generic;
 using NUnit.Framework;
-using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
 using UnityEngine;
@@ -19,23 +18,19 @@ namespace Ukai.Internals.Serialization
             out PolymorphicUnionFormatter<IReplayableAction> actionFormatter,
             out PolymorphicUnionFormatter<IReplayableObject> objectFormatter)
         {
-            var emptyRegistry = new Dictionary<string, System.Type>();
-            actionFormatter = new PolymorphicUnionFormatter<IReplayableAction>(emptyRegistry);
-            objectFormatter = new PolymorphicUnionFormatter<IReplayableObject>(emptyRegistry);
+            actionFormatter = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, System.Type>());
+            objectFormatter = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, System.Type>());
             return new UkaiResolver(actionFormatter, objectFormatter);
         }
 
         private static UkaiResolver CreateSystemUnderTestWithFormatters(
-            out PolymorphicUnionFormatter<IReplayableAction> actionFormatter,
-            out PolymorphicUnionFormatter<IReplayableObject> objectFormatter,
             IYamlFormatter<Vector2> vector2Formatter = null,
             IYamlFormatter<Vector3> vector3Formatter = null,
             IYamlFormatter<Quaternion> quaternionFormatter = null,
             IEnumFormatterFactory enumFormatterFactory = null)
         {
-            var emptyRegistry = new Dictionary<string, System.Type>();
-            actionFormatter = new PolymorphicUnionFormatter<IReplayableAction>(emptyRegistry);
-            objectFormatter = new PolymorphicUnionFormatter<IReplayableObject>(emptyRegistry);
+            var actionFormatter = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, System.Type>());
+            var objectFormatter = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, System.Type>());
             return new UkaiResolver(actionFormatter, objectFormatter,
                 vector2Formatter: vector2Formatter,
                 vector3Formatter: vector3Formatter,
@@ -81,7 +76,7 @@ namespace Ukai.Internals.Serialization
         public void GetFormatter_Vector2_ReturnsInjectedVector2Formatter()
         {
             var injected = new LegacyCompatibleVector2Formatter();
-            var sut = CreateSystemUnderTestWithFormatters(out _, out _, vector2Formatter: injected);
+            var sut = CreateSystemUnderTestWithFormatters(vector2Formatter: injected);
 
             var actual = sut.GetFormatter<Vector2>();
 
@@ -92,7 +87,7 @@ namespace Ukai.Internals.Serialization
         public void GetFormatter_Vector3_ReturnsInjectedVector3Formatter()
         {
             var injected = new LegacyCompatibleVector3Formatter();
-            var sut = CreateSystemUnderTestWithFormatters(out _, out _, vector3Formatter: injected);
+            var sut = CreateSystemUnderTestWithFormatters(vector3Formatter: injected);
 
             var actual = sut.GetFormatter<Vector3>();
 
@@ -103,7 +98,7 @@ namespace Ukai.Internals.Serialization
         public void GetFormatter_Quaternion_ReturnsInjectedQuaternionFormatter()
         {
             var injected = new LegacyCompatibleQuaternionFormatter();
-            var sut = CreateSystemUnderTestWithFormatters(out _, out _, quaternionFormatter: injected);
+            var sut = CreateSystemUnderTestWithFormatters(quaternionFormatter: injected);
 
             var actual = sut.GetFormatter<Quaternion>();
 

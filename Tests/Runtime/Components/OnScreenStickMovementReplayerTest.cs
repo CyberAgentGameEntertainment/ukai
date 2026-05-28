@@ -65,7 +65,7 @@ namespace Ukai.Components
         [Category("Integration")]
         public class MoveTo
         {
-            private static readonly GameObjectFinder s_finder = new(1.0d);
+            private static readonly GameObjectFinder s_finder = new();
             private const string TestScene = "../../Scenes/MoveOnFieldTest.unity";
             private readonly Vector3EqualityComparer _positionComparer = new Vector3EqualityComparer(0.5f);
 

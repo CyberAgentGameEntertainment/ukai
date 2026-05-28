@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -13,7 +14,7 @@ using UnityEngine.UI;
 namespace Ukai.UI
 {
     [TestFixture]
-    public class MetadataDialogTest
+    public sealed class MetadataDialogTest : IDisposable
     {
         private static readonly GameObjectFinder Finder = new(0.1D);
         private Metadata _metadata;
@@ -27,16 +28,21 @@ namespace Ukai.UI
             UkaiCanvas.DisposeInstance();
             _metadata = new Metadata();
             _config = new CaptureConfig();
+#pragma warning disable CS1998
             _config.UploadCaptureDataAsync = async (_) => _spyUploadCaptureDataAsyncCalled = true;
+#pragma warning restore CS1998
             _spyUploadCaptureDataAsyncCalled = false;
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
         }
 
         [TearDown]
-        public void TearDown()
+        public void TearDown() => Dispose();
+
+        public void Dispose()
         {
             _sut?.Dispose();
+            _sut = null;
             UkaiCanvas.DisposeInstance();
         }
 

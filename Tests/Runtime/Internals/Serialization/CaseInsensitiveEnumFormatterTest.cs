@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using NUnit.Framework;
-using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
 using VYaml.Annotations;
@@ -15,7 +14,7 @@ using VYaml.Serialization;
 namespace Ukai.Internals.Serialization
 {
     // Wrapper struct defined outside test class to avoid VYaml source generator issues with nested types.
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     internal partial struct PhaseWrapperForEnumFormatterTest
     {
         public ParallelActionPhase Phase { get; set; }
@@ -29,9 +28,8 @@ namespace Ukai.Internals.Serialization
     {
         private static YamlSerializerOptions CreateOptions()
         {
-            var emptyRegistry = new Dictionary<string, Type>();
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(emptyRegistry);
-            var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(emptyRegistry);
+            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, Type>());
+            var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, Type>());
             var resolver = CompositeResolver.Create(new IYamlFormatterResolver[]
             {
                 new UkaiResolver(actionFmt, objectFmt),

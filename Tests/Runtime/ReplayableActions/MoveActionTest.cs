@@ -18,7 +18,7 @@ namespace Ukai.ReplayableActions
     [TestFixture]
     public class MoveActionTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0d);
+        private static readonly GameObjectFinder s_finder = new();
 
         [SetUp]
         public void SetUp()

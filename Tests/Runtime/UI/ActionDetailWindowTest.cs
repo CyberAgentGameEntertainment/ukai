@@ -10,7 +10,6 @@ using Ukai.ReplayableActions;
 using TestHelper.Attributes;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
-using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ukai.UI

@@ -18,7 +18,7 @@ using DelayType = Ukai.ReplayableActions.DelayType;
 
 namespace Ukai.TestDoubles
 {
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct FakeClickAction : IReplayableAction
     {
         /// <summary>

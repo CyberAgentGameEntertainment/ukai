@@ -21,7 +21,7 @@ namespace Ukai.ReplayableActions
     [TestFixture]
     public class TextInputActionTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0d);
+        private static readonly GameObjectFinder s_finder = new();
         private const string EnterText = "Hello, Hurry?";
 
         [Test]

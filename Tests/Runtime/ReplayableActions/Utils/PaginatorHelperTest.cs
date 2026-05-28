@@ -2,7 +2,6 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
-using System;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
@@ -19,13 +18,13 @@ namespace Ukai.ReplayableActions.Utils
     [TestFixture]
     public class PaginatorHelperTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0d);
+        private static readonly GameObjectFinder s_finder = new();
         private const string ScenePath = "../../../Scenes/ButtonOnScrollView.unity";
 
         [Test]
         public void Initialize_CreatedPageablePaginatorDictionaryKeys()
         {
-            Assert.That(PaginatorHelper.PageablePaginatorDictionary.Keys, Is.EquivalentTo(new Type[]
+            Assert.That(PaginatorHelper.PageablePaginatorDictionary.Keys, Is.EquivalentTo(new[]
                 {
                     typeof(ScrollRect),
                     typeof(Scrollbar),

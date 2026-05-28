@@ -93,7 +93,7 @@ duration: \d+\.\d+
             var result = await finder.FindByNameAsync("Image");
 
             var @operator = new UguiDragAndDropOperator();
-            var task = @operator.OperateAsync(result.GameObject, new Vector2(270f, 190f),
+            _ = @operator.OperateAsync(result.GameObject, new Vector2(270f, 190f),
                 raycastResult: result.RaycastResult);
             await Task.Delay(100);
             GameObject.Destroy(result.GameObject);

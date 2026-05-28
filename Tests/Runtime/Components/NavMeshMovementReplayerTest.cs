@@ -20,7 +20,7 @@ namespace Ukai.Components
     [Category("Integration")]
     public class NavMeshMovementReplayerTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0d);
+        private static readonly GameObjectFinder s_finder = new();
         private const string TestScene = "../../Scenes/MoveOnFieldTest.unity";
 
         private GameObject _capsule;

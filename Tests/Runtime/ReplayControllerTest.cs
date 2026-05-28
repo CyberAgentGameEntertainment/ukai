@@ -20,14 +20,13 @@ using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Utils;
-using Object = UnityEngine.Object;
 
 namespace Ukai
 {
     [TestFixture]
     public class ReplayControllerTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0d);
+        private static readonly GameObjectFinder s_finder = new();
         private const string TestScene = "../Scenes/ButtonTest.unity";
 
         private static ReplayConfig CreateConfig()

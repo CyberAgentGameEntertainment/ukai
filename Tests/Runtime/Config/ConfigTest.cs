@@ -2,19 +2,18 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
-using System;
 using System.Text;
 using NUnit.Framework;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
-using Ukai.ReplayableActions.Objects;
+
 using Ukai.TestDoubles;
 using UnityEngine;
 using VYaml.Serialization;
 
-namespace Ukai
+namespace Ukai.Config
 {
     [TestFixture]
     public class ConfigTest
@@ -51,7 +50,7 @@ namespace Ukai
                 FrameCount = 1,
                 UnscaledTime = 0.5f,
             };
-            var memory = YamlSerializer.Serialize<IReplayableAction>(action, options);
+            var memory = YamlSerializer.Serialize(action, options);
             var yaml = Encoding.UTF8.GetString(memory.Span);
 
             Assert.That(yaml, Does.Contain("frameCount"));
@@ -66,7 +65,7 @@ namespace Ukai
 
             var go = new GameObject("TestBtn");
             IReplayableAction action = new ClickAction(go, new Vector2(1f, 2f), "test");
-            var memory = YamlSerializer.Serialize<IReplayableAction>(action, options);
+            var memory = YamlSerializer.Serialize(action, options);
             IReplayableAction deserialized = YamlSerializer.Deserialize<IReplayableAction>(memory, options);
 
             Assert.That(deserialized, Is.InstanceOf<ClickAction>());
@@ -84,7 +83,7 @@ namespace Ukai
             var go = new GameObject("RuntimeAddedTypeBtn");
             IReplayableAction action = new FakeClickAction(go, new Vector2(3f, 4f), "runtime added");
 
-            var memory = YamlSerializer.Serialize<IReplayableAction>(action, options);
+            var memory = YamlSerializer.Serialize(action, options);
             IReplayableAction deserialized = YamlSerializer.Deserialize<IReplayableAction>(memory, options);
 
             Assert.That(deserialized, Is.InstanceOf<FakeClickAction>());
@@ -100,7 +99,7 @@ namespace Ukai
             var go = new GameObject("SerializeBtn");
             IReplayableAction action = new ClickAction(go, Vector2.zero, "tag test");
 
-            var yaml = sut.SerializeToString<IReplayableAction>(action);
+            var yaml = sut.SerializeToString(action);
 
             Assert.That(yaml, Does.StartWith("!ClickAction"));
         }

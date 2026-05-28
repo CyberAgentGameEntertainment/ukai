@@ -8,7 +8,6 @@ using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.Operators;
-using UnityEngine;
 using File = System.IO.File;
 
 namespace Ukai.Components
@@ -17,7 +16,7 @@ namespace Ukai.Components
     [Category("Integration")]
     public class ClickCapturerTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0d);
+        private static readonly GameObjectFinder s_finder = new();
         private const string TestScene = "../../Scenes/ClickCapturerTest.unity";
 
         [SetUp]

@@ -18,7 +18,7 @@ namespace Ukai.Components
     [Category("Integration")]
     public class MovementCapturerTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0d);
+        private static readonly GameObjectFinder s_finder = new();
 
         [SetUp]
         public void SetUp()
