@@ -6,14 +6,17 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
+using TestHelper.UI;
 using UnityEngine;
 using UnityEngine.TestTools.Utils;
 
 namespace Ukai.Components
 {
     [TestFixture]
+    [Category("Integration")]
     public class RabbitTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
         private const string TestScene = "../../Scenes/MoveOnFieldTest.unity";
         private GameObject _capsule;
 
@@ -22,8 +25,8 @@ namespace Ukai.Components
         {
             await Awaitable.NextFrameAsync();
 
-            _capsule = GameObject.Find("Capsule");
-            Assume.That(_capsule, Is.Not.Null);
+            var result = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            _capsule = result.GameObject;
         }
 
         private static IEnumerable<TestCaseData> s_calcAxisTestCases = new TestCaseData[]
@@ -44,9 +47,7 @@ namespace Ukai.Components
             var rabbitObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Assume.That(rabbitObject.GetComponent<SphereCollider>().radius, Is.EqualTo(0.5f));
 
-            // var navMeshAgent = new GameObject().AddComponent<NavMeshAgent>();
             var sut = rabbitObject.AddComponent<Rabbit>();
-            // sut.InitializeWithNavMeshAgent(navMeshAgent);
             sut.ResetPosition(_capsule, dst);
 
             Assert.That(sut.transform.position, Is.EqualTo(expected)

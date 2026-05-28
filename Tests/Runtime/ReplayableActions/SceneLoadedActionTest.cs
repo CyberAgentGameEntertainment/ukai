@@ -13,6 +13,7 @@ using UnityEngine.SceneManagement;
 namespace Ukai.ReplayableActions
 {
     [TestFixture]
+    [Category("Integration")]
     public class SceneLoadedActionTest
     {
         private const string ScenePath = "../../Scenes/ButtonTest.unity";

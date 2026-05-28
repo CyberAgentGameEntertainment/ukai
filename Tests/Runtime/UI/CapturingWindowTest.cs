@@ -13,6 +13,7 @@ using UnityEngine;
 namespace Ukai.UI
 {
     [TestFixture]
+    [Category("Integration")]
     public class CapturingWindowTest
     {
         private const int CanvasSortingOrder = 10000;

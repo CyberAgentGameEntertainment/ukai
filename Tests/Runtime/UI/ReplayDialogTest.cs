@@ -18,6 +18,7 @@ using UnityEngine.UI;
 namespace Ukai.UI
 {
     [TestFixture]
+    [Category("Integration")]
     public class ReplayDialogTest
     {
         private static readonly GameObjectFinder s_finder = new(0.1D);

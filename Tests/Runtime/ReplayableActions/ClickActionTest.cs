@@ -9,14 +9,19 @@ using Ukai.ReplayableActions.Objects;
 using Ukai.TestDoubles;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
 using TestHelper.UI.Extensions;
+using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ukai.ReplayableActions
 {
+    [TestFixture]
     public class ClickActionTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
+
         [Test]
         [SuppressMessage("ReSharper", "ConvertToConstant.Local")]
         public void ConstructorWithButton_SetsProperties()
@@ -86,10 +91,12 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/ButtonTest.unity")]
         public async Task ReplayActionAsync_WithReplayableButton_ClickCapturedButton()
         {
-            var button = GameObject.FindAnyObjectByType<SpyButton>();
+            var buttonResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var button = buttonResult.GameObject.GetComponent<SpyButton>();
             Assume.That(button.WasClicked, Is.False);
 
             var sut = new ClickAction(
@@ -112,10 +119,12 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/ButtonTest.unity")]
         public async Task ReplayActionAsync_WithReplayableObject_ClickCapturedButton()
         {
-            var button = GameObject.FindAnyObjectByType<SpyButton>();
+            var buttonResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var button = buttonResult.GameObject.GetComponent<SpyButton>();
             Assume.That(button.WasClicked, Is.False);
 
             var sut = new ClickAction(
@@ -136,15 +145,16 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/ButtonOnScrollView.unity")]
         public async Task ReplayActionAsync_WithPaginator_ClickCapturedButton()
         {
-            var button = GameObject.FindAnyObjectByType<SpyButton>();
-            Assume.That(button, Is.Not.Null);
+            var buttonResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var button = buttonResult.GameObject.GetComponent<SpyButton>();
             Assume.That(button.WasClicked, Is.False);
 
-            var scroller = GameObject.FindAnyObjectByType<ScrollRect>();
-            Assume.That(scroller, Is.Not.Null);
+            var scrollerResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
+            var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
 
             var sut = new ClickAction(
                 clickTarget: new ReplayableButton(
@@ -168,13 +178,15 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/ButtonTest.unity")]
         public async Task RoundTripTest_ClickCapturedObject()
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 
             // Serialize

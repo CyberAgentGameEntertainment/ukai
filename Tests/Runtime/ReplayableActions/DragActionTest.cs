@@ -98,6 +98,7 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.VGA)]
         [LoadScene("../../Scenes/DragTest.unity")]
         public async Task RoundTripTest_ReproduceOperation()

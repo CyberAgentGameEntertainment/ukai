@@ -3,12 +3,13 @@
 // --------------------------------------------------------------
 
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions;
 using TestHelper.Attributes;
+using TestHelper.UI;
+using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,21 +18,13 @@ namespace Ukai.UI
     [TestFixture]
     public class ActionDetailWindowTest
     {
-        private static Text FindYaml()
-        {
-            return GameObject.FindObjectsByType<Text>(FindObjectsSortMode.None)
-                .First(x => x.name == "Yaml");
-        }
-
-        private static Text FindErrorMessage()
-        {
-            return GameObject.FindObjectsByType<Text>(FindObjectsSortMode.None)
-                .First(x => x.name == "ErrorMessage");
-        }
+        private static readonly GameObjectFinder s_finder = new(0.1d);
 
         [Test]
         [CreateScene]
         [TakeScreenshot]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, YAML text displayed without error message, text/background contrast")]
         public async Task DisplayActionDetail_YamlOnly_ShowYamlOnly()
         {
             var action = new NoteAction();
@@ -40,13 +33,15 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action);
             await UniTask.NextFrame();
 
-            var yaml = FindYaml();
-            Assert.That(yaml.text, Does.StartWith("!NoteAction"));
+            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"));
         }
 
         [Test]
         [CreateScene]
         [TakeScreenshot]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, error message and YAML text displayed correctly, text/background contrast")]
         public async Task DisplayActionDetail_WithException_ShowExceptionAndYaml()
         {
             var action = new NoteAction();
@@ -56,16 +51,18 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action, exception);
             await UniTask.NextFrame();
 
-            var errorMessage = FindErrorMessage();
-            Assert.That(errorMessage.text, Does.StartWith("System.ApplicationException: Foo Bar"));
+            var errorMessageResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"), reachable: false);
+            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text, Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
 
-            var yaml = FindYaml();
-            Assert.That(yaml.text, Does.StartWith("!NoteAction"));
+            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
 
         [Test]
         [CreateScene]
         [TakeScreenshot]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, error message and YAML text displayed correctly, text/background contrast")]
         public async Task DisplayActionDetail_WithKnownException_ShowExceptionAndYaml()
         {
             var action = new NoteAction();
@@ -80,16 +77,18 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action, exception); // known exception is retrieved from dictionary
             await UniTask.NextFrame();
 
-            var errorMessage = FindErrorMessage();
-            Assert.That(errorMessage.text, Does.StartWith("System.ApplicationException: Foo Bar"));
+            var errorMessageResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"), reachable: false);
+            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text, Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
 
-            var yaml = FindYaml();
-            Assert.That(yaml.text, Does.StartWith("!NoteAction"));
+            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
 
         [Test]
         [CreateScene]
         [TakeScreenshot]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, error message and YAML text displayed correctly, text/background contrast")]
         public async Task DisplayActionDetail_WithoutExceptionButExistDirectory_ShowExceptionAndYaml()
         {
             var action = new NoteAction();
@@ -104,11 +103,11 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action); // not exception, but known exception is retrieved from dictionary
             await UniTask.NextFrame();
 
-            var errorMessage = FindErrorMessage();
-            Assert.That(errorMessage.text, Does.StartWith("System.ApplicationException: Foo Bar"));
+            var errorMessageResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"), reachable: false);
+            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text, Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
 
-            var yaml = FindYaml();
-            Assert.That(yaml.text, Does.StartWith("!NoteAction"));
+            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
     }
 }

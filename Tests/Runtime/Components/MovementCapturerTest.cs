@@ -9,13 +9,17 @@ using Ukai.ReplayableActions.Utils;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
 using UnityEngine;
 
 namespace Ukai.Components
 {
     [TestFixture]
+    [Category("Integration")]
     public class MovementCapturerTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
+
         [SetUp]
         public void SetUp()
         {
@@ -30,8 +34,8 @@ namespace Ukai.Components
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task CapturePosition_IsCapturing_CapturedMoveAction()
         {
-            var capsule = GameObject.Find("Capsule");
-            Assume.That(capsule, Is.Not.Null);
+            var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
             await Awaitable.NextFrameAsync();
@@ -76,8 +80,8 @@ duration: 0\.?\d*
         [LoadScene("../../Scenes/MoveOnFieldTest.unity")]
         public async Task CapturePosition_IsNotCapturing_Skip()
         {
-            var capsule = GameObject.Find("Capsule");
-            Assume.That(capsule, Is.Not.Null);
+            var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
             await Awaitable.NextFrameAsync();
@@ -91,8 +95,8 @@ duration: 0\.?\d*
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task Moving_IsCapturing_CapturedMoveAction()
         {
-            var capsule = GameObject.Find("Capsule");
-            Assume.That(capsule, Is.Not.Null);
+            var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
             sut.CaptureIntervalSeconds = 2;
@@ -156,8 +160,8 @@ duration: 2\.?\d*
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task Moving_IsCapturingButDestroy_CapturedMoveAction()
         {
-            var capsule = GameObject.Find("Capsule");
-            Assume.That(capsule, Is.Not.Null);
+            var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
             sut.CaptureIntervalSeconds = 2;
@@ -208,8 +212,8 @@ duration: 0\.?\d*
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task Moving_IsCapturingButNotMove_Skip()
         {
-            var capsule = GameObject.Find("Capsule");
-            Assume.That(capsule, Is.Not.Null);
+            var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
             sut.CaptureIntervalSeconds = 2;
@@ -233,8 +237,8 @@ duration: 0\.?\d*
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task Moving_IsNotCapturing_Skip()
         {
-            var capsule = GameObject.Find("Capsule");
-            Assume.That(capsule, Is.Not.Null);
+            var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
             sut.CaptureIntervalSeconds = 2;

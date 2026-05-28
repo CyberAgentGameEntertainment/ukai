@@ -9,6 +9,7 @@ using Ukai.ReplayableActions.Objects;
 using Ukai.ReplayableActions.Utils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
 using UnityEngine;
 using UnityEngine.TestTools.Utils;
 
@@ -17,6 +18,8 @@ namespace Ukai.ReplayableActions
     [TestFixture]
     public class MoveActionTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
+
         [SetUp]
         public void SetUp()
         {
@@ -77,14 +80,15 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/MoveOnFieldTest.unity")]
         [Timeout(5000)]
         [TimeScale(10.0f)]
         [Category("IgnoreCI")]
         public async Task RoundTripTest_ReplayableCharacterMoveToDestination()
         {
-            var capsule = GameObject.Find("Capsule");
-            Assume.That(capsule, Is.Not.Null);
+            var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            var capsule = capsuleResult.GameObject;
 
             await Awaitable.NextFrameAsync();
 

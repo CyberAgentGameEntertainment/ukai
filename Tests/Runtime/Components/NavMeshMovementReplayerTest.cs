@@ -9,6 +9,7 @@ using NUnit.Framework;
 using Ukai.Visualizers;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.TestTools.Utils;
@@ -16,8 +17,10 @@ using UnityEngine.TestTools.Utils;
 namespace Ukai.Components
 {
     [TestFixture]
+    [Category("Integration")]
     public class NavMeshMovementReplayerTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
         private const string TestScene = "../../Scenes/MoveOnFieldTest.unity";
 
         private GameObject _capsule;
@@ -28,8 +31,8 @@ namespace Ukai.Components
         {
             await Awaitable.NextFrameAsync();
 
-            _capsule = GameObject.Find("Capsule");
-            Assume.That(_capsule, Is.Not.Null);
+            var result = await s_finder.FindByNameAsync("Capsule", reachable: false);
+            _capsule = result.GameObject;
 
             _sut = _capsule.AddComponent<NavMeshMovementReplayer>();
         }

@@ -12,6 +12,7 @@ using UnityEngine;
 namespace Ukai.ReplayableActions
 {
     [TestFixture]
+    [Category("Integration")]
     public class VerifyActiveSceneActionTest
     {
         private const string TestScene = "../../Scenes/ButtonTest.unity";

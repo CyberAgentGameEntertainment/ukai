@@ -11,6 +11,7 @@ using TestHelper.RuntimeInternals;
 namespace Ukai.ReplayableActions
 {
     [TestFixture]
+    [Category("Integration")]
     public class NoteActionTest
     {
         [Test]

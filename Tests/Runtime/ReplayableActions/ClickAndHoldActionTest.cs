@@ -9,13 +9,18 @@ using Ukai.ReplayableActions.Objects;
 using Ukai.TestDoubles;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
+using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ukai.ReplayableActions
 {
+    [TestFixture]
     public class ClickAndHoldActionTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
+
         [Test]
         [SuppressMessage("ReSharper", "ConvertToConstant.Local")]
         public void ConstructorWithButton_SetsProperties()
@@ -113,13 +118,15 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/ButtonTest.unity")]
         public async Task RoundTripTest_ClickCapturedObject()
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             var duration = 0.2f;
             var action = new ClickAndHoldAction(spy.gameObject, duration, 12, new Vector2(2f, 3f));
 

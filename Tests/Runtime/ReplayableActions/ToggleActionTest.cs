@@ -8,14 +8,19 @@ using NUnit.Framework;
 using Ukai.ReplayableActions.Objects;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
 using TestHelper.UI.Extensions;
+using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ukai.ReplayableActions
 {
+    [TestFixture]
     public class ToggleActionTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
+
         [Test]
         [SuppressMessage("ReSharper", "ConvertToConstant.Local")]
         public void ConstructorWithToggle_SetsProperties([Values] bool isOn)
@@ -51,10 +56,12 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/ToggleTest.unity")]
         public async Task ReplayActionAsync_WithReplayableToggle_ClickToggle()
         {
-            var toggle = GameObject.FindAnyObjectByType<Toggle>();
+            var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+            var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             Assume.That(toggle.isOn, Is.False);
 
             var sut = new ToggleAction(
@@ -75,10 +82,12 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/ToggleTest.unity")]
         public async Task ReplayActionAsync_WithReplayableObject_ClickToggle()
         {
-            var toggle = GameObject.FindAnyObjectByType<Toggle>();
+            var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+            var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             Assume.That(toggle.isOn, Is.False);
 
             var sut = new ToggleAction(
@@ -98,15 +107,16 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/ToggleOnScrollView.unity")]
         public async Task ReplayActionAsync_WithPaginator_ClickToggle()
         {
-            var toggle = GameObject.FindAnyObjectByType<Toggle>();
-            Assume.That(toggle, Is.Not.Null);
+            var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+            var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             Assume.That(toggle.isOn, Is.False);
 
-            var scroller = GameObject.FindAnyObjectByType<ScrollRect>();
-            Assume.That(scroller, Is.Not.Null);
+            var scrollerResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
+            var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
 
             var sut = new ToggleAction(
                 toggleTarget: new ReplayableToggle(
@@ -131,13 +141,15 @@ namespace Ukai.ReplayableActions
         [TestCase(false, true, true)]
         [TestCase(true, false, false)]
         [TestCase(true, true, true)]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/ToggleTest.unity")]
         public async Task RoundTripTest_ReproduceOperation(bool before, bool isOn, bool expected)
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var toggle = Object.FindAnyObjectByType<Toggle>();
+            var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+            var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             toggle.isOn = isOn;
             var action = new ToggleAction(toggle);
 

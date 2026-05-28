@@ -15,6 +15,7 @@ using UnityEngine.SceneManagement;
 namespace Ukai.ReplayableActions
 {
     [TestFixture]
+    [Category("Integration")]
     public class SceneActivatedActionTest
     {
         private const string ScenePath = "Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity";

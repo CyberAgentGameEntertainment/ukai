@@ -8,15 +8,20 @@ using NUnit.Framework;
 using Ukai.ReplayableActions.Objects;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
 using TestHelper.UI.Extensions;
+using TestHelper.UI.GameObjectMatchers;
+using TestHelper.UI.Operators;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ukai.ReplayableActions
 {
+    [TestFixture]
     public class TextInputActionTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
         private const string EnterText = "Hello, Hurry?";
 
         [Test]
@@ -52,10 +57,12 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/InputFieldTest.unity")]
         public async Task ReplayActionAsync_WithReplayableObject_InputText()
         {
-            var inputField = GameObject.FindAnyObjectByType<InputField>();
+            var inputFieldResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField)), reachable: false);
+            var inputField = inputFieldResult.GameObject.GetComponent<InputField>();
             Assume.That(inputField.text, Is.EqualTo(string.Empty));
 
             var sut = new TextInputAction(
@@ -75,15 +82,16 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene("../../Scenes/InputFieldOnScrollView.unity")]
         public async Task ReplayActionAsync_WithPaginator_InputText()
         {
-            var inputField = GameObject.FindAnyObjectByType<InputField>();
-            Assume.That(inputField, Is.Not.Null);
+            var inputFieldResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField)), reachable: false);
+            var inputField = inputFieldResult.GameObject.GetComponent<InputField>();
             Assume.That(inputField.text, Is.EqualTo(string.Empty));
 
-            var scroller = GameObject.FindAnyObjectByType<ScrollRect>();
-            Assume.That(scroller, Is.Not.Null);
+            var scrollerResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
+            var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
 
             var sut = new TextInputAction(
                 inputTarget: new ReplayableToggle(
@@ -105,6 +113,9 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: text input value displayed correctly in the input field, input field visibility and style, text/background contrast")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/InputFieldTest.unity")]
         [TakeScreenshot]
@@ -112,8 +123,9 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var inputField = GameObject.FindAnyObjectByType<InputField>();
-            inputField.text = EnterText;
+            var inputFieldResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField)), reachable: false);
+            var inputField = inputFieldResult.GameObject.GetComponent<InputField>();
+            await new UguiTextInputOperator().OperateAsync(inputFieldResult.GameObject, EnterText);
             var action = new TextInputAction(inputField);
 
             // Serialize
@@ -139,6 +151,9 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [Category("Integration")]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: text input value displayed correctly in the TMP input field, input field visibility and style, text/background contrast")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/InputFieldTest.unity")]
         [TakeScreenshot]
@@ -146,8 +161,9 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var inputField = GameObject.FindAnyObjectByType<TMP_InputField>();
-            inputField.text = EnterText;
+            var inputFieldResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(TMP_InputField)), reachable: false);
+            var inputField = inputFieldResult.GameObject.GetComponent<TMP_InputField>();
+            await new UguiTextInputOperator().OperateAsync(inputFieldResult.GameObject, EnterText);
             var action = new TextInputAction(inputField);
 
             // Serialize

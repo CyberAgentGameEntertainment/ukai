@@ -10,6 +10,8 @@ using NUnit.Framework;
 using Ukai.Visualizers;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
+using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.TestTools;
@@ -21,6 +23,7 @@ namespace Ukai.Components
     public class OnScreenStickMovementReplayerTest
     {
         [TestFixture]
+        [Category("Integration")]
         public class CalcAxis
         {
             private static IEnumerable<TestCaseData> CalcAxisTestCases()
@@ -59,8 +62,10 @@ namespace Ukai.Components
         }
 
         [TestFixture]
+        [Category("Integration")]
         public class MoveTo
         {
+            private static readonly GameObjectFinder s_finder = new(1.0d);
             private const string TestScene = "../../Scenes/MoveOnFieldTest.unity";
             private readonly Vector3EqualityComparer _positionComparer = new Vector3EqualityComparer(0.5f);
 
@@ -72,13 +77,11 @@ namespace Ukai.Components
             {
                 await Awaitable.NextFrameAsync();
 
-                _capsule = GameObject.Find("Capsule");
-                Assume.That(_capsule, Is.Not.Null);
+                var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
+                _capsule = capsuleResult.GameObject;
 
-                var onScreenStick = GameObject.Find("OnScreenStick");
-                Assume.That(onScreenStick, Is.Not.Null);
-
-                _sut = onScreenStick.AddComponent<OnScreenStickMovementReplayer>();
+                var onScreenStickResult = await s_finder.FindByNameAsync("OnScreenStick", reachable: false);
+                _sut = onScreenStickResult.GameObject.AddComponent<OnScreenStickMovementReplayer>();
             }
 
             [Test]
@@ -160,8 +163,8 @@ namespace Ukai.Components
                 _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
-                var rabbit = Object.FindAnyObjectByType<Rabbit>();
-                Object.DestroyImmediate(rabbit);
+                var rabbitResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Rabbit)), reachable: false);
+                Object.DestroyImmediate(rabbitResult.GameObject);
                 // no exceptions and errors
             }
 
@@ -204,8 +207,8 @@ namespace Ukai.Components
 
                 await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
 
-                var rabbit = GameObject.FindAnyObjectByType<Rabbit>();
-                var actual = rabbit.gameObject.GetComponent<NavMeshAgent>();
+                var rabbitResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Rabbit)), reachable: false);
+                var actual = rabbitResult.GameObject.GetComponent<NavMeshAgent>();
                 Assert.That(actual.stoppingDistance, Is.EqualTo(expectedNavMeshAgent.stoppingDistance));
             }
 
@@ -224,8 +227,8 @@ namespace Ukai.Components
 
                 await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
 
-                var rabbit = GameObject.FindAnyObjectByType<Rabbit>();
-                var actual = rabbit.gameObject.GetComponent<NavMeshAgent>();
+                var rabbitResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Rabbit)), reachable: false);
+                var actual = rabbitResult.GameObject.GetComponent<NavMeshAgent>();
                 Assert.That(actual.stoppingDistance, Is.EqualTo(expectedNavMeshAgent.stoppingDistance));
             }
         }

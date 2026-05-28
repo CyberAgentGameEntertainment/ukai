@@ -15,6 +15,8 @@ using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
+using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Utils;
@@ -25,6 +27,7 @@ namespace Ukai
     [TestFixture]
     public class ReplayControllerTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
         private const string TestScene = "../Scenes/ButtonTest.unity";
 
         private static ReplayConfig CreateConfig()
@@ -136,6 +139,7 @@ screenshot: null
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_DeserializeYamlAndReplay()
         {
@@ -155,11 +159,13 @@ clickPosition: [2, 3]
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.True);
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_YamlDocuments_DeserializeYamlAndReplay()
         {
@@ -189,11 +195,13 @@ clickPosition: [5, 7]
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.ClickCount, Is.EqualTo(2));
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_BeyondTheAssembly_DeserializeYamlAndReplay()
         {
@@ -214,11 +222,13 @@ clickPosition: [2, 3]
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.True);
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene(TestScene)]
         [TimeScale(2.0f)]
@@ -226,7 +236,8 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 
             // Serialize
@@ -268,6 +279,7 @@ clickPosition: [2, 3]
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene(TestScene)]
         [TimeScale(2.0f)]
@@ -275,7 +287,8 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 
             // Serialize
@@ -316,6 +329,7 @@ clickPosition: [2, 3]
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.VGA)]
         [LoadScene("../Scenes/ParallelActionTest.unity")]
         [TimeScale(2.0f)]
@@ -323,9 +337,12 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyDrag = GameObject.FindAnyObjectByType<SpyDrag>();
-            var spyButton1 = GameObject.Find("Button").GetComponent<SpyButton>();
-            var spyButton2 = GameObject.Find("Button2").GetComponent<SpyButton>();
+            var spyDragResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
+            var spyButton1Result = await s_finder.FindByNameAsync("Button", reachable: false);
+            var spyButton1 = spyButton1Result.GameObject.GetComponent<SpyButton>();
+            var spyButton2Result = await s_finder.FindByNameAsync("Button2", reachable: false);
+            var spyButton2 = spyButton2Result.GameObject.GetComponent<SpyButton>();
 
             ReplayController.DisposeInstance();
             var replayConfig = new ReplayConfig
@@ -347,6 +364,7 @@ clickPosition: [2, 3]
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../Scenes/ParallelActionTest.unity")]
         [TimeScale(2.0f)]
@@ -354,9 +372,12 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyDrag = GameObject.FindAnyObjectByType<SpyDrag>();
-            var spyButton1 = GameObject.Find("Button").GetComponent<SpyButton>();
-            var spyButton2 = GameObject.Find("Button2").GetComponent<SpyButton>();
+            var spyDragResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
+            var spyButton1Result = await s_finder.FindByNameAsync("Button", reachable: false);
+            var spyButton1 = spyButton1Result.GameObject.GetComponent<SpyButton>();
+            var spyButton2Result = await s_finder.FindByNameAsync("Button2", reachable: false);
+            var spyButton2 = spyButton2Result.GameObject.GetComponent<SpyButton>();
 
             ReplayController.DisposeInstance();
             var replayConfig = new ReplayConfig
@@ -378,6 +399,7 @@ clickPosition: [2, 3]
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../Scenes/ParallelActionTest.unity")]
         [TimeScale(2.0f)]
@@ -385,9 +407,12 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyDrag = GameObject.FindAnyObjectByType<SpyDrag>();
-            var spyButton1 = GameObject.Find("Button").GetComponent<SpyButton>();
-            var spyButton2 = GameObject.Find("Button2").GetComponent<SpyButton>();
+            var spyDragResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
+            var spyButton1Result = await s_finder.FindByNameAsync("Button", reachable: false);
+            var spyButton1 = spyButton1Result.GameObject.GetComponent<SpyButton>();
+            var spyButton2Result = await s_finder.FindByNameAsync("Button2", reachable: false);
+            var spyButton2 = spyButton2Result.GameObject.GetComponent<SpyButton>();
 
             ReplayController.DisposeInstance();
             var replayConfig = new ReplayConfig
@@ -410,6 +435,7 @@ clickPosition: [2, 3]
         }
 
         [Test]
+        [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../Scenes/ParallelActionTest.unity")]
         [TimeScale(2.0f)]
@@ -417,9 +443,12 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyDrag = GameObject.FindAnyObjectByType<SpyDrag>();
-            var spyButton1 = GameObject.Find("Button").GetComponent<SpyButton>();
-            var spyButton2 = GameObject.Find("Button2").GetComponent<SpyButton>();
+            var spyDragResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
+            var spyButton1Result = await s_finder.FindByNameAsync("Button", reachable: false);
+            var spyButton1 = spyButton1Result.GameObject.GetComponent<SpyButton>();
+            var spyButton2Result = await s_finder.FindByNameAsync("Button2", reachable: false);
+            var spyButton2 = spyButton2Result.GameObject.GetComponent<SpyButton>();
 
             ReplayController.DisposeInstance();
             var replayConfig = new ReplayConfig
@@ -544,6 +573,7 @@ clickPosition: [2, 3]
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task OnError_WithActionSequenceWindow_StateToPausedOnError()
         {
@@ -572,7 +602,8 @@ clickPosition: [2, 3]
 
             await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.False); // not click
 
             cts.Cancel(); // tear down
@@ -580,6 +611,7 @@ clickPosition: [2, 3]
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task OnError_WithoutActionSequenceWindow_StateToStopped()
         {
@@ -615,11 +647,13 @@ clickPosition: [2, 3]
 
             Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped));
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.False); // not click
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task Skip_SkipErroredActionAndContinueReplaying()
         {
@@ -652,11 +686,13 @@ clickPosition: [2, 3]
             controller.Skip();
             await task;
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.True); // skip and click
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         [Timeout(5000)]
         [SuppressMessage("ReSharper", "MethodSupportsCancellation")]
@@ -686,7 +722,8 @@ clickPosition: [2, 3]
             var config = new ReplayConfig { FilePath = path, TimeoutSeconds = 0.1f, LogException = false };
             var controller = ReplayController.Instance;
 
-            var button = GameObject.Find("Button");
+            var buttonResult = await s_finder.FindByNameAsync("Button", reachable: false);
+            var button = buttonResult.GameObject;
             button.SetActive(false); // make error
             await Awaitable.NextFrameAsync();
 
@@ -701,11 +738,13 @@ clickPosition: [2, 3]
             controller.Retry();
             await task;
 
-            var spy = Object.FindAnyObjectByType<SpyButton>();
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.ClickCount, Is.EqualTo(2)); // retry and click
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_ThrowsExceptionInAction_WithActionSequenceWindow_StateToPausedOnError()
         {
@@ -732,6 +771,7 @@ screenshot: null
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_ThrowsExceptionInAction_WithoutActionSequenceWindow_ThrowsException()
         {
@@ -761,6 +801,7 @@ screenshot: null
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_ErrorOnParallelAction_WithActionSequenceWindow_StateToPaused()
         {
@@ -803,6 +844,7 @@ screenshot:
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_ErrorOnParallelAction_WithoutActionSequenceWindow_StateToStopped()
         {
@@ -839,6 +881,7 @@ actionPhase: end
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_ThrowsExceptionInParallelAction_WithActionSequenceWindow_StateToPaused()
         {
@@ -881,6 +924,7 @@ screenshot:
         }
 
         [Test]
+        [Category("Integration")]
         [LoadScene(TestScene)]
         public async Task StartReplayAsync_ThrowsExceptionInParallelAction_WithoutActionSequenceWindow_StateToStopped()
         {

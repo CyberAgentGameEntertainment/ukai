@@ -15,7 +15,6 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.Operators;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Ukai.UI
@@ -23,12 +22,12 @@ namespace Ukai.UI
     [TestFixture]
     public class ActionSequenceWindowTest
     {
+        private static readonly GameObjectFinder s_finder = new(0.1d);
         private readonly IReplayStateController _controller = new MockReplayStateController();
         private readonly ReplayConfig _config = new() { ReplayableTypes = { typeof(DummyAction) } };
 
         private const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
         private const string ActionDetailWindowName = "ActionDetailWindow(Clone)";
-        // private const int QueueSize = 6;
 
         private static Queue<IReplayableAction> CreateQueue(int count)
         {
@@ -41,12 +40,10 @@ namespace Ukai.UI
             return queue;
         }
 
-        private static ActionIcon[] GetActionIcons()
+        private static async Task<ActionIcon[]> GetActionIcons()
         {
-            var window = GameObject.Find(ActionSequenceWindowName);
-            Assert.That(window, Is.Not.Null);
-
-            return window.GetComponentsInChildren<ActionIcon>()
+            var result = await s_finder.FindByNameAsync(ActionSequenceWindowName, reachable: false);
+            return result.GameObject.GetComponentsInChildren<ActionIcon>()
                 .Where(x => x.gameObject.name != ActionSequenceWindowName).ToArray();
         }
 
@@ -58,7 +55,7 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, _controller);
             await Task.Yield();
 
-            var actionIcons = GetActionIcons();
+            var actionIcons = await GetActionIcons();
             Assert.That(actionIcons, Is.Empty);
         }
 
@@ -70,13 +67,16 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, _controller);
             await sut.NextActionAsync(); // first call to create icons
 
-            var actionIcons = GetActionIcons();
+            var actionIcons = await GetActionIcons();
             Assert.That(actionIcons.Count(), Is.EqualTo(3), "Display all icons for initial queue.");
             Assert.That(queue, Has.Count.EqualTo(3), "Replay queue is not modified.");
         }
 
         [Test]
         [CreateScene]
+        [TakeScreenshot]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, icon scroll after new action enqueued, text/background contrast")]
         public async Task NextAction_ExistsActionInQueue_AddIconAndScroll()
         {
             var queue = CreateQueue(6);
@@ -87,14 +87,15 @@ namespace Ukai.UI
             queue.Enqueue(new DummyAction { IconText = "Enqueued" });
             await sut.NextActionAsync();
 
-            var actionIcons = GetActionIcons();
+            var actionIcons = await GetActionIcons();
             Assert.That(actionIcons.Count(), Is.EqualTo(7));
-
-            await ScreenshotHelper.TakeScreenshotAsync();
         }
 
         [Test]
         [CreateScene]
+        [TakeScreenshot]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, icon scroll after action dequeued without new enqueue, text/background contrast")]
         public async Task NextAction_NotExistsActionInQueue_Scroll()
         {
             var queue = CreateQueue(6);
@@ -104,14 +105,14 @@ namespace Ukai.UI
             queue.Dequeue(); // without enqueue
             await sut.NextActionAsync();
 
-            var actionIcons = GetActionIcons();
+            var actionIcons = await GetActionIcons();
             Assert.That(actionIcons.Count(), Is.EqualTo(6));
-
-            await ScreenshotHelper.TakeScreenshotAsync();
         }
 
         [Test]
         [CreateScene]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, overflow icon displayed when scrolled past maximum, text/background contrast")]
         public async Task NextAction_ScrollOut_ReturnsOverflowIcon()
         {
             var queue = CreateQueue(6);
@@ -126,7 +127,7 @@ namespace Ukai.UI
                 await ScreenshotHelper.TakeScreenshotAsync();
             }
 
-            var actionIcons = GetActionIcons();
+            var actionIcons = await GetActionIcons();
             Assert.That(actionIcons.Count(), Is.EqualTo(11)); // display max
         }
 
@@ -146,14 +147,13 @@ namespace Ukai.UI
             await sut.NextActionAsync(); // first call to create icons
 
             // click background
-            var finder = new GameObjectFinder(0.1d);
-            var result = await finder.FindByNameAsync(ActionSequenceWindowName, reachable: false);
+            var result = await s_finder.FindByNameAsync(ActionSequenceWindowName, reachable: false);
             var clickOperator = new UguiClickOperator();
             await clickOperator.OperateAsync(result.GameObject);
 
             Assert.That(wasPauseCalled, Is.True);
 
-            await finder.FindByNameAsync("PauseMenu", reachable: false); // display PauseMenu
+            await s_finder.FindByNameAsync("PauseMenu", reachable: false); // display PauseMenu
         }
 
         [TestCase(ReplayState.Paused)]
@@ -173,8 +173,7 @@ namespace Ukai.UI
             await sut.NextActionAsync(); // first call to create icons
 
             // click background
-            var finder = new GameObjectFinder(0.1d);
-            var result = await finder.FindByNameAsync(ActionSequenceWindowName, reachable: false);
+            var result = await s_finder.FindByNameAsync(ActionSequenceWindowName, reachable: false);
             var clickOperator = new UguiClickOperator();
             await clickOperator.OperateAsync(result.GameObject);
 
@@ -198,17 +197,11 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, mockReplayStateController);
             await sut.NextActionAsync(); // first call to create icons
 
-            var actionIcons = GetActionIcons().ToArray();
-            if (actionIcons[1].TryGetComponent<ActionIcon>(out var clickHandler))
-            {
-                clickHandler.OnPointerClick(new PointerEventData(EventSystem.current));
-            }
-
-            new GameObject("EventSystem", typeof(EventSystem));
+            var actionIcons = await GetActionIcons();
+            await new UguiClickOperator().OperateAsync(actionIcons[1].gameObject);
             await Awaitable.NextFrameAsync();
 
-            var finder = new GameObjectFinder(0.1d);
-            var result = await finder.FindByNameAsync(ActionDetailWindowName);
+            var result = await s_finder.FindByNameAsync(ActionDetailWindowName);
             var title = result.GameObject.GetComponentsInChildren<Text>().First(x => x.name == "Title");
             Assert.That(title.text, Is.EqualTo("DummyAction (02)"));
         }

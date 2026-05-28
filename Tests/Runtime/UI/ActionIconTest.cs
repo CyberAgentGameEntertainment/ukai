@@ -2,11 +2,14 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions;
 using TestHelper.Attributes;
+using TestHelper.UI;
+using TestHelper.UI.GameObjectMatchers;
+using TestHelper.UI.Operators;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace Ukai.UI
 {
@@ -14,43 +17,48 @@ namespace Ukai.UI
     [TestOf(typeof(ActionIcon))]
     public class ActionIconTest
     {
+        private static readonly GameObjectFinder s_finder = new(0.1d);
+
         [Test]
         [CreateScene]
-        public void OnPointerClick_WithAction_InvokesOnClickEvent()
+        public async Task OnPointerClick_WithAction_InvokesOnClickEvent()
         {
-            var sut = new GameObject().AddComponent<ActionIcon>();
+            var sut = new GameObject("ActionIcon").AddComponent<ActionIcon>();
             var action = new NoteAction { Notes = "Test" };
             sut.Action = action;
             IReplayableAction actualAction = null;
             sut.OnClick += a => actualAction = a;
 
-            sut.OnPointerClick(new PointerEventData(EventSystem.current));
+            var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ActionIcon)), reachable: false);
+            await new UguiClickOperator().OperateAsync(result.GameObject);
 
             Assert.That(actualAction, Is.EqualTo(action));
         }
 
         [Test]
         [CreateScene]
-        public void OnPointerClick_WithNullAction_InvokesOnClickEventWithNull()
+        public async Task OnPointerClick_WithNullAction_InvokesOnClickEventWithNull()
         {
-            var sut = new GameObject().AddComponent<ActionIcon>();
+            var sut = new GameObject("ActionIcon").AddComponent<ActionIcon>();
             sut.Action = null;
             IReplayableAction actualAction = new NoteAction();
             sut.OnClick += a => actualAction = a;
 
-            sut.OnPointerClick(new PointerEventData(EventSystem.current));
+            var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ActionIcon)), reachable: false);
+            await new UguiClickOperator().OperateAsync(result.GameObject);
 
             Assert.That(actualAction, Is.Null);
         }
 
         [Test]
         [CreateScene]
-        public void OnPointerClick_NoSubscribers_DoesNotThrow()
+        public async Task OnPointerClick_NoSubscribers_DoesNotThrow()
         {
-            var sut = new GameObject().AddComponent<ActionIcon>();
+            var sut = new GameObject("ActionIcon").AddComponent<ActionIcon>();
             sut.Action = new NoteAction { Notes = "Test" };
 
-            Assert.That(() => sut.OnPointerClick(new PointerEventData(EventSystem.current)), Throws.Nothing);
+            var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ActionIcon)), reachable: false);
+            await new UguiClickOperator().OperateAsync(result.GameObject);
         }
     }
 }

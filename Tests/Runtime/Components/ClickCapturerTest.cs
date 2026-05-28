@@ -6,15 +6,18 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
+using TestHelper.UI.Operators;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using File = System.IO.File;
 
 namespace Ukai.Components
 {
     [TestFixture]
+    [Category("Integration")]
     public class ClickCapturerTest
     {
+        private static readonly GameObjectFinder s_finder = new(1.0d);
         private const string TestScene = "../../Scenes/ClickCapturerTest.unity";
 
         [SetUp]
@@ -34,14 +37,8 @@ namespace Ukai.Components
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
-            var gameObject = GameObject.Find("Button");
-            var eventData = new PointerEventData(EventSystem.current);
-            ExecuteEvents.ExecuteHierarchy(gameObject, eventData, ExecuteEvents.pointerDownHandler);
-
-            await Task.Delay(200);
-
-            ExecuteEvents.ExecuteHierarchy(gameObject, eventData, ExecuteEvents.pointerUpHandler);
-            ExecuteEvents.ExecuteHierarchy(gameObject, eventData, ExecuteEvents.pointerClickHandler);
+            var buttonResult = await s_finder.FindByNameAsync("Button");
+            await new UguiClickAndHoldOperator(holdMillis: 200).OperateAsync(buttonResult.GameObject);
 
             await captureController.StopCaptureAsync();
 
@@ -58,14 +55,8 @@ namespace Ukai.Components
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
-            var gameObject = GameObject.Find("Image");
-            var eventData = new PointerEventData(EventSystem.current);
-            ExecuteEvents.ExecuteHierarchy(gameObject, eventData, ExecuteEvents.pointerDownHandler);
-
-            await Task.Delay(200);
-
-            ExecuteEvents.ExecuteHierarchy(gameObject, eventData, ExecuteEvents.pointerUpHandler);
-            ExecuteEvents.ExecuteHierarchy(gameObject, eventData, ExecuteEvents.pointerClickHandler);
+            var imageResult = await s_finder.FindByNameAsync("Image");
+            await new UguiClickAndHoldOperator(holdMillis: 200).OperateAsync(imageResult.GameObject);
 
             await captureController.StopCaptureAsync();
 

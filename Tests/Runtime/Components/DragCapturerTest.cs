@@ -15,6 +15,7 @@ using UnityEngine;
 namespace Ukai.Components
 {
     [TestFixture]
+    [Category("Integration")]
     [GameViewResolution(GameViewResolution.VGA)]
     public class DragCapturerTest
     {
