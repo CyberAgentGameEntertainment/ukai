@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -55,45 +57,32 @@ namespace Ukai.ReplayableActions
             Assert.That(actualToggle.Text, Is.EqualTo(toggleText));
         }
 
-        [Test]
-        [Category("Integration")]
-        [LoadScene("../../Scenes/ToggleTest.unity")]
-        public async Task ReplayActionAsync_WithReplayableToggle_ClickToggle()
+        private static IEnumerable<TestCaseData> ReplayActionAsync_ToggleTargetFactoryCases()
         {
-            var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
-            var toggle = toggleResult.GameObject.GetComponent<Toggle>();
-            Assume.That(toggle.isOn, Is.False);
-
-            var sut = new ToggleAction(
-                toggleTarget: new ReplayableToggle(
-                    name: toggle.gameObject.name,
-                    path: toggle.gameObject.transform.GetPath(),
-                    text: null),
-                isOn: true,
-                paginator: null,
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
-            var controller = ReplayController.Instance;
-            controller.SetupTools(new ReplayConfig { TimeoutSeconds = 0.1f });
-            await sut.ReplayActionAsync(controller);
-
-            Assert.That(toggle.isOn, Is.True);
+            yield return new TestCaseData(
+                (Func<GameObject, IReplayableObject>)(go => new ReplayableToggle(
+                    name: go.name,
+                    path: go.transform.GetPath(),
+                    text: null))
+            ).SetName("WithReplayableToggle");
+            yield return new TestCaseData(
+                (Func<GameObject, IReplayableObject>)(go => new ReplayableObject(
+                    name: go.name,
+                    path: go.transform.GetPath()))
+            ).SetName("WithReplayableObject");
         }
 
-        [Test]
+        [TestCaseSource(nameof(ReplayActionAsync_ToggleTargetFactoryCases))]
         [Category("Integration")]
         [LoadScene("../../Scenes/ToggleTest.unity")]
-        public async Task ReplayActionAsync_WithReplayableObject_ClickToggle()
+        public async Task ReplayActionAsync_ClickToggle(Func<GameObject, IReplayableObject> toggleTargetFactory)
         {
             var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
             var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             Assume.That(toggle.isOn, Is.False);
 
             var sut = new ToggleAction(
-                toggleTarget: new ReplayableObject(
-                    name: toggle.gameObject.name,
-                    path: toggle.gameObject.transform.GetPath()),
+                toggleTarget: toggleTargetFactory(toggle.gameObject),
                 isOn: true,
                 paginator: null,
                 frameCount: 0,

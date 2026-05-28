@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -90,47 +92,33 @@ namespace Ukai.ReplayableActions
             Assert.That(actual.ClickPosition, Is.EqualTo(clickPosition));
         }
 
-        [Test]
-        [Category("Integration")]
-        [LoadScene("../../Scenes/ButtonTest.unity")]
-        public async Task ReplayActionAsync_WithReplayableButton_ClickCapturedButton()
+        private static IEnumerable<TestCaseData> ReplayActionAsync_ClickTargetFactoryCases()
         {
-            var buttonResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
-            var button = buttonResult.GameObject.GetComponent<SpyButton>();
-            Assume.That(button.WasClicked, Is.False);
-
-            var sut = new ClickAction(
-                clickTarget: new ReplayableButton(
-                    name: button.gameObject.name,
-                    path: button.gameObject.transform.GetPath(),
+            yield return new TestCaseData(
+                (Func<GameObject, IReplayableObject>)(go => new ReplayableButton(
+                    name: go.name,
+                    path: go.transform.GetPath(),
                     text: null,
-                    texture: null),
-                clickPosition: Vector2.zero, // raycast position is used
-                notes: null,
-                paginator: null,
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
-            var controller = ReplayController.Instance;
-            controller.SetupTools(new ReplayConfig { TimeoutSeconds = 0.1f });
-            await sut.ReplayActionAsync(controller);
-
-            Assert.That(button.WasClicked, Is.True);
+                    texture: null))
+            ).SetName("WithReplayableButton");
+            yield return new TestCaseData(
+                (Func<GameObject, IReplayableObject>)(go => new ReplayableObject(
+                    name: go.name,
+                    path: go.transform.GetPath()))
+            ).SetName("WithReplayableObject");
         }
 
-        [Test]
+        [TestCaseSource(nameof(ReplayActionAsync_ClickTargetFactoryCases))]
         [Category("Integration")]
         [LoadScene("../../Scenes/ButtonTest.unity")]
-        public async Task ReplayActionAsync_WithReplayableObject_ClickCapturedButton()
+        public async Task ReplayActionAsync_ClickCapturedButton(Func<GameObject, IReplayableObject> clickTargetFactory)
         {
             var buttonResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var button = buttonResult.GameObject.GetComponent<SpyButton>();
             Assume.That(button.WasClicked, Is.False);
 
             var sut = new ClickAction(
-                clickTarget: new ReplayableObject(
-                    name: button.gameObject.name,
-                    path: button.gameObject.transform.GetPath()),
+                clickTarget: clickTargetFactory(button.gameObject),
                 clickPosition: Vector2.zero, // raycast position is used
                 notes: null,
                 paginator: null,
