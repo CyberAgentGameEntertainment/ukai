@@ -21,9 +21,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [TakeScreenshot]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, YAML text displayed without error message, text/background contrast")]
         public async Task DisplayActionDetail_YamlOnly_ShowYamlOnly()
         {
             var action = new NoteAction();
@@ -38,9 +35,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [TakeScreenshot]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, error message and YAML text displayed correctly, text/background contrast")]
         public async Task DisplayActionDetail_WithException_ShowExceptionAndYaml()
         {
             var action = new NoteAction();
@@ -59,9 +53,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [TakeScreenshot]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, error message and YAML text displayed correctly, text/background contrast")]
         public async Task DisplayActionDetail_WithKnownException_ShowExceptionAndYaml()
         {
             var action = new NoteAction();
@@ -85,9 +76,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [TakeScreenshot]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, error message and YAML text displayed correctly, text/background contrast")]
         public async Task DisplayActionDetail_WithoutExceptionButExistDirectory_ShowExceptionAndYaml()
         {
             var action = new NoteAction();

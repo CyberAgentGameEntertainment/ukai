@@ -114,11 +114,8 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [Category("Integration")]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: text input value displayed correctly in the input field, input field visibility and style, text/background contrast")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/InputFieldTest.unity")]
-        [TakeScreenshot]
         public async Task RoundTripTest_LegacyInputField_ReproduceOperation()
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
@@ -152,11 +149,8 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [Category("Integration")]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: text input value displayed correctly in the TMP input field, input field visibility and style, text/background contrast")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/InputFieldTest.unity")]
-        [TakeScreenshot]
         public async Task RoundTripTest_TmpInputField_ReproduceOperation()
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster

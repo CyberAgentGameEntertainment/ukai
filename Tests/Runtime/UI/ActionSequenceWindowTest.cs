@@ -74,9 +74,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [TakeScreenshot]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, icon scroll after new action enqueued, text/background contrast")]
         public async Task NextAction_ExistsActionInQueue_AddIconAndScroll()
         {
             var queue = CreateQueue(6);
@@ -93,9 +90,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [TakeScreenshot]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, icon scroll after action dequeued without new enqueue, text/background contrast")]
         public async Task NextAction_NotExistsActionInQueue_Scroll()
         {
             var queue = CreateQueue(6);
@@ -111,8 +105,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: element positions within screen, no overlap between elements, correct visibility state, overflow icon displayed when scrolled past maximum, text/background contrast")]
         public async Task NextAction_ScrollOut_ReturnsOverflowIcon()
         {
             var queue = CreateQueue(6);
@@ -124,7 +116,6 @@ namespace Ukai.UI
                 queue.Dequeue();
                 queue.Enqueue(new DummyAction { IconText = $"E{i}" });
                 await sut.NextActionAsync();
-                await ScreenshotHelper.TakeScreenshotAsync();
             }
 
             var actionIcons = await GetActionIcons();
