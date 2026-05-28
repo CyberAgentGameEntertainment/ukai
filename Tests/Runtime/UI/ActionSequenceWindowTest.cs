@@ -201,7 +201,7 @@ namespace Ukai.UI
             await new UguiClickOperator().OperateAsync(actionIcons[1].gameObject);
             await Awaitable.NextFrameAsync();
 
-            var result = await s_finder.FindByNameAsync(ActionDetailWindowName);
+            var result = await s_finder.FindByNameAsync(ActionDetailWindowName, reachable: false);
             var title = result.GameObject.GetComponentsInChildren<Text>().First(x => x.name == "Title");
             Assert.That(title.text, Is.EqualTo("DummyAction (02)"));
         }
