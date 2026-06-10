@@ -149,7 +149,7 @@ namespace Ukai
         /// <exception cref="InvalidOperationException">
         /// Thrown when a capture is already in progress or if a replay is currently active.
         /// </exception>
-        public async UniTask StartCaptureWithDialogAsync(CaptureConfig config,
+        public async UniTask StartCaptureWithDialogAsync(Config config,
             CancellationToken cancellationToken = default)
         {
             if (_channels.ContainsKey(config.Channel))
@@ -182,7 +182,7 @@ namespace Ukai
         /// Thrown when a capture is already in progress or if a replay is currently active.
         /// </exception>
         [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP003:Dispose previous before re-assigning")]
-        public async UniTask StartCaptureAsync(CaptureConfig config, CancellationToken cancellationToken = default)
+        public async UniTask StartCaptureAsync(Config config, CancellationToken cancellationToken = default)
         {
             if (_channels.ContainsKey(config.Channel))
             {
@@ -251,19 +251,9 @@ namespace Ukai
                 _channelsSemaphore.Release();
             }
 
-            if (!captureChannel.Config.ShowMetadataDialog)
-            {
-                captureChannel.Dispose();
-                return;
-            }
-
             captureChannel.Metadata.LastActiveSceneName = SceneManager.GetActiveScene().name;
             captureChannel.Metadata.Duration =
                 Time.realtimeSinceStartup - captureChannel.Metadata.CaptureConditions.UnscaledTime;
-
-            using var metaDialog = new MetadataDialog(captureChannel.Metadata, captureChannel.Config);
-            await metaDialog.ShowDialogAsync(cancellationToken);
-            // Note: write metadata and upload yaml, metadata, screenshots in MetadataDialog
 
             captureChannel.Dispose();
         }

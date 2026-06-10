@@ -27,7 +27,7 @@ namespace Ukai.Internals
         /// <summary>
         /// Configuration for this channel.
         /// </summary>
-        public CaptureConfig Config { get; }
+        public Config Config { get; }
 
         /// <summary>
         /// Metadata for this channel's capture session.
@@ -38,7 +38,7 @@ namespace Ukai.Internals
         /// Constructor for CaptureChannel.
         /// </summary>
         /// <param name="config">Capture configuration.</param>
-        public CaptureChannel(CaptureConfig config)
+        public CaptureChannel(Config config)
         {
             Config = config;
         }

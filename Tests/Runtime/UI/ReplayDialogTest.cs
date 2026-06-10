@@ -22,7 +22,7 @@ namespace Ukai.UI
     public class ReplayDialogTest
     {
         private static readonly GameObjectFinder s_finder = new(0.1D);
-        private ReplayConfig _config;
+        private Config _config;
 
         private const string PlayerPrefsKeyPrefix = "ukai.ui.replaydialog.";
         private const string PlayerPrefsKeyTimeout = PlayerPrefsKeyPrefix + "timeout";
@@ -40,7 +40,7 @@ namespace Ukai.UI
         {
             UkaiCanvas.DisposeInstance();
             ReplayDialog.ClearPlayerPrefs();
-            _config = new ReplayConfig { DirectoryPath = TestDirectoryPath };
+            _config = new Config { DirectoryPath = TestDirectoryPath };
         }
 
         [TearDown]

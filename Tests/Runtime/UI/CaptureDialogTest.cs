@@ -21,7 +21,7 @@ namespace Ukai.UI
     public class CaptureDialogTest
     {
         private static readonly GameObjectFinder s_finder = new(0.1D);
-        private CaptureConfig _config;
+        private Config _config;
         private CaptureDialog _sut;
 
         [SetUp]
@@ -29,7 +29,7 @@ namespace Ukai.UI
         {
             UkaiCanvas.DisposeInstance();
             CaptureDialog.ClearPlayerPrefs();
-            _config = new CaptureConfig();
+            _config = new Config();
             _sut?.Dispose();
             _sut = new CaptureDialog(_config);
         }
@@ -122,7 +122,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_SetDefaultToConfig_UseSetValue()
         {
-            _config = new CaptureConfig { ScreenshotScalePercent = 23 };
+            _config = new Config { ScreenshotScalePercent = 23 };
             _sut?.Dispose();
             _sut = new CaptureDialog(_config);
 

@@ -33,7 +33,7 @@ namespace Ukai.Internals
         /// <summary>
         /// Constructor.
         /// </summary>
-        public YamlReader(ReplayConfig config)
+        public YamlReader(Config config)
             : this(config.GetOrCreateSerializerOptions(), config.ReadForwardQueueSize,
                 File.ReadAllBytes(config.FilePath))
         {

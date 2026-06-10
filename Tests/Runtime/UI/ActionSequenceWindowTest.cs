@@ -24,7 +24,7 @@ namespace Ukai.UI
     {
         private static readonly GameObjectFinder s_finder = new(0.1d);
         private readonly IReplayStateController _controller = new MockReplayStateController();
-        private readonly ReplayConfig _config = new() { ReplayableTypes = { typeof(DummyAction) } };
+        private readonly Config _config = new() { ReplayableTypes = { typeof(DummyAction) } };
 
         private const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
         private const string ActionDetailWindowName = "ActionDetailWindow(Clone)";

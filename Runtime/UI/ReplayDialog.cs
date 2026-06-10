@@ -57,13 +57,13 @@ namespace Ukai.UI
         private readonly Button _editButton;
         private readonly Button _deleteButton;
 
-        private readonly ReplayConfig _config;
+        private readonly Config _config;
         private List<YamlEntity> _yamlEntities; // file name without path
 
         public bool IsCanceled { get; private set; }
 
         [SuppressMessage("ReSharper", "CognitiveComplexity")]
-        public ReplayDialog(ReplayConfig config, List<YamlEntity> testYamlEntities = null)
+        public ReplayDialog(Config config, List<YamlEntity> testYamlEntities = null)
         {
             _config = config;
 
@@ -579,7 +579,7 @@ namespace Ukai.UI
             PlayerPrefs.Save();
         }
 
-        internal static void ClearPlayerPrefs(ReplayConfig config = null)
+        internal static void ClearPlayerPrefs(Config config = null)
         {
             PlayerPrefs.DeleteKey(PlayerPrefsKeyDelayMode);
             PlayerPrefs.DeleteKey(PlayerPrefsKeyTimeout);

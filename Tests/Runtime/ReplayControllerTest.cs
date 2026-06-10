@@ -29,7 +29,7 @@ namespace Ukai
         private static readonly GameObjectFinder s_finder = new();
         private const string TestScene = "../Scenes/ButtonTest.unity";
 
-        private static ReplayConfig CreateConfig()
+        private static Config CreateConfig()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             File.WriteAllText(path, @"---
@@ -45,7 +45,7 @@ frameCount: 60
 unscaledTime: 2.0
 screenshot: null
 ");
-            return new ReplayConfig { FilePath = path, Verbose = true, LogException = true };
+            return new Config { FilePath = path, Verbose = true, LogException = true };
         }
 
         [SetUp]
@@ -154,7 +154,7 @@ clickTarget: !ReplayableObject
 clickPosition: [2, 3]
 ");
 
-            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            var replayConfig = new Config { FilePath = path, LogException = true };
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
 
@@ -190,7 +190,7 @@ clickTarget: !ReplayableButton
 clickPosition: [5, 7]
 ");
 
-            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            var replayConfig = new Config { FilePath = path, LogException = true };
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
 
@@ -216,7 +216,7 @@ clickTarget: !ReplayableObject
 clickPosition: [2, 3]
 ");
 
-            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            var replayConfig = new Config { FilePath = path, LogException = true };
             replayConfig.ReplayableTypes.Add(typeof(FakeClickAction));
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
@@ -242,7 +242,7 @@ clickPosition: [2, 3]
             // Serialize
             CaptureController.DisposeInstance();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.CaptureActionAsync(action, false); // index=3 (60%)
@@ -255,7 +255,7 @@ clickPosition: [2, 3]
 
             // Deserialize
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = path, TimeoutSeconds = 0.1f, ShowActionSequenceWindow = false, FastReplay = true,
                 FastReplayActionCount = FastReplayActionCount, // note: not required percent
@@ -293,7 +293,7 @@ clickPosition: [2, 3]
             // Serialize
             CaptureController.DisposeInstance();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.CaptureActionAsync(action, false); // index=3 (60%)
@@ -306,7 +306,7 @@ clickPosition: [2, 3]
 
             // Deserialize
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = path, TimeoutSeconds = 0.1f, ShowActionSequenceWindow = true, LogException = true,
                 FastReplay = true,
@@ -344,7 +344,7 @@ clickPosition: [2, 3]
             var spyButton2 = spyButton2Result.GameObject.GetComponent<SpyButton>();
 
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = Path.GetFullPath(
                     "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTest.yaml"),
@@ -379,7 +379,7 @@ clickPosition: [2, 3]
             var spyButton2 = spyButton2Result.GameObject.GetComponent<SpyButton>();
 
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = Path.GetFullPath(
                     "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestCancel.yaml"),
@@ -414,7 +414,7 @@ clickPosition: [2, 3]
             var spyButton2 = spyButton2Result.GameObject.GetComponent<SpyButton>();
 
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = Path.GetFullPath(
                     "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoEnd.yaml"),
@@ -450,7 +450,7 @@ clickPosition: [2, 3]
             var spyButton2 = spyButton2Result.GameObject.GetComponent<SpyButton>();
 
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = Path.GetFullPath(
                     "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoStart.yaml"),
@@ -593,7 +593,7 @@ clickTarget: !ReplayableObject
   path: /Canvas/Button
 clickPosition: [2, 3]
 ");
-            var config = new ReplayConfig { FilePath = path, LogException = false };
+            var config = new Config { FilePath = path, LogException = false };
             var controller = ReplayController.Instance;
 
             using var cts = new CancellationTokenSource();
@@ -631,7 +631,7 @@ clickTarget: !ReplayableObject
   path: /Canvas/Button
 clickPosition: [2, 3]
 ");
-            var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
+            var config = new Config { FilePath = path, ShowActionSequenceWindow = false };
             var controller = ReplayController.Instance;
 
             try
@@ -674,7 +674,7 @@ clickTarget: !ReplayableObject
   path: /Canvas/Button
 clickPosition: [2, 3]
 ");
-            var config = new ReplayConfig { FilePath = path, LogException = false };
+            var config = new Config { FilePath = path, LogException = false };
             var controller = ReplayController.Instance;
 
             using var cts = new CancellationTokenSource();
@@ -718,7 +718,7 @@ clickTarget: !ReplayableObject
   path: /Canvas/Button
 clickPosition: [2, 3]
 ");
-            var config = new ReplayConfig { FilePath = path, TimeoutSeconds = 0.1f, LogException = false };
+            var config = new Config { FilePath = path, TimeoutSeconds = 0.1f, LogException = false };
             var controller = ReplayController.Instance;
 
             var buttonResult = await s_finder.FindByNameAsync("Button", reachable: false);
@@ -754,7 +754,7 @@ frameCount: 2
 unscaledTime: 1.23
 screenshot: null
 ");
-            var config = new ReplayConfig { FilePath = path, LogException = true };
+            var config = new Config { FilePath = path, LogException = true };
             config.ReplayableTypes.Add(typeof(StubActionThatThrowsException));
             var controller = ReplayController.Instance;
             var task = controller.StartReplayAsync(config);
@@ -781,7 +781,7 @@ frameCount: 2
 unscaledTime: 1.23
 screenshot: null
 ");
-            var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
+            var config = new Config { FilePath = path, ShowActionSequenceWindow = false };
             config.ReplayableTypes.Add(typeof(StubActionThatThrowsException));
             var controller = ReplayController.Instance;
 
@@ -826,7 +826,7 @@ frameCount: 30
 unscaledTime: 1.0
 screenshot:
 ");
-            var config = new ReplayConfig { FilePath = path, LogException = true };
+            var config = new Config { FilePath = path, LogException = true };
             config.ReplayableTypes.Add(typeof(StubParallelActionThatCallsOnError));
             var controller = ReplayController.Instance;
             var task = controller.StartReplayAsync(config);
@@ -863,7 +863,7 @@ screenshot: null
 actionId: 0
 actionPhase: end
 ");
-            var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
+            var config = new Config { FilePath = path, ShowActionSequenceWindow = false };
             config.ReplayableTypes.Add(typeof(StubParallelActionThatCallsOnError));
             var controller = ReplayController.Instance;
             var task = controller.StartReplayAsync(config);
@@ -906,7 +906,7 @@ frameCount: 30
 unscaledTime: 1.0
 screenshot:
 ");
-            var config = new ReplayConfig { FilePath = path, LogException = true };
+            var config = new Config { FilePath = path, LogException = true };
             config.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
             var controller = ReplayController.Instance;
             var task = controller.StartReplayAsync(config);
@@ -943,7 +943,7 @@ screenshot: null
 actionId: 0
 actionPhase: end
 ");
-            var config = new ReplayConfig { FilePath = path, ShowActionSequenceWindow = false };
+            var config = new Config { FilePath = path, ShowActionSequenceWindow = false };
             config.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
             var controller = ReplayController.Instance;
             var task = controller.StartReplayAsync(config);

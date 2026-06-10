@@ -32,7 +32,7 @@ namespace Ukai.Components
         public async Task OnPointerClick_Button_Captured()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
@@ -50,7 +50,7 @@ namespace Ukai.Components
         public async Task OnPointerClick_Image_Captured()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 

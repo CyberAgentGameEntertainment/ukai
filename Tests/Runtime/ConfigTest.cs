@@ -2,6 +2,7 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using System.IO;
 using System.Text;
 using NUnit.Framework;
 using TestHelper.Attributes;
@@ -13,17 +14,78 @@ using Ukai.TestDoubles;
 using UnityEngine;
 using VYaml.Serialization;
 
-namespace Ukai.Config
+namespace Ukai
 {
     [TestFixture]
     public class ConfigTest
     {
-        private static ReplayConfig CreateSystemUnderTest()
+        private static Config CreateSystemUnderTest()
         {
-            return new ReplayConfig
+            return new Config
             {
                 FilePath = PathHelper.CreateTemporaryFilePath("yaml"),
             };
+        }
+
+        // --- Constructor defaults ---
+
+        [Test]
+        public void Constructor_OutputPathDefault_IsTimestampedYamlUnderYamlDirectory()
+        {
+            var sut = new Config();
+
+            var expectedDirectory = Path.Combine(Application.persistentDataPath, "Ukai", "MyDevice");
+            Assert.That(Path.GetDirectoryName(sut.OutputPath), Is.EqualTo(expectedDirectory), "directory");
+            Assert.That(Path.GetExtension(sut.OutputPath), Is.EqualTo(".yaml"), "extension");
+            Assert.That(Path.GetFileNameWithoutExtension(sut.OutputPath), Does.Match(@"^\d{17}$"), "filename");
+        }
+
+        [Test]
+        public void Constructor_DirectoryPathDefault_IsYamlDirectory()
+        {
+            var sut = new Config();
+
+            var expected = Path.Combine(Application.persistentDataPath, "Ukai", "MyDevice");
+            Assert.That(sut.DirectoryPath, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void FilePath_SetValue_OutputPathReturnsSameValue()
+        {
+            var sut = new Config();
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+
+            sut.FilePath = path;
+
+            Assert.That(sut.OutputPath, Is.EqualTo(path));
+        }
+
+        [Test]
+        public void MetadataPath_AfterFilePathChanged_FollowsFilePath()
+        {
+            var sut = new Config();
+            var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
+
+            sut.FilePath = yamlPath;
+
+            var expectedMeta = Path.Combine(
+                Path.GetDirectoryName(yamlPath),
+                Path.GetFileNameWithoutExtension(yamlPath) + ".meta");
+            Assert.That(sut.MetadataPath, Is.EqualTo(expectedMeta));
+        }
+
+        [Test]
+        public void ScreenshotDirectory_AfterFilePathChanged_FollowsFilePath()
+        {
+            var sut = new Config();
+            var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
+
+            sut.FilePath = yamlPath;
+
+            var expected = Path.Combine(
+                Path.GetDirectoryName(yamlPath),
+                Path.GetFileNameWithoutExtension(yamlPath));
+            Assert.That(sut.ScreenshotDirectory, Is.EqualTo(expected));
         }
 
         // --- GetOrCreateSerializerOptions ---

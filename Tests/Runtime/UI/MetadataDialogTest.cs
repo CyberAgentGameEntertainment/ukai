@@ -18,7 +18,7 @@ namespace Ukai.UI
     {
         private static readonly GameObjectFinder Finder = new(0.1D);
         private Metadata _metadata;
-        private CaptureConfig _config;
+        private Config _config;
         private bool _spyUploadCaptureDataAsyncCalled;
         private MetadataDialog _sut;
 
@@ -27,7 +27,7 @@ namespace Ukai.UI
         {
             UkaiCanvas.DisposeInstance();
             _metadata = new Metadata();
-            _config = new CaptureConfig();
+            _config = new Config();
 #pragma warning disable CS1998
             _config.UploadCaptureDataAsync = async (_) => _spyUploadCaptureDataAsyncCalled = true;
 #pragma warning restore CS1998

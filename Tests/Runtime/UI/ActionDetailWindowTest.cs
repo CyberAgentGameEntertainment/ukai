@@ -25,7 +25,7 @@ namespace Ukai.UI
         {
             var action = new NoteAction();
 
-            using var sut = new ActionDetailWindow(new ReplayConfig());
+            using var sut = new ActionDetailWindow(new Config());
             sut.DisplayActionDetail(action);
             await UniTask.NextFrame();
 
@@ -40,7 +40,7 @@ namespace Ukai.UI
             var action = new NoteAction();
             var exception = new ApplicationException("Foo Bar");
 
-            using var sut = new ActionDetailWindow(new ReplayConfig());
+            using var sut = new ActionDetailWindow(new Config());
             sut.DisplayActionDetail(action, exception);
             await UniTask.NextFrame();
 
@@ -58,7 +58,7 @@ namespace Ukai.UI
             var action = new NoteAction();
             var exception = new ApplicationException("Foo Bar");
 
-            using var sut = new ActionDetailWindow(new ReplayConfig());
+            using var sut = new ActionDetailWindow(new Config());
             sut.DisplayActionDetail(action, exception); // Add exception to dictionary
             await UniTask.NextFrame();
             sut.Hide();
@@ -81,7 +81,7 @@ namespace Ukai.UI
             var action = new NoteAction();
             var exception = new ApplicationException("Foo Bar");
 
-            using var sut = new ActionDetailWindow(new ReplayConfig());
+            using var sut = new ActionDetailWindow(new Config());
             sut.DisplayActionDetail(action, exception); // Add exception to dictionary
             await UniTask.NextFrame();
             sut.Hide();

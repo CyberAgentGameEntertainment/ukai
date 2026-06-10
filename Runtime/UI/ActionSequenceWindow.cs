@@ -69,7 +69,7 @@ namespace Ukai.UI
         /// <param name="forwardQueue"></param>
         /// <param name="config"></param>
         /// <param name="controller"></param>
-        public ActionSequenceWindow(Queue<IReplayableAction> forwardQueue, ReplayConfig config,
+        public ActionSequenceWindow(Queue<IReplayableAction> forwardQueue, Config config,
             IReplayStateController controller)
         {
             _forwardQueue = forwardQueue; // empty at the beginning

@@ -42,7 +42,7 @@ namespace Ukai
         public async Task IsCapturing_CaptureStarted_BecomesTrue()
         {
             var controller = CaptureController.Instance;
-            await controller.StartCaptureAsync(new CaptureConfig { ShowMetadataDialog = false });
+            await controller.StartCaptureAsync(new Config());
             Assert.That(controller.IsCapturing, Is.True);
 
             await controller.StopCaptureAsync(); // teardown
@@ -52,7 +52,7 @@ namespace Ukai
         public async Task IsCapturing_CaptureStopped_BecomesFalse()
         {
             var controller = CaptureController.Instance;
-            await controller.StartCaptureAsync(new CaptureConfig { ShowMetadataDialog = false });
+            await controller.StartCaptureAsync(new Config());
             await controller.StopCaptureAsync();
             Assert.That(controller.IsCapturing, Is.False);
         }
@@ -67,7 +67,7 @@ namespace Ukai
             controller.RegisterStartCallbacks(spy);
             controller.RegisterStopCallbacks(spy);
 
-            await controller.StartCaptureAsync(new CaptureConfig { ShowMetadataDialog = false });
+            await controller.StartCaptureAsync(new Config());
 
             Assert.That(spy.WasAfterStartAsyncCalled, Is.True);
             Assert.That(spy.WasBeforeStopAsyncCalled, Is.False);
@@ -85,7 +85,7 @@ namespace Ukai
             controller.ClearStopCallbacks();
             controller.RegisterStopCallbacks(spy);
 
-            await controller.StartCaptureAsync(new CaptureConfig { ShowMetadataDialog = false });
+            await controller.StartCaptureAsync(new Config());
             await controller.StopCaptureAsync();
 
             Assert.That(spy.WasBeforeStopAsyncCalled, Is.True);
@@ -95,7 +95,7 @@ namespace Ukai
         public async Task CaptureActionAsync_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
 
@@ -150,7 +150,7 @@ screenshot: null
         public async Task CaptureActionAsync_BeyondTheAssembly_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             captureConfig.ReplayableTypes.Add(typeof(FakeClickAction));
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
@@ -180,7 +180,7 @@ screenshot: null
         public async Task CaptureActionAsync_ParallelAction_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
 
@@ -232,7 +232,7 @@ duration: 0\.\d+
         public async Task CaptureActionAsync_ParallelActionNested_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
 
@@ -323,8 +323,8 @@ duration: 0\.\d+
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new CaptureConfig { OutputPath = path0, ShowMetadataDialog = false, Channel = 0 };
-            var config1 = new CaptureConfig { OutputPath = path1, ShowMetadataDialog = false, Channel = 1 };
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
             var controller = CaptureController.Instance;
             var action = new NoteAction("test note");
 
@@ -352,10 +352,10 @@ duration: 0\.\d+
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new CaptureConfig
-                { OutputPath = path0, ShowMetadataDialog = false, TakeScreenshot = true, Channel = 0 };
-            var config1 = new CaptureConfig
-                { OutputPath = path1, ShowMetadataDialog = false, TakeScreenshot = true, Channel = 1 };
+            var config0 = new Config
+                { OutputPath = path0, TakeScreenshot = true, Channel = 0 };
+            var config1 = new Config
+                { OutputPath = path1, TakeScreenshot = true, Channel = 1 };
 
             var screenshotDir0 = new DirectoryInfo(config0.ScreenshotDirectory);
             if (screenshotDir0.Exists)
@@ -407,10 +407,10 @@ duration: 0\.\d+
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new CaptureConfig
-                { OutputPath = path0, ShowMetadataDialog = false, TakeScreenshot = false, Channel = 0 };
-            var config1 = new CaptureConfig
-                { OutputPath = path1, ShowMetadataDialog = false, TakeScreenshot = true, Channel = 1 };
+            var config0 = new Config
+                { OutputPath = path0, TakeScreenshot = false, Channel = 0 };
+            var config1 = new Config
+                { OutputPath = path1, TakeScreenshot = true, Channel = 1 };
 
             var screenshotDir0 = new DirectoryInfo(config0.ScreenshotDirectory);
             if (screenshotDir0.Exists)
@@ -459,7 +459,7 @@ duration: 0\.\d+
         [Test]
         public async Task StartCaptureAsync_SameChannelOpen_ThrowsException()
         {
-            var config = new CaptureConfig { Channel = 0, ShowMetadataDialog = false };
+            var config = new Config { Channel = 0 };
             var controller = CaptureController.Instance;
 
             await controller.StartCaptureAsync(config);
@@ -481,7 +481,7 @@ duration: 0\.\d+
         [Test]
         public async Task StopCaptureAsync_SpecifyNotOpenChannel_ThrowsException()
         {
-            var config = new CaptureConfig { Channel = 0, ShowMetadataDialog = false };
+            var config = new Config { Channel = 0 };
             var controller = CaptureController.Instance;
 
             await controller.StartCaptureAsync(config);
@@ -505,8 +505,8 @@ duration: 0\.\d+
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new CaptureConfig { OutputPath = path0, ShowMetadataDialog = false, Channel = 0 };
-            var config1 = new CaptureConfig { OutputPath = path1, ShowMetadataDialog = false, Channel = 1 };
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
             var controller = CaptureController.Instance;
 
             await controller.StartCaptureAsync(config0);

@@ -11,13 +11,13 @@ namespace Ukai.UI
         public int ActionCount => Metadata.ActionCount;
         public string DisplayName => Metadata.Title + (ActionCount > 0 ? $" ({ActionCount:N0} actions)" : "");
 
-        public YamlEntity(string yamlFilePath, string metaFilePath, ReplayConfig config)
+        public YamlEntity(string yamlFilePath, string metaFilePath, Config config)
         {
             YamlFilePath = yamlFilePath;
             (RawMetadata, Metadata) = ReadMetadata(metaFilePath, config);
         }
 
-        private static (string, Metadata) ReadMetadata(string metaFilePath, ReplayConfig config)
+        private static (string, Metadata) ReadMetadata(string metaFilePath, Config config)
         {
             if (!File.Exists(metaFilePath))
             {

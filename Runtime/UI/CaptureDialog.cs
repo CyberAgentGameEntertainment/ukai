@@ -20,11 +20,11 @@ namespace Ukai.UI
         private readonly Button _cancelButton;
         private readonly Button _startButton;
 
-        private readonly CaptureConfig _config;
+        private readonly Config _config;
 
         public bool IsCanceled { get; private set; }
 
-        public CaptureDialog(CaptureConfig config)
+        public CaptureDialog(Config config)
         {
             _config = config;
 

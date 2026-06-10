@@ -21,7 +21,7 @@ namespace Ukai.UI
         [Test]
         public void Rent_NotExistKeyInPool_CreateDefaultIcon()
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var actual = sut.Rent("Foo", "Bar");
             Assert.That(actual, Is.Not.Null);
@@ -31,7 +31,7 @@ namespace Ukai.UI
         [Test]
         public void Rent_NotExistKeyInPool_OmitKey2_CreateDefaultIcon([Values(null, "")] string key2)
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var actual = sut.Rent("Foo", key2);
             Assert.That(actual, Is.Not.Null);
@@ -41,7 +41,7 @@ namespace Ukai.UI
         [Test]
         public void Rent_Key1IsNullOrEmpty_ThrowsException([Values(null, "")] string key1)
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             Assert.That(() => sut.Rent(key1), Throws.TypeOf<ArgumentNullException>()
                 .And.Message.EqualTo("Primary key cannot be null or empty.\nParameter name: key1"));
@@ -50,7 +50,7 @@ namespace Ukai.UI
         [Test]
         public void Rent_PoolIsEmpty_CreateAnotherInstance()
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var notReturned = sut.Rent("Foo", "Bar");
 
@@ -63,7 +63,7 @@ namespace Ukai.UI
         [Test]
         public void Rent_ExistInPool_ReturnsFromPool()
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var returned = sut.Rent("Foo", "Bar");
             sut.Return(returned);
@@ -77,7 +77,7 @@ namespace Ukai.UI
         [Test]
         public async Task Return_ExistKey_NotDestroy()
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var returned = sut.Rent("Foo", "Bar");
             sut.Return(returned);
@@ -105,7 +105,7 @@ namespace Ukai.UI
 
         private static Color CreateRandomDefaultIconColor()
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
             var key1 = CreateRandomString(1, 10);
             var key2 = CreateRandomString(0, 10);
             var actionIcon = sut.Rent(key1, key2);
@@ -160,7 +160,7 @@ namespace Ukai.UI
         [Test]
         public void CreateDefaultIcon_SameKey_ReturnsSameColor([Values(null, "", "Bar")] string key2)
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var expected = sut.Rent("Foo", key2);
             var actual = sut.Rent("Foo", key2);
@@ -170,7 +170,7 @@ namespace Ukai.UI
         [Test]
         public void CreateDefaultIcon_SpecifyKey2_TextIsFirstTwoLettersFromKey2()
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var actionIcon = sut.Rent("Foo", "Bar");
             var actual = actionIcon.GetComponentInChildren<Text>().text;
@@ -180,7 +180,7 @@ namespace Ukai.UI
         [Test]
         public void CreateDefaultIcon_SpecifyKey2UnderTwoCharacters_TextIsKey2()
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var actionIcon = sut.Rent("Foo", "B");
             var actual = actionIcon.GetComponentInChildren<Text>().text;
@@ -190,7 +190,7 @@ namespace Ukai.UI
         [Test]
         public void CreateDefaultIcon_OmitKey2_TextIsFirstTwoLettersFromKey1([Values(null, "")] string key2)
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var actionIcon = sut.Rent("Foo", key2);
             var actual = actionIcon.GetComponentInChildren<Text>().text;
@@ -200,7 +200,7 @@ namespace Ukai.UI
         [Test]
         public void CreateDefaultIcon_OmitKey2AndKey1UnderTwoCharacters_TextIsKey1([Values(null, "")] string key2)
         {
-            var sut = new ActionIconPool(new ReplayConfig());
+            var sut = new ActionIconPool(new Config());
 
             var actionIcon = sut.Rent("F", key2);
             var actual = actionIcon.GetComponentInChildren<Text>().text;

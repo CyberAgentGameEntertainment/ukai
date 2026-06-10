@@ -43,14 +43,14 @@ runAsAutomatedTest: true
         [Test]
         public void Constructor_ExistMeta_BuildDisplayName()
         {
-            var sut = new YamlEntity("dummy.yaml", _metaFilePath, new ReplayConfig());
+            var sut = new YamlEntity("dummy.yaml", _metaFilePath, new Config());
             Assert.That(sut.DisplayName, Is.EqualTo("This is title (4,126 actions)"));
         }
 
         [Test]
         public void Constructor_NotExistMeta_BuildDisplayName()
         {
-            var sut = new YamlEntity("dummy.yaml", "dummy.meta", new ReplayConfig());
+            var sut = new YamlEntity("dummy.yaml", "dummy.meta", new Config());
             Assert.That(sut.DisplayName, Is.EqualTo("dummy"));
         }
     }

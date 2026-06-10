@@ -52,7 +52,7 @@ namespace Ukai
         /// </summary>
         [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]         // reference from ReplayableActions
         [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")] // reference from ReplayableActions
-        public ReplayConfig Config { get; private set; }
+        public Config Config { get; private set; }
 
         /// <summary>
         /// <see cref="GameObjectFinder"/> that used in ReplayActions.
@@ -82,7 +82,7 @@ namespace Ukai
         /// <summary>
         /// Take screenshot in replay operation set if you need.
         /// </summary>
-        [Obsolete("ScreenshotOptions is moved to ReplayConfig.", true)]
+        [Obsolete("ScreenshotOptions is moved to Config.", true)]
         public ScreenshotOptions ScreenshotOptions { get; private set; } = null;
 
         private ActionSequenceWindow _actionSequenceWindow;
@@ -133,7 +133,7 @@ namespace Ukai
         /// <param name="config">Replay configurations.</param>
         /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
         /// <exception cref="InvalidOperationException"></exception>
-        public async UniTask StartReplayWithDialogAsync(ReplayConfig config,
+        public async UniTask StartReplayWithDialogAsync(Config config,
             CancellationToken cancellationToken = default)
         {
             if (IsReplaying)
@@ -162,7 +162,7 @@ namespace Ukai
         /// <param name="config">Replay configurations.</param>
         /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
         /// <exception cref="InvalidOperationException"></exception>
-        public async UniTask StartReplayAsync(ReplayConfig config, CancellationToken cancellationToken = default)
+        public async UniTask StartReplayAsync(Config config, CancellationToken cancellationToken = default)
         {
             if (IsReplaying)
             {
@@ -288,7 +288,7 @@ namespace Ukai
                     {
                         Logger.LogWarning(nameof(ReplayController),
                             "Rethrowing the exception because ActionSequenceWindow is not enabled. "
-                            + "Enable ShowActionSequenceWindow in ReplayConfig to retry or skip failed actions.");
+                            + "Enable ShowActionSequenceWindow in Config to retry or skip failed actions.");
                         throw;
                     }
 
@@ -359,7 +359,7 @@ namespace Ukai
             }
         }
 
-        internal void SetupTools(ReplayConfig config)
+        internal void SetupTools(Config config)
         {
             Config = config;
 
@@ -504,7 +504,7 @@ namespace Ukai
                 Logger.LogWarning(nameof(ReplayController),
                     "Parallel action failed and ActionSequenceWindow is not enabled. "
                     + "Stopping replay because retry/skip is not available without the window. "
-                    + "Enable ShowActionSequenceWindow in ReplayConfig to handle errors interactively.");
+                    + "Enable ShowActionSequenceWindow in Config to handle errors interactively.");
                 Logger.LogException(e);
                 _cancelByStopButtonTokenSource?.Cancel();
                 return;
