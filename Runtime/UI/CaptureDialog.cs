@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,12 +18,10 @@ namespace Ukai.UI
 
         private readonly GameObject _dialogRoot;
         private readonly InputField _screenshotScaleInputField;
-        private readonly Button _cancelButton;
+        private readonly Button _closeButton;
         private readonly Button _startButton;
 
         private readonly Config _config;
-
-        public bool IsCanceled { get; private set; }
 
         public CaptureDialog(Config config)
         {
@@ -51,8 +50,8 @@ namespace Ukai.UI
             {
                 switch (button.name)
                 {
-                    case "CancelButton":
-                        _cancelButton = button;
+                    case "CloseButton":
+                        _closeButton = button;
                         break;
                     case "StartButton":
                         _startButton = button;
@@ -74,9 +73,9 @@ namespace Ukai.UI
             Object.Destroy(_dialogRoot);
         }
 
-        public async UniTask ShowDialogAsync()
+        public async UniTask<CaptureDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default)
         {
-            var completionSource = new UniTaskCompletionSource();
+            var completionSource = new UniTaskCompletionSource<CaptureDialogResult>();
 
             _startButton.onClick.RemoveAllListeners();
             _startButton.onClick.AddListener(() =>
@@ -87,24 +86,30 @@ namespace Ukai.UI
                     _config.ScreenshotScalePercent = scale;
                 }
 
-                // Save settings
-                PlayerPrefs.SetFloat(PlayerPrefsKeyScreenshotScale, _config.ScreenshotScalePercent);
+                PlayerPrefs.SetInt(PlayerPrefsKeyScreenshotScale, _config.ScreenshotScalePercent);
                 PlayerPrefs.Save();
 
-                IsCanceled = false;
-                completionSource.TrySetResult();
+                completionSource.TrySetResult(CaptureDialogResult.Start);
             });
 
-            _cancelButton.onClick.RemoveAllListeners();
-            _cancelButton.onClick.AddListener(() =>
+            _closeButton.onClick.RemoveAllListeners();
+            _closeButton.onClick.AddListener(() =>
             {
-                IsCanceled = true;
-                completionSource.TrySetResult();
+                completionSource.TrySetResult(CaptureDialogResult.Close);
             });
 
-            _dialogRoot.SetActive(true);
-            await completionSource.Task;
-            _dialogRoot.SetActive(false);
+            using (cancellationToken.Register(() => completionSource.TrySetCanceled(cancellationToken)))
+            {
+                _dialogRoot.SetActive(true);
+                try
+                {
+                    return await completionSource.Task;
+                }
+                finally
+                {
+                    _dialogRoot.SetActive(false);
+                }
+            }
         }
 
         internal static void ClearPlayerPrefs()

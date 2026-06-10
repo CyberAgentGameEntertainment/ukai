@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using Ukai.Datastore;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Utils;
 using Ukai.TestDoubles;
@@ -10,6 +11,7 @@ using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Ukai
 {
@@ -498,6 +500,44 @@ duration: 0\.\d+
 
             // teardown
             await controller.StopCaptureAsync(channel: 0);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task StopCaptureAsync_Always_DoesNotShowMetadataDialog()
+        {
+            Ukai.UI.UkaiCanvas.DisposeInstance();
+            var config = new Config();
+            await CaptureController.Instance.StartCaptureAsync(config);
+
+            await CaptureController.Instance.StopCaptureAsync();
+            await Awaitable.NextFrameAsync();
+
+            var titleFields = UnityEngine.Object.FindObjectsByType<InputField>(FindObjectsSortMode.None);
+            var hasTitle = System.Linq.Enumerable.Any(titleFields, f => f.name == "Title");
+            Assert.That(hasTitle, Is.False, "MetadataDialog must not be shown by StopCaptureAsync");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task StopCaptureAsync_FiresCaptureStoppedEvent_WithFinalizedMetadata()
+        {
+            var capturedChannel = -1;
+            Metadata capturedMetadata = null;
+
+            CaptureController.Instance.CaptureStopped += (ch, meta) =>
+            {
+                capturedChannel = ch;
+                capturedMetadata = meta;
+            };
+
+            var config = new Config { Channel = 0 };
+            await CaptureController.Instance.StartCaptureAsync(config);
+            await CaptureController.Instance.StopCaptureAsync(channel: 0);
+
+            Assert.That(capturedChannel, Is.EqualTo(0));
+            Assert.That(capturedMetadata, Is.Not.Null);
+            Assert.That(capturedMetadata.LastActiveSceneName, Is.Not.Null.And.Not.Empty);
         }
 
         [Test]

@@ -2,6 +2,7 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
@@ -63,11 +64,11 @@ namespace Ukai.UI
             await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
         }
 
-        private static float? GetFloatFromPlayerPrefs(string key)
+        private static int? GetIntFromPlayerPrefs(string key)
         {
             if (PlayerPrefs.HasKey(key))
             {
-                return PlayerPrefs.GetFloat(key, float.MinValue);
+                return PlayerPrefs.GetInt(key, int.MinValue);
             }
 
             return null;
@@ -75,35 +76,73 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickCancelButton_Cancelled()
+        public async Task ShowDialogAsync_ClickStartButton_ReturnsStart()
         {
-            _sut.ShowDialogAsync().Forget();
+            var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
-            await Click("CancelButton");
 
-            Assert.That(_sut.IsCanceled, Is.True);
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickCancelButton_NotSaveToPlayerPrefs()
-        {
-            _sut.ShowDialogAsync().Forget();
-            await TextInput("ScreenshotScale", "1.2");
-            await Click("CancelButton");
-
-            Assert.That(GetFloatFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.Null);
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickStartButton_NotCancelled()
-        {
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
             await Click("StartButton");
+            var result = await resultTask;
 
-            Assert.That(_sut.IsCanceled, Is.False);
+            Assert.That(result, Is.EqualTo(CaptureDialogResult.Start));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickCloseButton_ReturnsClose()
+        {
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Click("CloseButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(CaptureDialogResult.Close));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickStartButton_SavesScreenshotScaleAsInt()
+        {
+            var resultTask = _sut.ShowDialogAsync();
+            await TextInput("ScreenshotScale", "50");
+            await Click("StartButton");
+            await resultTask;
+
+            var savedValue = GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale);
+            Assert.That(savedValue, Is.EqualTo(50));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_CancellationRequested_TaskCanceled()
+        {
+            var cts = new CancellationTokenSource();
+            var showTask = _sut.ShowDialogAsync(cts.Token);
+            await Awaitable.NextFrameAsync();
+
+            cts.Cancel();
+
+            try
+            {
+                await showTask;
+                Assert.Fail("Expected OperationCanceledException to be thrown");
+            }
+            catch (OperationCanceledException)
+            {
+                // expected
+            }
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickCloseButton_NotSaveToPlayerPrefs()
+        {
+            _sut.ShowDialogAsync().Forget();
+            await TextInput("ScreenshotScale", "1");
+            await Click("CloseButton");
+
+            Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.Null);
         }
 
         [Test]
@@ -115,7 +154,7 @@ namespace Ukai.UI
             await Click("StartButton");
 
             Assert.That(_config.ScreenshotScalePercent, Is.EqualTo(100));
-            Assert.That(GetFloatFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(100));
+            Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(100));
         }
 
         [Test]
@@ -131,7 +170,7 @@ namespace Ukai.UI
             await Click("StartButton");
 
             Assert.That(_config.ScreenshotScalePercent, Is.EqualTo(23));
-            Assert.That(GetFloatFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(23));
+            Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(23));
         }
 
         [Test]
@@ -143,7 +182,7 @@ namespace Ukai.UI
             await Click("StartButton");
 
             Assert.That(_config.ScreenshotScalePercent, Is.EqualTo(45));
-            Assert.That(GetFloatFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(45));
+            Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(45));
         }
     }
 }

@@ -128,35 +128,6 @@ namespace Ukai
         }
 
         /// <summary>
-        /// Start replaying with <see cref="ReplayDialog"/>.
-        /// </summary>
-        /// <param name="config">Replay configurations.</param>
-        /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
-        /// <exception cref="InvalidOperationException"></exception>
-        public async UniTask StartReplayWithDialogAsync(Config config,
-            CancellationToken cancellationToken = default)
-        {
-            if (IsReplaying)
-            {
-                throw new InvalidOperationException("Replay is already in progress.");
-            }
-
-            if (CaptureController.Instance.IsCapturing)
-            {
-                throw new InvalidOperationException("Capture is in progress.");
-            }
-
-            using var replayDialog = new ReplayDialog(config);
-            await replayDialog.ShowDialogAsync();
-            if (replayDialog.IsCanceled)
-            {
-                return;
-            }
-
-            await StartReplayAsync(config, cancellationToken);
-        }
-
-        /// <summary>
         /// Start replaying captured actions.
         /// </summary>
         /// <param name="config">Replay configurations.</param>

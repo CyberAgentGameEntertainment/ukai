@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
@@ -45,7 +46,7 @@ namespace Ukai.UI
         private readonly Toggle _logExceptionToggle;
         private readonly Toggle _verboseLogToggle;
         private readonly Toggle _visualiserToggle;
-        private readonly Button _cancelButton;
+        private readonly Button _closeButton;
         private readonly Button _startButton;
 
         // Manage Tab
@@ -59,8 +60,6 @@ namespace Ukai.UI
 
         private readonly Config _config;
         private List<YamlEntity> _yamlEntities; // file name without path
-
-        public bool IsCanceled { get; private set; }
 
         [SuppressMessage("ReSharper", "CognitiveComplexity")]
         public ReplayDialog(Config config, List<YamlEntity> testYamlEntities = null)
@@ -198,8 +197,8 @@ namespace Ukai.UI
             {
                 switch (button.name)
                 {
-                    case "CancelButton":
-                        _cancelButton = button;
+                    case "CloseButton":
+                        _closeButton = button;
                         break;
                     case "StartButton":
                         _startButton = button;
@@ -332,9 +331,9 @@ namespace Ukai.UI
             Object.Destroy(_dialogRoot);
         }
 
-        public async UniTask ShowDialogAsync()
+        public async UniTask<ReplayDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default)
         {
-            var completionSource = new UniTaskCompletionSource();
+            var completionSource = new UniTaskCompletionSource<ReplayDialogResult>();
 
             _startButton.onClick.RemoveAllListeners();
             _startButton.onClick.AddListener(() =>
@@ -372,20 +371,27 @@ namespace Ukai.UI
                 SaveCustomPropertiesToConfig();
                 SaveSettings();
 
-                IsCanceled = false;
-                completionSource.TrySetResult();
+                completionSource.TrySetResult(ReplayDialogResult.Start);
             });
 
-            _cancelButton.onClick.RemoveAllListeners();
-            _cancelButton.onClick.AddListener(() =>
+            _closeButton.onClick.RemoveAllListeners();
+            _closeButton.onClick.AddListener(() =>
             {
-                IsCanceled = true;
-                completionSource.TrySetResult();
+                completionSource.TrySetResult(ReplayDialogResult.Close);
             });
 
-            _dialogRoot.SetActive(true);
-            await completionSource.Task;
-            _dialogRoot.SetActive(false);
+            using (cancellationToken.Register(() => completionSource.TrySetCanceled(cancellationToken)))
+            {
+                _dialogRoot.SetActive(true);
+                try
+                {
+                    return await completionSource.Task;
+                }
+                finally
+                {
+                    _dialogRoot.SetActive(false);
+                }
+            }
         }
 
 

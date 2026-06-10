@@ -487,7 +487,7 @@ GameObject:
   - component: {fileID: 8823396216362380340}
   - component: {fileID: 3298274089545223384}
   m_Layer: 5
-  m_Name: CancelButton
+  m_Name: CloseButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -974,7 +974,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Cancel
+  m_Text: Close
 --- !u!1 &6570399992323122880
 GameObject:
   m_ObjectHideFlags: 0

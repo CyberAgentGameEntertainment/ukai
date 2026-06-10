@@ -132,42 +132,44 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickCancelButton_Cancelled()
+        public async Task ShowDialogAsync_ClickCloseButton_ReturnsClose()
         {
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
-            sut.ShowDialogAsync().Forget();
+            var resultTask = sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
-            await Click("CancelButton");
+            await Click("CloseButton");
+            var result = await resultTask;
 
-            Assert.That(sut.IsCanceled, Is.True);
+            Assert.That(result, Is.EqualTo(ReplayDialogResult.Close));
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickCancelButton_NotSaveToPlayerPrefs()
+        public async Task ShowDialogAsync_ClickCloseButton_NotSaveToPlayerPrefs()
         {
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
             sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
             await TextInput("FinderTimeout", "123");
-            await Click("CancelButton");
+            await Click("CloseButton");
 
             Assert.That(GetIntFromPlayerPrefs(PlayerPrefsKeyTimeout), Is.Null);
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickStartButton_NotCancelled()
+        public async Task ShowDialogAsync_ClickStartButton_ReturnsStart()
         {
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
-            sut.ShowDialogAsync().Forget();
+            var resultTask = sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
             await Click("StartButton");
+            var result = await resultTask;
 
-            Assert.That(sut.IsCanceled, Is.False);
+            Assert.That(result, Is.EqualTo(ReplayDialogResult.Start));
         }
 
         [Test]

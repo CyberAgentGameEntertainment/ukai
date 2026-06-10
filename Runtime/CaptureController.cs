@@ -141,36 +141,9 @@ namespace Ukai
         }
 
         /// <summary>
-        /// Starts capturing with show <see cref="CaptureDialog"/>.
+        /// Fired after <see cref="StopCaptureAsync"/> completes (channel disposed, metadata finalized).
         /// </summary>
-        /// <param name="config">Capture configurations.</param>
-        /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
-        /// <returns>A task that represents the asynchronous start capture operation.</returns>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when a capture is already in progress or if a replay is currently active.
-        /// </exception>
-        public async UniTask StartCaptureWithDialogAsync(Config config,
-            CancellationToken cancellationToken = default)
-        {
-            if (_channels.ContainsKey(config.Channel))
-            {
-                throw new InvalidOperationException($"Capture is already in progress on channel {config.Channel}.");
-            }
-
-            if (ReplayController.Instance.IsReplaying)
-            {
-                throw new InvalidOperationException("Replay is in progress.");
-            }
-
-            using var captureDialog = new CaptureDialog(config);
-            await captureDialog.ShowDialogAsync();
-            if (captureDialog.IsCanceled)
-            {
-                return;
-            }
-
-            await StartCaptureAsync(config, cancellationToken);
-        }
+        internal event Action<int, Datastore.Metadata> CaptureStopped;
 
         /// <summary>
         /// Starts capturing and initializes the output file for writing capture data.
@@ -255,7 +228,9 @@ namespace Ukai
             captureChannel.Metadata.Duration =
                 Time.realtimeSinceStartup - captureChannel.Metadata.CaptureConditions.UnscaledTime;
 
+            var finalizedMetadata = captureChannel.Metadata;
             captureChannel.Dispose();
+            CaptureStopped?.Invoke(channel, finalizedMetadata);
         }
 
         /// <summary>
