@@ -3,9 +3,11 @@
 // --------------------------------------------------------------
 
 using System;
+using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
+using Ukai.Internals;
 using Ukai.UI;
 using UnityEngine;
 
@@ -153,9 +155,18 @@ namespace Ukai
 
                     case UiState.MetadataAfterCapture:
                     {
-                        // Provisional: use old MetadataDialog → Exit (Step 4 will complete this)
-                        using var dialog = new MetadataDialog(capturedMetadata ?? new Metadata(), config);
-                        await dialog.ShowDialogAsync(cancellationToken);
+                        using var dialog = new MetadataDialog(capturedMetadata ?? new Metadata(), config,
+                            MetadataDialogMode.AfterCapture);
+                        var result = await dialog.ShowDialogAsync(cancellationToken);
+                        if (result == MetadataDialogResult.SaveAndReplay)
+                        {
+                            config.DirectoryPath = Path.GetDirectoryName(config.FilePath);
+                            await RunReplayFlowAsync(config, cancellationToken);
+                        }
+                        else if (result == MetadataDialogResult.Cancel)
+                        {
+                            CapturedDataStore.Delete(config);
+                        }
                         state = UiState.Exit;
                         break;
                     }
@@ -187,9 +198,9 @@ namespace Ukai
 
                     case UiState.MetadataFromManage:
                     {
-                        // Provisional: use old MetadataDialog (Step 4 will complete this)
                         var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
-                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
+                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config,
+                            MetadataDialogMode.FromManage);
                         await dialog.ShowDialogAsync(cancellationToken);
                         state = UiState.ManageDialog;
                         break;

@@ -17,14 +17,18 @@ namespace Ukai.UI
         private readonly InputField _descriptionInputField;
         private readonly InputField _expectedInputField;
         private readonly Toggle _runAsAutomatedTestToggle;
-        private readonly Button _closeButton;
-        private readonly Button _uploadButton;
+        private readonly Button _saveButton;
+        private readonly Button _saveAndReplayButton;
+        private readonly Button _cancelButton;
 
         private readonly Metadata _metadata;
         private readonly Config _config;
+        private readonly MetadataDialogMode _mode;
 
-        public MetadataDialog(Metadata metadata, Config config)
+        public MetadataDialog(Metadata metadata, Config config,
+            MetadataDialogMode mode = MetadataDialogMode.FromManage)
         {
+            _mode = mode;
             _metadata = metadata;
             _config = config;
 
@@ -71,17 +75,24 @@ namespace Ukai.UI
             {
                 switch (button.name)
                 {
-                    case "CloseButton":
-                        _closeButton = button;
+                    case "SaveButton":
+                        _saveButton = button;
                         break;
-                    case "UploadButton":
-                        _uploadButton = button;
-                        _uploadButton.interactable = _config.UploadCaptureDataAsync != null;
+                    case "SaveAndReplayButton":
+                        _saveAndReplayButton = button;
+                        break;
+                    case "CancelButton":
+                        _cancelButton = button;
                         break;
                     default:
                         Debug.LogError($"Unknown Button: {button.name}");
                         break;
                 }
+            }
+
+            if (_saveAndReplayButton != null)
+            {
+                _saveAndReplayButton.gameObject.SetActive(_mode == MetadataDialogMode.AfterCapture);
             }
         }
 
@@ -95,40 +106,73 @@ namespace Ukai.UI
             Object.Destroy(_dialogRoot);
         }
 
-        public async UniTask ShowDialogAsync(CancellationToken cancellationToken = default)
+        public async UniTask<MetadataDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default)
         {
-            var completionSource = new UniTaskCompletionSource();
-            var requestUpload = false;
+            var completionSource = new UniTaskCompletionSource<MetadataDialogResult>();
 
-            _uploadButton.onClick.RemoveAllListeners();
-            _uploadButton.onClick.AddListener(() =>
-            {
-                requestUpload = true;
-                completionSource.TrySetResult();
-            });
+            _saveButton.onClick.RemoveAllListeners();
+            _saveButton.onClick.AddListener(() =>
+                completionSource.TrySetResult(MetadataDialogResult.Save));
 
-            _closeButton.onClick.RemoveAllListeners();
-            _closeButton.onClick.AddListener(() =>
+            if (_saveAndReplayButton != null)
             {
-                requestUpload = false;
-                completionSource.TrySetResult();
-            });
+                _saveAndReplayButton.onClick.RemoveAllListeners();
+                _saveAndReplayButton.onClick.AddListener(() =>
+                    completionSource.TrySetResult(MetadataDialogResult.SaveAndReplay));
+            }
+
+            _cancelButton.onClick.RemoveAllListeners();
+            _cancelButton.onClick.AddListener(() =>
+                HandleCancelAsync(completionSource, cancellationToken).Forget());
 
             _dialogRoot.SetActive(true);
-            await completionSource.Task;
-            _dialogRoot.SetActive(false);
-
-            // write metadata
-            _metadata.Title = _titleInputField.text;
-            _metadata.Description = _descriptionInputField.text;
-            _metadata.Expected = _expectedInputField.text;
-            _metadata.RunAsAutomatedTest = _runAsAutomatedTestToggle.isOn;
-            await SaveMetadata(cancellationToken);
-
-            // upload if requested
-            if (requestUpload)
+            using (cancellationToken.Register(() =>
+                       completionSource.TrySetCanceled(cancellationToken)))
             {
-                await _config.UploadCaptureDataAsync.Invoke(_config);
+                var result = await completionSource.Task;
+
+                if (result != MetadataDialogResult.Cancel)
+                {
+                    _metadata.Title = _titleInputField.text;
+                    _metadata.Description = _descriptionInputField.text;
+                    _metadata.Expected = _expectedInputField.text;
+                    _metadata.RunAsAutomatedTest = _runAsAutomatedTestToggle.isOn;
+                    await SaveMetadata(cancellationToken);
+                }
+
+                _dialogRoot.SetActive(false);
+                return result;
+            }
+        }
+
+        private async UniTaskVoid HandleCancelAsync(
+            UniTaskCompletionSource<MetadataDialogResult> completionSource,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (_mode == MetadataDialogMode.AfterCapture)
+                {
+                    using var confirmDialog = new ConfirmDialog(_config);
+                    var confirmed = await confirmDialog.ShowDialogAsync("Discard captured data?", cancellationToken);
+                    if (confirmed)
+                    {
+                        completionSource.TrySetResult(MetadataDialogResult.Cancel);
+                    }
+                    // if dismissed, leave completionSource unresolved → dialog stays open
+                }
+                else
+                {
+                    completionSource.TrySetResult(MetadataDialogResult.Cancel);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                completionSource.TrySetCanceled(cancellationToken);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
             }
         }
 

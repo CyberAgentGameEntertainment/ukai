@@ -114,10 +114,10 @@ screenshot: null
             await Click("StopButton");
             await Awaitable.NextFrameAsync();
 
-            // MetadataDialog should now be visible: verify by finding its CloseButton
-            var closeButtonMatcher = new ComponentMatcher(typeof(Button), "CloseButton");
-            var finderResult = await s_finder.FindByMatcherAsync(closeButtonMatcher);
-            Assert.That(finderResult.GameObject, Is.Not.Null, "MetadataDialog CloseButton should be visible");
+            // MetadataDialog should now be visible: verify by finding its SaveButton
+            var saveButtonMatcher = new ComponentMatcher(typeof(Button), "SaveButton");
+            var finderResult = await s_finder.FindByMatcherAsync(saveButtonMatcher);
+            Assert.That(finderResult.GameObject, Is.Not.Null, "MetadataDialog SaveButton should be visible");
         }
 
         [Test]
@@ -185,8 +185,8 @@ screenshot: null
             await Click("EditButton");
             await Awaitable.NextFrameAsync();
 
-            // MetadataDialog is now shown; close it → returns to ManageDialog
-            await Click("CloseButton");
+            // MetadataDialog is now shown; cancel it → returns to ManageDialog
+            await Click("CancelButton");
             await Awaitable.NextFrameAsync();
 
             // ManageDialog should be visible again with CloseButton and EditButton
@@ -218,6 +218,96 @@ screenshot: null
             await uiTask;
 
             Assert.That(ReplayController.Instance.IsReplaying, Is.False);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CaptureFlow_Save_KeepsDataAndEnds()
+        {
+            var config = new Config();
+            var capturedPath = config.FilePath;
+            var uiTask = UiController.Instance.OpenCaptureDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+            await Awaitable.NextFrameAsync();
+            await Click("StopButton");
+            await Awaitable.NextFrameAsync();
+
+            await Click("SaveButton");
+            await uiTask;
+
+            Assert.That(File.Exists(capturedPath), Is.True, "Captured YAML should be preserved after Save");
+            Assert.That(UiController.Instance.IsRunning, Is.False);
+
+            // Cleanup
+            if (File.Exists(capturedPath)) File.Delete(capturedPath);
+            if (File.Exists(config.MetadataPath)) File.Delete(config.MetadataPath);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CaptureFlow_CancelConfirmed_DiscardsCapturedData()
+        {
+            var config = new Config();
+            var capturedPath = config.FilePath;
+            var uiTask = UiController.Instance.OpenCaptureDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+            await Awaitable.NextFrameAsync();
+            await Click("StopButton");
+            await Awaitable.NextFrameAsync();
+
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
+            await Click("ConfirmButton");
+            await uiTask;
+
+            Assert.That(File.Exists(capturedPath), Is.False, "Captured YAML should be deleted after confirmed cancel");
+            Assert.That(UiController.Instance.IsRunning, Is.False);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CaptureFlow_SaveAndReplay_OpensReplayDialogWithCapturedFileSelected()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"UkaiTestCapture{System.DateTime.Now.Ticks}");
+            Directory.CreateDirectory(tempDir);
+            var config = new Config();
+            config.FilePath = Path.Combine(tempDir, "capture.yaml");
+
+            var uiTask = UiController.Instance.OpenCaptureDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+            await Awaitable.NextFrameAsync();
+            await Click("StopButton");
+            await Awaitable.NextFrameAsync();
+
+            await Click("SaveAndReplayButton");
+            await Awaitable.NextFrameAsync();
+
+            // ReplayDialog should be open
+            var startMatcher = new ComponentMatcher(typeof(Button), "StartButton");
+            var startResult = await s_finder.FindByMatcherAsync(startMatcher, interactable: true);
+            Assert.That(startResult.GameObject, Is.Not.Null, "ReplayDialog StartButton should be visible after SaveAndReplay");
+
+            // Captured YAML should be selected in the YamlFile dropdown
+            var dropdownMatcher = new ComponentMatcher(typeof(Dropdown), "YamlFile");
+            var dropdownResult = await s_finder.FindByMatcherAsync(dropdownMatcher);
+            var dropdown = dropdownResult.GameObject.GetComponent<Dropdown>();
+            Assert.That(dropdown.options, Has.Count.GreaterThan(0), "YamlFile dropdown should have the captured file");
+            Assert.That(dropdown.options[dropdown.value].text,
+                Does.Contain(Path.GetFileNameWithoutExtension(config.FilePath)),
+                "Captured YAML filename should be selected in the dropdown");
+
+            // teardown: close ReplayDialog
+            await Click("CloseButton");
+            await uiTask;
+
+            // Cleanup
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
     }
 }
