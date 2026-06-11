@@ -415,6 +415,27 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Constructor_ConfigFilePathNoMatch_SelectsFirstEntry()
+        {
+            // When FilePath has no matching entry, the first entry (index 0) should be selected
+            _config.FilePath = TestDirectoryPath + "nonexistent.yaml";
+            _config.DirectoryPath = TestDirectoryPath;
+
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var matcher = new ComponentMatcher(typeof(Dropdown), "YamlFile");
+            var result = await s_finder.FindByMatcherAsync(matcher);
+            var dropdown = result.GameObject.GetComponent<Dropdown>();
+            Assert.That(dropdown.value, Is.EqualTo(0),
+                "First entry should be selected when config.FilePath has no matching entry");
+
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickEditMetadataButton_ReturnsEditMetadataAndSetsFilePath()
         {
             _config.DirectoryPath = TestDirectoryPath;

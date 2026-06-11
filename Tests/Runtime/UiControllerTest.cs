@@ -349,6 +349,45 @@ screenshot: null
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ReplayFlow_ReplayAborted_ReturnsToReplayDialog()
+        {
+            // ClickAction (DelayType.DelayBeforeAction) with large frameCount causes
+            // DelayByFrameCount loop to run for many frames, ensuring Pause+Stop can be
+            // called reliably before the action executes
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, "---\n!ClickAction\nclickTarget: !ReplayableObject\n  name: DummyButton\n  path: /DummyPath/DummyButton\nclickPosition: [0, 0]\nnotes: null\npaginator: null\nframeCount: 10000\nunscaledTime: 1000.0\nscreenshot: null\n");
+            PlayerPrefs.DeleteKey("ukai.ui.replaydialog.delay-mode");
+            PlayerPrefs.Save();
+            var config = new Config
+            {
+                DirectoryPath = Path.GetDirectoryName(path),
+                DelayMode = DelayMode.DelayByFrameCount,
+                ShowActionSequenceWindow = false,
+            };
+            var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+
+            await UniTask.WaitUntil(() => ReplayController.Instance.State == ReplayState.Replaying);
+            ReplayController.Instance.Pause();
+            ReplayController.Instance.Stop();
+
+            var closeResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CloseButton"), interactable: true);
+            Assert.That(closeResult.GameObject, Is.Not.Null,
+                "ReplayDialog should reopen after replay is aborted via Stop");
+
+            await Click("CloseButton");
+            await uiTask;
+
+            PlayerPrefs.DeleteKey("ukai.ui.replaydialog.delay-mode");
+            PlayerPrefs.Save();
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task CaptureFlow_Save_KeepsDataAndEnds()
         {
             var config = new Config();
