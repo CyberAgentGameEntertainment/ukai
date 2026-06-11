@@ -67,6 +67,16 @@ screenshot: null
                 CancellationToken.None);
         }
 
+        private static async UniTask TextInput(string name, string value)
+        {
+            var matcher = new ComponentMatcher(componentType: typeof(InputField), name: name);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher);
+            Assume.That(finderResult.GameObject, Is.Not.Null, $"InputField '{name}' not found");
+
+            var inputOperator = new UguiTextInputOperator();
+            await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
+        }
+
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task OpenCaptureDialogAsync_ClickClose_EndsWithoutCapturing()
@@ -215,9 +225,126 @@ screenshot: null
             await Awaitable.NextFrameAsync();
 
             await Click("StartButton");
+
+            // After replay completes ReplayDialog reopens — close it to end the flow
+            await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "CloseButton"), interactable: true);
+            await Click("CloseButton");
             await uiTask;
 
             Assert.That(ReplayController.Instance.IsReplaying, Is.False);
+
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ReplayFlow_ReplayCompleted_ReturnsToReplayDialog()
+        {
+            var path = CreateTempYamlFile();
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path), ShowActionSequenceWindow = false };
+            var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+
+            // ReplayDialog should reopen after replay completes
+            var closeResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CloseButton"), interactable: true);
+            Assert.That(closeResult.GameObject, Is.Not.Null, "ReplayDialog should reopen after replay completes");
+
+            await Click("CloseButton");
+            await uiTask;
+
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ReplayFlow_ReturnToDialog_PreservesYamlSelectionAndSettings()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"UkaiReplayPreserve{System.Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            const string YamlContent = "---\n!NoteAction\nnotes: uicontroller-test\nframeCount: 30\nunscaledTime: 1.0\nscreenshot: null\n";
+            var path = Path.Combine(tempDir, "test.yaml");
+            File.WriteAllText(path, YamlContent);
+            var config = new Config { DirectoryPath = tempDir, FilePath = path, ShowActionSequenceWindow = false };
+
+            PlayerPrefs.DeleteKey("ukai.ui.replaydialog.timeout");
+            PlayerPrefs.Save();
+
+            var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FinderTimeout", "42");
+            await Click("StartButton");
+
+            // Wait for ReplayDialog to reappear
+            await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "CloseButton"), interactable: true);
+
+            Assert.That(PlayerPrefs.GetInt("ukai.ui.replaydialog.timeout", -1), Is.EqualTo(42),
+                "Timeout setting should be preserved in PlayerPrefs after replay");
+            Assert.That(config.FilePath, Is.EqualTo(path), "config.FilePath should be set to the played yaml");
+
+            await Click("CloseButton");
+            await uiTask;
+
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ReplayFlow_EditMetadataThenSave_ReturnsToReplayDialog()
+        {
+            var path = CreateTempYamlFile();
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path), FilePath = path };
+            var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await Click("EditMetadataButton");
+            await Awaitable.NextFrameAsync();
+
+            // MetadataDialog should appear — click Save
+            await Click("SaveButton");
+            await Awaitable.NextFrameAsync();
+
+            // ReplayDialog should be visible again
+            var closeResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CloseButton"), interactable: true);
+            Assert.That(closeResult.GameObject, Is.Not.Null,
+                "ReplayDialog should reopen after MetadataDialog is saved");
+
+            await Click("CloseButton");
+            await uiTask;
+
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(config.MetadataPath)) File.Delete(config.MetadataPath);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task OpenReplayDialogAsync_OuterCancellation_ExitsLoop()
+        {
+            var path = CreateTempYamlFile();
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) };
+            var cts = new CancellationTokenSource();
+            var uiTask = UiController.Instance.OpenReplayDialogAsync(config, cts.Token);
+            await Awaitable.NextFrameAsync();
+
+            cts.Cancel();
+
+            try
+            {
+                await uiTask;
+                Assert.Fail("Expected OperationCanceledException");
+            }
+            catch (OperationCanceledException)
+            {
+                // expected
+            }
+
+            Assert.That(UiController.Instance.IsRunning, Is.False);
+
+            if (File.Exists(path)) File.Delete(path);
         }
 
         [Test]

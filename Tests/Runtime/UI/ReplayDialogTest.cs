@@ -393,6 +393,61 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Constructor_ConfigFilePathMatchesEntry_Preselected()
+        {
+            // Arrange: set config.FilePath to the second test entity
+            _config.FilePath = TestDirectoryPath + "456.yaml";
+            _config.DirectoryPath = TestDirectoryPath;
+
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var matcher = new ComponentMatcher(typeof(Dropdown), "YamlFile");
+            var result = await s_finder.FindByMatcherAsync(matcher);
+            var dropdown = result.GameObject.GetComponent<Dropdown>();
+            // index 1 corresponds to "456.yaml"
+            Assert.That(dropdown.value, Is.EqualTo(1), "Entry matching config.FilePath should be preselected");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickEditMetadataButton_ReturnsEditMetadataAndSetsFilePath()
+        {
+            _config.DirectoryPath = TestDirectoryPath;
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            var resultTask = sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Click("EditMetadataButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(ReplayDialogResult.EditMetadata));
+            Assert.That(_config.FilePath, Is.EqualTo(TestDirectoryPath + "123.yaml"));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickEditMetadataButton_SavesSettingsToConfigAndPlayerPrefs()
+        {
+            _config.DirectoryPath = TestDirectoryPath;
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FinderTimeout", "42");
+            await Click("EditMetadataButton");
+
+            Assert.That(_config.TimeoutSeconds, Is.EqualTo(42f), "Config should be updated on EditMetadata");
+            Assert.That(GetIntFromPlayerPrefs(PlayerPrefsKeyTimeout), Is.EqualTo(42),
+                "PlayerPrefs should be saved on EditMetadata");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_HasNoManageControls()
         {
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());

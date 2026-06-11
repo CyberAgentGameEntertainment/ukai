@@ -227,7 +227,12 @@ namespace Ukai
                     {
                         using var dialog = new ReplayDialog(config);
                         var result = await dialog.ShowDialogAsync(cancellationToken);
-                        state = result == ReplayDialogResult.Start ? UiState.Replaying : UiState.Exit;
+                        state = result switch
+                        {
+                            ReplayDialogResult.Start => UiState.Replaying,
+                            ReplayDialogResult.EditMetadata => UiState.MetadataFromReplay,
+                            _ => UiState.Exit,
+                        };
                         break;
                     }
 
@@ -239,14 +244,24 @@ namespace Ukai
                         }
                         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                         {
-                            // Stop-button cancel: exits the flow for now (Step 5 returns to ReplayDialog)
+                            // Stop-button cancel: return to ReplayDialog
                         }
                         catch (Exception e)
                         {
                             Debug.LogException(e);
                         }
 
-                        state = UiState.Exit;
+                        state = UiState.ReplayDialog;
+                        break;
+                    }
+
+                    case UiState.MetadataFromReplay:
+                    {
+                        var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
+                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config,
+                            MetadataDialogMode.FromReplay);
+                        await dialog.ShowDialogAsync(cancellationToken);
+                        state = UiState.ReplayDialog;
                         break;
                     }
 

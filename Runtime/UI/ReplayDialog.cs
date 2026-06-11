@@ -41,6 +41,7 @@ namespace Ukai.UI
         private readonly Toggle _visualiserToggle;
         private readonly Button _closeButton;
         private readonly Button _startButton;
+        private readonly Button _editMetadataButton;
 
         private readonly Config _config;
         private List<YamlEntity> _yamlEntities;
@@ -142,6 +143,9 @@ namespace Ukai.UI
                         break;
                     case "StartButton":
                         _startButton = button;
+                        break;
+                    case "EditMetadataButton":
+                        _editMetadataButton = button;
                         break;
                     default:
                         Debug.LogError($"Unknown Button: {button.name}");
@@ -265,41 +269,19 @@ namespace Ukai.UI
             _startButton.onClick.RemoveAllListeners();
             _startButton.onClick.AddListener(() =>
             {
-                var yamlEntity = _yamlEntities[_yamlFileDropdown.value];
-
-                _config.FilePath = yamlEntity.YamlFilePath;
-                _config.DelayMode = (DelayMode)_delayModeDropdown.value;
-
-                if (!string.IsNullOrEmpty(_finderTimeoutInputField.text) &&
-                    int.TryParse(_finderTimeoutInputField.text, out var timeout))
-                {
-                    _config.TimeoutSeconds = timeout;
-                }
-
-                _config.FastReplay = _fastReplayToggle.isOn;
-
-                if (!string.IsNullOrEmpty(_fastReplayPercentInputField.text) &&
-                    int.TryParse(_fastReplayPercentInputField.text, out var percent))
-                {
-                    _config.FastReplayPercent = percent;
-                    _config.FastReplayActionCount = (int)(yamlEntity.ActionCount * (percent / 100f));
-                }
-
-                if (!string.IsNullOrEmpty(_fastReplayTimeScaleInputField.text) &&
-                    int.TryParse(_fastReplayTimeScaleInputField.text, out var timescale))
-                {
-                    _config.FastReplayTimeScale = timescale;
-                }
-
-                _config.LogException = _logExceptionToggle.isOn;
-                _config.Verbose = _verboseLogToggle.isOn;
-                _config.Visualiser = _visualiserToggle.isOn;
-
-                SaveCustomPropertiesToConfig();
-                SaveSettings();
-
+                ApplySettingsToConfig();
                 completionSource.TrySetResult(ReplayDialogResult.Start);
             });
+
+            if (_editMetadataButton != null)
+            {
+                _editMetadataButton.onClick.RemoveAllListeners();
+                _editMetadataButton.onClick.AddListener(() =>
+                {
+                    ApplySettingsToConfig();
+                    completionSource.TrySetResult(ReplayDialogResult.EditMetadata);
+                });
+            }
 
             _closeButton.onClick.RemoveAllListeners();
             _closeButton.onClick.AddListener(() =>
@@ -336,7 +318,9 @@ namespace Ukai.UI
             _yamlFileDropdown.ClearOptions();
             _yamlFileDropdown.AddOptions(_yamlEntities.Select(x => x.DisplayName).ToList());
             _yamlFileDropdown.RefreshShownValue();
-            _yamlFileDropdown.value = 0;
+
+            var matchIndex = _yamlEntities.FindIndex(e => e.YamlFilePath == _config.FilePath);
+            _yamlFileDropdown.value = matchIndex >= 0 ? matchIndex : 0;
         }
 
         private List<YamlEntity> ReadYamlFiles(string directoryPath)
@@ -351,6 +335,41 @@ namespace Ukai.UI
                 .OrderByDescending(x => x)
                 .Select(x => new YamlEntity(x, Config.GetMetadataPath(x), _config))
                 .ToList();
+        }
+
+        private void ApplySettingsToConfig()
+        {
+            var yamlEntity = _yamlEntities[_yamlFileDropdown.value];
+            _config.FilePath = yamlEntity.YamlFilePath;
+            _config.DelayMode = (DelayMode)_delayModeDropdown.value;
+
+            if (!string.IsNullOrEmpty(_finderTimeoutInputField.text) &&
+                int.TryParse(_finderTimeoutInputField.text, out var timeout))
+            {
+                _config.TimeoutSeconds = timeout;
+            }
+
+            _config.FastReplay = _fastReplayToggle.isOn;
+
+            if (!string.IsNullOrEmpty(_fastReplayPercentInputField.text) &&
+                int.TryParse(_fastReplayPercentInputField.text, out var percent))
+            {
+                _config.FastReplayPercent = percent;
+                _config.FastReplayActionCount = (int)(yamlEntity.ActionCount * (percent / 100f));
+            }
+
+            if (!string.IsNullOrEmpty(_fastReplayTimeScaleInputField.text) &&
+                int.TryParse(_fastReplayTimeScaleInputField.text, out var timescale))
+            {
+                _config.FastReplayTimeScale = timescale;
+            }
+
+            _config.LogException = _logExceptionToggle.isOn;
+            _config.Verbose = _verboseLogToggle.isOn;
+            _config.Visualiser = _visualiserToggle.isOn;
+
+            SaveCustomPropertiesToConfig();
+            SaveSettings();
         }
 
         private void SaveCustomPropertiesToConfig()
