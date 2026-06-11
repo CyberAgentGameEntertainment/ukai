@@ -156,6 +156,53 @@ screenshot: null
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task OpenManageDialogAsync_ClickClose_Ends()
+        {
+            var path = CreateTempYamlFile();
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path), FilePath = path };
+            UiController.Instance.OpenManageDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("CloseButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(UiController.Instance.IsRunning, Is.False);
+
+            // Cleanup
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task OpenManageDialogAsync_EditThenCloseMetadata_ReturnsToManageDialogWithSelection()
+        {
+            var path = CreateTempYamlFile();
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path), FilePath = path };
+            UiController.Instance.OpenManageDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            // Click Edit in ManageDialog → enters MetadataFromManage state
+            await Click("EditButton");
+            await Awaitable.NextFrameAsync();
+
+            // MetadataDialog is now shown; close it → returns to ManageDialog
+            await Click("CloseButton");
+            await Awaitable.NextFrameAsync();
+
+            // ManageDialog should be visible again with CloseButton and EditButton
+            var closeMatcher = new ComponentMatcher(typeof(Button), "CloseButton");
+            var closeResult = await s_finder.FindByMatcherAsync(closeMatcher, interactable: true);
+            Assert.That(closeResult.GameObject, Is.Not.Null, "ManageDialog CloseButton should be visible after returning from MetadataDialog");
+
+            // Close ManageDialog to end the flow
+            await Click("CloseButton");
+
+            // Cleanup
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task OpenReplayDialogAsync_ClickStart_RunsReplay()
         {
             var path = CreateTempYamlFile();

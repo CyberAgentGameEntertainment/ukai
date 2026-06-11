@@ -27,16 +27,9 @@ namespace Ukai.UI
         private const string PlayerPrefsKeyVerboseLog = PlayerPrefsKeyPrefix + "verbose-log";
         private const string PlayerPrefsKeyVisualiser = PlayerPrefsKeyPrefix + "visualiser";
         private const string YamlExtension = ".yaml";
-        private const float ScreenshotMaxWidth = 320f - 20f;
 
         private readonly GameObject _dialogRoot;
         private readonly Dropdown _yamlFileDropdown;
-        private readonly Dropdown _tabSelectDropdown;
-        private bool IsReplayTab => _tabSelectDropdown.value == 0;
-        private bool IsManualTab => _tabSelectDropdown.value == 1;
-
-        // Replay Tab
-        private readonly GameObject _replayTab;
         private readonly Dropdown _delayModeDropdown;
         private readonly InputField _finderTimeoutInputField;
         private readonly Toggle _fastReplayToggle;
@@ -49,17 +42,8 @@ namespace Ukai.UI
         private readonly Button _closeButton;
         private readonly Button _startButton;
 
-        // Manage Tab
-        private readonly GameObject _manageTab;
-        private readonly RectTransform _detailContent;
-        private readonly Text _metadataText;
-        private readonly RawImage _screenshotImage;
-        private readonly Toggle _deleteModeToggle;
-        private readonly Button _editButton;
-        private readonly Button _deleteButton;
-
         private readonly Config _config;
-        private List<YamlEntity> _yamlEntities; // file name without path
+        private List<YamlEntity> _yamlEntities;
 
         [SuppressMessage("ReSharper", "CognitiveComplexity")]
         public ReplayDialog(Config config, List<YamlEntity> testYamlEntities = null)
@@ -74,31 +58,8 @@ namespace Ukai.UI
             {
                 switch (dropdown.name)
                 {
-                    case "Device":
-                        dropdown.ClearOptions();
-                        dropdown.AddOptions(new List<string> { "MyDevice" });
-                        dropdown.value = 0;
-                        dropdown.RefreshShownValue();
-                        break;
                     case "YamlFile":
                         _yamlFileDropdown = dropdown;
-                        _yamlFileDropdown.onValueChanged.AddListener(DrawMetadata);
-                        // Note: default value is set after reading YAML files.
-                        break;
-                    case "TabSelect":
-                        _tabSelectDropdown = dropdown;
-                        _tabSelectDropdown.ClearOptions();
-                        _tabSelectDropdown.AddOptions(new List<string> { "Replay", "Manage captured data" });
-                        _tabSelectDropdown.onValueChanged.AddListener(value =>
-                        {
-                            _replayTab!.SetActive(value == 0);
-                            _startButton!.gameObject.SetActive(value == 0);
-                            _manageTab!.SetActive(value == 1);
-                            _deleteModeToggle!.isOn = false;
-                            _editButton!.gameObject.SetActive(value == 1);
-                            _deleteButton!.gameObject.SetActive(false);
-                            DrawMetadata(_tabSelectDropdown.value);
-                        });
                         break;
                     case "DelayMode":
                         var delayMode = PlayerPrefs.GetInt(PlayerPrefsKeyDelayMode, (int)_config.DelayMode);
@@ -166,29 +127,8 @@ namespace Ukai.UI
                         _visualiserToggle = toggle;
                         _visualiserToggle.isOn = visualiser;
                         break;
-                    case "DeleteMode":
-                        _deleteModeToggle = toggle;
-                        _deleteModeToggle.onValueChanged.AddListener((deleteMode) =>
-                        {
-                            _editButton?.gameObject.SetActive(!deleteMode);
-                            _deleteButton?.gameObject.SetActive(deleteMode);
-                        });
-                        break;
                     default:
                         Debug.LogError($"Unknown Toggle: {toggle.name}");
-                        break;
-                }
-            }
-
-            foreach (var tab in _dialogRoot.GetComponentsInChildren<HorizontalOrVerticalLayoutGroup>())
-            {
-                switch (tab.name)
-                {
-                    case "ReplayTab":
-                        _replayTab = tab.gameObject;
-                        break;
-                    case "ManageTab":
-                        _manageTab = tab.gameObject;
                         break;
                 }
             }
@@ -203,14 +143,6 @@ namespace Ukai.UI
                     case "StartButton":
                         _startButton = button;
                         break;
-                    case "EditButton":
-                        _editButton = button;
-                        _editButton.onClick.AddListener(EditMetadata);
-                        break;
-                    case "DeleteButton":
-                        _deleteButton = button;
-                        _deleteButton.onClick.AddListener(DeleteData);
-                        break;
                     default:
                         Debug.LogError($"Unknown Button: {button.name}");
                         break;
@@ -218,13 +150,6 @@ namespace Ukai.UI
             }
 
             CreateCustomPropertyComponents();
-
-            _metadataText = _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "Metadata");
-            _screenshotImage = _dialogRoot.GetComponentsInChildren<RawImage>().First(x => x.name == "Screenshot");
-            _screenshotImage.texture = new Texture2D(0, 0);
-            _detailContent = _metadataText.transform.parent.GetComponent<RectTransform>();
-
-            _tabSelectDropdown.onValueChanged.Invoke(0); // Replay tab
 
             DrawYamlFileDropdown(testYamlEntities);
         }
@@ -236,7 +161,9 @@ namespace Ukai.UI
                 return;
             }
 
-            var parent = _replayTab.GetComponentsInChildren<VerticalLayoutGroup>()
+            var replayTab = _dialogRoot.GetComponentsInChildren<VerticalLayoutGroup>()
+                .First(x => x.name == "ReplayTab");
+            var parent = replayTab.GetComponentsInChildren<VerticalLayoutGroup>()
                 .First(x => x.name == "CustomProperties");
             var height = 0f;
 
@@ -266,7 +193,7 @@ namespace Ukai.UI
             var parentRect = parent.GetComponent<RectTransform>();
             parentRect.sizeDelta = new Vector2(parentRect.sizeDelta.x, height);
 
-            var replayTabRect = _replayTab.GetComponent<RectTransform>();
+            var replayTabRect = replayTab.GetComponent<RectTransform>();
             var replayTabSize = replayTabRect.sizeDelta;
             replayTabRect.sizeDelta = new Vector2(replayTabSize.x, replayTabSize.y + height);
 
@@ -394,7 +321,6 @@ namespace Ukai.UI
             }
         }
 
-
         private void DrawYamlFileDropdown(List<YamlEntity> testYamlEntities = null)
         {
             _yamlEntities = testYamlEntities ?? ReadYamlFiles(_config.DirectoryPath);
@@ -404,15 +330,13 @@ namespace Ukai.UI
                 _yamlFileDropdown.ClearOptions();
                 _yamlFileDropdown.RefreshShownValue();
                 _startButton!.interactable = false;
-                _editButton!.interactable = false;
-                _deleteButton!.interactable = false;
                 return;
             }
 
             _yamlFileDropdown.ClearOptions();
             _yamlFileDropdown.AddOptions(_yamlEntities.Select(x => x.DisplayName).ToList());
             _yamlFileDropdown.RefreshShownValue();
-            _yamlFileDropdown.onValueChanged.Invoke(0); // select latest file
+            _yamlFileDropdown.value = 0;
         }
 
         private List<YamlEntity> ReadYamlFiles(string directoryPath)
@@ -427,107 +351,6 @@ namespace Ukai.UI
                 .OrderByDescending(x => x)
                 .Select(x => new YamlEntity(x, Config.GetMetadataPath(x), _config))
                 .ToList();
-        }
-
-        private void DrawMetadata(int index)
-        {
-            if (IsReplayTab)
-            {
-                return;
-            }
-
-            var yamlEntity = _yamlEntities[_yamlFileDropdown.value];
-            _config.FilePath = yamlEntity.YamlFilePath;
-
-            _metadataText.text = yamlEntity.RawMetadata;
-            _metadataText.rectTransform.sizeDelta =
-                new Vector2(_metadataText.preferredWidth, _metadataText.preferredHeight);
-
-            var screenshot = yamlEntity.Metadata.LastScreenshot;
-            if (string.IsNullOrEmpty(screenshot))
-            {
-                _screenshotImage.enabled = false;
-            }
-            else
-            {
-                var path = Path.Combine(_config.ScreenshotDirectory, screenshot);
-                var bytes = File.ReadAllBytes(Path.GetFullPath(path));
-                var texture = _screenshotImage.texture as Texture2D;
-                texture.LoadImage(bytes); // load png as ARGB32 format
-
-                var width = Math.Min(ScreenshotMaxWidth, texture!.width);
-                var height = (texture.height / (float)texture.width) * width;
-                _screenshotImage.rectTransform.sizeDelta = new Vector2(width, height);
-                _screenshotImage.enabled = true;
-            }
-
-            _detailContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                _metadataText.preferredHeight +
-                (_screenshotImage.isActiveAndEnabled ? _screenshotImage.rectTransform.sizeDelta.y : 0));
-
-            var scrollRect = _detailContent.GetComponentInParent<ScrollRect>();
-            scrollRect.verticalNormalizedPosition = 1.0f;
-        }
-
-        private async void EditMetadata()
-        {
-            try
-            {
-                _editButton.interactable = false;
-
-                var yamlEntity = _yamlEntities[_yamlFileDropdown.value];
-                var metadata = yamlEntity.Metadata;
-
-                using var metaDialog = new MetadataDialog(metadata, _config);
-                await metaDialog.ShowDialogAsync();
-
-                // reload and redraw
-                _yamlEntities = ReadYamlFiles(_config.DirectoryPath);
-                _yamlFileDropdown.options[_yamlFileDropdown.value].text = metadata.Title;
-                _yamlFileDropdown.RefreshShownValue();
-                _yamlFileDropdown.onValueChanged.Invoke(_yamlFileDropdown.value);
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e); // This method is async void, so catch exceptions here.
-            }
-            finally
-            {
-                _editButton.interactable = true;
-            }
-        }
-
-        private void DeleteData()
-        {
-            try
-            {
-                _deleteButton.interactable = false;
-
-                if (File.Exists(_config.MetadataPath))
-                {
-                    Debug.Log($"Delete metadata, {_config.MetadataPath}");
-                    File.Delete(_config.MetadataPath);
-                }
-
-                if (Directory.Exists(_config.ScreenshotDirectory))
-                {
-                    Debug.Log($"Delete screenshots, {_config.ScreenshotDirectory}");
-                    Directory.Delete(_config.ScreenshotDirectory, true);
-                }
-
-                Debug.Log($"Delete captured data, {_config.FilePath}");
-                File.Delete(_config.FilePath);
-
-                // reload and redraw
-                DrawYamlFileDropdown();
-            }
-            finally
-            {
-                if (_yamlEntities.Count > 0)
-                {
-                    _deleteButton.interactable = true;
-                }
-            }
         }
 
         private void SaveCustomPropertiesToConfig()

@@ -393,6 +393,38 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Constructor_HasNoManageControls()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            // Device, TabSelect, DeleteMode, EditButton, DeleteButton belong to ManageDialog only
+            var finder = new GameObjectFinder(0.1D);
+            foreach (var (componentType, name) in new (System.Type, string)[]
+                     {
+                         (typeof(Dropdown), "Device"),
+                         (typeof(Dropdown), "TabSelect"),
+                         (typeof(Toggle), "DeleteMode"),
+                         (typeof(Button), "EditButton"),
+                         (typeof(Button), "DeleteButton"),
+                     })
+            {
+                var matcher = new ComponentMatcher(componentType: componentType, name: name);
+                try
+                {
+                    var result = await finder.FindByMatcherAsync(matcher, reachable: false);
+                    Assert.That(result.GameObject, Is.Null, $"'{name}' should not exist in slimmed ReplayDialog");
+                }
+                catch (System.TimeoutException)
+                {
+                    // expected: this control no longer exists in ReplayDialog
+                }
+            }
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task SaveSettings_WithCustomStringProperty_SetValueToPlayerPrefs()
         {
             const string Label = "Custom string prop";

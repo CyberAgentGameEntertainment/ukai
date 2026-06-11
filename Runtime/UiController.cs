@@ -66,6 +66,28 @@ namespace Ukai
         }
 
         /// <summary>
+        /// Opens the manage dialog and drives the manage flow.
+        /// </summary>
+        public async UniTask OpenManageDialogAsync(Config config,
+            CancellationToken cancellationToken = default)
+        {
+            if (IsRunning)
+            {
+                throw new InvalidOperationException("UiController is already running.");
+            }
+
+            IsRunning = true;
+            try
+            {
+                await RunManageFlowAsync(config, cancellationToken);
+            }
+            finally
+            {
+                IsRunning = false;
+            }
+        }
+
+        /// <summary>
         /// Opens the replay dialog and drives the replay flow.
         /// </summary>
         public async UniTask OpenReplayDialogAsync(Config config,
@@ -135,6 +157,41 @@ namespace Ukai
                         using var dialog = new MetadataDialog(capturedMetadata ?? new Metadata(), config);
                         await dialog.ShowDialogAsync(cancellationToken);
                         state = UiState.Exit;
+                        break;
+                    }
+
+                    default:
+                        state = UiState.Exit;
+                        break;
+                }
+            }
+        }
+
+        private async UniTask RunManageFlowAsync(Config config, CancellationToken cancellationToken)
+        {
+            var state = UiState.ManageDialog;
+
+            while (state != UiState.Exit)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                switch (state)
+                {
+                    case UiState.ManageDialog:
+                    {
+                        using var dialog = new ManageDialog(config);
+                        var result = await dialog.ShowDialogAsync(cancellationToken);
+                        state = result == ManageDialogResult.Edit ? UiState.MetadataFromManage : UiState.Exit;
+                        break;
+                    }
+
+                    case UiState.MetadataFromManage:
+                    {
+                        // Provisional: use old MetadataDialog (Step 4 will complete this)
+                        var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
+                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
+                        await dialog.ShowDialogAsync(cancellationToken);
+                        state = UiState.ManageDialog;
                         break;
                     }
 
