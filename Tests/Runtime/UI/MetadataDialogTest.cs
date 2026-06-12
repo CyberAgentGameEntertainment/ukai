@@ -93,11 +93,12 @@ namespace Ukai.UI
             await Click("SaveButton");
         }
 
-        [Test]
+        [TestCase(MetadataDialogMode.FromReplay)]
+        [TestCase(MetadataDialogMode.FromManage)]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Constructor_FromReplayMode_HidesSaveAndReplay()
+        public async Task Constructor_NonAfterCaptureMode_HidesSaveAndReplay(object mode)
         {
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.FromReplay);
+            _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
@@ -112,48 +113,16 @@ namespace Ukai.UI
                 caughtEx = ex;
             }
 
-            Assert.That(caughtEx, Is.Not.Null, "SaveAndReplayButton should not be visible in FromReplay mode");
+            Assert.That(caughtEx, Is.Not.Null, "SaveAndReplayButton should not be visible in non-AfterCapture mode");
 
             var saveResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
-            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in FromReplay mode");
+            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in non-AfterCapture mode");
 
             var cancelResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
-            Assert.That(cancelResult.GameObject, Is.Not.Null, "CancelButton should be visible in FromReplay mode");
-
-            // teardown
-            await Click("CancelButton");
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Constructor_FromManageMode_HidesSaveAndReplay()
-        {
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.FromManage);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            Exception caughtEx = null;
-            try
-            {
-                await s_shortFinder.FindByMatcherAsync(
-                    new ComponentMatcher(typeof(Button), "SaveAndReplayButton"), interactable: true);
-            }
-            catch (TimeoutException ex)
-            {
-                caughtEx = ex;
-            }
-
-            Assert.That(caughtEx, Is.Not.Null, "SaveAndReplayButton should not be visible in FromManage mode");
-
-            var saveResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
-            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in FromManage mode");
-
-            var cancelResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
-            Assert.That(cancelResult.GameObject, Is.Not.Null, "CancelButton should be visible in FromManage mode");
+            Assert.That(cancelResult.GameObject, Is.Not.Null,
+                "CancelButton should be visible in non-AfterCapture mode");
 
             // teardown
             await Click("CancelButton");
