@@ -372,11 +372,12 @@ namespace Ukai.UI
             Canvas.ForceUpdateCanvases();
             await Awaitable.NextFrameAsync();
 
-            // Find UkaiCanvas first, then locate ManageDialog root as a direct child
+            // Find UkaiCanvas first, then locate ManageDialog root as a direct child.
+            // Object.Instantiate appends "(Clone)" to the prefab name.
             var ukaiCanvasResult = await s_finder.FindByNameAsync("UkaiCanvas", reachable: false);
             var ukaiCanvasTransform = ukaiCanvasResult.GameObject.transform;
-            var dialogRootTransform = ukaiCanvasTransform.Find("ManageDialog");
-            Assert.That(dialogRootTransform, Is.Not.Null, "ManageDialog root should be a direct child of UkaiCanvas");
+            var dialogRootTransform = ukaiCanvasTransform.Find("ManageDialog(Clone)");
+            Assert.That(dialogRootTransform, Is.Not.Null, "ManageDialog(Clone) should be a direct child of UkaiCanvas");
 
             // The root Image on ManageDialog acts as the full-screen scrim
             var scrimImage = dialogRootTransform.GetComponent<Image>();

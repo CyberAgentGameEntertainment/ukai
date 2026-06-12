@@ -20,6 +20,7 @@ namespace Ukai.UI
         private readonly Button _saveButton;
         private readonly Button _saveAndReplayButton;
         private readonly Button _cancelButton;
+        private readonly Text _dialogTitleText;
 
         private readonly Metadata _metadata;
         private readonly Config _config;
@@ -35,6 +36,14 @@ namespace Ukai.UI
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/MetadataDialog");
             _dialogRoot = Object.Instantiate(prefab, canvas.transform, false);
+
+            foreach (var text in _dialogRoot.GetComponentsInChildren<Text>(true))
+            {
+                if (text.name == "DialogTitle")
+                {
+                    _dialogTitleText = text;
+                }
+            }
 
             foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
             {
@@ -93,6 +102,11 @@ namespace Ukai.UI
             if (_saveAndReplayButton != null)
             {
                 _saveAndReplayButton.gameObject.SetActive(_mode == MetadataDialogMode.AfterCapture);
+            }
+
+            if (_dialogTitleText != null)
+            {
+                _dialogTitleText.text = HeaderTextFor(_mode);
             }
         }
 
@@ -175,6 +189,9 @@ namespace Ukai.UI
                 Debug.LogException(e);
             }
         }
+
+        private static string HeaderTextFor(MetadataDialogMode mode) =>
+            mode == MetadataDialogMode.AfterCapture ? "Enter Metadata" : "Edit Metadata";
 
         private async UniTask SaveMetadata(CancellationToken cancellationToken)
         {
