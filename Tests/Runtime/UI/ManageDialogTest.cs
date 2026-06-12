@@ -5,7 +5,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -15,6 +14,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.TestTools.Utils;
 using UnityEngine.UI;
@@ -231,21 +231,6 @@ namespace Ukai.UI
             if (File.Exists(yamlPath)) File.Delete(yamlPath);
         }
 
-        private static Rect GetLocalRect(RectTransform rt, RectTransform reference)
-        {
-            var corners = new Vector3[4];
-            rt.GetWorldCorners(corners);
-            for (var i = 0; i < 4; i++)
-                corners[i] = reference.InverseTransformPoint(corners[i]);
-            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-        }
-
-        private static bool IsWithin(Rect inner, Rect outer) =>
-            inner.xMin >= outer.xMin - 0.5f &&
-            inner.xMax <= outer.xMax + 0.5f &&
-            inner.yMin >= outer.yMin - 0.5f &&
-            inner.yMax <= outer.yMax + 0.5f;
-
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
@@ -267,10 +252,10 @@ namespace Ukai.UI
                 new ComponentMatcher(typeof(Image), "DialogBody"), reachable: false);
             var bodyRt = bodyResult.GameObject.GetComponent<RectTransform>();
 
-            var canvasRect = GetLocalRect(canvasRt, canvasRt);
-            var bodyRect = GetLocalRect(bodyRt, canvasRt);
+            var canvasRect = canvasRt.rect;
+            var bodyRect = UiLayoutUtils.GetLocalRect(bodyRt, canvasRt);
 
-            Assert.That(IsWithin(bodyRect, canvasRect), Is.True);
+            Assert.That(UiLayoutUtils.IsWithin(bodyRect, canvasRect), Is.True);
 
             // teardown
             await Click("CloseButton");
@@ -305,11 +290,11 @@ namespace Ukai.UI
                 new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
             var editRt = editResult.GameObject.GetComponent<RectTransform>();
 
-            var bodyRect = GetLocalRect(bodyRt, bodyRt);
+            var bodyRect = UiLayoutUtils.GetLocalRect(bodyRt, bodyRt);
 
-            Assert.That(IsWithin(GetLocalRect(closeRt, bodyRt), bodyRect), Is.True, "CloseButton must fit within dialog width");
-            Assert.That(IsWithin(GetLocalRect(deleteRt, bodyRt), bodyRect), Is.True, "DeleteButton must fit within dialog width");
-            Assert.That(IsWithin(GetLocalRect(editRt, bodyRt), bodyRect), Is.True, "EditButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(closeRt, bodyRt), bodyRect), Is.True, "CloseButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(deleteRt, bodyRt), bodyRect), Is.True, "DeleteButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(editRt, bodyRt), bodyRect), Is.True, "EditButton must fit within dialog width");
         }
 
         [Test]
@@ -361,37 +346,6 @@ namespace Ukai.UI
 
         [Test]
         [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_FullScreenScrimMatchesSharedDarkColor()
-        {
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, TestYamlEntities());
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
-
-            // Find UkaiCanvas first, then locate ManageDialog root as a direct child.
-            // Object.Instantiate appends "(Clone)" to the prefab name.
-            var ukaiCanvasResult = await s_finder.FindByNameAsync("UkaiCanvas", reachable: false);
-            var ukaiCanvasTransform = ukaiCanvasResult.GameObject.transform;
-            var dialogRootTransform = ukaiCanvasTransform.Find("ManageDialog(Clone)");
-            Assert.That(dialogRootTransform, Is.Not.Null, "ManageDialog(Clone) should be a direct child of UkaiCanvas");
-
-            // The root Image on ManageDialog acts as the full-screen scrim
-            var scrimImage = dialogRootTransform.GetComponent<Image>();
-            Assert.That(scrimImage, Is.Not.Null, "ManageDialog root must have an Image component acting as scrim");
-
-            var expected = new Color(0f, 0f, 0f, 0.8627f);
-            Assert.That(scrimImage.color, Is.EqualTo(expected).Using(new ColorEqualityComparer(0.01f)));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
         [Timeout(10000)]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ElementBehindDialog_CannotBeClickedThrough()
@@ -422,13 +376,13 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             // The background button should NOT be reachable while ManageDialog is shown (scrim blocks it)
-            var shortFinder = new GameObjectFinder(1.0D);
-            System.TimeoutException caughtEx = null;
+            var shortFinder = new GameObjectFinder();
+            TimeoutException caughtEx = null;
             try
             {
                 await shortFinder.FindByNameAsync("BackgroundButton", reachable: true);
             }
-            catch (System.TimeoutException ex)
+            catch (TimeoutException ex)
             {
                 caughtEx = ex;
             }

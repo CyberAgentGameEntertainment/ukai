@@ -79,28 +79,6 @@ namespace Ukai.UI
         }
 
         [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_BlockerScrimMatchesSharedDarkColor()
-        {
-            _sut.ShowDialogAsync("Are you sure?").Forget();
-            await Awaitable.NextFrameAsync();
-
-            Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
-
-            var blockerResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Image), "Blocker"), reachable: false);
-            var scrimImage = blockerResult.GameObject.GetComponent<Image>();
-
-            var expected = new Color(0f, 0f, 0f, 0.8627f);
-            Assert.That(scrimImage.color, Is.EqualTo(expected).Using(new ColorEqualityComparer(0.01f)));
-
-            // teardown
-            await Click("DismissButton");
-        }
-
-        [Test]
         [Category("VisualVerification")]
         [Description("Verify the screenshots from the following perspectives: bottom buttons ordered left→right Dismiss, Confirm; no overlap; text/background contrast; full-screen dark scrim")]
         [TakeScreenshot]

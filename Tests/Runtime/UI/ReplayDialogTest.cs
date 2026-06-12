@@ -534,7 +534,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             var dialogActionsResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(UnityEngine.UI.HorizontalLayoutGroup), "DialogActions"), reachable: false);
+                new ComponentMatcher(typeof(HorizontalLayoutGroup), "DialogActions"), reachable: false);
             var dialogActionsGo = dialogActionsResult.GameObject;
 
             var buttons = dialogActionsGo.GetComponentsInChildren<Button>(false);
@@ -560,27 +560,15 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             var dialogActionsResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(UnityEngine.UI.HorizontalLayoutGroup), "DialogActions"), reachable: false);
+                new ComponentMatcher(typeof(HorizontalLayoutGroup), "DialogActions"), reachable: false);
             var dialogActionsGo = dialogActionsResult.GameObject;
 
             var editMetaResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "EditMetadataButton"), reachable: false);
             var editMetaGo = editMetaResult.GameObject;
 
-            // Verify EditMetadataButton is not under DialogActions
-            var parent = editMetaGo.transform.parent;
-            while (parent != null)
-            {
-                if (parent.gameObject == dialogActionsGo)
-                {
-                    Assert.Fail("EditMetadataButton should not be a descendant of DialogActions");
-                    return;
-                }
-
-                parent = parent.parent;
-            }
-
-            Assert.That(true, Is.True);
+            Assert.That(editMetaGo.transform.IsChildOf(dialogActionsGo.transform), Is.False,
+                "EditMetadataButton should not be a descendant of DialogActions");
 
             // teardown
             await Click("CloseButton");

@@ -14,9 +14,9 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.TestTools.Utils;
 
 namespace Ukai.UI
 {
@@ -269,21 +269,6 @@ namespace Ukai.UI
             await Click("SaveButton");
         }
 
-        private static Rect GetLocalRect(RectTransform rt, RectTransform reference)
-        {
-            var corners = new Vector3[4];
-            rt.GetWorldCorners(corners);
-            for (var i = 0; i < 4; i++)
-                corners[i] = reference.InverseTransformPoint(corners[i]);
-            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-        }
-
-        private static bool IsWithin(Rect inner, Rect outer) =>
-            inner.xMin >= outer.xMin - 0.5f &&
-            inner.xMax <= outer.xMax + 0.5f &&
-            inner.yMin >= outer.yMin - 0.5f &&
-            inner.yMax <= outer.yMax + 0.5f;
-
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
@@ -354,11 +339,11 @@ namespace Ukai.UI
                 new ComponentMatcher(typeof(Button), "SaveAndReplayButton"), interactable: true);
             var saveAndReplayRt = saveAndReplayResult.GameObject.GetComponent<RectTransform>();
 
-            var bgRect = GetLocalRect(bgRt, bgRt);
+            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
 
-            Assert.That(IsWithin(GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
-            Assert.That(IsWithin(GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
-            Assert.That(IsWithin(GetLocalRect(saveAndReplayRt, bgRt), bgRect), Is.True, "SaveAndReplayButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveAndReplayRt, bgRt), bgRect), Is.True, "SaveAndReplayButton must fit within dialog width");
 
             // teardown
             await Click("SaveButton");
@@ -389,10 +374,10 @@ namespace Ukai.UI
                 new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
             var saveRt = saveResult.GameObject.GetComponent<RectTransform>();
 
-            var bgRect = GetLocalRect(bgRt, bgRt);
+            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
 
-            Assert.That(IsWithin(GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
-            Assert.That(IsWithin(GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
 
             // teardown
             await Click("CancelButton");

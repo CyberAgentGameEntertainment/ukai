@@ -39,10 +39,9 @@ namespace Ukai.UI
 
             foreach (var text in _dialogRoot.GetComponentsInChildren<Text>(true))
             {
-                if (text.name == "DialogTitle")
-                {
-                    _dialogTitleText = text;
-                }
+                if (text.name != "DialogTitle") continue;
+                _dialogTitleText = text;
+                break;
             }
 
             foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
