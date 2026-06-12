@@ -18,6 +18,7 @@ using UnityEngine.UI;
 namespace Ukai.UI
 {
     [TestFixture]
+    [FocusGameView]
     [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP006:Implement IDisposable")]
     public class CaptureDialogTest
     {
@@ -183,6 +184,20 @@ namespace Ukai.UI
 
             Assert.That(_config.ScreenshotScalePercent, Is.EqualTo(45));
             Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(45));
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: dialog layout within screen bounds; Close and Start buttons visible; no overlap; text/background contrast")]
+        [TakeScreenshot]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_RendersBaselineLayout()
+        {
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
         }
     }
 }

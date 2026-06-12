@@ -16,11 +16,13 @@ using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.TestTools.Utils;
 
 namespace Ukai.UI
 {
     [TestFixture]
     [Category("Integration")]
+    [FocusGameView]
     public sealed class MetadataDialogTest : IDisposable
     {
         private static readonly GameObjectFinder s_finder = new(2.0D);
@@ -265,6 +267,168 @@ namespace Ukai.UI
 
             // teardown
             await Click("SaveButton");
+        }
+
+        private static Rect GetLocalRect(RectTransform rt, RectTransform reference)
+        {
+            var corners = new Vector3[4];
+            rt.GetWorldCorners(corners);
+            for (var i = 0; i < 4; i++)
+                corners[i] = reference.InverseTransformPoint(corners[i]);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
+        private static bool IsWithin(Rect inner, Rect outer) =>
+            inner.xMin >= outer.xMin - 0.5f &&
+            inner.xMax <= outer.xMax + 0.5f &&
+            inner.yMin >= outer.yMin - 0.5f &&
+            inner.yMax <= outer.yMax + 0.5f;
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task AfterCaptureMode_HeaderReadsEnterMetadata()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var titleResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "DialogTitle"), reachable: false);
+            var actual = titleResult.GameObject.GetComponent<Text>().text;
+
+            Assert.That(actual, Is.EqualTo("Enter Metadata"));
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [TestCase(MetadataDialogMode.FromReplay)]
+        [TestCase(MetadataDialogMode.FromManage)]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task NonAfterCaptureMode_HeaderReadsEditMetadata(object mode)
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var titleResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "DialogTitle"), reachable: false);
+            var actual = titleResult.GameObject.GetComponent<Text>().text;
+
+            Assert.That(actual, Is.EqualTo("Edit Metadata"));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task AfterCaptureMode_AllThreeActionButtonsFitWithinDialogWidth()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+
+            var cancelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
+            var cancelRt = cancelResult.GameObject.GetComponent<RectTransform>();
+
+            var saveResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
+            var saveRt = saveResult.GameObject.GetComponent<RectTransform>();
+
+            var saveAndReplayResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveAndReplayButton"), interactable: true);
+            var saveAndReplayRt = saveAndReplayResult.GameObject.GetComponent<RectTransform>();
+
+            var bgRect = GetLocalRect(bgRt, bgRt);
+
+            Assert.That(IsWithin(GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
+            Assert.That(IsWithin(GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
+            Assert.That(IsWithin(GetLocalRect(saveAndReplayRt, bgRt), bgRect), Is.True, "SaveAndReplayButton must fit within dialog width");
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [TestCase(MetadataDialogMode.FromReplay)]
+        [TestCase(MetadataDialogMode.FromManage)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task NonAfterCaptureMode_TwoActionButtonsFitWithinDialogWidth(object mode)
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+
+            var cancelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
+            var cancelRt = cancelResult.GameObject.GetComponent<RectTransform>();
+
+            var saveResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
+            var saveRt = saveResult.GameObject.GetComponent<RectTransform>();
+
+            var bgRect = GetLocalRect(bgRt, bgRt);
+
+            Assert.That(IsWithin(GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
+            Assert.That(IsWithin(GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save, Save and Replay; all 3 visible within dialog width; no overlap; text/background contrast")]
+        [TakeScreenshot]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task AfterCaptureMode_RendersActionButtonsCancelSaveSaveAndReplay()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+        }
+
+        [TestCase(MetadataDialogMode.FromReplay)]
+        [TestCase(MetadataDialogMode.FromManage)]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save; Save and Replay hidden; no overlap; text/background contrast")]
+        [TakeScreenshot]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task NonAfterCaptureMode_RendersActionButtonsCancelSaveOnly(object mode)
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
         }
     }
 }

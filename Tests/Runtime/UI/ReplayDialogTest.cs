@@ -19,6 +19,7 @@ namespace Ukai.UI
 {
     [TestFixture]
     [Category("Integration")]
+    [FocusGameView]
     public class ReplayDialogTest
     {
         private static readonly GameObjectFinder s_finder = new(0.1D);
@@ -518,6 +519,86 @@ namespace Ukai.UI
 
             var actual = GetStringFromPlayerPrefs(Key);
             Assert.That(actual, Is.EqualTo(InputValue));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_DialogActionsContainsOnlyCloseAndStart()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var dialogActionsResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(UnityEngine.UI.HorizontalLayoutGroup), "DialogActions"), reachable: false);
+            var dialogActionsGo = dialogActionsResult.GameObject;
+
+            var buttons = dialogActionsGo.GetComponentsInChildren<Button>(false);
+            var buttonNames = buttons.Select(b => b.gameObject.name).ToArray();
+
+            Assert.That(buttonNames.Length, Is.EqualTo(2), "DialogActions should contain exactly 2 buttons");
+            Assert.That(buttonNames, Does.Contain("CloseButton"), "CloseButton must be in DialogActions");
+            Assert.That(buttonNames, Does.Contain("StartButton"), "StartButton must be in DialogActions");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_EditMetadataButtonIsNotChildOfDialogActions()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var dialogActionsResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(UnityEngine.UI.HorizontalLayoutGroup), "DialogActions"), reachable: false);
+            var dialogActionsGo = dialogActionsResult.GameObject;
+
+            var editMetaResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "EditMetadataButton"), reachable: false);
+            var editMetaGo = editMetaResult.GameObject;
+
+            // Verify EditMetadataButton is not under DialogActions
+            var parent = editMetaGo.transform.parent;
+            while (parent != null)
+            {
+                if (parent.gameObject == dialogActionsGo)
+                {
+                    Assert.Fail("EditMetadataButton should not be a descendant of DialogActions");
+                    return;
+                }
+
+                parent = parent.parent;
+            }
+
+            Assert.That(true, Is.True);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: Edit Metadata button rendered directly below the YAML-file dropdown and right-aligned; bottom row holds only Close and Start; no overlap; text/background contrast")]
+        [TakeScreenshot]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_RendersEditMetadataButtonBelowDropdownRightAligned()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
         }
     }
 }
