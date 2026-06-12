@@ -81,29 +81,30 @@ namespace Ukai.Internals
                 action.ReplaySequence = _sequence++;
 
                 if (action is IParallelReplayableAction parallelAction)
-                {
-                    switch (parallelAction.ActionPhase)
-                    {
-                        case ParallelActionPhase.Start:
-                            parallelAction.Invalid = true;
-                            depth++;
-                            break;
-                        case ParallelActionPhase.End:
-                            if (PairEndActionWithStart(parallelAction))
-                                depth--;
-                            break;
-                        case ParallelActionPhase.Cancel:
-                            if (PairEndActionWithStart(parallelAction, isCancel: true))
-                                depth--;
-                            break;
-                        case ParallelActionPhase.NotInitialized:
-                        default:
-                            throw new ArgumentOutOfRangeException(nameof(IParallelReplayableAction.ActionPhase),
-                                parallelAction.ActionPhase, "Invalid value in ParallelActionPhase enum.");
-                    }
-                }
+                    HandleParallelAction(parallelAction, ref depth);
 
                 ReadForwardQueue.Enqueue(action);
+            }
+        }
+
+        private void HandleParallelAction(IParallelReplayableAction parallelAction, ref int depth)
+        {
+            switch (parallelAction.ActionPhase)
+            {
+                case ParallelActionPhase.Start:
+                    parallelAction.Invalid = true;
+                    depth++;
+                    break;
+                case ParallelActionPhase.End:
+                    if (PairEndActionWithStart(parallelAction)) depth--;
+                    break;
+                case ParallelActionPhase.Cancel:
+                    if (PairEndActionWithStart(parallelAction, isCancel: true)) depth--;
+                    break;
+                case ParallelActionPhase.NotInitialized:
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(IParallelReplayableAction.ActionPhase),
+                        parallelAction.ActionPhase, "Invalid value in ParallelActionPhase enum.");
             }
         }
 

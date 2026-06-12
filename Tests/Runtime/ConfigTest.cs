@@ -69,7 +69,7 @@ namespace Ukai
             sut.FilePath = yamlPath;
 
             var expectedMeta = Path.Combine(
-                Path.GetDirectoryName(yamlPath),
+                Path.GetDirectoryName(yamlPath)!,
                 Path.GetFileNameWithoutExtension(yamlPath) + ".meta");
             Assert.That(sut.MetadataPath, Is.EqualTo(expectedMeta));
         }
@@ -83,7 +83,7 @@ namespace Ukai
             sut.FilePath = yamlPath;
 
             var expected = Path.Combine(
-                Path.GetDirectoryName(yamlPath),
+                Path.GetDirectoryName(yamlPath)!,
                 Path.GetFileNameWithoutExtension(yamlPath));
             Assert.That(sut.ScreenshotDirectory, Is.EqualTo(expected));
         }

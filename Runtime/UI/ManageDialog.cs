@@ -17,7 +17,6 @@ namespace Ukai.UI
 {
     internal sealed class ManageDialog : IDisposable
     {
-        private const string YamlExtension = ".yaml";
         private const float ScreenshotMaxWidth = 320f - 20f;
 
         private readonly GameObject _dialogRoot;
@@ -156,7 +155,7 @@ namespace Ukai.UI
 
         private void DrawYamlFileDropdown(List<YamlEntity> testYamlEntities = null)
         {
-            _yamlEntities = testYamlEntities ?? ReadYamlFiles(_config.DirectoryPath);
+            _yamlEntities = testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
 
             if (_yamlEntities.Count == 0)
             {
@@ -179,19 +178,6 @@ namespace Ukai.UI
             _yamlFileDropdown.onValueChanged.Invoke(initialIndex);
         }
 
-        private List<YamlEntity> ReadYamlFiles(string directoryPath)
-        {
-            if (!Directory.Exists(directoryPath))
-            {
-                return new List<YamlEntity>();
-            }
-
-            return Directory.GetFiles(directoryPath)
-                .Where(x => x.EndsWith(YamlExtension))
-                .OrderByDescending(x => x)
-                .Select(x => new YamlEntity(x, Config.GetMetadataPath(x), _config))
-                .ToList();
-        }
 
         private void DrawMetadata(int index)
         {

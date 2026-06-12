@@ -186,6 +186,7 @@ namespace Ukai
         /// Verbose logger used in <c>ReplayableAction</c>, <c>GameObjectFinder</c>, and <c>Operator</c> instance.
         /// If omitted, uses <see cref="Debug.unityLogger"/>.
         /// </summary>
+        [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
         public ILogger Logger { get; set; }
 
         /// <summary>
@@ -226,24 +227,28 @@ namespace Ukai
         /// Function used in <see cref="GameObjectFinder"/> instance.
         /// If omitted, uses <see cref="DefaultScreenPointStrategy.GetScreenPoint"/>.
         /// </summary>
+        [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
         public Func<GameObject, Vector2> FinderGetScreenPoint { get; set; }
 
         /// <summary>
         /// Function used in <see cref="GameObjectFinder"/> instance.
         /// If omitted, uses <see cref="DefaultComponentInteractableStrategy.IsInteractable"/>.
         /// </summary>
+        [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
         public Func<Component, bool> FinderIsInteractable { get; set; }
 
         /// <summary>
         /// Visualiser used in <see cref="GameObjectFinder"/> and any <c>Operator</c> instance.
         /// If omitted, uses <see cref="DefaultDebugVisualizer"/>.
         /// </summary>
+        [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
         public IVisualizer UguiVisualizer { get; set; }
 
         /// <summary>
         /// Visualizer for <see cref="MovementReplayer"/>.
         /// If omitted, uses <see cref="DebugMovementVisualizer"/>.
         /// </summary>
+        [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
         public IMovementVisualizer MovementVisualizer { get; set; }
 
         #endregion

@@ -477,7 +477,7 @@ namespace Ukai.UI
 
             // Device, TabSelect, DeleteMode, EditButton, DeleteButton belong to ManageDialog only
             var finder = new GameObjectFinder(0.1D);
-            foreach (var (componentType, name) in new (System.Type, string)[]
+            foreach (var (componentType, name) in new[]
                      {
                          (typeof(Dropdown), "Device"),
                          (typeof(Dropdown), "TabSelect"),

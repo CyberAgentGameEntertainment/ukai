@@ -2,6 +2,7 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -20,11 +21,17 @@ namespace Ukai.UI
 {
     [TestFixture]
     [Category("Integration")]
-    public class ManageDialogTest
+    public sealed class ManageDialogTest : IDisposable
     {
         private static readonly GameObjectFinder s_finder = new(0.5D);
         private Config _config;
         private ManageDialog _sut;
+
+        public void Dispose()
+        {
+            _sut?.Dispose();
+            _sut = null;
+        }
 
         private const string TestDirectoryPath = "/Path/To/YAML/";
 
@@ -44,12 +51,14 @@ namespace Ukai.UI
             UkaiCanvas.DisposeInstance();
             _config = new Config { DirectoryPath = TestDirectoryPath };
             _sut?.Dispose();
+            _sut = null;
         }
 
         [TearDown]
         public void TearDown()
         {
             _sut?.Dispose();
+            _sut = null;
             UkaiCanvas.DisposeInstance();
         }
 
@@ -68,6 +77,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickCloseButton_ReturnsClose()
         {
+            _sut?.Dispose();
             _sut = new ManageDialog(_config, TestYamlEntities());
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
@@ -82,6 +92,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickEditButton_ReturnsEditAndSetsFilePath()
         {
+            _sut?.Dispose();
             _sut = new ManageDialog(_config, TestYamlEntities());
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
@@ -97,6 +108,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_SelectYamlFile_DrawsMetadataAndScreenshot()
         {
+            _sut?.Dispose();
             _sut = new ManageDialog(_config, TestYamlEntities());
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
@@ -121,6 +133,7 @@ namespace Ukai.UI
         public async Task Constructor_ConfigFilePathMatchesEntry_Preselected()
         {
             _config.FilePath = TestDirectoryPath + "456.yaml";
+            _sut?.Dispose();
             _sut = new ManageDialog(_config, TestYamlEntities());
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
@@ -139,6 +152,7 @@ namespace Ukai.UI
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             File.WriteAllText(yamlPath, "---\n!NoteAction\n");
             _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath), FilePath = yamlPath };
+            _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
             _sut.ShowDialogAsync().Forget();
@@ -168,6 +182,7 @@ namespace Ukai.UI
             _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath), FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
             File.WriteAllText(metaPath, "title: test\n");
+            _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
             _sut.ShowDialogAsync().Forget();
@@ -195,6 +210,7 @@ namespace Ukai.UI
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             File.WriteAllText(yamlPath, "---\n!NoteAction\n");
             _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath), FilePath = yamlPath };
+            _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
             _sut.ShowDialogAsync().Forget();

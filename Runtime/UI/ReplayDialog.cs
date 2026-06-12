@@ -5,7 +5,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -26,8 +25,6 @@ namespace Ukai.UI
         private const string PlayerPrefsKeyLogException = PlayerPrefsKeyPrefix + "exception-log";
         private const string PlayerPrefsKeyVerboseLog = PlayerPrefsKeyPrefix + "verbose-log";
         private const string PlayerPrefsKeyVisualiser = PlayerPrefsKeyPrefix + "visualiser";
-        private const string YamlExtension = ".yaml";
-
         private readonly GameObject _dialogRoot;
         private readonly Dropdown _yamlFileDropdown;
         private readonly Dropdown _delayModeDropdown;
@@ -305,7 +302,7 @@ namespace Ukai.UI
 
         private void DrawYamlFileDropdown(List<YamlEntity> testYamlEntities = null)
         {
-            _yamlEntities = testYamlEntities ?? ReadYamlFiles(_config.DirectoryPath);
+            _yamlEntities = testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
             if (_yamlEntities.Count == 0)
             {
                 Debug.LogWarning($"No YAML files found.");
@@ -323,19 +320,6 @@ namespace Ukai.UI
             _yamlFileDropdown.value = matchIndex >= 0 ? matchIndex : 0;
         }
 
-        private List<YamlEntity> ReadYamlFiles(string directoryPath)
-        {
-            if (!Directory.Exists(directoryPath))
-            {
-                return new List<YamlEntity>();
-            }
-
-            return Directory.GetFiles(directoryPath)
-                .Where(x => x.EndsWith(YamlExtension))
-                .OrderByDescending(x => x)
-                .Select(x => new YamlEntity(x, Config.GetMetadataPath(x), _config))
-                .ToList();
-        }
 
         private void ApplySettingsToConfig()
         {

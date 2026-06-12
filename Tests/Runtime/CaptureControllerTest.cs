@@ -506,7 +506,7 @@ duration: 0\.\d+
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task StopCaptureAsync_Always_DoesNotShowMetadataDialog()
         {
-            Ukai.UI.UkaiCanvas.DisposeInstance();
+            UI.UkaiCanvas.DisposeInstance();
             var config = new Config();
             await CaptureController.Instance.StartCaptureAsync(config);
 
@@ -514,7 +514,7 @@ duration: 0\.\d+
             await Awaitable.NextFrameAsync();
 
             var titleFields = UnityEngine.Object.FindObjectsByType<InputField>(FindObjectsSortMode.None);
-            var hasTitle = System.Linq.Enumerable.Any(titleFields, f => f.name == "Title");
+            var hasTitle = titleFields.Any(f => f.name == "Title");
             Assert.That(hasTitle, Is.False, "MetadataDialog must not be shown by StopCaptureAsync");
         }
 

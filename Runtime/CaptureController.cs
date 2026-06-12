@@ -10,7 +10,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Internals;
 using Ukai.ReplayableActions;
-using Ukai.UI;
 using TestHelper.RuntimeInternals;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -288,7 +287,7 @@ namespace Ukai
                 //  we decided not to optimize.
             }
 
-            var yamlBytes = channel.Config.SerializeToBytes<IReplayableAction>(action);
+            var yamlBytes = channel.Config.SerializeToBytes(action);
             await channel.WriteAsync(yamlBytes, cancellationToken);
             channel.Metadata.LastScreenshot = action.Screenshot;
             channel.UpdateProgressMessage($"Captured:\n{action.GetType().Name}"); // TODO: replace with icon

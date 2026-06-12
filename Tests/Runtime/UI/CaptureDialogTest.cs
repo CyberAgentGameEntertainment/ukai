@@ -117,7 +117,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_CancellationRequested_TaskCanceled()
         {
-            var cts = new CancellationTokenSource();
+            using var cts = new CancellationTokenSource();
             var showTask = _sut.ShowDialogAsync(cts.Token);
             await Awaitable.NextFrameAsync();
 

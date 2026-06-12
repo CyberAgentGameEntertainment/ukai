@@ -21,7 +21,7 @@ namespace Ukai.UI
 {
     [TestFixture]
     [Category("Integration")]
-    public sealed class MetadataDialogTest
+    public sealed class MetadataDialogTest : IDisposable
     {
         private static readonly GameObjectFinder s_finder = new(2.0D);
         private static readonly GameObjectFinder s_shortFinder = new(0.5D);
@@ -29,6 +29,12 @@ namespace Ukai.UI
         private Metadata _metadata;
         private Config _config;
         private MetadataDialog _sut;
+
+        public void Dispose()
+        {
+            _sut?.Dispose();
+            _sut = null;
+        }
 
         [SetUp]
         public void SetUp()
@@ -72,6 +78,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_AfterCaptureMode_ShowsSaveAndReplaySaveCancel()
         {
+            _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
@@ -98,6 +105,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_NonAfterCaptureMode_HidesSaveAndReplay(object mode)
         {
+            _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
@@ -132,7 +140,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_UploadButton_DoesNotExist()
         {
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.FromManage);
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
@@ -158,7 +167,8 @@ namespace Ukai.UI
         public async Task ShowDialogAsync_ClickSave_WritesMetadataAndReturnsSave()
         {
             const string expectedTitle = "My Capture";
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.FromManage);
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
@@ -178,6 +188,7 @@ namespace Ukai.UI
         public async Task ShowDialogAsync_ClickSaveAndReplay_WritesMetadataAndReturnsSaveAndReplay()
         {
             const string expectedTitle = "Replay Me";
+            _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
@@ -197,6 +208,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickCancel_FromReplay_DoesNotWriteMetadata()
         {
+            _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.FromReplay);
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
@@ -213,6 +225,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickCancel_AfterCapture_ShowsConfirmDialog()
         {
+            _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
@@ -235,6 +248,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_CancelDismissed_AfterCapture_StaysOpen()
         {
+            _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();

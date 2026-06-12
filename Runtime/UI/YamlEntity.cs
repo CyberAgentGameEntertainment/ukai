@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Ukai.Datastore;
 
 namespace Ukai.UI
@@ -15,6 +17,18 @@ namespace Ukai.UI
         {
             YamlFilePath = yamlFilePath;
             (RawMetadata, Metadata) = ReadMetadata(metaFilePath, config);
+        }
+
+        internal static List<YamlEntity> ReadAll(string directoryPath, Config config)
+        {
+            if (!Directory.Exists(directoryPath))
+                return new List<YamlEntity>();
+
+            return Directory.GetFiles(directoryPath)
+                .Where(x => x.EndsWith(".yaml"))
+                .OrderByDescending(x => x)
+                .Select(x => new YamlEntity(x, Config.GetMetadataPath(x), config))
+                .ToList();
         }
 
         private static (string, Metadata) ReadMetadata(string metaFilePath, Config config)

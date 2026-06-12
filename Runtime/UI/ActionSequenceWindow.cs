@@ -26,7 +26,6 @@ namespace Ukai.UI
         private readonly ActionIconPool _iconPool;
 
         private readonly GameObject _windowRoot;
-        private readonly Image _nextActionBackground;
         private readonly RectTransform _nextActionBackgroundRect;
         private readonly Text _countdownText;
         private readonly RectTransform _countdownTextRect;
@@ -87,9 +86,9 @@ namespace Ukai.UI
                 clickHandler.OnClick += OnIconClicked;
             }
 
-            _nextActionBackground = _windowRoot.GetComponentsInChildren<Image>()
+            var nextActionBackground = _windowRoot.GetComponentsInChildren<Image>()
                 .First(t => t.name == "NextActionBackground");
-            _nextActionBackgroundRect = _nextActionBackground.GetComponent<RectTransform>();
+            _nextActionBackgroundRect = nextActionBackground.GetComponent<RectTransform>();
 
             _countdownText = _windowRoot.GetComponentsInChildren<Text>().First(t => t.name == "CountdownText");
             _countdownTextRect = _countdownText.GetComponent<RectTransform>();

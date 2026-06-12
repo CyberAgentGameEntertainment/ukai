@@ -23,7 +23,7 @@ namespace Ukai
     [FocusGameView]
     public class UiControllerTest
     {
-        private static readonly GameObjectFinder s_finder = new(1.0D);
+        private static readonly GameObjectFinder s_finder = new();
 
         [SetUp]
         public void SetUp()
@@ -262,7 +262,7 @@ screenshot: null
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ReplayFlow_ReturnToDialog_PreservesYamlSelectionAndSettings()
         {
-            var tempDir = Path.Combine(Path.GetTempPath(), $"UkaiReplayPreserve{System.Guid.NewGuid():N}");
+            var tempDir = Path.Combine(Path.GetTempPath(), $"UkaiReplayPreserve{Guid.NewGuid():N}");
             Directory.CreateDirectory(tempDir);
             const string YamlContent = "---\n!NoteAction\nnotes: uicontroller-test\nframeCount: 30\nunscaledTime: 1.0\nscreenshot: null\n";
             var path = Path.Combine(tempDir, "test.yaml");
@@ -326,7 +326,7 @@ screenshot: null
         {
             var path = CreateTempYamlFile();
             var config = new Config { DirectoryPath = Path.GetDirectoryName(path) };
-            var cts = new CancellationTokenSource();
+            using var cts = new CancellationTokenSource();
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config, cts.Token);
             await Awaitable.NextFrameAsync();
 
@@ -438,7 +438,7 @@ screenshot: null
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task CaptureFlow_SaveAndReplay_OpensReplayDialogWithCapturedFileSelected()
         {
-            var tempDir = Path.Combine(Path.GetTempPath(), $"UkaiTestCapture{System.DateTime.Now.Ticks}");
+            var tempDir = Path.Combine(Path.GetTempPath(), $"UkaiTestCapture{DateTime.Now.Ticks}");
             Directory.CreateDirectory(tempDir);
             var config = new Config();
             config.FilePath = Path.Combine(tempDir, "capture.yaml");
