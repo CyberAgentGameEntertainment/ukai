@@ -14,7 +14,7 @@ namespace Ukai.UI
     internal sealed class CaptureDialog : IDisposable
     {
         private const string PlayerPrefsKeyPrefix = "ukai.ui.capturedialog.";
-        internal const string PlayerPrefsKeyScreenshotScale = PlayerPrefsKeyPrefix + "screenshot-scale-percent";
+        private const string PlayerPrefsKeyScreenshotScale = PlayerPrefsKeyPrefix + "screenshot-scale-percent";
 
         private readonly GameObject _dialogRoot;
         private readonly InputField _screenshotScaleInputField;

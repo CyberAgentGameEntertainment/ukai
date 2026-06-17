@@ -110,7 +110,7 @@ namespace Ukai.UI
             await Click("StartButton");
             await resultTask;
 
-            var savedValue = GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale);
+            var savedValue = GetIntFromPlayerPrefs("ukai.ui.capturedialog.screenshot-scale-percent");
             Assert.That(savedValue, Is.EqualTo(50));
         }
 
@@ -143,7 +143,7 @@ namespace Ukai.UI
             await TextInput("ScreenshotScale", "1");
             await Click("CloseButton");
 
-            Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.Null);
+            Assert.That(GetIntFromPlayerPrefs("ukai.ui.capturedialog.screenshot-scale-percent"), Is.Null);
         }
 
         [Test]
@@ -155,7 +155,7 @@ namespace Ukai.UI
             await Click("StartButton");
 
             Assert.That(_config.ScreenshotScalePercent, Is.EqualTo(100));
-            Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(100));
+            Assert.That(GetIntFromPlayerPrefs("ukai.ui.capturedialog.screenshot-scale-percent"), Is.EqualTo(100));
         }
 
         [Test]
@@ -171,7 +171,7 @@ namespace Ukai.UI
             await Click("StartButton");
 
             Assert.That(_config.ScreenshotScalePercent, Is.EqualTo(23));
-            Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(23));
+            Assert.That(GetIntFromPlayerPrefs("ukai.ui.capturedialog.screenshot-scale-percent"), Is.EqualTo(23));
         }
 
         [Test]
@@ -183,7 +183,7 @@ namespace Ukai.UI
             await Click("StartButton");
 
             Assert.That(_config.ScreenshotScalePercent, Is.EqualTo(45));
-            Assert.That(GetIntFromPlayerPrefs(CaptureDialog.PlayerPrefsKeyScreenshotScale), Is.EqualTo(45));
+            Assert.That(GetIntFromPlayerPrefs("ukai.ui.capturedialog.screenshot-scale-percent"), Is.EqualTo(45));
         }
 
         [Test]
