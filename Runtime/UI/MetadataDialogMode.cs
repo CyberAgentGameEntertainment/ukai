@@ -6,8 +6,7 @@ namespace Ukai.UI
 {
     internal enum MetadataDialogMode
     {
-        AfterCapture,
-        FromReplay,
-        FromManage,
+        New,
+        Edit,
     }
 }

@@ -27,7 +27,7 @@ namespace Ukai.UI
         private readonly MetadataDialogMode _mode;
 
         public MetadataDialog(Metadata metadata, Config config,
-            MetadataDialogMode mode = MetadataDialogMode.FromManage)
+            MetadataDialogMode mode = MetadataDialogMode.Edit)
         {
             _mode = mode;
             _metadata = metadata;
@@ -100,7 +100,7 @@ namespace Ukai.UI
 
             if (_saveAndReplayButton != null)
             {
-                _saveAndReplayButton.gameObject.SetActive(_mode == MetadataDialogMode.AfterCapture);
+                _saveAndReplayButton.gameObject.SetActive(_mode == MetadataDialogMode.New);
             }
 
             if (_dialogTitleText != null)
@@ -164,7 +164,7 @@ namespace Ukai.UI
         {
             try
             {
-                if (_mode == MetadataDialogMode.AfterCapture)
+                if (_mode == MetadataDialogMode.New)
                 {
                     using var confirmDialog = new ConfirmDialog(_config);
                     var confirmed = await confirmDialog.ShowDialogAsync("Discard captured data?", cancellationToken);
@@ -190,7 +190,7 @@ namespace Ukai.UI
         }
 
         private static string HeaderTextFor(MetadataDialogMode mode) =>
-            mode == MetadataDialogMode.AfterCapture ? "Enter Metadata" : "Edit Metadata";
+            mode == MetadataDialogMode.New ? "Enter Metadata" : "Edit Metadata";
 
         private async UniTask SaveMetadata(CancellationToken cancellationToken)
         {

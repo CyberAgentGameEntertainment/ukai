@@ -78,34 +78,33 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Constructor_AfterCaptureMode_ShowsSaveAndReplaySaveCancel()
+        public async Task Constructor_NewMode_ShowsSaveAndReplaySaveCancel()
         {
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
             var saveAndReplayResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "SaveAndReplayButton"), interactable: true);
             Assert.That(saveAndReplayResult.GameObject, Is.Not.Null,
-                "SaveAndReplayButton should be visible in AfterCapture mode");
+                "SaveAndReplayButton should be visible in New mode");
 
             var saveResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
-            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in AfterCapture mode");
+            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in New mode");
 
             var cancelResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
-            Assert.That(cancelResult.GameObject, Is.Not.Null, "CancelButton should be visible in AfterCapture mode");
+            Assert.That(cancelResult.GameObject, Is.Not.Null, "CancelButton should be visible in New mode");
 
             // teardown
             await Click("SaveButton");
         }
 
-        [TestCase(MetadataDialogMode.FromReplay)]
-        [TestCase(MetadataDialogMode.FromManage)]
+        [TestCase(MetadataDialogMode.Edit)]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Constructor_NonAfterCaptureMode_HidesSaveAndReplay(object mode)
+        public async Task Constructor_EditMode_HidesSaveAndReplay(object mode)
         {
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
@@ -123,16 +122,16 @@ namespace Ukai.UI
                 caughtEx = ex;
             }
 
-            Assert.That(caughtEx, Is.Not.Null, "SaveAndReplayButton should not be visible in non-AfterCapture mode");
+            Assert.That(caughtEx, Is.Not.Null, "SaveAndReplayButton should not be visible in Edit mode");
 
             var saveResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
-            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in non-AfterCapture mode");
+            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in Edit mode");
 
             var cancelResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
             Assert.That(cancelResult.GameObject, Is.Not.Null,
-                "CancelButton should be visible in non-AfterCapture mode");
+                "CancelButton should be visible in Edit mode");
 
             // teardown
             await Click("CancelButton");
@@ -191,7 +190,7 @@ namespace Ukai.UI
         {
             const string expectedTitle = "Replay Me";
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
@@ -208,10 +207,10 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickCancel_FromReplay_DoesNotWriteMetadata()
+        public async Task ShowDialogAsync_ClickCancel_EditMode_DoesNotWriteMetadata()
         {
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.FromReplay);
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.Edit);
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
@@ -220,15 +219,15 @@ namespace Ukai.UI
 
             Assert.That(result, Is.EqualTo(MetadataDialogResult.Cancel));
             Assert.That(File.Exists(_config.MetadataPath), Is.False,
-                "Metadata should NOT be written when Cancel is clicked from FromReplay mode");
+                "Metadata should NOT be written when Cancel is clicked in Edit mode");
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickCancel_AfterCapture_ShowsConfirmDialog()
+        public async Task ShowDialogAsync_ClickCancel_NewMode_ShowsConfirmDialog()
         {
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
@@ -238,7 +237,7 @@ namespace Ukai.UI
             var confirmResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "ConfirmButton"), interactable: true);
             Assert.That(confirmResult.GameObject, Is.Not.Null,
-                "ConfirmDialog should appear when Cancel is clicked in AfterCapture mode");
+                "ConfirmDialog should appear when Cancel is clicked in New mode");
 
             // teardown: dismiss confirm, then save
             await Click("DismissButton");
@@ -248,10 +247,10 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_CancelDismissed_AfterCapture_StaysOpen()
+        public async Task ShowDialogAsync_CancelDismissed_NewMode_StaysOpen()
         {
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
@@ -272,10 +271,10 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task AfterCaptureMode_HeaderReadsEnterMetadata()
+        public async Task NewMode_HeaderReadsEnterMetadata()
         {
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
@@ -289,11 +288,10 @@ namespace Ukai.UI
             await Click("SaveButton");
         }
 
-        [TestCase(MetadataDialogMode.FromReplay)]
-        [TestCase(MetadataDialogMode.FromManage)]
+        [TestCase(MetadataDialogMode.Edit)]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task NonAfterCaptureMode_HeaderReadsEditMetadata(object mode)
+        public async Task EditMode_HeaderReadsEditMetadata(object mode)
         {
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
@@ -313,10 +311,10 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task AfterCaptureMode_AllThreeActionButtonsFitWithinDialogWidth()
+        public async Task NewMode_AllThreeActionButtonsFitWithinDialogWidth()
         {
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
@@ -349,10 +347,9 @@ namespace Ukai.UI
             await Click("SaveButton");
         }
 
-        [TestCase(MetadataDialogMode.FromReplay)]
-        [TestCase(MetadataDialogMode.FromManage)]
+        [TestCase(MetadataDialogMode.Edit)]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task NonAfterCaptureMode_TwoActionButtonsFitWithinDialogWidth(object mode)
+        public async Task EditMode_TwoActionButtonsFitWithinDialogWidth(object mode)
         {
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
@@ -388,10 +385,10 @@ namespace Ukai.UI
         [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save, Save and Replay; all 3 visible within dialog width; no overlap; text/background contrast")]
         [TakeScreenshot]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task AfterCaptureMode_RendersActionButtonsCancelSaveSaveAndReplay()
+        public async Task NewMode_RendersActionButtonsCancelSaveSaveAndReplay()
         {
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.AfterCapture);
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
@@ -399,13 +396,12 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
         }
 
-        [TestCase(MetadataDialogMode.FromReplay)]
-        [TestCase(MetadataDialogMode.FromManage)]
+        [TestCase(MetadataDialogMode.Edit)]
         [Category("VisualVerification")]
         [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save; Save and Replay hidden; no overlap; text/background contrast")]
         [TakeScreenshot]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task NonAfterCaptureMode_RendersActionButtonsCancelSaveOnly(object mode)
+        public async Task EditMode_RendersActionButtonsCancelSaveOnly(object mode)
         {
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);

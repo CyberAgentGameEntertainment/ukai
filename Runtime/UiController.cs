@@ -114,7 +114,7 @@ namespace Ukai
                     case UiState.MetadataAfterCapture:
                     {
                         using var dialog = new MetadataDialog(capturedMetadata ?? new Metadata(), config,
-                            MetadataDialogMode.AfterCapture);
+                            MetadataDialogMode.New);
                         var result = await dialog.ShowDialogAsync(cancellationToken);
                         if (result == MetadataDialogResult.SaveAndReplay)
                         {
@@ -235,7 +235,7 @@ namespace Ukai
                     {
                         var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
                         using var dialog = new MetadataDialog(yamlEntity.Metadata, config,
-                            MetadataDialogMode.FromReplay);
+                            MetadataDialogMode.Edit);
                         await dialog.ShowDialogAsync(cancellationToken);
                         state = UiState.ReplayDialog;
                         break;
