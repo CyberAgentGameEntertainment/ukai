@@ -16,9 +16,9 @@ namespace Ukai.UI
         /// <summary>
         /// Root GameObject of the canvas.
         /// </summary>
-        public GameObject CanvasRoot { get; private set; }
+        public GameObject? CanvasRoot { get; private set; }
 
-        private static UkaiCanvas s_instance;
+        private static UkaiCanvas? s_instance;
 
         private UkaiCanvas()
         {

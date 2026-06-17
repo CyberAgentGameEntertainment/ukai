@@ -97,7 +97,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -114,7 +114,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText => null;
+        public string? IconText => null;
 
         /// <summary>
         /// Constructor to used in tests.
@@ -123,7 +123,7 @@ namespace Ukai.ReplayableActions
         internal InitializeAction(int schemaVersion, DateTime captureDateTime, string deviceUniqueIdentifier,
             string deviceName, string deviceModel, string operatingSystem,
             int screenWidth, int screenHeight, string applicationVersion, string unityVersion, string activeSceneName,
-            double timeoutSeconds, int frameCount, float unscaledTime, string screenshot)
+            double timeoutSeconds, int frameCount, float unscaledTime, string? screenshot)
         {
             SchemaVersion = schemaVersion;
             CaptureDateTime = captureDateTime;

@@ -44,7 +44,7 @@ namespace Ukai.ReplayableActions
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
 
         /// <inheritdoc/>
         public int FrameCount { get; set; }
@@ -53,7 +53,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -69,7 +69,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText => DragTarget.Name;
+        public string? IconText => DragTarget.Name;
 
         /// <inheritdoc/>
         public int ActionId { get; set; }
@@ -85,8 +85,8 @@ namespace Ukai.ReplayableActions
         public bool Invalid { get; set; }
 
         [YamlConstructor]
-        internal DragAction(IReplayableObject dragTarget, Vector2 beginPosition, Vector2 endPosition, string notes,
-            int frameCount, float unscaledTime, string screenshot, int actionId, ParallelActionPhase actionPhase,
+        internal DragAction(IReplayableObject dragTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
+            int frameCount, float unscaledTime, string? screenshot, int actionId, ParallelActionPhase actionPhase,
             float duration)
         {
             DragTarget = dragTarget;
@@ -109,7 +109,7 @@ namespace Ukai.ReplayableActions
         /// <param name="gameObject">Drag target <see cref="UnityEngine.GameObject"/></param>
         /// <param name="beginPosition">Begin drag screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
-        public DragAction(GameObject gameObject, Vector2 beginPosition, string notes = null)
+        public DragAction(GameObject gameObject, Vector2 beginPosition, string? notes = null)
         {
             DragTarget = new ReplayableObject(gameObject);
             BeginPosition = beginPosition;
@@ -130,7 +130,7 @@ namespace Ukai.ReplayableActions
         /// </summary>
         /// <param name="endPosition">End drag (drop) screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
-        public void EndAction(Vector2 endPosition, string notes = null)
+        public void EndAction(Vector2 endPosition, string? notes = null)
         {
             EndPosition = endPosition;
             if (!string.IsNullOrEmpty(notes))
@@ -157,7 +157,7 @@ namespace Ukai.ReplayableActions
         public async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
-            UguiDragAndDropOperator dragAndDropOperator = null;
+            UguiDragAndDropOperator? dragAndDropOperator = null;
 
             try
             {

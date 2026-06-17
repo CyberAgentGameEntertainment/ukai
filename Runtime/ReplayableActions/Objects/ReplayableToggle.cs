@@ -25,7 +25,7 @@ namespace Ukai.ReplayableActions.Objects
         /// <summary>
         /// <c>Text</c> of <see cref="UnityEngine.UI.Toggle"/>.
         /// </summary>
-        public string Text { get; set; }
+        public string? Text { get; set; }
 
         /// <summary>
         /// Constructor to use when replaying an action.
@@ -34,7 +34,7 @@ namespace Ukai.ReplayableActions.Objects
         /// <param name="path"></param>
         /// <param name="text"></param>
         [YamlConstructor]
-        public ReplayableToggle(string name, string path, string text)
+        public ReplayableToggle(string name, string path, string? text)
         {
             Name = name;
             Path = path;

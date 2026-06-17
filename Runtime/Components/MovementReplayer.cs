@@ -27,8 +27,8 @@ namespace Ukai.Components
         /// <param name="visualizer"></param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public abstract UniTask MoveTo(GameObject movingObject, Vector3 destination, float duration,
-            ILogger verboseLogger = null, IMovementVisualizer visualizer = null,
+        public abstract UniTask MoveTo(GameObject? movingObject, Vector3 destination, float duration,
+            ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default);
     }
 }

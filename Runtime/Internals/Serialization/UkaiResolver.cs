@@ -22,10 +22,10 @@ namespace Ukai.Internals.Serialization
         public UkaiResolver(
             PolymorphicUnionFormatter<IReplayableAction> actionFormatter,
             PolymorphicUnionFormatter<IReplayableObject> objectFormatter,
-            IYamlFormatter<Vector2> vector2Formatter = null,
-            IYamlFormatter<Vector3> vector3Formatter = null,
-            IYamlFormatter<Quaternion> quaternionFormatter = null,
-            IEnumFormatterFactory enumFormatterFactory = null)
+            IYamlFormatter<Vector2>? vector2Formatter = null,
+            IYamlFormatter<Vector3>? vector3Formatter = null,
+            IYamlFormatter<Quaternion>? quaternionFormatter = null,
+            IEnumFormatterFactory? enumFormatterFactory = null)
         {
             _actionFormatter = actionFormatter;
             _objectFormatter = objectFormatter;

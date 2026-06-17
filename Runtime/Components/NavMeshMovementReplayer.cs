@@ -42,8 +42,8 @@ namespace Ukai.Components
         /// <remarks>
         /// <c>movingObject</c> is not used. Uses the <c>GameObject</c> that this component is attached to.
         /// </remarks>
-        public override async UniTask MoveTo(GameObject _, Vector3 destination, float duration,
-            ILogger verboseLogger = null, IMovementVisualizer visualizer = null,
+        public override async UniTask MoveTo(GameObject? _, Vector3 destination, float duration,
+            ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
             var navMeshAgent = gameObject.GetComponent<NavMeshAgent>();

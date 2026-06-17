@@ -43,7 +43,7 @@ namespace Ukai.Internals
         /// Returns <c>Application.persistentDataPath</c> + "/Ukai" if not specified.
         /// </summary>
         /// <param name="args">Command line arguments. Uses <see cref="Environment.GetCommandLineArgs"/> if null.</param>
-        public static string GetBaseDirectory(string[] args = null)
+        public static string GetBaseDirectory(string[]? args = null)
         {
             const string BaseDirectoryKey = "-ukaiBaseDirectory";
 

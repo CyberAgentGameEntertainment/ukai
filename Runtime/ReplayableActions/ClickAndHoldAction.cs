@@ -41,7 +41,7 @@ namespace Ukai.ReplayableActions
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
 
         /// <summary>
         /// Pageable or scrollable UI components (e.g., Scroll view, Carousel, Paged dialog) the <c>ClickTarget</c> is on.
@@ -55,7 +55,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -71,7 +71,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText
+        public string? IconText
         {
             get
             {
@@ -93,8 +93,8 @@ namespace Ukai.ReplayableActions
         public int DurationFrames { get; set; }
 
         [YamlConstructor]
-        internal ClickAndHoldAction(IReplayableObject clickTarget, Vector2 clickPosition, string notes,
-            IReplayableObject paginator, int frameCount, float unscaledTime, string screenshot,
+        internal ClickAndHoldAction(IReplayableObject clickTarget, Vector2 clickPosition, string? notes,
+            IReplayableObject paginator, int frameCount, float unscaledTime, string? screenshot,
             float duration, int durationFrames)
         {
             ClickTarget = clickTarget;
@@ -118,7 +118,7 @@ namespace Ukai.ReplayableActions
         /// <param name="clickPosition">Click screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
         public ClickAndHoldAction(Button button, float duration, int durationFrames,
-            Vector2 clickPosition = default, string notes = null)
+            Vector2 clickPosition = default, string? notes = null)
         {
             ClickTarget = new ReplayableButton(button);
             ClickPosition = clickPosition;
@@ -141,7 +141,7 @@ namespace Ukai.ReplayableActions
         /// <param name="clickPosition">Click screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
         public ClickAndHoldAction(GameObject gameObject, float duration, int durationFrames,
-            Vector2 clickPosition = default, string notes = null)
+            Vector2 clickPosition = default, string? notes = null)
         {
             ClickTarget = new ReplayableObject(gameObject);
             ClickPosition = clickPosition;

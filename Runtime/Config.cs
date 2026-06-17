@@ -36,10 +36,10 @@ namespace Ukai
         [SuppressMessage("ReSharper", "InconsistentNaming")]
         private string _filePath;
 
-        private YamlSerializerOptions _serializerOptions;
+        private YamlSerializerOptions? _serializerOptions;
 
-        private static string s_baseDirectory;
-        private static string s_yamlDirectory;
+        private static string? s_baseDirectory;
+        private static string? s_yamlDirectory;
 
         internal static string BaseDirectory
         {
@@ -102,7 +102,7 @@ namespace Ukai
         /// </remarks>
         public int Channel { get; set; }
 
-        internal string OutputDirectory => Path.GetDirectoryName(OutputPath);
+        internal string OutputDirectory => Path.GetDirectoryName(OutputPath) ?? string.Empty;
 
         internal readonly IScreenshotFilenameStrategy ScreenshotFilenameStrategy =
             new CounterBasedStrategy(ScreenshotPrefix);
@@ -187,12 +187,12 @@ namespace Ukai
         /// If omitted, uses <see cref="Debug.unityLogger"/>.
         /// </summary>
         [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
-        public ILogger Logger { get; set; }
+        public ILogger? Logger { get; set; }
 
         /// <summary>
         /// Take screenshot in replay operation set if you need.
         /// </summary>
-        public ScreenshotOptions ScreenshotOptions { get; set; } = null;
+        public ScreenshotOptions? ScreenshotOptions { get; set; } = null;
 
         /// <summary>
         /// Show the <see cref="ActionSequenceWindow"/> during replay.
@@ -219,7 +219,7 @@ namespace Ukai
         /// <p/>
         /// Returns: Action icon <c>GameObject</c>. If returns null, default icon will be used.
         /// </summary>
-        public Func<string, string, GameObject> GetCustomIcon { get; set; } = (_, _) => null;
+        public Func<string, string, GameObject?> GetCustomIcon { get; set; } = (_, _) => null;
 
         #region GameObjectFinder strategies
 
@@ -228,28 +228,28 @@ namespace Ukai
         /// If omitted, uses <see cref="DefaultScreenPointStrategy.GetScreenPoint"/>.
         /// </summary>
         [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
-        public Func<GameObject, Vector2> FinderGetScreenPoint { get; set; }
+        public Func<GameObject, Vector2>? FinderGetScreenPoint { get; set; }
 
         /// <summary>
         /// Function used in <see cref="GameObjectFinder"/> instance.
         /// If omitted, uses <see cref="DefaultComponentInteractableStrategy.IsInteractable"/>.
         /// </summary>
         [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
-        public Func<Component, bool> FinderIsInteractable { get; set; }
+        public Func<Component, bool>? FinderIsInteractable { get; set; }
 
         /// <summary>
         /// Visualiser used in <see cref="GameObjectFinder"/> and any <c>Operator</c> instance.
         /// If omitted, uses <see cref="DefaultDebugVisualizer"/>.
         /// </summary>
         [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
-        public IVisualizer UguiVisualizer { get; set; }
+        public IVisualizer? UguiVisualizer { get; set; }
 
         /// <summary>
         /// Visualizer for <see cref="MovementReplayer"/>.
         /// If omitted, uses <see cref="DebugMovementVisualizer"/>.
         /// </summary>
         [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
-        public IMovementVisualizer MovementVisualizer { get; set; }
+        public IMovementVisualizer? MovementVisualizer { get; set; }
 
         #endregion
 
@@ -294,7 +294,7 @@ namespace Ukai
         /// This callback is kept as a public API for backend integration use cases.
         /// As of this version, no UI component calls it — reconsider exposing it from the UI when a backend implementation is added.
         /// </remarks>
-        public Func<Config, Awaitable> UploadCaptureDataAsync { get; set; }
+        public Func<Config, Awaitable>? UploadCaptureDataAsync { get; set; }
 
         /// <summary>
         /// <see cref="Canvas.sortingOrder"/> of <see cref="CapturingWindow"/>, <see cref="ActionSequenceWindow"/>, and visual indicators.

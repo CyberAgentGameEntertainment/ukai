@@ -12,12 +12,12 @@ namespace Ukai.Datastore
         /// <summary>
         /// Title of the capture data.
         /// </summary>
-        public string Title { get; set; }
+        public string? Title { get; set; }
 
         /// <summary>
         /// Description of the capture data.
         /// </summary>
-        public string Description { get; set; }
+        public string? Description { get; set; }
 
         /// <summary>
         /// Prompt to describe the expected result or behavior when replayed.
@@ -25,7 +25,7 @@ namespace Ukai.Datastore
         /// <remarks>
         /// In the future, we will replay the captured data as an automated test and pass the final screenshot and this prompt to the LLM for pass/fail evaluation.
         /// </remarks>
-        public string Expected { get; set; }
+        public string? Expected { get; set; }
 
         /// <summary>
         /// Run as an automated test if true.
@@ -40,13 +40,13 @@ namespace Ukai.Datastore
         /// <summary>
         /// Active scene name at the last of capture.
         /// </summary>
-        public string LastActiveSceneName { get; set; }
+        public string? LastActiveSceneName { get; set; }
 
         /// <summary>
         /// The path to the screenshot file of the last capture.
         /// Relative path from the <see cref="Config.ScreenshotDirectory"/>.
         /// </summary>
-        public string LastScreenshot { get; set; }
+        public string? LastScreenshot { get; set; }
 
         /// <summary>
         /// Action count of the capture data.

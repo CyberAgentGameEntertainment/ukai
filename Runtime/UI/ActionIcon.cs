@@ -15,28 +15,28 @@ namespace Ukai.UI
     // [AddComponentMenu("/")] // Hide from "Add Component" picker
     internal sealed class ActionIcon : MonoBehaviour, IPointerClickHandler
     {
-        private GameObject _iconBorder;
-        private GameObject _iconParent;
-        private GameObject _onErrorPict;
+        private GameObject? _iconBorder;
+        private GameObject? _iconParent;
+        private GameObject? _onErrorPict;
 
         /// <summary>
         /// The action associated with this icon.
         /// </summary>
-        public IReplayableAction Action { get; set; }
+        public IReplayableAction? Action { get; set; }
 
         /// <summary>
         /// Invoked when the icon is clicked.
         /// </summary>
-        public event Action<IReplayableAction> OnClick;
+        public event Action<IReplayableAction>? OnClick;
 
         /// <summary>
         /// Custom or default action icon <c>GameObject</c> to be displayed.
         /// </summary>
-        public GameObject Icon
+        public GameObject? Icon
         {
             get
             {
-                var childCount = _iconParent.transform.childCount;
+                var childCount = _iconParent!.transform.childCount;
                 if (childCount == 1)
                 {
                     return _iconParent.transform.GetChild(0).gameObject;
@@ -61,7 +61,7 @@ namespace Ukai.UI
         /// Key used to identify the icon, which are passed to <c>ActionIconPool</c> when requesting an icon <c>GameObject</c>.
         /// <c>null</c> for default icon.
         /// </summary>
-        public string CustomIconKey { get; set; }
+        public string? CustomIconKey { get; set; }
 
         /// <summary>
         /// Should show a highlight border.

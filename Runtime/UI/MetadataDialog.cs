@@ -13,14 +13,14 @@ namespace Ukai.UI
     internal sealed class MetadataDialog : IDisposable
     {
         private readonly GameObject _dialogRoot;
-        private readonly InputField _titleInputField;
-        private readonly InputField _descriptionInputField;
-        private readonly InputField _expectedInputField;
-        private readonly Toggle _runAsAutomatedTestToggle;
-        private readonly Button _saveButton;
-        private readonly Button _saveAndReplayButton;
-        private readonly Button _cancelButton;
-        private readonly Text _dialogTitleText;
+        private readonly InputField _titleInputField = null!;
+        private readonly InputField _descriptionInputField = null!;
+        private readonly InputField _expectedInputField = null!;
+        private readonly Toggle _runAsAutomatedTestToggle = null!;
+        private readonly Button _saveButton = null!;
+        private readonly Button? _saveAndReplayButton;
+        private readonly Button _cancelButton = null!;
+        private readonly Text? _dialogTitleText;
 
         private readonly Metadata _metadata;
         private readonly Config _config;

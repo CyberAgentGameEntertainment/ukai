@@ -42,7 +42,7 @@ namespace Ukai.ReplayableActions
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
 
         /// <inheritdoc/>
         public int FrameCount { get; set; }
@@ -51,7 +51,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         public float Duration { get; set; }
@@ -73,11 +73,11 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText => SwipeTarget.Name;
+        public string? IconText => SwipeTarget.Name;
 
         [YamlConstructor]
-        internal SwipeAction(IReplayableObject swipeTarget, Vector2 beginPosition, Vector2 endPosition, string notes,
-            int frameCount, float unscaledTime, string screenshot, float duration, int durationFrames)
+        internal SwipeAction(IReplayableObject swipeTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
+            int frameCount, float unscaledTime, string? screenshot, float duration, int durationFrames)
         {
             SwipeTarget = swipeTarget;
             BeginPosition = beginPosition;
@@ -101,7 +101,7 @@ namespace Ukai.ReplayableActions
         /// <param name="durationFrames">Duration of the swipe action (begin to end) in frames</param>
         /// <param name="notes">Notes for the click object and/or position</param>
         public SwipeAction(GameObject gameObject, Vector2 beginPosition, Vector2 endPosition, float duration,
-            int durationFrames, string notes = null)
+            int durationFrames, string? notes = null)
         {
             SwipeTarget = new ReplayableObject(gameObject);
             BeginPosition = beginPosition;

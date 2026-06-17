@@ -10,7 +10,7 @@ namespace Ukai.UI
     [AddComponentMenu("/")] // Hide from "Add Component" picker
     internal sealed class WindowDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler
     {
-        private RectTransform _rectTransform;
+        private RectTransform _rectTransform = null!;
         private Vector2 _dragOffset;
 
         private void Awake()

@@ -41,7 +41,7 @@ namespace Ukai.UI
         private const float IconScrollDurationSeconds = 0.2f;
         private const float IconScrollUnitsPerSecond = IconSpacing / IconScrollDurationSeconds;
 
-        private readonly List<IParallelReplayableAction> _parallelActionsLane = new() { null }; // 0 is non-parallel
+        private readonly List<IParallelReplayableAction?> _parallelActionsLane = new() { null }; // 0 is non-parallel
         private readonly Queue<int> _laneQueue = new(); // icons display lane, use for countdown text position
 
         private readonly ActionDetailWindow _detailWindow;
@@ -255,7 +255,7 @@ namespace Ukai.UI
             ShowDetailWindow(action, e);
         }
 
-        private void ShowDetailWindow(IReplayableAction action, Exception e = null)
+        private void ShowDetailWindow(IReplayableAction action, Exception? e = null)
         {
             foreach (var actionIcon in _displayedIconQueue)
             {
@@ -317,7 +317,7 @@ namespace Ukai.UI
         {
             for (var i = 1; i < _parallelActionsLane.Count; i++)
             {
-                if (_parallelActionsLane[i].ActionId != action.ActionId)
+                if (_parallelActionsLane[i] == null || _parallelActionsLane[i]!.ActionId != action.ActionId)
                 {
                     continue;
                 }

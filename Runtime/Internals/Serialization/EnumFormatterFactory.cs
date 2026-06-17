@@ -30,6 +30,6 @@ namespace Ukai.Internals.Serialization
                 // Mono's Activator.CreateInstance(Type) requires a truly parameterless constructor.
                 // Pass null explicitly so it binds to CaseInsensitiveEnumFormatter<T>(IYamlFormatter<T> = null).
                 Activator.CreateInstance(typeof(CaseInsensitiveEnumFormatter<>).MakeGenericType(t),
-                    new object[] { null })!);
+                    new object?[] { null })!);
     }
 }

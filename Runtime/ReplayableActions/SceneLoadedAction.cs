@@ -46,7 +46,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -62,11 +62,11 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText => null;
+        public string? IconText => null;
 
         [YamlConstructor]
         internal SceneLoadedAction(string sceneName, string scenePath, string loadSceneMode, int frameCount,
-            float unscaledTime, string screenshot)
+            float unscaledTime, string? screenshot)
         {
             SceneName = sceneName;
             ScenePath = scenePath;

@@ -14,9 +14,9 @@ namespace Ukai.UI
     internal sealed class ConfirmDialog : IDisposable
     {
         private readonly GameObject _dialogRoot;
-        private readonly Text _messageText;
-        private readonly Button _confirmButton;
-        private readonly Button _dismissButton;
+        private readonly Text? _messageText;
+        private readonly Button _confirmButton = null!;
+        private readonly Button _dismissButton = null!;
 
         public ConfirmDialog(Config config)
         {

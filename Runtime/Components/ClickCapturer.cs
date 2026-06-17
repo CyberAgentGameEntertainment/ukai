@@ -17,7 +17,7 @@ namespace Ukai.Components
     [AddComponentMenu("Ukai/Click Capturer")]
     public class ClickCapturer : EventTrigger
     {
-        private MovementCapturer _movementCapturer;
+        private MovementCapturer? _movementCapturer;
 
         private void Start()
         {

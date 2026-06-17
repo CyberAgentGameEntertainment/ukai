@@ -15,7 +15,7 @@ namespace Ukai.Internals
     {
         private readonly DelayMode _delayMode;
         private readonly IReplayStateController _replayStateController;
-        private readonly ActionSequenceWindow _actionSequenceWindow; // nullable
+        private readonly ActionSequenceWindow? _actionSequenceWindow;
 
         // ReSharper disable once InconsistentNaming
         internal int _lastFrameCount; // Time.frameCount in captured action
@@ -26,7 +26,7 @@ namespace Ukai.Internals
         public float LastTimestamp => _lastTimestamp;
 
         public Delayer(DelayMode delayMode, IReplayStateController replayController,
-            ActionSequenceWindow actionSequenceWindow = null)
+            ActionSequenceWindow? actionSequenceWindow = null)
         {
             _delayMode = delayMode;
             _replayStateController = replayController;

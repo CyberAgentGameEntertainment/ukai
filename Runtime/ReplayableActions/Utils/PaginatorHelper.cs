@@ -68,7 +68,7 @@ namespace Ukai.ReplayableActions.Utils
         /// </summary>
         /// <param name="target">Capture target object.</param>
         /// <returns>Pageable or scrollable UI component, or null if not found.</returns>
-        public static IReplayableObject FindPageableObjectInParent(GameObject target)
+        public static IReplayableObject? FindPageableObjectInParent(GameObject target)
         {
             foreach (var pageableType in PageablePaginatorDictionary.Keys)
             {
@@ -91,7 +91,7 @@ namespace Ukai.ReplayableActions.Utils
         /// <param name="finder"></param>
         /// <param name="cancellationToken"></param>
         /// <returns>Paginator or null if not found</returns>
-        public static async UniTask<IPaginator> FindPaginator(IReplayableObject pageableObject, GameObjectFinder finder,
+        public static async UniTask<IPaginator?> FindPaginator(IReplayableObject? pageableObject, GameObjectFinder finder,
             CancellationToken cancellationToken = default)
         {
             if (pageableObject == null)

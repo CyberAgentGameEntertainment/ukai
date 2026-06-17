@@ -45,7 +45,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -61,14 +61,14 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText => TransformTarget.Name;
+        public string? IconText => TransformTarget.Name;
 
         /// <summary>
         /// Constructor to used in tests.
         /// </summary>
         [YamlConstructor]
         public TransformAction(IReplayableObject transformTarget, Vector3 position, Quaternion rotation, Vector3 scale,
-            int frameCount, float unscaledTime, string screenshot)
+            int frameCount, float unscaledTime, string? screenshot)
         {
             TransformTarget = transformTarget;
             Position = position;

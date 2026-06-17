@@ -23,7 +23,7 @@ namespace Ukai.Components
         [field: SerializeField]
         public float MovedThreshold { get; set; } = 0.1f;
 
-        private CaptureController _captureController;
+        private CaptureController _captureController = null!;
         private MoveAction _moveAction;
 
         internal Vector3 _lastCapturedPosition; // Note: last captured or startup position

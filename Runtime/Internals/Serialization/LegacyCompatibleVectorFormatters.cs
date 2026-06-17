@@ -17,7 +17,7 @@ namespace Ukai.Internals.Serialization
     {
         private readonly ILegacyVectorScalarParser _scalarParser;
 
-        public LegacyCompatibleVector2Formatter(ILegacyVectorScalarParser scalarParser = null)
+        public LegacyCompatibleVector2Formatter(ILegacyVectorScalarParser? scalarParser = null)
         {
             _scalarParser = scalarParser ?? DefaultLegacyVectorScalarParser.Instance;
         }
@@ -48,7 +48,7 @@ namespace Ukai.Internals.Serialization
     {
         private readonly ILegacyVectorScalarParser _scalarParser;
 
-        public LegacyCompatibleVector3Formatter(ILegacyVectorScalarParser scalarParser = null)
+        public LegacyCompatibleVector3Formatter(ILegacyVectorScalarParser? scalarParser = null)
         {
             _scalarParser = scalarParser ?? DefaultLegacyVectorScalarParser.Instance;
         }
@@ -80,7 +80,7 @@ namespace Ukai.Internals.Serialization
     {
         private readonly ILegacyVectorScalarParser _scalarParser;
 
-        public LegacyCompatibleQuaternionFormatter(ILegacyVectorScalarParser scalarParser = null)
+        public LegacyCompatibleQuaternionFormatter(ILegacyVectorScalarParser? scalarParser = null)
         {
             _scalarParser = scalarParser ?? DefaultLegacyVectorScalarParser.Instance;
         }

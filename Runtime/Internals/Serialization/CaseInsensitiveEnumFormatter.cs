@@ -21,7 +21,7 @@ namespace Ukai.Internals.Serialization
     {
         private readonly IYamlFormatter<T> _writeDelegate;
 
-        public CaseInsensitiveEnumFormatter(IYamlFormatter<T> writeDelegate = null)
+        public CaseInsensitiveEnumFormatter(IYamlFormatter<T>? writeDelegate = null)
         {
             // Enum.TryParse(ignoreCase: true) also accepts numeric strings (e.g. "1" -> value 1).
             // Existing data always serializes enum names, so this has no practical impact.

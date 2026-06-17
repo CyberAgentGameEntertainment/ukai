@@ -80,7 +80,7 @@ namespace Ukai.Internals.Serialization
             if (parser.IsNullScalar())
             {
                 parser.Read();
-                return null;
+                return null!;
             }
 
             if (!parser.TryGetCurrentTag(out var tag))

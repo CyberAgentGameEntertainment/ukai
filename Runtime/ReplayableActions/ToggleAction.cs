@@ -43,7 +43,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -59,7 +59,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText
+        public string? IconText
         {
             get
             {
@@ -79,7 +79,7 @@ namespace Ukai.ReplayableActions
         /// </summary>
         [YamlConstructor]
         public ToggleAction(IReplayableObject toggleTarget, bool isOn, IReplayableObject paginator, int frameCount,
-            float unscaledTime, string screenshot)
+            float unscaledTime, string? screenshot)
         {
             ToggleTarget = toggleTarget;
             IsOn = isOn;

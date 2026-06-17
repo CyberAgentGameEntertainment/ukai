@@ -48,7 +48,7 @@ namespace Ukai.ReplayableActions
         /// <remarks>
         /// Requires a public setter for VYaml source-generated deserialization.
         /// </remarks>
-        string Screenshot { get; set; }
+        string? Screenshot { get; set; }
 
         /// <summary>
         /// The DelayType for each subtype.
@@ -81,7 +81,7 @@ namespace Ukai.ReplayableActions
         /// </remarks>
         /// <returns>e.g., Name of operation target <c>GameObject</c>.</returns>
         [YamlIgnore] // Not serialized.
-        string IconText { get; }
+        string? IconText { get; }
 
         /// <summary>
         /// Replay acton.
