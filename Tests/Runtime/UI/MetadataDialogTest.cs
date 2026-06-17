@@ -1,45 +1,54 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.Datastore;
 using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ukai.UI
 {
     [TestFixture]
+    [Category("Integration")]
+    [FocusGameView]
     public sealed class MetadataDialogTest : IDisposable
     {
-        private static readonly GameObjectFinder Finder = new(0.1D);
+        private static readonly GameObjectFinder s_finder = new(2.0D);
+        private static readonly GameObjectFinder s_shortFinder = new(0.5D);
+
         private Metadata _metadata;
-        private CaptureConfig _config;
-        private bool _spyUploadCaptureDataAsyncCalled;
+        private Config _config;
         private MetadataDialog _sut;
+
+        public void Dispose()
+        {
+            _sut?.Dispose();
+            _sut = null;
+        }
 
         [SetUp]
         public void SetUp()
         {
             UkaiCanvas.DisposeInstance();
             _metadata = new Metadata();
-            _config = new CaptureConfig();
-#pragma warning disable CS1998
-            _config.UploadCaptureDataAsync = async (_) => _spyUploadCaptureDataAsyncCalled = true;
-#pragma warning restore CS1998
-            _spyUploadCaptureDataAsyncCalled = false;
-            _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config);
+            _config = new Config();
+            _config.FilePath = PathHelper.CreateTemporaryFilePath("yaml");
         }
 
         [TearDown]
-        public void TearDown() => Dispose();
-
-        public void Dispose()
+        public void TearDown()
         {
             _sut?.Dispose();
             _sut = null;
@@ -49,8 +58,8 @@ namespace Ukai.UI
         private static async UniTask Click(string name)
         {
             var matcher = new ComponentMatcher(componentType: typeof(Button), name: name);
-            var finderResult = await Finder.FindByMatcherAsync(matcher, interactable: true);
-            Assume.That(finderResult.GameObject, Is.Not.Null);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true);
+            Assume.That(finderResult.GameObject, Is.Not.Null, $"Button '{name}' not found");
 
             var clickOperator = new UguiClickOperator();
             await clickOperator.OperateAsync(finderResult.GameObject, finderResult.RaycastResult,
@@ -60,77 +69,347 @@ namespace Ukai.UI
         private static async UniTask TextInput(string name, string value)
         {
             var matcher = new ComponentMatcher(componentType: typeof(InputField), name: name);
-            var finderResult = await Finder.FindByMatcherAsync(matcher);
-            Assume.That(finderResult.GameObject, Is.Not.Null);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher);
+            Assume.That(finderResult.GameObject, Is.Not.Null, $"InputField '{name}' not found");
 
             var inputOperator = new UguiTextInputOperator();
             await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
         }
 
-        private static async UniTask Toggle(string name, bool isOn)
-        {
-            var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: name);
-            var finderResult = await Finder.FindByMatcherAsync(matcher, interactable: true);
-            Assume.That(finderResult.GameObject, Is.Not.Null);
-
-            var toggleOperator = new UguiToggleOperator();
-            await toggleOperator.OperateAsync(finderResult.GameObject, isOn, finderResult.RaycastResult,
-                CancellationToken.None);
-        }
-
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_WithoutUploadFunction_DisabledUploadButton()
+        public async Task Constructor_NewMode_ShowsSaveAndReplaySaveCancel()
         {
-            _config.UploadCaptureDataAsync = null;
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config);
-
-            var task = _sut.ShowDialogAsync();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
+            _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var matcher = new ComponentMatcher(componentType: typeof(Button), name: "UploadButton");
-            var finderResult = await Finder.FindByMatcherAsync(matcher);
-            var selectable = finderResult.GameObject.GetComponent<Selectable>();
-            Assert.That(selectable.interactable, Is.False);
+            var saveAndReplayResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveAndReplayButton"), interactable: true);
+            Assert.That(saveAndReplayResult.GameObject, Is.Not.Null,
+                "SaveAndReplayButton should be visible in New mode");
+
+            var saveResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
+            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in New mode");
+
+            var cancelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
+            Assert.That(cancelResult.GameObject, Is.Not.Null, "CancelButton should be visible in New mode");
 
             // teardown
-            await Click("CloseButton");
-            await task;
+            await Click("SaveButton");
+        }
+
+        [TestCase(MetadataDialogMode.Edit)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Constructor_EditMode_HidesSaveAndReplay(object mode)
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Exception caughtEx = null;
+            try
+            {
+                await s_shortFinder.FindByMatcherAsync(
+                    new ComponentMatcher(typeof(Button), "SaveAndReplayButton"), interactable: true);
+            }
+            catch (TimeoutException ex)
+            {
+                caughtEx = ex;
+            }
+
+            Assert.That(caughtEx, Is.Not.Null, "SaveAndReplayButton should not be visible in Edit mode");
+
+            var saveResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
+            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton should be visible in Edit mode");
+
+            var cancelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
+            Assert.That(cancelResult.GameObject, Is.Not.Null,
+                "CancelButton should be visible in Edit mode");
+
+            // teardown
+            await Click("CancelButton");
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickUploadButton_CallUploadCaptureDataAsync()
+        public async Task Constructor_UploadButton_DoesNotExist()
         {
-            var task = _sut.ShowDialogAsync();
-            await Click("UploadButton");
-            await task;
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
 
-            Assert.That(_spyUploadCaptureDataAsyncCalled, Is.True);
+            Exception caughtEx = null;
+            try
+            {
+                await s_shortFinder.FindByMatcherAsync(
+                    new ComponentMatcher(typeof(Button), "UploadButton"));
+            }
+            catch (TimeoutException ex)
+            {
+                caughtEx = ex;
+            }
+
+            Assert.That(caughtEx, Is.Not.Null, "UploadButton should not exist in MetadataDialog prefab");
+
+            // teardown
+            await Click("SaveButton");
         }
 
-        [TestCase("CloseButton", true)]
-        [TestCase("UploadButton", false)]
+        [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickAnyButton_SetValues(string buttonName, bool runAsAutomatedTest)
+        public async Task ShowDialogAsync_ClickSave_WritesMetadataAndReturnsSave()
         {
             const string expectedTitle = "My Capture";
-            const string expectedDescription = "This is a test capture.";
-            const string expectedExpected = "No issues expected.";
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
 
-            var task = _sut.ShowDialogAsync();
             await TextInput("Title", expectedTitle);
-            await TextInput("Description", expectedDescription);
-            await TextInput("Expected", expectedExpected);
-            await Toggle("RunAsAutomatedTest", runAsAutomatedTest);
-            await Click(buttonName);
-            await task;
+            await Click("SaveButton");
+            var result = await resultTask;
 
-            Assert.That(_metadata.Title, Is.EqualTo(expectedTitle));
-            Assert.That(_metadata.Description, Is.EqualTo(expectedDescription));
-            Assert.That(_metadata.Expected, Is.EqualTo(expectedExpected));
-            Assert.That(_metadata.RunAsAutomatedTest, Is.EqualTo(runAsAutomatedTest));
+            Assert.That(result, Is.EqualTo(MetadataDialogResult.Save));
+            Assert.That(File.Exists(_config.MetadataPath), Is.True,
+                "Metadata file should be written on Save");
+
+            if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickSaveAndReplay_WritesMetadataAndReturnsSaveAndReplay()
+        {
+            const string expectedTitle = "Replay Me";
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Title", expectedTitle);
+            await Click("SaveAndReplayButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(MetadataDialogResult.SaveAndReplay));
+            Assert.That(File.Exists(_config.MetadataPath), Is.True,
+                "Metadata file should be written on SaveAndReplay");
+
+            if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickCancel_EditMode_DoesNotWriteMetadata()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.Edit);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Click("CancelButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(MetadataDialogResult.Cancel));
+            Assert.That(File.Exists(_config.MetadataPath), Is.False,
+                "Metadata should NOT be written when Cancel is clicked in Edit mode");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickCancel_NewMode_ShowsConfirmDialog()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
+
+            var confirmResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "ConfirmButton"), interactable: true);
+            Assert.That(confirmResult.GameObject, Is.Not.Null,
+                "ConfirmDialog should appear when Cancel is clicked in New mode");
+
+            // teardown: dismiss confirm, then save
+            await Click("DismissButton");
+            await Awaitable.NextFrameAsync();
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_CancelDismissed_NewMode_StaysOpen()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
+            await Click("DismissButton");
+            await Awaitable.NextFrameAsync();
+
+            var saveResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
+            Assert.That(saveResult.GameObject, Is.Not.Null,
+                "MetadataDialog should remain open after cancel is dismissed");
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task NewMode_HeaderReadsEnterMetadata()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var titleResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "DialogTitle"), reachable: false);
+            var actual = titleResult.GameObject.GetComponent<Text>().text;
+
+            Assert.That(actual, Is.EqualTo("Enter Metadata"));
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [TestCase(MetadataDialogMode.Edit)]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EditMode_HeaderReadsEditMetadata(object mode)
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var titleResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "DialogTitle"), reachable: false);
+            var actual = titleResult.GameObject.GetComponent<Text>().text;
+
+            Assert.That(actual, Is.EqualTo("Edit Metadata"));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task NewMode_AllThreeActionButtonsFitWithinDialogWidth()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+
+            var cancelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
+            var cancelRt = cancelResult.GameObject.GetComponent<RectTransform>();
+
+            var saveResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
+            var saveRt = saveResult.GameObject.GetComponent<RectTransform>();
+
+            var saveAndReplayResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveAndReplayButton"), interactable: true);
+            var saveAndReplayRt = saveAndReplayResult.GameObject.GetComponent<RectTransform>();
+
+            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
+
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveAndReplayRt, bgRt), bgRect), Is.True, "SaveAndReplayButton must fit within dialog width");
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [TestCase(MetadataDialogMode.Edit)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EditMode_TwoActionButtonsFitWithinDialogWidth(object mode)
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+
+            var cancelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CancelButton"), interactable: true);
+            var cancelRt = cancelResult.GameObject.GetComponent<RectTransform>();
+
+            var saveResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
+            var saveRt = saveResult.GameObject.GetComponent<RectTransform>();
+
+            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
+
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save, Save and Replay; all 3 visible within dialog width; no overlap; text/background contrast")]
+        [TakeScreenshot]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task NewMode_RendersActionButtonsCancelSaveSaveAndReplay()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+        }
+
+        [TestCase(MetadataDialogMode.Edit)]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save; Save and Replay hidden; no overlap; text/background contrast")]
+        [TakeScreenshot]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EditMode_RendersActionButtonsCancelSaveOnly(object mode)
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, (MetadataDialogMode)mode);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
         }
     }
 }

@@ -12,8 +12,8 @@ namespace Ukai.UI
     internal sealed class CapturingWindow : IDisposable
     {
         private const string PlayerPrefsKeyPrefix = "ukai.ui.captureingwindow.";
-        internal const string PlayerPrefsKeyX = PlayerPrefsKeyPrefix + "x";
-        internal const string PlayerPrefsKeyY = PlayerPrefsKeyPrefix + "y";
+        private const string PlayerPrefsKeyX = PlayerPrefsKeyPrefix + "x";
+        private const string PlayerPrefsKeyY = PlayerPrefsKeyPrefix + "y";
 
         private readonly GameObject _windowRoot;
         private readonly Text _progressText;

@@ -41,7 +41,7 @@ namespace Ukai.Components
             await Awaitable.NextFrameAsync();
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
@@ -102,7 +102,7 @@ duration: 0\.?\d*
             sut.CaptureIntervalSeconds = 2;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
@@ -167,7 +167,7 @@ duration: 2\.?\d*
             sut.CaptureIntervalSeconds = 2;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
@@ -219,7 +219,7 @@ duration: 0\.?\d*
             sut.CaptureIntervalSeconds = 2;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 

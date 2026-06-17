@@ -133,7 +133,7 @@ namespace Ukai.ReplayableActions
             // Serialize
             CaptureController.DisposeInstance();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.CaptureActionAsync(action, false);
@@ -141,9 +141,9 @@ namespace Ukai.ReplayableActions
 
             // Deserialize
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig { FilePath = path, LogException = true };
+            var replayConfig = new Config { FilePath = path, LogException = true };
             var replayController = ReplayController.Instance;
-            replayController.SetupTools(new ReplayConfig { TimeoutSeconds = 0.1f });
+            replayController.SetupTools(new Config { TimeoutSeconds = 0.1f });
             await replayController.StartReplayAsync(replayConfig);
 
             Assert.That(spy.WasClicked, Is.True);

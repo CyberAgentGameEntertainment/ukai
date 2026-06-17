@@ -21,7 +21,7 @@ namespace Ukai.Internals
         [Test]
         public void ReadForward_QueueSizeLessThanYamlDocuments_ReadQueueSize()
         {
-            var config = new ReplayConfig
+            var config = new Config
             {
                 FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "YamlUtilsTest.yaml")),
                 ReadForwardQueueSize = 3,
@@ -37,7 +37,7 @@ namespace Ukai.Internals
         [Test]
         public void ReadForward_QueueSizeGraterThanYamlDocuments_ReadAllEntries()
         {
-            var config = new ReplayConfig
+            var config = new Config
             {
                 FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "YamlUtilsTest.yaml")),
                 ReadForwardQueueSize = 10,
@@ -53,7 +53,7 @@ namespace Ukai.Internals
         [Test]
         public void ReadForward_ParallelAction_ReadUntilEndEntry()
         {
-            var config = new ReplayConfig
+            var config = new Config
             {
                 FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTest.yaml")),
                 ReadForwardQueueSize = 3,
@@ -75,7 +75,7 @@ namespace Ukai.Internals
         [Test]
         public void ReadForward_ParallelActionNested_ReadUntilEndEntry()
         {
-            var config = new ReplayConfig
+            var config = new Config
             {
                 FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestNested.yaml")),
                 ReadForwardQueueSize = 3,
@@ -98,7 +98,7 @@ namespace Ukai.Internals
         [Test]
         public void ReadForward_ParallelActionNested_CopyEndPropertiesToStart()
         {
-            var config = new ReplayConfig
+            var config = new Config
             {
                 FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestNested.yaml")),
                 ReadForwardQueueSize = 3,
@@ -129,7 +129,7 @@ namespace Ukai.Internals
         [Test]
         public void ReadForward_ParallelActionNoEnd_MarkStartEntryAsInvalid()
         {
-            var config = new ReplayConfig
+            var config = new Config
             {
                 FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestInvalidNoEnd.yaml")),
                 ReadForwardQueueSize = 3,
@@ -155,7 +155,7 @@ namespace Ukai.Internals
         [Test]
         public void ReadForward_ParallelActionNoStart_MarkEndEntryAsInvalid()
         {
-            var config = new ReplayConfig
+            var config = new Config
             {
                 FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestInvalidNoStart.yaml")),
                 ReadForwardQueueSize = 3,
@@ -181,7 +181,7 @@ namespace Ukai.Internals
         [Test]
         public void ReadForward_ParallelActionCancel_MarkStartAndEndEntryAsInvalid()
         {
-            var config = new ReplayConfig
+            var config = new Config
             {
                 FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestCancel.yaml")),
                 ReadForwardQueueSize = 3,
@@ -221,11 +221,11 @@ namespace Ukai.Internals
             return Encoding.UTF8.GetBytes(sb.ToString());
         }
 
-        private static ReplayConfig CreateDefaultConfig()
+        private static Config CreateDefaultConfig()
         {
-            // We need a file path because ReplayConfig requires FilePath for GetOrCreateSerializerOptions eventually,
+            // We need a file path because Config requires FilePath for GetOrCreateSerializerOptions eventually,
             // but the byte[] constructor does not use it — we create a temp path just to satisfy the config.
-            return new ReplayConfig
+            return new Config
             {
                 FilePath = Path.GetTempFileName(),
                 ReadForwardQueueSize = 3,

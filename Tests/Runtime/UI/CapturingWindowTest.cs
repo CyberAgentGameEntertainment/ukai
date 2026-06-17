@@ -39,8 +39,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_NoPlayerPrefs_WindowAppearsDefaultPosition()
         {
-            PlayerPrefs.DeleteKey(CapturingWindow.PlayerPrefsKeyX);
-            PlayerPrefs.DeleteKey(CapturingWindow.PlayerPrefsKeyY);
+            PlayerPrefs.DeleteKey("ukai.ui.captureingwindow.x");
+            PlayerPrefs.DeleteKey("ukai.ui.captureingwindow.y");
             PlayerPrefs.Save();
 
             using var sut = new CapturingWindow(null, CanvasSortingOrder);
@@ -61,8 +61,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_OutOfScreenPositionInPlayerPrefs_WindowAppearsDefaultPosition(float x, float y)
         {
-            PlayerPrefs.SetFloat(CapturingWindow.PlayerPrefsKeyX, x);
-            PlayerPrefs.SetFloat(CapturingWindow.PlayerPrefsKeyY, y);
+            PlayerPrefs.SetFloat("ukai.ui.captureingwindow.x", x);
+            PlayerPrefs.SetFloat("ukai.ui.captureingwindow.y", y);
             PlayerPrefs.Save();
 
             using var sut = new CapturingWindow(null, CanvasSortingOrder);
@@ -80,8 +80,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_PlayerPrefs_WindowAppearsPlayerPrefsPosition()
         {
-            PlayerPrefs.SetFloat(CapturingWindow.PlayerPrefsKeyX, 23f);
-            PlayerPrefs.SetFloat(CapturingWindow.PlayerPrefsKeyY, 57f);
+            PlayerPrefs.SetFloat("ukai.ui.captureingwindow.x", 23f);
+            PlayerPrefs.SetFloat("ukai.ui.captureingwindow.y", 57f);
             PlayerPrefs.Save();
 
             using var sut = new CapturingWindow(null, CanvasSortingOrder);

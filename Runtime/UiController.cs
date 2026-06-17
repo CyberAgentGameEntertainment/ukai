@@ -1,0 +1,272 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System;
+using System.IO;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Ukai.Datastore;
+using Ukai.Internals;
+using Ukai.UI;
+using UnityEngine;
+
+namespace Ukai
+{
+    internal enum UiState
+    {
+        CaptureDialog, Capturing, MetadataAfterCapture,
+        ReplayDialog, Replaying, MetadataFromReplay,
+        ManageDialog, MetadataFromManage,
+        Exit,
+    }
+
+    /// <summary>
+    /// State-machine controller that owns the Ukai runtime UI flow.
+    /// </summary>
+    public sealed class UiController
+    {
+        private static UiController s_instance;
+
+        /// <summary>
+        /// Singleton instance.
+        /// </summary>
+        public static UiController Instance => s_instance ??= new UiController();
+
+        internal static void DisposeInstance()
+        {
+            s_instance = null;
+        }
+
+        /// <summary>
+        /// True while an <c>Open*Async</c> call is in progress.
+        /// </summary>
+        public bool IsRunning { get; private set; }
+
+        private UiController() { }
+
+        /// <summary>
+        /// Opens the capture dialog and drives the capture flow.
+        /// </summary>
+        public UniTask OpenCaptureDialogAsync(Config config,
+            CancellationToken cancellationToken = default)
+            => RunExclusiveAsync(RunCaptureFlowAsync, config, cancellationToken);
+
+        /// <summary>
+        /// Opens the manage dialog and drives the manage flow.
+        /// </summary>
+        public UniTask OpenManageDialogAsync(Config config,
+            CancellationToken cancellationToken = default)
+            => RunExclusiveAsync(RunManageFlowAsync, config, cancellationToken);
+
+        /// <summary>
+        /// Opens the replay dialog and drives the replay flow.
+        /// </summary>
+        public UniTask OpenReplayDialogAsync(Config config,
+            CancellationToken cancellationToken = default)
+            => RunExclusiveAsync(RunReplayFlowAsync, config, cancellationToken);
+
+        private async UniTask RunExclusiveAsync(Func<Config, CancellationToken, UniTask> flow,
+            Config config, CancellationToken cancellationToken)
+        {
+            if (IsRunning)
+            {
+                throw new InvalidOperationException("UiController is already running.");
+            }
+
+            IsRunning = true;
+            try
+            {
+                await flow(config, cancellationToken);
+            }
+            finally
+            {
+                IsRunning = false;
+            }
+        }
+
+        private async UniTask RunCaptureFlowAsync(Config config, CancellationToken cancellationToken)
+        {
+            var state = UiState.CaptureDialog;
+            Metadata capturedMetadata = null;
+
+            while (state != UiState.Exit)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                switch (state)
+                {
+                    case UiState.CaptureDialog:
+                    {
+                        using var dialog = new CaptureDialog(config);
+                        var result = await dialog.ShowDialogAsync(cancellationToken);
+                        state = result == CaptureDialogResult.Start ? UiState.Capturing : UiState.Exit;
+                        break;
+                    }
+
+                    case UiState.Capturing:
+                    {
+                        capturedMetadata = await DoCaptureAsync(config, cancellationToken);
+                        state = UiState.MetadataAfterCapture;
+                        break;
+                    }
+
+                    case UiState.MetadataAfterCapture:
+                    {
+                        using var dialog = new MetadataDialog(capturedMetadata ?? new Metadata(), config,
+                            MetadataDialogMode.New);
+                        var result = await dialog.ShowDialogAsync(cancellationToken);
+                        if (result == MetadataDialogResult.SaveAndReplay)
+                        {
+                            config.DirectoryPath = Path.GetDirectoryName(config.FilePath);
+                            await RunReplayFlowAsync(config, cancellationToken);
+                        }
+                        else if (result == MetadataDialogResult.Cancel)
+                        {
+                            CapturedDataStore.Delete(config);
+                        }
+                        state = UiState.Exit;
+                        break;
+                    }
+
+                    case UiState.ReplayDialog:
+                    case UiState.Replaying:
+                    case UiState.MetadataFromReplay:
+                    case UiState.ManageDialog:
+                    case UiState.MetadataFromManage:
+                    case UiState.Exit:
+                    default:
+                        throw new InvalidOperationException($"Unexpected state in capture flow: {state}");
+                }
+            }
+        }
+
+        private static async UniTask<Metadata> DoCaptureAsync(Config config, CancellationToken cancellationToken)
+        {
+            var completionSource = new UniTaskCompletionSource<Metadata>();
+            void OnCaptureStopped(int ch, Metadata meta)
+            {
+                if (ch == config.Channel) completionSource.TrySetResult(meta);
+            }
+
+            CaptureController.Instance.CaptureStopped += OnCaptureStopped;
+            try
+            {
+                await CaptureController.Instance.StartCaptureAsync(config, cancellationToken);
+                return await completionSource.Task;
+            }
+            finally
+            {
+                CaptureController.Instance.CaptureStopped -= OnCaptureStopped;
+            }
+        }
+
+        private async UniTask RunManageFlowAsync(Config config, CancellationToken cancellationToken)
+        {
+            var state = UiState.ManageDialog;
+
+            while (state != UiState.Exit)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                switch (state)
+                {
+                    case UiState.ManageDialog:
+                    {
+                        using var dialog = new ManageDialog(config);
+                        var result = await dialog.ShowDialogAsync(cancellationToken);
+                        state = result == ManageDialogResult.Edit ? UiState.MetadataFromManage : UiState.Exit;
+                        break;
+                    }
+
+                    case UiState.MetadataFromManage:
+                    {
+                        var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
+                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
+                        await dialog.ShowDialogAsync(cancellationToken);
+                        state = UiState.ManageDialog;
+                        break;
+                    }
+
+                    case UiState.CaptureDialog:
+                    case UiState.Capturing:
+                    case UiState.MetadataAfterCapture:
+                    case UiState.ReplayDialog:
+                    case UiState.Replaying:
+                    case UiState.MetadataFromReplay:
+                    case UiState.Exit:
+                    default:
+                        throw new InvalidOperationException($"Unexpected state in manage flow: {state}");
+                }
+            }
+        }
+
+        private async UniTask RunReplayFlowAsync(Config config, CancellationToken cancellationToken)
+        {
+            var state = UiState.ReplayDialog;
+
+            while (state != UiState.Exit)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                switch (state)
+                {
+                    case UiState.ReplayDialog:
+                    {
+                        using var dialog = new ReplayDialog(config);
+                        var result = await dialog.ShowDialogAsync(cancellationToken);
+                        state = result switch
+                        {
+                            ReplayDialogResult.Start => UiState.Replaying,
+                            ReplayDialogResult.EditMetadata => UiState.MetadataFromReplay,
+                            _ => UiState.Exit,
+                        };
+                        break;
+                    }
+
+                    case UiState.Replaying:
+                    {
+                        await DoReplayAsync(config, cancellationToken);
+                        state = UiState.ReplayDialog;
+                        break;
+                    }
+
+                    case UiState.MetadataFromReplay:
+                    {
+                        var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
+                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config,
+                            MetadataDialogMode.Edit);
+                        await dialog.ShowDialogAsync(cancellationToken);
+                        state = UiState.ReplayDialog;
+                        break;
+                    }
+
+                    case UiState.CaptureDialog:
+                    case UiState.Capturing:
+                    case UiState.MetadataAfterCapture:
+                    case UiState.ManageDialog:
+                    case UiState.MetadataFromManage:
+                    case UiState.Exit:
+                    default:
+                        throw new InvalidOperationException($"Unexpected state in replay flow: {state}");
+                }
+            }
+        }
+
+        private static async UniTask DoReplayAsync(Config config, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await ReplayController.Instance.StartReplayAsync(config, cancellationToken);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Stop-button cancel: return to ReplayDialog
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+        }
+    }
+}

@@ -10,7 +10,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Internals;
 using Ukai.ReplayableActions;
-using Ukai.UI;
 using TestHelper.RuntimeInternals;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -141,36 +140,9 @@ namespace Ukai
         }
 
         /// <summary>
-        /// Starts capturing with show <see cref="CaptureDialog"/>.
+        /// Fired after <see cref="StopCaptureAsync"/> completes (channel disposed, metadata finalized).
         /// </summary>
-        /// <param name="config">Capture configurations.</param>
-        /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
-        /// <returns>A task that represents the asynchronous start capture operation.</returns>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when a capture is already in progress or if a replay is currently active.
-        /// </exception>
-        public async UniTask StartCaptureWithDialogAsync(CaptureConfig config,
-            CancellationToken cancellationToken = default)
-        {
-            if (_channels.ContainsKey(config.Channel))
-            {
-                throw new InvalidOperationException($"Capture is already in progress on channel {config.Channel}.");
-            }
-
-            if (ReplayController.Instance.IsReplaying)
-            {
-                throw new InvalidOperationException("Replay is in progress.");
-            }
-
-            using var captureDialog = new CaptureDialog(config);
-            await captureDialog.ShowDialogAsync();
-            if (captureDialog.IsCanceled)
-            {
-                return;
-            }
-
-            await StartCaptureAsync(config, cancellationToken);
-        }
+        internal event Action<int, Datastore.Metadata> CaptureStopped;
 
         /// <summary>
         /// Starts capturing and initializes the output file for writing capture data.
@@ -182,7 +154,7 @@ namespace Ukai
         /// Thrown when a capture is already in progress or if a replay is currently active.
         /// </exception>
         [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP003:Dispose previous before re-assigning")]
-        public async UniTask StartCaptureAsync(CaptureConfig config, CancellationToken cancellationToken = default)
+        public async UniTask StartCaptureAsync(Config config, CancellationToken cancellationToken = default)
         {
             if (_channels.ContainsKey(config.Channel))
             {
@@ -251,21 +223,13 @@ namespace Ukai
                 _channelsSemaphore.Release();
             }
 
-            if (!captureChannel.Config.ShowMetadataDialog)
-            {
-                captureChannel.Dispose();
-                return;
-            }
-
             captureChannel.Metadata.LastActiveSceneName = SceneManager.GetActiveScene().name;
             captureChannel.Metadata.Duration =
                 Time.realtimeSinceStartup - captureChannel.Metadata.CaptureConditions.UnscaledTime;
 
-            using var metaDialog = new MetadataDialog(captureChannel.Metadata, captureChannel.Config);
-            await metaDialog.ShowDialogAsync(cancellationToken);
-            // Note: write metadata and upload yaml, metadata, screenshots in MetadataDialog
-
+            var finalizedMetadata = captureChannel.Metadata;
             captureChannel.Dispose();
+            CaptureStopped?.Invoke(channel, finalizedMetadata);
         }
 
         /// <summary>
@@ -323,7 +287,7 @@ namespace Ukai
                 //  we decided not to optimize.
             }
 
-            var yamlBytes = channel.Config.SerializeToBytes<IReplayableAction>(action);
+            var yamlBytes = channel.Config.SerializeToBytes(action);
             await channel.WriteAsync(yamlBytes, cancellationToken);
             channel.Metadata.LastScreenshot = action.Screenshot;
             channel.UpdateProgressMessage($"Captured:\n{action.GetType().Name}"); // TODO: replace with icon

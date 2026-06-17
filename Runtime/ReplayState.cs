@@ -14,8 +14,7 @@ namespace Ukai
     ///     [*] --> Stopped
     ///     Stopped --> Replaying : Start
     ///     Replaying --> Paused : Pause
-    ///     Replaying --> Lingering : Completed
-    ///     Lingering --> Stopped : Dismiss
+    ///     Replaying --> Stopped : Completed
     ///     Stopped --> [*]
     ///     Paused --> Stopped : Stop
     ///     Paused --> Replaying : Resume
@@ -39,6 +38,5 @@ namespace Ukai
         Stepping,      // replay one action and pause. after that, next: `Paused`
         PausedOnError, // paused on error occurred. next: stop to `stopped`, retry to `Retrying`, or skip to `Replaying`
         Retrying,      // retry errored action. after that, next: `Replaying`
-        Lingering,     // after finishing all actions or exception occurred. after that, next: `Stopped`
     }
 }

@@ -27,7 +27,7 @@ namespace Ukai.Internals
         /// <summary>
         /// Configuration for this channel.
         /// </summary>
-        public CaptureConfig Config { get; }
+        public Config Config { get; }
 
         /// <summary>
         /// Metadata for this channel's capture session.
@@ -38,7 +38,7 @@ namespace Ukai.Internals
         /// Constructor for CaptureChannel.
         /// </summary>
         /// <param name="config">Capture configuration.</param>
-        public CaptureChannel(CaptureConfig config)
+        public CaptureChannel(Config config)
         {
             Config = config;
         }
@@ -76,17 +76,24 @@ namespace Ukai.Internals
         /// <param name="cancellationToken">Cancellation token.</param>
         public async UniTask WriteAsync(byte[] yamlBytes, CancellationToken cancellationToken)
         {
+            var acquired = false;
             try
             {
                 await _semaphore.WaitAsync(cancellationToken);
+                acquired = true;
+                if (_stream == null) return;
                 await _stream.WriteAsync(_yamlDocumentSeparator, cancellationToken);
                 await _stream.WriteAsync(yamlBytes, cancellationToken);
                 await _stream.FlushAsync(cancellationToken);
                 Metadata.ActionCount++;
             }
+            catch (ObjectDisposedException) { }
             finally
             {
-                _semaphore.Release();
+                if (acquired)
+                {
+                    try { _semaphore.Release(); } catch (ObjectDisposedException) { }
+                }
             }
         }
 

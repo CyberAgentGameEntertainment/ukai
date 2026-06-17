@@ -52,10 +52,9 @@ namespace Ukai
             yield return UniTask.ToCoroutine(async () => await Awaitable.NextFrameAsync());
 
             var outputPath = PathHelper.CreateTemporaryFilePath("yaml");
-            var config = new CaptureConfig
+            var config = new Config
             {
                 OutputPath = outputPath,
-                ShowMetadataDialog = false,
                 TakeScreenshot = false,
             };
 
@@ -78,10 +77,9 @@ namespace Ukai
 
             var spy = Object.FindAnyObjectByType<SpyButton>();
             var outputPath = PathHelper.CreateTemporaryFilePath("yaml");
-            var config = new CaptureConfig
+            var config = new Config
             {
                 OutputPath = outputPath,
-                ShowMetadataDialog = false,
                 TakeScreenshot = false,
             };
 
@@ -107,7 +105,7 @@ namespace Ukai
         {
             yield return UniTask.ToCoroutine(async () => await Awaitable.NextFrameAsync());
 
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = s_emptyYamlPath,
                 TimeoutSeconds = 0.1f,
@@ -126,7 +124,7 @@ namespace Ukai
         {
             yield return UniTask.ToCoroutine(async () => await Awaitable.NextFrameAsync());
 
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = s_singleClickYamlPath,
                 TimeoutSeconds = 0.1f,

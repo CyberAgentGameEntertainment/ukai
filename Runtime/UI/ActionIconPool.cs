@@ -30,7 +30,7 @@ namespace Ukai.UI
         /// <summary>
         /// Constructor.
         /// </summary>
-        public ActionIconPool(ReplayConfig config)
+        public ActionIconPool(Config config)
         {
             _getCustomIcon = config.GetCustomIcon;
         }

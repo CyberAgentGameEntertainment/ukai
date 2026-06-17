@@ -19,10 +19,11 @@ namespace Ukai.UI
 {
     [TestFixture]
     [Category("Integration")]
+    [FocusGameView]
     public class ReplayDialogTest
     {
         private static readonly GameObjectFinder s_finder = new(0.1D);
-        private ReplayConfig _config;
+        private Config _config;
 
         private const string PlayerPrefsKeyPrefix = "ukai.ui.replaydialog.";
         private const string PlayerPrefsKeyTimeout = PlayerPrefsKeyPrefix + "timeout";
@@ -40,7 +41,7 @@ namespace Ukai.UI
         {
             UkaiCanvas.DisposeInstance();
             ReplayDialog.ClearPlayerPrefs();
-            _config = new ReplayConfig { DirectoryPath = TestDirectoryPath };
+            _config = new Config { DirectoryPath = TestDirectoryPath };
         }
 
         [TearDown]
@@ -132,42 +133,44 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickCancelButton_Cancelled()
+        public async Task ShowDialogAsync_ClickCloseButton_ReturnsClose()
         {
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
-            sut.ShowDialogAsync().Forget();
+            var resultTask = sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
-            await Click("CancelButton");
+            await Click("CloseButton");
+            var result = await resultTask;
 
-            Assert.That(sut.IsCanceled, Is.True);
+            Assert.That(result, Is.EqualTo(ReplayDialogResult.Close));
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickCancelButton_NotSaveToPlayerPrefs()
+        public async Task ShowDialogAsync_ClickCloseButton_NotSaveToPlayerPrefs()
         {
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
             sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
             await TextInput("FinderTimeout", "123");
-            await Click("CancelButton");
+            await Click("CloseButton");
 
             Assert.That(GetIntFromPlayerPrefs(PlayerPrefsKeyTimeout), Is.Null);
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_ClickStartButton_NotCancelled()
+        public async Task ShowDialogAsync_ClickStartButton_ReturnsStart()
         {
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
-            sut.ShowDialogAsync().Forget();
+            var resultTask = sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
             await Click("StartButton");
+            var result = await resultTask;
 
-            Assert.That(sut.IsCanceled, Is.False);
+            Assert.That(result, Is.EqualTo(ReplayDialogResult.Start));
         }
 
         [Test]
@@ -391,6 +394,114 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Constructor_ConfigFilePathMatchesEntry_Preselected()
+        {
+            // Arrange: set config.FilePath to the second test entity
+            _config.FilePath = TestDirectoryPath + "456.yaml";
+            _config.DirectoryPath = TestDirectoryPath;
+
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var matcher = new ComponentMatcher(typeof(Dropdown), "YamlFile");
+            var result = await s_finder.FindByMatcherAsync(matcher);
+            var dropdown = result.GameObject.GetComponent<Dropdown>();
+            // index 1 corresponds to "456.yaml"
+            Assert.That(dropdown.value, Is.EqualTo(1), "Entry matching config.FilePath should be preselected");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Constructor_ConfigFilePathNoMatch_SelectsFirstEntry()
+        {
+            // When FilePath has no matching entry, the first entry (index 0) should be selected
+            _config.FilePath = TestDirectoryPath + "nonexistent.yaml";
+            _config.DirectoryPath = TestDirectoryPath;
+
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var matcher = new ComponentMatcher(typeof(Dropdown), "YamlFile");
+            var result = await s_finder.FindByMatcherAsync(matcher);
+            var dropdown = result.GameObject.GetComponent<Dropdown>();
+            Assert.That(dropdown.value, Is.EqualTo(0),
+                "First entry should be selected when config.FilePath has no matching entry");
+
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickEditMetadataButton_ReturnsEditMetadataAndSetsFilePath()
+        {
+            _config.DirectoryPath = TestDirectoryPath;
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            var resultTask = sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Click("EditMetadataButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(ReplayDialogResult.EditMetadata));
+            Assert.That(_config.FilePath, Is.EqualTo(TestDirectoryPath + "123.yaml"));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShowDialogAsync_ClickEditMetadataButton_SavesSettingsToConfigAndPlayerPrefs()
+        {
+            _config.DirectoryPath = TestDirectoryPath;
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FinderTimeout", "42");
+            await Click("EditMetadataButton");
+
+            Assert.That(_config.TimeoutSeconds, Is.EqualTo(42f), "Config should be updated on EditMetadata");
+            Assert.That(GetIntFromPlayerPrefs(PlayerPrefsKeyTimeout), Is.EqualTo(42),
+                "PlayerPrefs should be saved on EditMetadata");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Constructor_HasNoManageControls()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            // Device, TabSelect, DeleteMode, EditButton, DeleteButton belong to ManageDialog only
+            var finder = new GameObjectFinder(0.1D);
+            foreach (var (componentType, name) in new[]
+                     {
+                         (typeof(Dropdown), "Device"),
+                         (typeof(Dropdown), "TabSelect"),
+                         (typeof(Toggle), "DeleteMode"),
+                         (typeof(Button), "EditButton"),
+                         (typeof(Button), "DeleteButton"),
+                     })
+            {
+                var matcher = new ComponentMatcher(componentType: componentType, name: name);
+                try
+                {
+                    var result = await finder.FindByMatcherAsync(matcher, reachable: false);
+                    Assert.That(result.GameObject, Is.Null, $"'{name}' should not exist in slimmed ReplayDialog");
+                }
+                catch (System.TimeoutException)
+                {
+                    // expected: this control no longer exists in ReplayDialog
+                }
+            }
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task SaveSettings_WithCustomStringProperty_SetValueToPlayerPrefs()
         {
             const string Label = "Custom string prop";
@@ -408,6 +519,74 @@ namespace Ukai.UI
 
             var actual = GetStringFromPlayerPrefs(Key);
             Assert.That(actual, Is.EqualTo(InputValue));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_DialogActionsContainsOnlyCloseAndStart()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var dialogActionsResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(HorizontalLayoutGroup), "DialogActions"), reachable: false);
+            var dialogActionsGo = dialogActionsResult.GameObject;
+
+            var buttons = dialogActionsGo.GetComponentsInChildren<Button>(false);
+            var buttonNames = buttons.Select(b => b.gameObject.name).ToArray();
+
+            Assert.That(buttonNames.Length, Is.EqualTo(2), "DialogActions should contain exactly 2 buttons");
+            Assert.That(buttonNames, Does.Contain("CloseButton"), "CloseButton must be in DialogActions");
+            Assert.That(buttonNames, Does.Contain("StartButton"), "StartButton must be in DialogActions");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_EditMetadataButtonIsNotChildOfDialogActions()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var dialogActionsResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(HorizontalLayoutGroup), "DialogActions"), reachable: false);
+            var dialogActionsGo = dialogActionsResult.GameObject;
+
+            var editMetaResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "EditMetadataButton"), reachable: false);
+            var editMetaGo = editMetaResult.GameObject;
+
+            Assert.That(editMetaGo.transform.IsChildOf(dialogActionsGo.transform), Is.False,
+                "EditMetadataButton should not be a descendant of DialogActions");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: Edit Metadata button rendered directly below the YAML-file dropdown and right-aligned; bottom row holds only Close and Start; no overlap; text/background contrast")]
+        [TakeScreenshot]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_RendersEditMetadataButtonBelowDropdownRightAligned()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
         }
     }
 }

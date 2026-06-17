@@ -24,7 +24,7 @@ namespace Ukai.ReplayableActions
             // Serialize
             CaptureController.DisposeInstance();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.StopCaptureAsync();
@@ -33,7 +33,7 @@ namespace Ukai.ReplayableActions
 
             // Deserialize
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig { FilePath = path };
+            var replayConfig = new Config { FilePath = path };
             var replayController = ReplayController.Instance;
             await replayController.StartReplayAsync(replayConfig);
         }
@@ -45,7 +45,7 @@ namespace Ukai.ReplayableActions
             // Serialize
             CaptureController.DisposeInstance();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new CaptureConfig { OutputPath = path, ShowMetadataDialog = false };
+            var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.StopCaptureAsync();
@@ -54,7 +54,7 @@ namespace Ukai.ReplayableActions
 
             // Deserialize
             ReplayController.DisposeInstance();
-            var replayConfig = new ReplayConfig
+            var replayConfig = new Config
             {
                 FilePath = path, ShowActionSequenceWindow = false
             };
