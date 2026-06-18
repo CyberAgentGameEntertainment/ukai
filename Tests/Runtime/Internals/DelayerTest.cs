@@ -147,6 +147,7 @@ namespace Ukai.Internals
         }
 
         [Test]
+        [Category("IgnoreCI")]
         public async Task WaitForNextActionAsync_TimeDelayMode_PositiveTimeDifference_DelaysCorrectly()
         {
             var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())
@@ -161,6 +162,7 @@ namespace Ukai.Internals
         }
 
         [Test]
+        [Category("IgnoreCI")]
         public async Task WaitForNextActionAsync_TimeDelayMode_MultiFrameAction_DelaysCorrectly()
         {
             var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())

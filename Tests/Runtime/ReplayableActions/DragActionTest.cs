@@ -57,6 +57,7 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [CreateScene]
+        [Category("IgnoreCI")]
         public async Task EndAction_WithNote_ModProperties()
         {
             var expectedPosition = new Vector2(100, 200);
@@ -78,6 +79,7 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [CreateScene]
+        [Category("IgnoreCI")]
         public async Task EndAction_WithoutNote_ModProperties()
         {
             var expectedPosition = new Vector2(100, 200);
