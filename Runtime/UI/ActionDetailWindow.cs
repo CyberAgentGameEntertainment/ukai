@@ -63,7 +63,7 @@ namespace Ukai.UI
             _detailScrollRect = _detailContent.GetComponentInParent<ScrollRect>(true);
         }
 
-        public void DisplayActionDetail(IReplayableAction action, Exception e = null)
+        public void DisplayActionDetail(IReplayableAction action, Exception? e = null)
         {
             if (_errorDictionary.TryGetValue(action, out var knownException))
             {

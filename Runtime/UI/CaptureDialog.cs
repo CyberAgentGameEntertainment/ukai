@@ -17,9 +17,9 @@ namespace Ukai.UI
         private const string PlayerPrefsKeyScreenshotScale = PlayerPrefsKeyPrefix + "screenshot-scale-percent";
 
         private readonly GameObject _dialogRoot;
-        private readonly InputField _screenshotScaleInputField;
-        private readonly Button _closeButton;
-        private readonly Button _startButton;
+        private readonly InputField _screenshotScaleInputField = null!;
+        private readonly Button _closeButton = null!;
+        private readonly Button _startButton = null!;
 
         private readonly Config _config;
 

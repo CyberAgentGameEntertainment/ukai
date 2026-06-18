@@ -12,7 +12,7 @@ namespace Ukai.Visualizers
     /// </summary>
     public class DebugMovementVisualizer : IMovementVisualizer
     {
-        private GameObject _visualizeObjectsRoot;
+        private GameObject? _visualizeObjectsRoot;
 
         /// <inheritdoc/>
         public void VisualizeDestinationAndPath(NavMeshAgent navMeshAgent)

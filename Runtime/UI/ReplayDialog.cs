@@ -26,25 +26,25 @@ namespace Ukai.UI
         private const string PlayerPrefsKeyVerboseLog = PlayerPrefsKeyPrefix + "verbose-log";
         private const string PlayerPrefsKeyVisualiser = PlayerPrefsKeyPrefix + "visualiser";
         private readonly GameObject _dialogRoot;
-        private readonly Dropdown _yamlFileDropdown;
-        private readonly Dropdown _delayModeDropdown;
-        private readonly InputField _finderTimeoutInputField;
-        private readonly Toggle _fastReplayToggle;
-        private readonly InputField _fastReplayPercentInputField;
-        private readonly InputField _fastReplayTimeScaleInputField;
+        private readonly Dropdown _yamlFileDropdown = null!;
+        private readonly Dropdown _delayModeDropdown = null!;
+        private readonly InputField _finderTimeoutInputField = null!;
+        private readonly Toggle _fastReplayToggle = null!;
+        private readonly InputField _fastReplayPercentInputField = null!;
+        private readonly InputField _fastReplayTimeScaleInputField = null!;
         private readonly List<GameObject> _customProperties = new();
-        private readonly Toggle _logExceptionToggle;
-        private readonly Toggle _verboseLogToggle;
-        private readonly Toggle _visualiserToggle;
-        private readonly Button _closeButton;
-        private readonly Button _startButton;
-        private readonly Button _editMetadataButton;
+        private readonly Toggle _logExceptionToggle = null!;
+        private readonly Toggle _verboseLogToggle = null!;
+        private readonly Toggle _visualiserToggle = null!;
+        private readonly Button _closeButton = null!;
+        private readonly Button _startButton = null!;
+        private readonly Button? _editMetadataButton;
 
         private readonly Config _config;
-        private List<YamlEntity> _yamlEntities;
+        private List<YamlEntity> _yamlEntities = null!;
 
         [SuppressMessage("ReSharper", "CognitiveComplexity")]
-        public ReplayDialog(Config config, List<YamlEntity> testYamlEntities = null)
+        public ReplayDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
             _config = config;
 
@@ -300,7 +300,7 @@ namespace Ukai.UI
             }
         }
 
-        private void DrawYamlFileDropdown(List<YamlEntity> testYamlEntities = null)
+        private void DrawYamlFileDropdown(List<YamlEntity>? testYamlEntities = null)
         {
             _yamlEntities = testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
             if (_yamlEntities.Count == 0)
@@ -411,7 +411,7 @@ namespace Ukai.UI
             PlayerPrefs.Save();
         }
 
-        internal static void ClearPlayerPrefs(Config config = null)
+        internal static void ClearPlayerPrefs(Config? config = null)
         {
             PlayerPrefs.DeleteKey(PlayerPrefsKeyDelayMode);
             PlayerPrefs.DeleteKey(PlayerPrefsKeyTimeout);

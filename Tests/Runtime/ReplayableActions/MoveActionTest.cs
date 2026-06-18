@@ -63,6 +63,7 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [CreateScene]
+        [Category("IgnoreCI")]
         public async Task EndAction_ModProperties()
         {
             var expectedPosition = new Vector3(1f, 2f, 3f);

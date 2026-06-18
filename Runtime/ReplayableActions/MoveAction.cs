@@ -42,7 +42,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -58,7 +58,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText => null;
+        public string? IconText => null;
 
         /// <inheritdoc/>
         public int ActionId { get; set; }
@@ -75,7 +75,7 @@ namespace Ukai.ReplayableActions
 
         [YamlConstructor]
         internal MoveAction(IReplayableObject movingObject, Vector3 position, int frameCount, float unscaledTime,
-            string screenshot, int actionId, ParallelActionPhase actionPhase, float duration)
+            string? screenshot, int actionId, ParallelActionPhase actionPhase, float duration)
         {
             MovingObject = movingObject;
             Position = position;

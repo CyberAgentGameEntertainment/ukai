@@ -14,12 +14,12 @@ namespace Ukai.Components
     [AddComponentMenu("/")] // Hide from "Add Component" picker
     public class Rabbit : NavMeshMovementReplayer
     {
-        private NavMeshAgent _navMeshAgent;
+        private NavMeshAgent? _navMeshAgent;
 
         /// <summary>
         /// Distance between the Rabbit and its destination on the current path. (Read Only)
         /// </summary>
-        public float RemainingDistance => _navMeshAgent.remainingDistance;
+        public float RemainingDistance => _navMeshAgent!.remainingDistance;
 
         /// <summary>
         /// Initialize the Rabbit with the reference <see cref="NavMeshAgent"/> settings.

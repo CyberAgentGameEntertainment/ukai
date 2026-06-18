@@ -20,18 +20,18 @@ namespace Ukai.UI
         private const float ScreenshotMaxWidth = 320f - 20f;
 
         private readonly GameObject _dialogRoot;
-        private readonly Dropdown _yamlFileDropdown;
+        private readonly Dropdown _yamlFileDropdown = null!;
         private readonly RectTransform _detailContent;
-        private readonly Text _metadataText;
-        private readonly RawImage _screenshotImage;
-        private readonly Button _editButton;
-        private readonly Button _deleteButton;
-        private readonly Button _closeButton;
+        private readonly Text _metadataText = null!;
+        private readonly RawImage _screenshotImage = null!;
+        private readonly Button _editButton = null!;
+        private readonly Button _deleteButton = null!;
+        private readonly Button _closeButton = null!;
 
         private readonly Config _config;
-        private List<YamlEntity> _yamlEntities;
+        private List<YamlEntity> _yamlEntities = null!;
 
-        public ManageDialog(Config config, List<YamlEntity> testYamlEntities = null)
+        public ManageDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
             _config = config;
 
@@ -153,7 +153,7 @@ namespace Ukai.UI
             }
         }
 
-        private void DrawYamlFileDropdown(List<YamlEntity> testYamlEntities = null)
+        private void DrawYamlFileDropdown(List<YamlEntity>? testYamlEntities = null)
         {
             _yamlEntities = testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
 

@@ -26,7 +26,7 @@ namespace Ukai
     /// </summary>
     public sealed class UiController
     {
-        private static UiController s_instance;
+        private static UiController? s_instance;
 
         /// <summary>
         /// Singleton instance.
@@ -88,7 +88,7 @@ namespace Ukai
         private async UniTask RunCaptureFlowAsync(Config config, CancellationToken cancellationToken)
         {
             var state = UiState.CaptureDialog;
-            Metadata capturedMetadata = null;
+            Metadata? capturedMetadata = null;
 
             while (state != UiState.Exit)
             {

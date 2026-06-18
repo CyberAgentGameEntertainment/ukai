@@ -43,7 +43,7 @@ namespace Ukai.ReplayableActions
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -59,14 +59,14 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string IconText => InputTarget.Name;
+        public string? IconText => InputTarget.Name;
 
         /// <summary>
         /// Constructor to used in tests.
         /// </summary>
         [YamlConstructor]
         public TextInputAction(IReplayableObject inputTarget, string text, IReplayableObject paginator, int frameCount,
-            float unscaledTime, string screenshot)
+            float unscaledTime, string? screenshot)
         {
             InputTarget = inputTarget;
             Text = text;

@@ -72,14 +72,14 @@ namespace Ukai.Components
         /// If omitted, use attached <see cref="NavMeshAgent"/> on the <c>movingObject</c>.
         /// If not attached, use default settings.
         /// </summary>
-        public NavMeshAgent ReferenceNavMeshAgent { get; set; }
+        public NavMeshAgent? ReferenceNavMeshAgent { get; set; }
 
         /// <summary>
         /// <see cref="UnityEngine.Camera"/> used to determine on-screen stick drag direction.
         /// if omitted, <see cref="UnityEngine.Camera.main"/> will be used.
         /// </summary>
         [field: SerializeField]
-        public Camera Camera { get; set; }
+        public Camera? Camera { get; set; }
 
         /// <summary>
         /// Function used to get the center of the on-screen stick.
@@ -87,7 +87,7 @@ namespace Ukai.Components
         public Func<GameObject, Vector2> GetScreenPoint { get; set; } = DefaultScreenPointStrategy.GetScreenPoint;
 
         // ReSharper disable once InconsistentNaming
-        internal Rabbit _rabbit;
+        internal Rabbit? _rabbit;
 
         private int _dragSpeed;
 
@@ -107,8 +107,8 @@ namespace Ukai.Components
         ///   <item>Set a <c>Rabbit</c> to the <see cref="OnScreenStickMovementReplayer"/> in the scene.</item>
         /// </list>
         /// </remarks>
-        public override async UniTask MoveTo(GameObject movingObject, Vector3 destination, float duration,
-            ILogger verboseLogger = null, IMovementVisualizer visualizer = null,
+        public override async UniTask MoveTo(GameObject? movingObject, Vector3 destination, float duration,
+            ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
             if (Camera == null)
@@ -145,7 +145,7 @@ namespace Ukai.Components
             }
         }
 
-        private void GetOrCreateRabbit(GameObject movingObject, IMovementVisualizer visualizer)
+        private void GetOrCreateRabbit(GameObject? movingObject, IMovementVisualizer? visualizer)
         {
             _rabbit = FindAnyObjectByType<Rabbit>();
             if (_rabbit != null)
@@ -166,8 +166,8 @@ namespace Ukai.Components
             visualizer?.VisualizeRabbit(_rabbit.transform);
         }
 
-        private async UniTask RunRabbit(GameObject movingObject, Vector3 destination, float duration,
-            ILogger verboseLogger, IMovementVisualizer visualizer, CancellationToken cancellationToken)
+        private async UniTask RunRabbit(GameObject? movingObject, Vector3 destination, float duration,
+            ILogger? verboseLogger, IMovementVisualizer? visualizer, CancellationToken cancellationToken)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -195,7 +195,7 @@ namespace Ukai.Components
             }
         }
 
-        private async UniTask DetectStuck(GameObject movingObject, ILogger verboseLogger,
+        private async UniTask DetectStuck(GameObject? movingObject, ILogger? verboseLogger,
             CancellationToken cancellationToken)
         {
             var lastPosition = movingObject.transform.position;
@@ -225,7 +225,7 @@ namespace Ukai.Components
             }
         }
 
-        private async UniTask ChasingRabbit(GameObject movingObject, Vector3 destination, ILogger verboseLogger,
+        private async UniTask ChasingRabbit(GameObject? movingObject, Vector3 destination, ILogger? verboseLogger,
             CancellationToken cancellationToken)
         {
             var dragOrigin = GetScreenPoint.Invoke(gameObject);
@@ -266,8 +266,8 @@ namespace Ukai.Components
 
         internal Vector2 CalcAxis(GameObject movingObject)
         {
-            var direction = _rabbit.transform.position - movingObject.transform.position;
-            var localDirection = Camera.transform.InverseTransformDirection(direction);
+            var direction = _rabbit!.transform.position - movingObject.transform.position;
+            var localDirection = Camera!.transform.InverseTransformDirection(direction);
             return new Vector2(localDirection.x, localDirection.z).normalized;
         }
     }

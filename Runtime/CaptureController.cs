@@ -21,7 +21,7 @@ namespace Ukai
     /// </summary>
     public sealed class CaptureController : IDisposable
     {
-        private static CaptureController s_instance;
+        private static CaptureController? s_instance;
 
         /// <summary>
         /// Singleton instance.
@@ -142,7 +142,7 @@ namespace Ukai
         /// <summary>
         /// Fired after <see cref="StopCaptureAsync"/> completes (channel disposed, metadata finalized).
         /// </summary>
-        internal event Action<int, Datastore.Metadata> CaptureStopped;
+        internal event Action<int, Datastore.Metadata>? CaptureStopped;
 
         /// <summary>
         /// Starts capturing and initializes the output file for writing capture data.

@@ -25,12 +25,12 @@ namespace Ukai.ReplayableActions.Objects
         /// <summary>
         /// <c>Text</c> of <see cref="UnityEngine.UI.Button"/>.
         /// </summary>
-        public string Text { get; set; }
+        public string? Text { get; set; }
 
         /// <summary>
         /// <c>Texture</c> file name of <see cref="UnityEngine.UI.Button"/>.
         /// </summary>
-        public string Texture { get; set; }
+        public string? Texture { get; set; }
 
         /// <summary>
         /// Constructor to use when replaying an action.
@@ -40,7 +40,7 @@ namespace Ukai.ReplayableActions.Objects
         /// <param name="text"></param>
         /// <param name="texture"></param>
         [YamlConstructor]
-        public ReplayableButton(string name, string path, string text, string texture)
+        public ReplayableButton(string name, string path, string? text, string? texture)
         {
             Name = name;
             Path = path;

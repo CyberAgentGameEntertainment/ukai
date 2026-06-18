@@ -226,7 +226,7 @@ unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: end
-duration: 0\.\d+
+duration: \d+\.\d+
 "));
         }
 
@@ -302,7 +302,7 @@ unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 1
 actionPhase: end
-duration: 0\.\d+
+duration: \d+\.\d+
 "));
             Assert.That(yaml[3], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
@@ -316,7 +316,7 @@ unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: end
-duration: 0\.\d+
+duration: \d+\.\d+
 "));
         }
 

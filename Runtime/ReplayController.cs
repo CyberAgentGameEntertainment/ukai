@@ -24,7 +24,7 @@ namespace Ukai
     /// </summary>
     public sealed class ReplayController : IReplayStateController, IDisposable
     {
-        private static ReplayController s_instance;
+        private static ReplayController? s_instance;
 
         /// <summary>
         /// Singleton instance.
@@ -52,43 +52,43 @@ namespace Ukai
         /// </summary>
         [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]         // reference from ReplayableActions
         [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")] // reference from ReplayableActions
-        public Config Config { get; private set; }
+        public Config Config { get; private set; } = null!;
 
         /// <summary>
         /// <see cref="GameObjectFinder"/> that used in ReplayActions.
         /// </summary>
-        public GameObjectFinder Finder { get; private set; }
+        public GameObjectFinder Finder { get; private set; } = null!;
 
         /// <summary>
         /// Pool of <c>IOperator</c> that used in ReplayActions.
         /// </summary>
-        public OperatorPool OperatorPool { get; private set; }
+        public OperatorPool OperatorPool { get; private set; } = null!;
 
         /// <summary>
         /// Visualizer used in <see cref="MovementReplayer"/>.
         /// </summary>
-        public IMovementVisualizer MovementVisualizer { get; private set; }
+        public IMovementVisualizer? MovementVisualizer { get; private set; }
 
         /// <summary>
         /// Logger in replay operation set if you need.
         /// </summary>
-        public ILogger Logger { get; private set; }
+        public ILogger Logger { get; private set; } = null!;
 
         /// <summary>
         /// Verbose logger in replay operation set if you need.
         /// </summary>
-        public ILogger VerboseLogger { get; private set; }
+        public ILogger? VerboseLogger { get; private set; }
 
         /// <summary>
         /// Take screenshot in replay operation set if you need.
         /// </summary>
         [Obsolete("ScreenshotOptions is moved to Config.", true)]
-        public ScreenshotOptions ScreenshotOptions { get; private set; } = null;
+        public ScreenshotOptions? ScreenshotOptions { get; private set; } = null;
 
-        private ActionSequenceWindow _actionSequenceWindow;
-        private IVisualizer _uguiVisualizer; // for dispose
+        private ActionSequenceWindow? _actionSequenceWindow;
+        private IVisualizer? _uguiVisualizer; // for dispose
 
-        private CancellationTokenSource _cancelByStopButtonTokenSource;
+        private CancellationTokenSource? _cancelByStopButtonTokenSource;
         private InitializeAction _initialCondition;
         private float _screenLongSideRatio;
         private float _screenShortSideRatio;
@@ -275,7 +275,7 @@ namespace Ukai
         }
 
         private async UniTask RunReplayLoopAsync(YamlReader yamlReader, Delayer delayer,
-            FastReplayController fastReplayController, Dictionary<int, UniTask> parallelActionTasks,
+            FastReplayController? fastReplayController, Dictionary<int, UniTask> parallelActionTasks,
             CancellationTokenSource linkedTokenSource)
         {
             while (true)

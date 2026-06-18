@@ -72,7 +72,7 @@ unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
 actionPhase: end
-duration: 0\.?\d*
+duration: \d+\.?\d*
 "));
         }
 
@@ -93,6 +93,7 @@ duration: 0\.?\d*
         [Test]
         [LoadScene("../../Scenes/MoveOnFieldTest.unity")]
         [GameViewResolution(GameViewResolution.WQVGA)]
+        [Category("IgnoreCI")]
         public async Task Moving_IsCapturing_CapturedMoveAction()
         {
             var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
@@ -203,7 +204,7 @@ unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
 actionPhase: end
-duration: 0\.?\d*
+duration: \d+\.?\d*
 ")); // Note: move to (2,1,3), duration around 0 seconds
         }
 

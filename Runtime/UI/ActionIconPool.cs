@@ -41,7 +41,7 @@ namespace Ukai.UI
         /// <param name="key1">Primary key that name of action class or structure.</param>
         /// <param name="key2">Secondary key, e.g., name of operation target <c>GameObject</c>, can be null.</param>
         /// <returns>Action icon instance</returns>
-        public ActionIcon Rent(string key1, string key2 = null)
+        public ActionIcon Rent(string key1, string? key2 = null)
         {
             if (string.IsNullOrEmpty(key1))
             {

@@ -21,8 +21,8 @@ namespace Ukai.Internals
         private readonly ReadOnlyMemory<byte> _yamlDocumentSeparator = new(Encoding.UTF8.GetBytes("---\n"));
 
         private readonly SemaphoreSlim _semaphore = new SemaphoreSlim(1, 1);
-        private FileStream _stream;
-        private CapturingWindow _capturingWindow;
+        private FileStream? _stream;
+        private CapturingWindow? _capturingWindow;
 
         /// <summary>
         /// Configuration for this channel.
