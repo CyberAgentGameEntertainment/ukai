@@ -1,11 +1,12 @@
 {
-  "name": "Ukai.Editor.Tests",
-  "rootNamespace": "Ukai",
+    "name": "Ukai.Editor.Tests",
+    "rootNamespace": "Ukai",
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-      "Ukai.Editor",
-      "Ukai"
+        "Ukai",
+        "Ukai.Editor",
+        "Ukai.Tests"
     ],
     "includePlatforms": [
         "Editor"
