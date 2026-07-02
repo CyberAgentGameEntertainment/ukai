@@ -19,6 +19,8 @@ namespace Ukai.Internals.Serialization
             TBase Deserialize(ref YamlParser parser, YamlDeserializationContext context);
         }
 
+        // Instantiated reflectively via MakeGenericType/Activator.CreateInstance below; not referenced directly.
+        // ReSharper disable once ClassNeverInstantiated.Local
         private sealed class ConcreteHandler<TConcrete> : IConcreteHandler where TConcrete : TBase
         {
             public void Serialize(ref Utf8YamlEmitter emitter, TBase value, YamlSerializationContext context)
@@ -57,7 +59,10 @@ namespace Ukai.Internals.Serialization
 
         public void Serialize(ref Utf8YamlEmitter emitter, TBase value, YamlSerializationContext context)
         {
-            if (value is null)
+            // Note: value is declared non-nullable, but VYaml's generated dispatch code can still pass an
+            // actual null when a field of this union type is unset. Use ReferenceEquals instead of `is null`
+            // because the nullable-flow analyzer treats `is null` on a non-nullable TBase as always false.
+            if (ReferenceEquals(value, null))
             {
                 emitter.WriteNull();
                 return;

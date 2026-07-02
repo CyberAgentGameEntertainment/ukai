@@ -22,8 +22,8 @@ namespace Ukai.UI
         private readonly GameObject _dialogRoot;
         private readonly Dropdown _yamlFileDropdown = null!;
         private readonly RectTransform _detailContent;
-        private readonly Text _metadataText = null!;
-        private readonly RawImage _screenshotImage = null!;
+        private readonly Text _metadataText;
+        private readonly RawImage _screenshotImage;
         private readonly Button _editButton = null!;
         private readonly Button _deleteButton = null!;
         private readonly Button _closeButton = null!;
@@ -35,9 +35,9 @@ namespace Ukai.UI
         {
             _config = config;
 
-            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot;
+            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ManageDialog");
-            _dialogRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             foreach (var dropdown in _dialogRoot.GetComponentsInChildren<Dropdown>())
             {

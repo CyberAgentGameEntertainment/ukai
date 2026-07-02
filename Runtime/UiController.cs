@@ -118,7 +118,7 @@ namespace Ukai
                         var result = await dialog.ShowDialogAsync(cancellationToken);
                         if (result == MetadataDialogResult.SaveAndReplay)
                         {
-                            config.DirectoryPath = Path.GetDirectoryName(config.FilePath);
+                            config.DirectoryPath = Path.GetDirectoryName(config.FilePath) ?? string.Empty;
                             await RunReplayFlowAsync(config, cancellationToken);
                         }
                         else if (result == MetadataDialogResult.Cancel)
@@ -234,8 +234,7 @@ namespace Ukai
                     case UiState.MetadataFromReplay:
                     {
                         var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
-                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config,
-                            MetadataDialogMode.Edit);
+                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
                         await dialog.ShowDialogAsync(cancellationToken);
                         state = UiState.ReplayDialog;
                         break;

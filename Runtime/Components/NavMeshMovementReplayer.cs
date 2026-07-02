@@ -73,23 +73,7 @@ namespace Ukai.Components
             try
             {
                 navMeshAgent.speed = CalcSpeed(navMeshAgent, duration);
-
-                while (!cancellationToken.IsCancellationRequested)
-                {
-                    if (this == null || gameObject == null || navMeshAgent == null)
-                    {
-                        verboseLogger?.Log(LogType.Warning,
-                            $"{nameof(NavMeshMovementReplayer)} has been destroyed during MoveTo");
-                        break;
-                    }
-
-                    if (navMeshAgent.remainingDistance <= navMeshAgent.stoppingDistance + StoppingDistanceTolerance)
-                    {
-                        break;
-                    }
-
-                    await UniTask.NextFrame(cancellationToken);
-                }
+                await WaitUntilArrivedAsync(navMeshAgent, verboseLogger, cancellationToken);
             }
             finally
             {
@@ -103,6 +87,27 @@ namespace Ukai.Components
                     var factor = cancellationToken.IsCancellationRequested ? "canceled" : "completed";
                     verboseLogger?.Log($"{gameObject.name} move {factor} at {transform.position}");
                 }
+            }
+        }
+
+        private async UniTask WaitUntilArrivedAsync(NavMeshAgent navMeshAgent, ILogger? verboseLogger,
+            CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                if (this == null || gameObject == null || navMeshAgent == null)
+                {
+                    verboseLogger?.Log(LogType.Warning,
+                        $"{nameof(NavMeshMovementReplayer)} has been destroyed during MoveTo");
+                    break;
+                }
+
+                if (navMeshAgent.remainingDistance <= navMeshAgent.stoppingDistance + StoppingDistanceTolerance)
+                {
+                    break;
+                }
+
+                await UniTask.NextFrame(cancellationToken);
             }
         }
 

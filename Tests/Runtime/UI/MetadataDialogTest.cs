@@ -210,7 +210,7 @@ namespace Ukai.UI
         public async Task ShowDialogAsync_ClickCancel_EditMode_DoesNotWriteMetadata()
         {
             _sut?.Dispose();
-            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.Edit);
+            _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 

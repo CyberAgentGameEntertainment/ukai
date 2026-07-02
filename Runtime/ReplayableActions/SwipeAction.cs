@@ -19,7 +19,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// Use <see cref="DragAction"/> instead if you need parallel drag-and-drop action.
     /// </remarks>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct SwipeAction : IMultiFrameReplayableAction
     {
         /// <summary>
@@ -73,7 +73,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string? IconText => SwipeTarget.Name;
+        public string IconText => SwipeTarget.Name;
 
         [YamlConstructor]
         internal SwipeAction(IReplayableObject swipeTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,

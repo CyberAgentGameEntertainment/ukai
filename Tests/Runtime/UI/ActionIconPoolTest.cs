@@ -109,7 +109,7 @@ namespace Ukai.UI
             var key1 = CreateRandomString(1, 10);
             var key2 = CreateRandomString(0, 10);
             var actionIcon = sut.Rent(key1, key2);
-            return actionIcon.Icon.GetComponent<Image>().color;
+            return actionIcon.Icon!.GetComponent<Image>().color;
         }
 
         private static float GetHue()
@@ -164,7 +164,7 @@ namespace Ukai.UI
 
             var expected = sut.Rent("Foo", key2);
             var actual = sut.Rent("Foo", key2);
-            Assert.That(actual.Icon.GetComponent<Image>().color, Is.EqualTo(expected.Icon.GetComponent<Image>().color));
+            Assert.That(actual.Icon!.GetComponent<Image>().color, Is.EqualTo(expected.Icon!.GetComponent<Image>().color));
         }
 
         [Test]

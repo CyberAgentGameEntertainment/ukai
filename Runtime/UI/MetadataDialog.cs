@@ -33,9 +33,9 @@ namespace Ukai.UI
             _metadata = metadata;
             _config = config;
 
-            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot;
+            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/MetadataDialog");
-            _dialogRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             foreach (var text in _dialogRoot.GetComponentsInChildren<Text>(true))
             {

@@ -48,9 +48,9 @@ namespace Ukai.UI
         {
             _config = config;
 
-            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot;
+            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ReplayDialog");
-            _dialogRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             foreach (var dropdown in _dialogRoot.GetComponentsInChildren<Dropdown>())
             {
@@ -205,7 +205,7 @@ namespace Ukai.UI
             dialogBodyRect.sizeDelta = new Vector2(dialogBodySize.x, dialogBodySize.y + height);
         }
 
-        private static GameObject CreateCustomInputField(Transform parent, string label, object defaultValue)
+        private static GameObject CreateCustomInputField(Transform parent, string label, object? defaultValue)
         {
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CustomInputFieldCell");
             var go = Object.Instantiate(prefab, parent, false);
@@ -308,7 +308,7 @@ namespace Ukai.UI
                 Debug.LogWarning($"No YAML files found.");
                 _yamlFileDropdown.ClearOptions();
                 _yamlFileDropdown.RefreshShownValue();
-                _startButton!.interactable = false;
+                _startButton.interactable = false;
                 return;
             }
 

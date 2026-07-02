@@ -23,7 +23,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="ClickAction"/> instead if you need a simple click action.
     /// Use <see cref="DragAction"/> instead if you need to capture other actions while holding down.
     /// </remarks>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct ClickAndHoldAction : IMultiFrameReplayableAction
     {
         /// <summary>
@@ -46,7 +46,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Pageable or scrollable UI components (e.g., Scroll view, Carousel, Paged dialog) the <c>ClickTarget</c> is on.
         /// </summary>
-        public IReplayableObject Paginator { get; set; }
+        public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
         public int FrameCount { get; set; }
@@ -94,7 +94,7 @@ namespace Ukai.ReplayableActions
 
         [YamlConstructor]
         internal ClickAndHoldAction(IReplayableObject clickTarget, Vector2 clickPosition, string? notes,
-            IReplayableObject paginator, int frameCount, float unscaledTime, string? screenshot,
+            IReplayableObject? paginator, int frameCount, float unscaledTime, string? screenshot,
             float duration, int durationFrames)
         {
             ClickTarget = clickTarget;

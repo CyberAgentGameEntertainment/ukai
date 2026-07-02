@@ -18,7 +18,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="IMultiFrameReplayableAction"/> for multi-frame actions.
     /// Use <see cref="IParallelReplayableAction"/> for parallel actions.
     /// </remarks>
-    public partial interface IReplayableAction
+    public interface IReplayableAction
     {
         /// <summary>
         /// The frame count on which the action occurred.

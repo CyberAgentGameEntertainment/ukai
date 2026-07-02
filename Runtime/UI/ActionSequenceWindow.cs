@@ -54,7 +54,7 @@ namespace Ukai.UI
                 ReturnIcon(_displayedIconQueue.Dequeue());
             }
 
-            _detailWindow?.Dispose();
+            _detailWindow.Dispose();
 
             if (_windowRoot != null)
             {
@@ -76,9 +76,9 @@ namespace Ukai.UI
             _replayStateController = controller;
             _iconPool = new ActionIconPool(config);
 
-            var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot;
+            var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ActionSequenceWindow");
-            _windowRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var background = _windowRoot.GetComponentInChildren<Image>();
             if (background.gameObject.TryGetComponent<ActionIcon>(out var clickHandler))
@@ -215,7 +215,7 @@ namespace Ukai.UI
             _iconPool.Return(actionIcon);
         }
 
-        private void OnIconClicked(IReplayableAction action)
+        private void OnIconClicked(IReplayableAction? action)
         {
             if (_replayStateController.State == ReplayState.Replaying)
             {
@@ -259,7 +259,7 @@ namespace Ukai.UI
         {
             foreach (var actionIcon in _displayedIconQueue)
             {
-                if (actionIcon.Action.ReplaySequence == action.ReplaySequence)
+                if (actionIcon.Action!.ReplaySequence == action.ReplaySequence)
                 {
                     actionIcon.OnHighlight = true;
                     if (e != null)

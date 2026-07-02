@@ -22,7 +22,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// Use <see cref="ClickAndHoldAction"/> instead if you need parallel click-and-hold action.
     /// </remarks>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct ClickAction : IReplayableAction
     {
         /// <summary>
@@ -45,7 +45,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Pageable or scrollable UI components (e.g., Scroll view, Carousel, Paged dialog) the <c>ClickTarget</c> is on.
         /// </summary>
-        public IReplayableObject Paginator { get; set; }
+        public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
         public int FrameCount { get; set; }
@@ -90,7 +90,7 @@ namespace Ukai.ReplayableActions
         /// </summary>
         [YamlConstructor]
         public ClickAction(IReplayableObject clickTarget, Vector2 clickPosition, string? notes,
-            IReplayableObject paginator, int frameCount, float unscaledTime, string? screenshot)
+            IReplayableObject? paginator, int frameCount, float unscaledTime, string? screenshot)
         {
             ClickTarget = clickTarget;
             ClickPosition = clickPosition;

@@ -100,7 +100,7 @@ namespace Ukai.ReplayableActions
                     text: null),
                 text: EnterText,
                 paginator: new ReplayableObject(
-                    name: null,
+                    name: null!,
                     path: scroller.gameObject.transform.GetPath()),
                 frameCount: 0,
                 unscaledTime: 0f,

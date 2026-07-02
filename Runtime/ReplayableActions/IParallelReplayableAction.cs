@@ -27,7 +27,7 @@ namespace Ukai.ReplayableActions
     /// If an error occurs within the <c>ReplayActionAsync</c> method, you can pause the replay and display exception information by calling the <see cref="ReplayController.OnError"/> method.
     /// If throwing an exception, an error will be displayed in the End phase of the action.
     /// </summary>
-    public partial interface IParallelReplayableAction : IReplayableAction
+    public interface IParallelReplayableAction : IReplayableAction
     {
         /// <summary>
         /// An identifier for associating the start and end phases.

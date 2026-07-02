@@ -67,35 +67,41 @@ namespace Ukai.Internals.Serialization
 
             var remaining = trimmed.Slice(1, trimmed.Length - 2);
 
-            while (true)
+            while (!remaining.IsEmpty)
             {
-                if (remaining.IsEmpty)
-                    return true;
-
                 if (count >= destination.Length)
                     return false; // More tokens than destination can hold.
 
-                int commaIndex = remaining.IndexOf(',');
-                ReadOnlySpan<char> token;
-                if (commaIndex < 0)
-                {
-                    token = remaining.Trim();
-                    remaining = ReadOnlySpan<char>.Empty;
-                }
-                else
-                {
-                    token = remaining.Slice(0, commaIndex).Trim();
-                    remaining = remaining.Slice(commaIndex + 1);
-                }
-
-                if (token.IsEmpty)
+                if (!TryConsumeToken(ref remaining, destination, ref count))
                     return false;
-
-                if (!float.TryParse(token.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
-                    return false;
-
-                destination[count++] = value;
             }
+
+            return true;
+        }
+
+        private static bool TryConsumeToken(ref ReadOnlySpan<char> remaining, Span<float> destination, ref int count)
+        {
+            int commaIndex = remaining.IndexOf(',');
+            ReadOnlySpan<char> token;
+            if (commaIndex < 0)
+            {
+                token = remaining.Trim();
+                remaining = ReadOnlySpan<char>.Empty;
+            }
+            else
+            {
+                token = remaining.Slice(0, commaIndex).Trim();
+                remaining = remaining.Slice(commaIndex + 1);
+            }
+
+            if (token.IsEmpty)
+                return false;
+
+            if (!float.TryParse(token.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+                return false;
+
+            destination[count++] = value;
+            return true;
         }
     }
 }

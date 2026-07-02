@@ -13,7 +13,7 @@ namespace Ukai.ReplayableActions.Objects
     /// <summary>
     /// Serializable object of the <see cref="UnityEngine.UI.Button"/> with any component.
     /// </summary>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct ReplayableButton : IReplayableObject
     {
         /// <inheritdoc/>

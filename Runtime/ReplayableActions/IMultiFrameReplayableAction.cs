@@ -10,7 +10,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// The <c>FrameCount</c> and <c>UnscaledTime</c> properties set the **end time** of action.
     /// </remarks>
-    public partial interface IMultiFrameReplayableAction : IReplayableAction
+    public interface IMultiFrameReplayableAction : IReplayableAction
     {
         /// <summary>
         /// Duration of the action (start to end) in seconds.

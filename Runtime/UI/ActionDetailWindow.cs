@@ -49,9 +49,9 @@ namespace Ukai.UI
         {
             _config = config;
 
-            var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot;
+            var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ActionDetailWindow");
-            _windowRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
             _windowRoot.SetActive(false);
 
             _titleText = _windowRoot.GetComponentsInChildren<Text>(true).First(t => t.name == "Title");
@@ -118,7 +118,7 @@ namespace Ukai.UI
                 }
             }
 
-            _yamlText.text = _config.SerializeToString<IReplayableAction>(action);
+            _yamlText.text = _config.SerializeToString(action);
             _yamlText.rectTransform.anchoredPosition = new Vector2(5f, yOffset);
 
             _detailContent.SetSizeWithCurrentAnchors(

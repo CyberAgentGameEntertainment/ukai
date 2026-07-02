@@ -18,7 +18,7 @@ namespace Ukai.ReplayableActions
     /// <summary>
     /// Capture and replay that value changed a <see cref="UnityEngine.UI.Toggle"/>.
     /// </summary>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct ToggleAction : IReplayableAction
     {
         /// <summary>
@@ -34,7 +34,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Pageable or scrollable UI components (e.g., Scroll view, Carousel, Paged dialog) the <c>ToggleTarget</c> is on.
         /// </summary>
-        public IReplayableObject Paginator { get; set; }
+        public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
         public int FrameCount { get; set; }
@@ -78,7 +78,7 @@ namespace Ukai.ReplayableActions
         /// Constructor to used in tests.
         /// </summary>
         [YamlConstructor]
-        public ToggleAction(IReplayableObject toggleTarget, bool isOn, IReplayableObject paginator, int frameCount,
+        public ToggleAction(IReplayableObject toggleTarget, bool isOn, IReplayableObject? paginator, int frameCount,
             float unscaledTime, string? screenshot)
         {
             ToggleTarget = toggleTarget;

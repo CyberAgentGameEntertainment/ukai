@@ -34,7 +34,7 @@ namespace Ukai.Internals.Serialization
             }
 
             if (parser.CurrentEventType == ParseEventType.Scalar)
-                return _scalarParser.ParseVector2(parser.ReadScalarAsString());
+                return _scalarParser.ParseVector2(parser.ReadScalarAsString()!);
 
             return Vector2Formatter.Instance.Deserialize(ref parser, context);
         }
@@ -65,7 +65,7 @@ namespace Ukai.Internals.Serialization
             }
 
             if (parser.CurrentEventType == ParseEventType.Scalar)
-                return _scalarParser.ParseVector3(parser.ReadScalarAsString());
+                return _scalarParser.ParseVector3(parser.ReadScalarAsString()!);
 
             return Vector3Formatter.Instance.Deserialize(ref parser, context);
         }
@@ -97,7 +97,7 @@ namespace Ukai.Internals.Serialization
             }
 
             if (parser.CurrentEventType == ParseEventType.Scalar)
-                return _scalarParser.ParseQuaternion(parser.ReadScalarAsString());
+                return _scalarParser.ParseQuaternion(parser.ReadScalarAsString()!);
 
             return UnityEngineFormatters.QuaternionFormatter.Instance.Deserialize(ref parser, context);
         }

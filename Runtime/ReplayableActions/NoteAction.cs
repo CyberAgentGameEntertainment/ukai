@@ -13,7 +13,7 @@ namespace Ukai.ReplayableActions
     /// Note action that only adds notes to the capture log.
     /// Does nothing during replay.
     /// </summary>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct NoteAction : IReplayableAction
     {
         /// <summary>

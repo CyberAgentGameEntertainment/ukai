@@ -43,7 +43,7 @@ namespace Ukai.UI
             PlayerPrefs.DeleteKey("ukai.ui.captureingwindow.y");
             PlayerPrefs.Save();
 
-            using var sut = new CapturingWindow(null, CanvasSortingOrder);
+            using var sut = new CapturingWindow(null!, CanvasSortingOrder);
 
             var finder = new GameObjectFinder();
             var finderResult = await finder.FindByNameAsync("CapturingWindow(Clone)");
@@ -65,7 +65,7 @@ namespace Ukai.UI
             PlayerPrefs.SetFloat("ukai.ui.captureingwindow.y", y);
             PlayerPrefs.Save();
 
-            using var sut = new CapturingWindow(null, CanvasSortingOrder);
+            using var sut = new CapturingWindow(null!, CanvasSortingOrder);
 
             var finder = new GameObjectFinder();
             var finderResult = await finder.FindByNameAsync("CapturingWindow(Clone)");
@@ -84,7 +84,7 @@ namespace Ukai.UI
             PlayerPrefs.SetFloat("ukai.ui.captureingwindow.y", 57f);
             PlayerPrefs.Save();
 
-            using var sut = new CapturingWindow(null, CanvasSortingOrder);
+            using var sut = new CapturingWindow(null!, CanvasSortingOrder);
 
             var finder = new GameObjectFinder();
             var finderResult = await finder.FindByNameAsync("CapturingWindow(Clone)");
