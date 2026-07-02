@@ -17,7 +17,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     internal partial struct SceneActivatedAction : IReplayableAction
     {
         /// <summary>

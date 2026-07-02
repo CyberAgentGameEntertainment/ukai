@@ -154,7 +154,7 @@ screenshot: null
         public async Task OpenReplayDialogAsync_ClickClose_Ends()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) };
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty };
             UiController.Instance.OpenReplayDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -169,7 +169,7 @@ screenshot: null
         public async Task OpenManageDialogAsync_ClickClose_Ends()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path), FilePath = path };
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
             UiController.Instance.OpenManageDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -187,7 +187,7 @@ screenshot: null
         public async Task OpenManageDialogAsync_EditThenCloseMetadata_ReturnsToManageDialogWithSelection()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path), FilePath = path };
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
             UiController.Instance.OpenManageDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -218,7 +218,7 @@ screenshot: null
             var path = CreateTempYamlFile();
             var config = new Config
             {
-                DirectoryPath = Path.GetDirectoryName(path),
+                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
                 ShowActionSequenceWindow = false,
             };
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
@@ -241,7 +241,7 @@ screenshot: null
         public async Task ReplayFlow_ReplayCompleted_ReturnsToReplayDialog()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path), ShowActionSequenceWindow = false };
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, ShowActionSequenceWindow = false };
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
             await Awaitable.NextFrameAsync();
 
@@ -296,7 +296,7 @@ screenshot: null
         public async Task ReplayFlow_EditMetadataThenSave_ReturnsToReplayDialog()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path), FilePath = path };
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
             await Awaitable.NextFrameAsync();
 
@@ -325,7 +325,7 @@ screenshot: null
         public async Task OpenReplayDialogAsync_OuterCancellation_ExitsLoop()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) };
+            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty };
             using var cts = new CancellationTokenSource();
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config, cts.Token);
             await Awaitable.NextFrameAsync();
@@ -360,7 +360,7 @@ screenshot: null
             PlayerPrefs.Save();
             var config = new Config
             {
-                DirectoryPath = Path.GetDirectoryName(path),
+                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
                 DelayMode = DelayMode.DelayByFrameCount,
                 ShowActionSequenceWindow = false,
             };

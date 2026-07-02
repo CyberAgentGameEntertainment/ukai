@@ -25,7 +25,7 @@ namespace Ukai.UI
         private readonly Dictionary<string, Stack<ActionIcon>> _customIconPool = new();
         private readonly Stack<ActionIcon> _defaultIconPool = new();
 
-        private readonly Func<string, string, GameObject> _getCustomIcon;
+        private readonly Func<string, string?, GameObject?> _getCustomIcon;
 
         /// <summary>
         /// Constructor.
@@ -62,7 +62,7 @@ namespace Ukai.UI
             if (_defaultIconPool.Count > 0)
             {
                 var defaultActionIcon = _defaultIconPool.Pop();
-                PaintDefaultIcon(defaultActionIcon.Icon, key1, key2);
+                PaintDefaultIcon(defaultActionIcon.Icon!, key1, key2);
                 return defaultActionIcon;
             }
 
@@ -78,7 +78,7 @@ namespace Ukai.UI
 
             var newDefaultActionIcon = CreateActionIconBase();
             newDefaultActionIcon.Icon = Object.Instantiate(s_defaultIconPrefab);
-            PaintDefaultIcon(newDefaultActionIcon.Icon, key1, key2);
+            PaintDefaultIcon(newDefaultActionIcon.Icon!, key1, key2);
             newDefaultActionIcon.CustomIconKey = null;
             newDefaultActionIcon.name = iconKey;
             return newDefaultActionIcon;
@@ -113,7 +113,7 @@ namespace Ukai.UI
             }
         }
 
-        private static string CreateCompositeKey(string key1, string key2)
+        private static string CreateCompositeKey(string key1, string? key2)
         {
             return string.IsNullOrEmpty(key2)
                 ? $"ActionIcon__{key1}"
@@ -126,7 +126,7 @@ namespace Ukai.UI
             return go.GetComponent<ActionIcon>();
         }
 
-        private static void PaintDefaultIcon(GameObject icon, string key1, string key2)
+        private static void PaintDefaultIcon(GameObject icon, string key1, string? key2)
         {
             var h = CalcHashToUnit(key1) * 0.9f + 0.05f; // 0.05-0.95 (exclude red)
             var s = CalcHashToUnit(key2) * 0.8f + 0.2f;  // 0.2-1.0
@@ -151,7 +151,7 @@ namespace Ukai.UI
             }
         }
 
-        private static float CalcHashToUnit(string s)
+        private static float CalcHashToUnit(string? s)
         {
             var hash = s?.GetHashCode() ?? 0;
             var u = unchecked((uint)hash);

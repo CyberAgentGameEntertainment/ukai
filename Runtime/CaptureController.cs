@@ -136,7 +136,7 @@ namespace Ukai
 
             _channels.Clear();
             _channelsSemaphore.Dispose();
-            _sceneEventCapturer?.Dispose();
+            _sceneEventCapturer.Dispose();
         }
 
         /// <summary>

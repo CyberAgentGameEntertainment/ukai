@@ -11,7 +11,8 @@ namespace Ukai
 {
     /// <summary>
     /// Callbacks called at the start and stop of capture.
-    /// Register an implementation of this interface with <see cref="CaptureController.RegisterCallbacks"/> method.
+    /// Register an implementation of this interface with the <see cref="CaptureController.RegisterStartCallbacks"/>
+    /// and <see cref="CaptureController.RegisterStopCallbacks"/> methods.
     /// </summary>
     [Obsolete("Use ICaptureStartCallbacks and ICaptureStopCallbacks instead.", true)]
     public interface ICaptureCallbacks

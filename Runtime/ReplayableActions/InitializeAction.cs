@@ -17,8 +17,8 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
-    [YamlObject(NamingConvention.LowerCamelCase)]
-    public partial struct InitializeAction : IReplayableAction
+    [YamlObject]
+    public partial struct InitializeAction : IReplayableAction, IEquatable<InitializeAction>
     {
         private const int CurrentSchemaVersion = 6;
 
@@ -179,5 +179,52 @@ namespace Ukai.ReplayableActions
             controller.InitialCondition = this;
             await UniTask.CompletedTask;
         }
+
+        /// <inheritdoc/>
+        public bool Equals(InitializeAction other) =>
+            SchemaVersion == other.SchemaVersion &&
+            CaptureDateTime.Equals(other.CaptureDateTime) &&
+            DeviceUniqueIdentifier == other.DeviceUniqueIdentifier &&
+            DeviceName == other.DeviceName &&
+            DeviceModel == other.DeviceModel &&
+            OperatingSystem == other.OperatingSystem &&
+            ScreenWidth == other.ScreenWidth &&
+            ScreenHeight == other.ScreenHeight &&
+            ApplicationVersion == other.ApplicationVersion &&
+            UnityVersion == other.UnityVersion &&
+            ActiveSceneName == other.ActiveSceneName &&
+            TimeoutSeconds.Equals(other.TimeoutSeconds) &&
+            FrameCount == other.FrameCount &&
+            UnscaledTime.Equals(other.UnscaledTime) &&
+            Screenshot == other.Screenshot;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is InitializeAction other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(SchemaVersion);
+            hash.Add(CaptureDateTime);
+            hash.Add(DeviceUniqueIdentifier);
+            hash.Add(DeviceName);
+            hash.Add(DeviceModel);
+            hash.Add(OperatingSystem);
+            hash.Add(ScreenWidth);
+            hash.Add(ScreenHeight);
+            hash.Add(ApplicationVersion);
+            hash.Add(UnityVersion);
+            hash.Add(ActiveSceneName);
+            hash.Add(TimeoutSeconds);
+            hash.Add(FrameCount);
+            hash.Add(UnscaledTime);
+            hash.Add(Screenshot);
+            return hash.ToHashCode();
+        }
+
+        public static bool operator ==(InitializeAction left, InitializeAction right) => left.Equals(right);
+
+        public static bool operator !=(InitializeAction left, InitializeAction right) => !left.Equals(right);
     }
 }

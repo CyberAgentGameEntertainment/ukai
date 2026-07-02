@@ -2,6 +2,7 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
 
 namespace Ukai.Extensions
@@ -16,7 +17,8 @@ namespace Ukai.Extensions
         /// <param name="component">The output parameter that will hold the found component, if any.</param>
         /// <param name="includeInactive">Specifies whether to include inactive GameObjects in the search.</param>
         /// <returns>True if a component of type T is found in the children; otherwise, false.</returns>
-        public static bool TryGetComponentInChildren<T>(this GameObject gameObject, out T? component, bool includeInactive = false) where T : Component
+        public static bool TryGetComponentInChildren<T>(this GameObject gameObject,
+            [NotNullWhen(true)] out T? component, bool includeInactive = false) where T : Component
         {
             component = gameObject.GetComponentInChildren(typeof(T), includeInactive) as T;
             return component;

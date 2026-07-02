@@ -153,7 +153,7 @@ namespace Ukai.ReplayableActions
                 clickPosition: new Vector2(2f, 3f), // paginator is used, so raycast position is used
                 notes: null,
                 paginator: new ReplayableObject(
-                    name: null,
+                    name: null!,
                     path: scroller.gameObject.transform.GetPath()),
                 frameCount: 0,
                 unscaledTime: 0f,

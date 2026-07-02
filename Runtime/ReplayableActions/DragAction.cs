@@ -21,7 +21,7 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// Use <see cref="SwipeAction"/> instead if you need serial swipe/flick action.
     /// </remarks>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct DragAction : IParallelReplayableAction
     {
         /// <summary>
@@ -69,7 +69,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string? IconText => DragTarget.Name;
+        public string IconText => DragTarget.Name;
 
         /// <inheritdoc/>
         public int ActionId { get; set; }

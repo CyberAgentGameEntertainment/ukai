@@ -20,9 +20,9 @@ namespace Ukai.UI
 
         public ConfirmDialog(Config config)
         {
-            var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot;
+            var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ConfirmDialog");
-            _dialogRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             foreach (var text in _dialogRoot.GetComponentsInChildren<Text>())
             {

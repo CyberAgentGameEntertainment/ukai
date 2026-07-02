@@ -27,9 +27,9 @@ namespace Ukai.UI
         {
             _config = config;
 
-            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot;
+            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CaptureDialog");
-            _dialogRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
             {

@@ -54,7 +54,8 @@ namespace Ukai.ReplayableActions.Utils
             var buttonResult = await s_finder.FindByNameAsync("Button", reachable: false);
             var button = buttonResult.GameObject;
             var actual = PaginatorHelper.FindPageableObjectInParent(button);
-            Assert.That(actual.Name, Is.EqualTo("Scroll View"));
+            Assert.That(actual, Is.Not.Null);
+            Assert.That(actual!.Name, Is.EqualTo("Scroll View"));
         }
 
         [Test]

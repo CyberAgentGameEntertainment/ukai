@@ -219,7 +219,7 @@ namespace Ukai
         /// <p/>
         /// Returns: Action icon <c>GameObject</c>. If returns null, default icon will be used.
         /// </summary>
-        public Func<string, string, GameObject?> GetCustomIcon { get; set; } = (_, _) => null;
+        public Func<string, string?, GameObject?> GetCustomIcon { get; set; } = (_, _) => null;
 
         #region GameObjectFinder strategies
 

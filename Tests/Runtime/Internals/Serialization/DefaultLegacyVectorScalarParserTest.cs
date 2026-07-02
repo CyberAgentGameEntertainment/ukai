@@ -105,7 +105,7 @@ namespace Ukai.Internals.Serialization
         {
             var sut = DefaultLegacyVectorScalarParser.Instance;
 
-            Assert.That(() => sut.ParseVector2(null), Throws.TypeOf<YamlSerializerException>());
+            Assert.That(() => sut.ParseVector2(null!), Throws.TypeOf<YamlSerializerException>());
         }
 
         // --- ParseVector3 ---

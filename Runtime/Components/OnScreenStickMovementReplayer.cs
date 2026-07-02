@@ -111,6 +111,12 @@ namespace Ukai.Components
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
+            if (movingObject == null)
+            {
+                throw new ArgumentNullException(nameof(movingObject),
+                    $"{nameof(OnScreenStickMovementReplayer)} requires a non-null movingObject.");
+            }
+
             if (Camera == null)
             {
                 Camera = Camera.main;
@@ -145,15 +151,17 @@ namespace Ukai.Components
             }
         }
 
-        private void GetOrCreateRabbit(GameObject? movingObject, IMovementVisualizer? visualizer)
+        private void GetOrCreateRabbit(GameObject movingObject, IMovementVisualizer? visualizer)
         {
             _rabbit = FindAnyObjectByType<Rabbit>();
             if (_rabbit != null)
             {
+                _rabbit.MaxSpeed = RabbitMaxSpeed;
                 return;
             }
 
             _rabbit = new GameObject("Rabbit").AddComponent<Rabbit>();
+            _rabbit.MaxSpeed = RabbitMaxSpeed;
             if (ReferenceNavMeshAgent != null)
             {
                 _rabbit.InitializeWithNavMeshAgent(ReferenceNavMeshAgent);
@@ -166,7 +174,7 @@ namespace Ukai.Components
             visualizer?.VisualizeRabbit(_rabbit.transform);
         }
 
-        private async UniTask RunRabbit(GameObject? movingObject, Vector3 destination, float duration,
+        private async UniTask RunRabbit(GameObject movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger, IMovementVisualizer? visualizer, CancellationToken cancellationToken)
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -195,7 +203,7 @@ namespace Ukai.Components
             }
         }
 
-        private async UniTask DetectStuck(GameObject? movingObject, ILogger? verboseLogger,
+        private async UniTask DetectStuck(GameObject movingObject, ILogger? verboseLogger,
             CancellationToken cancellationToken)
         {
             var lastPosition = movingObject.transform.position;

@@ -11,7 +11,7 @@ namespace Ukai.ReplayableActions.Objects
     /// <summary>
     /// Serializable object of the <see cref="UnityEngine.GameObject"/>.
     /// </summary>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct ReplayableObject : IReplayableObject
     {
         /// <inheritdoc/>

@@ -49,20 +49,7 @@ namespace Ukai.Internals
             }
             else
             {
-                switch (_delayMode)
-                {
-                    case DelayMode.DelayByFrameCount:
-                        await DelayByFrameCount(nextAction, cancellationToken);
-                        break;
-                    case DelayMode.DelayByTimestamp:
-                        await DelayByTimestamp(nextAction, cancellationToken);
-                        break;
-                    case DelayMode.NoDelay:
-                        await UniTask.Yield();
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(_delayMode), _delayMode, null);
-                }
+                await DelayByModeAsync(nextAction, cancellationToken);
             }
 
             while (_replayStateController.State == ReplayState.Paused)
@@ -77,6 +64,24 @@ namespace Ukai.Internals
             if (_replayStateController.State == ReplayState.Stepping)
             {
                 _replayStateController.Pause();
+            }
+        }
+
+        private async UniTask DelayByModeAsync(IReplayableAction nextAction, CancellationToken cancellationToken)
+        {
+            switch (_delayMode)
+            {
+                case DelayMode.DelayByFrameCount:
+                    await DelayByFrameCount(nextAction, cancellationToken);
+                    break;
+                case DelayMode.DelayByTimestamp:
+                    await DelayByTimestamp(nextAction, cancellationToken);
+                    break;
+                case DelayMode.NoDelay:
+                    await UniTask.Yield();
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(_delayMode), _delayMode, null);
             }
         }
 

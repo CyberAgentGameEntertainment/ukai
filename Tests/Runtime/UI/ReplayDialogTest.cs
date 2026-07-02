@@ -31,9 +31,9 @@ namespace Ukai.UI
 
         private static IEnumerable<YamlEntity> TestYamlEntities()
         {
-            yield return new YamlEntity(TestDirectoryPath + "123.yaml", null, null);
-            yield return new YamlEntity(TestDirectoryPath + "456.yaml", null, null);
-            yield return new YamlEntity(TestDirectoryPath + "789.yaml", null, null);
+            yield return new YamlEntity(TestDirectoryPath + "123.yaml", null!, null!);
+            yield return new YamlEntity(TestDirectoryPath + "456.yaml", null!, null!);
+            yield return new YamlEntity(TestDirectoryPath + "789.yaml", null!, null!);
         }
 
         [SetUp]

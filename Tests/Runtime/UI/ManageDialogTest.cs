@@ -16,7 +16,6 @@ using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using Ukai.TestUtils;
 using UnityEngine;
-using UnityEngine.TestTools.Utils;
 using UnityEngine.UI;
 
 namespace Ukai.UI
@@ -42,9 +41,9 @@ namespace Ukai.UI
         {
             return new List<YamlEntity>
             {
-                new YamlEntity(TestDirectoryPath + "123.yaml", null, null),
-                new YamlEntity(TestDirectoryPath + "456.yaml", null, null),
-                new YamlEntity(TestDirectoryPath + "789.yaml", null, null),
+                new YamlEntity(TestDirectoryPath + "123.yaml", null!, null!),
+                new YamlEntity(TestDirectoryPath + "456.yaml", null!, null!),
+                new YamlEntity(TestDirectoryPath + "789.yaml", null!, null!),
             };
         }
 
@@ -154,7 +153,7 @@ namespace Ukai.UI
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             File.WriteAllText(yamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath), FilePath = yamlPath };
+            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
@@ -182,7 +181,7 @@ namespace Ukai.UI
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             File.WriteAllText(yamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath), FilePath = yamlPath };
+            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
             File.WriteAllText(metaPath, "title: test\n");
             _sut?.Dispose();
@@ -212,7 +211,7 @@ namespace Ukai.UI
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             File.WriteAllText(yamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath), FilePath = yamlPath };
+            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
 

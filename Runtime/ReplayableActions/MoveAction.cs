@@ -22,7 +22,7 @@ namespace Ukai.ReplayableActions
     /// </summary>
     /// <seealso cref="NavMeshMovementReplayer"/>
     /// <seealso cref="OnScreenStickMovementReplayer"/>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct MoveAction : IParallelReplayableAction
     {
         /// <summary>

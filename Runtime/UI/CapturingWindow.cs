@@ -26,13 +26,13 @@ namespace Ukai.UI
 
         public CapturingWindow(Action onStopClick, int canvasSortingOrder)
         {
-            var canvas = UkaiCanvas.GetInstance(canvasSortingOrder).CanvasRoot;
+            var canvas = UkaiCanvas.GetInstance(canvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CapturingWindow");
-            _windowRoot = Object.Instantiate(prefab, canvas.transform, false);
+            _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
             _progressText = _windowRoot.GetComponentInChildren<Text>();
 
             var stopButton = _windowRoot.GetComponentInChildren<Button>();
-            stopButton.onClick.AddListener(() => onStopClick?.Invoke());
+            stopButton.onClick.AddListener(() => onStopClick.Invoke());
 
             SetWindowPosition(_windowRoot);
         }

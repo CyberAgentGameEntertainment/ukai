@@ -11,7 +11,6 @@ using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
-using UnityEngine.TestTools.Utils;
 using UnityEngine.UI;
 
 namespace Ukai.UI

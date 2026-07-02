@@ -2,7 +2,6 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
-using System;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
 using UnityEngine;
@@ -44,13 +43,13 @@ namespace Ukai.Internals.Serialization
                 return (IYamlFormatter<T>)(object)_objectFormatter;
 
             if (typeof(T) == typeof(Vector2))
-                return (IYamlFormatter<T>)(object)_vector2Formatter;
+                return (IYamlFormatter<T>)_vector2Formatter;
 
             if (typeof(T) == typeof(Vector3))
-                return (IYamlFormatter<T>)(object)_vector3Formatter;
+                return (IYamlFormatter<T>)_vector3Formatter;
 
             if (typeof(T) == typeof(Quaternion))
-                return (IYamlFormatter<T>)(object)_quaternionFormatter;
+                return (IYamlFormatter<T>)_quaternionFormatter;
 
             // Nullable Vector variants (Vector2?, Vector3?, Quaternion?) are unused in current
             // action types. Add StaticNullableFormatter<T> wrapping here if needed in future.

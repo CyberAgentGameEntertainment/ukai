@@ -15,7 +15,7 @@ namespace Ukai.ReplayableActions
     /// Capture and replay the local position and angle of the <see cref="Transform"/>.
     /// It is mainly intended to capture the <c>Camera</c> position and angle.
     /// </summary>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct TransformAction : IReplayableAction
     {
         /// <summary>
@@ -61,7 +61,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string? IconText => TransformTarget.Name;
+        public string IconText => TransformTarget.Name;
 
         /// <summary>
         /// Constructor to used in tests.

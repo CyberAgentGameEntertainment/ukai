@@ -6,7 +6,7 @@ namespace Ukai.Datastore
     /// <summary>
     /// Metadata for capture data.
     /// </summary>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial class Metadata
     {
         /// <summary>

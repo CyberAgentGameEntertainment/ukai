@@ -18,7 +18,7 @@ namespace Ukai.ReplayableActions
     /// <summary>
     /// Capture and replay that text input in <see cref="UnityEngine.UI.InputField"/> and <see cref="TMPro.TMP_InputField"/>.
     /// </summary>
-    [YamlObject(NamingConvention.LowerCamelCase)]
+    [YamlObject]
     public partial struct TextInputAction : IReplayableAction
     {
         /// <summary>
@@ -34,7 +34,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Pageable or scrollable UI components (e.g., Scroll view, Carousel, Paged dialog) the <c>InputTarget</c> is on.
         /// </summary>
-        public IReplayableObject Paginator { get; set; }
+        public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
         public int FrameCount { get; set; }
@@ -59,13 +59,13 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public string? IconText => InputTarget.Name;
+        public string IconText => InputTarget.Name;
 
         /// <summary>
         /// Constructor to used in tests.
         /// </summary>
         [YamlConstructor]
-        public TextInputAction(IReplayableObject inputTarget, string text, IReplayableObject paginator, int frameCount,
+        public TextInputAction(IReplayableObject inputTarget, string text, IReplayableObject? paginator, int frameCount,
             float unscaledTime, string? screenshot)
         {
             InputTarget = inputTarget;
