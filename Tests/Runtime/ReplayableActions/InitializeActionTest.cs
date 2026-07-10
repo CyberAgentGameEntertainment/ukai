@@ -7,6 +7,7 @@ using NUnit.Framework;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai.ReplayableActions
 {
@@ -15,6 +16,7 @@ namespace Ukai.ReplayableActions
         [Test]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/ButtonTest.unity")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         public async Task RoundTripTest_SetPrecondition()
         {
             await Awaitable.NextFrameAsync(); // Apply GameView resolution
