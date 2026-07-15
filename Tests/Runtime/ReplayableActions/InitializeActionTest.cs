@@ -16,6 +16,8 @@ namespace Ukai.ReplayableActions
         [Test]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/ButtonTest.unity")]
+        // GameView resolution cannot be controlled in a player build, so the captured ScreenWidth/
+        // ScreenHeight no longer match the expected WQVGA (400x240). Editor only.
         [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         public async Task RoundTripTest_SetPrecondition()
         {

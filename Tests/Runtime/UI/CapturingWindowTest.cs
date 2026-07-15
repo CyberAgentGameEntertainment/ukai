@@ -9,6 +9,7 @@ using TestHelper.Attributes;
 using TestHelper.UI;
 using TestHelper.UI.Operators;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai.UI
 {
@@ -35,6 +36,10 @@ namespace Ukai.UI
         }
 
         [Test]
+        // The window default position is derived from the screen size, which is only controllable
+        // via [GameViewResolution] in the Editor. In a player build the window falls out of the
+        // actual screen and becomes unreachable. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.VGA)]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_NoPlayerPrefs_WindowAppearsDefaultPosition()
@@ -57,6 +62,9 @@ namespace Ukai.UI
         [TestCase(640f, 240f)]
         [TestCase(320f, -1f)]
         [TestCase(320f, 480)]
+        // Falls back to the screen-derived default position, which is only controllable via
+        // [GameViewResolution] in the Editor. In a player build the window becomes unreachable. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.VGA)]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_OutOfScreenPositionInPlayerPrefs_WindowAppearsDefaultPosition(float x, float y)
@@ -95,6 +103,10 @@ namespace Ukai.UI
         }
 
         [Test]
+        // Without PlayerPrefs the window uses its screen-derived default position, which is only
+        // controllable via GameView resolution in the Editor. In a player build the StopButton
+        // falls out of the actual screen and becomes unreachable. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_ClickStopButton_OnStopClickCalled()
         {

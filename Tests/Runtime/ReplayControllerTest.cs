@@ -78,6 +78,9 @@ screenshot: null
         }
 
         [Test]
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task GetScaledScreenPosition_VGAtoWQVGA()
         {
@@ -93,6 +96,9 @@ screenshot: null
         }
 
         [Test]
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task GetScaledScreenPosition_PortraitCaptureToLandscapeReplay()
         {
@@ -108,6 +114,9 @@ screenshot: null
         }
 
         [Test]
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task GetScaledScreenPosition_SquareCaptureToLandscapeReplay()
         {
@@ -123,6 +132,9 @@ screenshot: null
         }
 
         [Test]
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(400, 400)]
         public async Task GetScaledScreenPosition_LandscapeCaptureToSquareReplay()
         {
