@@ -29,6 +29,38 @@ namespace Ukai
         private static readonly GameObjectFinder s_finder = new();
         private const string TestScene = "../Scenes/ButtonTest.unity";
 
+        // Load ParallelAction fixtures as TextAssets rather than project-relative file paths so they
+        // are bundled into player builds (test-helper copies [LoadAsset] targets into a temporary
+        // Resources folder). A plain path resolves against the working directory, which does not
+        // exist in a standalone player and throws DirectoryNotFoundException.
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTest.yaml")]
+        private TextAsset _parallelActionTest = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestCancel.yaml")]
+        private TextAsset _parallelActionTestCancel = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoEnd.yaml")]
+        private TextAsset _parallelActionTestInvalidNoEnd = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoStart.yaml")]
+        private TextAsset _parallelActionTestInvalidNoStart = null!;
+
+        [OneTimeSetUp]
+        public void OneTimeSetUp()
+        {
+            LoadAssetAttribute.LoadAssets(this);
+        }
+
+        // ReplayController reads from Config.FilePath, but in a player build the loaded fixture is an
+        // in-memory TextAsset with no backing file. Materialize it to a temporary file so the
+        // existing path-based flow works unchanged in both Editor and player.
+        private static string Materialize(TextAsset fixture)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, fixture.text);
+            return path;
+        }
+
         private static Config CreateConfig()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
@@ -78,6 +110,9 @@ screenshot: null
         }
 
         [Test]
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task GetScaledScreenPosition_VGAtoWQVGA()
         {
@@ -93,6 +128,9 @@ screenshot: null
         }
 
         [Test]
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task GetScaledScreenPosition_PortraitCaptureToLandscapeReplay()
         {
@@ -108,6 +146,9 @@ screenshot: null
         }
 
         [Test]
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]
         public async Task GetScaledScreenPosition_SquareCaptureToLandscapeReplay()
         {
@@ -123,6 +164,9 @@ screenshot: null
         }
 
         [Test]
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(400, 400)]
         public async Task GetScaledScreenPosition_LandscapeCaptureToSquareReplay()
         {
@@ -346,8 +390,7 @@ clickPosition: [2, 3]
             ReplayController.DisposeInstance();
             var replayConfig = new Config
             {
-                FilePath = Path.GetFullPath(
-                    "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTest.yaml"),
+                FilePath = Materialize(_parallelActionTest),
                 TimeoutSeconds = 0.1f,
                 LogException = true,
             };
@@ -381,8 +424,7 @@ clickPosition: [2, 3]
             ReplayController.DisposeInstance();
             var replayConfig = new Config
             {
-                FilePath = Path.GetFullPath(
-                    "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestCancel.yaml"),
+                FilePath = Materialize(_parallelActionTestCancel),
                 TimeoutSeconds = 0.1f,
                 LogException = true,
             };
@@ -416,8 +458,7 @@ clickPosition: [2, 3]
             ReplayController.DisposeInstance();
             var replayConfig = new Config
             {
-                FilePath = Path.GetFullPath(
-                    "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoEnd.yaml"),
+                FilePath = Materialize(_parallelActionTestInvalidNoEnd),
                 TimeoutSeconds = 0.1f,
                 LogException = true,
             };
@@ -452,8 +493,7 @@ clickPosition: [2, 3]
             ReplayController.DisposeInstance();
             var replayConfig = new Config
             {
-                FilePath = Path.GetFullPath(
-                    "Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoStart.yaml"),
+                FilePath = Materialize(_parallelActionTestInvalidNoStart),
                 TimeoutSeconds = 0.1f,
                 LogException = true,
             };

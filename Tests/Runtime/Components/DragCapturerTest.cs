@@ -11,11 +11,16 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.Operators;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai.Components
 {
     [TestFixture]
     [Category("Integration")]
+    // Both tests assert a screen-space beginPosition ([50, 50]) that only holds under the VGA
+    // GameView resolution. GameView resolution cannot be controlled in a player build, so the
+    // captured position reflects the actual player resolution instead. Editor only.
+    [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
     [GameViewResolution(GameViewResolution.VGA)]
     public class DragCapturerTest
     {
