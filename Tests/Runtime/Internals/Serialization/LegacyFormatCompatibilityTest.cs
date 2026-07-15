@@ -4,9 +4,9 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using TestHelper.Attributes;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
@@ -20,11 +20,30 @@ namespace Ukai.Internals.Serialization
     [TestFixture]
     public class LegacyFormatCompatibilityTest
     {
-        private const string LegacyTestDataPath =
-            "Packages/jp.co.cyberagent.ukai/Tests/TestData/Legacy/";
+        // Load fixtures as TextAssets rather than project-relative file paths so they are bundled
+        // into player builds (test-helper copies [LoadAsset] targets into a temporary Resources
+        // folder). A plain path resolves against the working directory, which does not exist in a
+        // standalone player and throws DirectoryNotFoundException.
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/Legacy/Vector2ScalarFormat.yaml")]
+        private TextAsset _vector2ScalarFormat = null!;
 
-        private const string ParallelActionTestDataPath =
-            "Packages/jp.co.cyberagent.ukai/Tests/TestData/";
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/Legacy/Vector3AndQuaternionScalarFormat.yaml")]
+        private TextAsset _vector3AndQuaternionScalarFormat = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/Legacy/PascalCaseEnumFormat.yaml")]
+        private TextAsset _pascalCaseEnumFormat = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/Legacy/NullAndEmptyValues.yaml")]
+        private TextAsset _nullAndEmptyValues = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTest.yaml")]
+        private TextAsset _parallelActionTest = null!;
+
+        [OneTimeSetUp]
+        public void OneTimeSetUp()
+        {
+            LoadAssetAttribute.LoadAssets(this);
+        }
 
         private static YamlSerializerOptions CreateProductionOptions()
         {
@@ -66,8 +85,7 @@ namespace Ukai.Internals.Serialization
         [Test]
         public void ReadForward_Vector2ScalarFormatFixture_ClickPositionParsed()
         {
-            var path = Path.GetFullPath(LegacyTestDataPath + "Vector2ScalarFormat.yaml");
-            var bytes = File.ReadAllBytes(path);
+            var bytes = _vector2ScalarFormat.bytes;
             var options = CreateProductionOptions();
 
             using var sut = new YamlReader(bytes, options, queueSize: 10);
@@ -82,8 +100,7 @@ namespace Ukai.Internals.Serialization
         [Test]
         public void ReadForward_Vector3AndQuaternionScalarFormat_TransformActionParsed()
         {
-            var path = Path.GetFullPath(LegacyTestDataPath + "Vector3AndQuaternionScalarFormat.yaml");
-            var bytes = File.ReadAllBytes(path);
+            var bytes = _vector3AndQuaternionScalarFormat.bytes;
             var options = CreateProductionOptions();
 
             using var sut = new YamlReader(bytes, options, queueSize: 10);
@@ -100,8 +117,7 @@ namespace Ukai.Internals.Serialization
         [Test]
         public void ReadForward_PascalCaseEnumFormat_DragActionPhaseParsed()
         {
-            var path = Path.GetFullPath(LegacyTestDataPath + "PascalCaseEnumFormat.yaml");
-            var bytes = File.ReadAllBytes(path);
+            var bytes = _pascalCaseEnumFormat.bytes;
             var options = CreateProductionOptions();
 
             using var sut = new YamlReader(bytes, options, queueSize: 10);
@@ -119,8 +135,7 @@ namespace Ukai.Internals.Serialization
         [Test]
         public void ReadForward_NullAndEmptyValues_NullAndEmptyStringPreserved()
         {
-            var path = Path.GetFullPath(LegacyTestDataPath + "NullAndEmptyValues.yaml");
-            var bytes = File.ReadAllBytes(path);
+            var bytes = _nullAndEmptyValues.bytes;
             var options = CreateProductionOptions();
 
             using var sut = new YamlReader(bytes, options, queueSize: 10);
@@ -136,8 +151,7 @@ namespace Ukai.Internals.Serialization
         [Test]
         public void ReadForward_NewFormatFixture_StillDeserializes()
         {
-            var path = Path.GetFullPath(ParallelActionTestDataPath + "ParallelActionTest.yaml");
-            var bytes = File.ReadAllBytes(path);
+            var bytes = _parallelActionTest.bytes;
             var options = CreateProductionOptions();
 
             using var sut = new YamlReader(bytes, options, queueSize: 10);

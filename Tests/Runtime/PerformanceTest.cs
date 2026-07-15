@@ -28,11 +28,21 @@ namespace Ukai
         private const int WarmupCount = 3;
         private const int SampleCount = 10;
 
-        private static readonly string s_emptyYamlPath =
-            Path.GetFullPath("Packages/jp.co.cyberagent.ukai/Tests/TestData/PerformanceEmpty.yaml");
+        // Load fixtures as TextAssets rather than project-relative file paths so they are bundled
+        // into player builds (test-helper copies [LoadAsset] targets into a temporary Resources
+        // folder). A plain path resolves against the working directory, which does not exist in a
+        // standalone player and throws DirectoryNotFoundException.
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/PerformanceEmpty.yaml")]
+        private TextAsset _emptyYaml = null!;
 
-        private static readonly string s_singleClickYamlPath =
-            Path.GetFullPath("Packages/jp.co.cyberagent.ukai/Tests/TestData/PerformanceSingleClickAction.yaml");
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/PerformanceSingleClickAction.yaml")]
+        private TextAsset _singleClickYaml = null!;
+
+        [OneTimeSetUp]
+        public void OneTimeSetUp()
+        {
+            LoadAssetAttribute.LoadAssets(this);
+        }
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -41,6 +51,16 @@ namespace Ukai
             ReplayController.DisposeInstance();
             System.GC.Collect();
             yield return null;
+        }
+
+        // ReplayController reads from Config.FilePath, but in a player build the loaded fixture is an
+        // in-memory TextAsset with no backing file. Materialize it to a temporary file so the
+        // existing path-based flow works unchanged in both Editor and player.
+        private static string Materialize(TextAsset fixture)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, fixture.text);
+            return path;
         }
 
         [UnityTest]
@@ -107,7 +127,7 @@ namespace Ukai
 
             var replayConfig = new Config
             {
-                FilePath = s_emptyYamlPath,
+                FilePath = Materialize(_emptyYaml),
                 TimeoutSeconds = 0.1f,
                 ShowActionSequenceWindow = false,
                 LogException = true,
@@ -126,7 +146,7 @@ namespace Ukai
 
             var replayConfig = new Config
             {
-                FilePath = s_singleClickYamlPath,
+                FilePath = Materialize(_singleClickYaml),
                 TimeoutSeconds = 0.1f,
                 ShowActionSequenceWindow = false,
                 LogException = true,

@@ -5,6 +5,8 @@
 using System.IO;
 using System.Text;
 using NUnit.Framework;
+using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
 using UnityEngine;
@@ -15,7 +17,43 @@ namespace Ukai.Internals
     [TestFixture]
     public class YamlReaderTest
     {
-        private const string YamlBasePath = "Packages/jp.co.cyberagent.ukai/Tests/TestData/";
+        // Load fixtures as TextAssets rather than project-relative file paths so they are bundled
+        // into player builds (test-helper copies [LoadAsset] targets into a temporary Resources
+        // folder). A plain path resolves against the working directory, which does not exist in a
+        // standalone player and throws DirectoryNotFoundException.
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/YamlUtilsTest.yaml")]
+        private TextAsset _yamlUtilsTest = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTest.yaml")]
+        private TextAsset _parallelActionTest = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestNested.yaml")]
+        private TextAsset _parallelActionTestNested = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoEnd.yaml")]
+        private TextAsset _parallelActionTestInvalidNoEnd = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoStart.yaml")]
+        private TextAsset _parallelActionTestInvalidNoStart = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestCancel.yaml")]
+        private TextAsset _parallelActionTestCancel = null!;
+
+        [OneTimeSetUp]
+        public void OneTimeSetUp()
+        {
+            LoadAssetAttribute.LoadAssets(this);
+        }
+
+        // YamlReader(Config) reads from Config.FilePath, but in a player build the loaded fixture is
+        // an in-memory TextAsset with no backing file. Materialize it to a temporary file so the
+        // existing path-based constructor works unchanged in both Editor and player.
+        private static string Materialize(TextAsset fixture)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, fixture.text);
+            return path;
+        }
 
         // TODO: update for VYaml in Step 3 — YAML fixture format changes with VYaml (flow sequences, camelCase, etc.)
         [Test]
@@ -23,7 +61,7 @@ namespace Ukai.Internals
         {
             var config = new Config
             {
-                FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "YamlUtilsTest.yaml")),
+                FilePath = Materialize(_yamlUtilsTest),
                 ReadForwardQueueSize = 3,
             };
 
@@ -39,7 +77,7 @@ namespace Ukai.Internals
         {
             var config = new Config
             {
-                FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "YamlUtilsTest.yaml")),
+                FilePath = Materialize(_yamlUtilsTest),
                 ReadForwardQueueSize = 10,
             };
 
@@ -55,7 +93,7 @@ namespace Ukai.Internals
         {
             var config = new Config
             {
-                FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTest.yaml")),
+                FilePath = Materialize(_parallelActionTest),
                 ReadForwardQueueSize = 3,
             };
 
@@ -77,7 +115,7 @@ namespace Ukai.Internals
         {
             var config = new Config
             {
-                FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestNested.yaml")),
+                FilePath = Materialize(_parallelActionTestNested),
                 ReadForwardQueueSize = 3,
             };
 
@@ -100,7 +138,7 @@ namespace Ukai.Internals
         {
             var config = new Config
             {
-                FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestNested.yaml")),
+                FilePath = Materialize(_parallelActionTestNested),
                 ReadForwardQueueSize = 3,
             };
 
@@ -131,7 +169,7 @@ namespace Ukai.Internals
         {
             var config = new Config
             {
-                FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestInvalidNoEnd.yaml")),
+                FilePath = Materialize(_parallelActionTestInvalidNoEnd),
                 ReadForwardQueueSize = 3,
             };
 
@@ -157,7 +195,7 @@ namespace Ukai.Internals
         {
             var config = new Config
             {
-                FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestInvalidNoStart.yaml")),
+                FilePath = Materialize(_parallelActionTestInvalidNoStart),
                 ReadForwardQueueSize = 3,
             };
 
@@ -183,7 +221,7 @@ namespace Ukai.Internals
         {
             var config = new Config
             {
-                FilePath = Path.GetFullPath(Path.Join(YamlBasePath, "ParallelActionTestCancel.yaml")),
+                FilePath = Materialize(_parallelActionTestCancel),
                 ReadForwardQueueSize = 3,
             };
 
