@@ -395,7 +395,6 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description("Verify the screenshots from the following perspectives: dialog within screen bounds, no vertical overflow; bottom buttons ordered left→right Close, Delete, Edit Metadata; no overlap; text/background contrast")]
-        [TakeScreenshot]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersDialogWithinScreenAndBottomButtonRow()
         {
@@ -405,7 +404,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
+            await ScreenshotHelper.TakeScreenshotAsync();
         }
     }
 }

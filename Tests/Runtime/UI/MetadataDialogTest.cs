@@ -383,7 +383,6 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save, Save and Replay; all 3 visible within dialog width; no overlap; text/background contrast")]
-        [TakeScreenshot]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task NewMode_RendersActionButtonsCancelSaveSaveAndReplay()
         {
@@ -393,13 +392,12 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
+            await ScreenshotHelper.TakeScreenshotAsync();
         }
 
         [TestCase(MetadataDialogMode.Edit)]
         [Category("VisualVerification")]
         [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save; Save and Replay hidden; no overlap; text/background contrast")]
-        [TakeScreenshot]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task EditMode_RendersActionButtonsCancelSaveOnly(object mode)
         {
@@ -409,7 +407,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
+            await ScreenshotHelper.TakeScreenshotAsync();
         }
     }
 }
