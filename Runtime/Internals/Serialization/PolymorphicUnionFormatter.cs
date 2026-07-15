@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using UnityEngine.Scripting;
 using VYaml.Emitter;
 using VYaml.Parser;
 using VYaml.Serialization;
@@ -21,6 +22,7 @@ namespace Ukai.Internals.Serialization
 
         // Instantiated reflectively via MakeGenericType/Activator.CreateInstance below; not referenced directly.
         // ReSharper disable once ClassNeverInstantiated.Local
+        [Preserve]
         private sealed class ConcreteHandler<TConcrete> : IConcreteHandler where TConcrete : TBase
         {
             public void Serialize(ref Utf8YamlEmitter emitter, TBase value, YamlSerializationContext context)

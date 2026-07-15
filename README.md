@@ -24,6 +24,41 @@ A capture and replay framework for games made with Unity.
 
 Legacy YamlDotNet-format capture files are readable for backward compatibility.
 
+## Known Issues
+
+### Runtime errors in IL2CPP player builds with managed code stripping
+
+Unity versions without the fix for [UUM-132447](https://issuetracker.unity3d.com/issues/ios-stripping-issue-on-xcode-26-when-use-incremental-gc-is-disabled)
+(an IL2CPP code generation bug caused by C++ pointer aliasing) are affected by runtime
+misbehavior in IL2CPP player builds, depending on the code layout that managed code
+stripping produces (e.g., with Managed Stripping Level: High). Observed symptoms include
+`NullReferenceException` thrown from `VYaml.Emitter.Utf8YamlEmitter` methods during
+capture, and `await` continuations that never resume.
+
+The fix is included in:
+
+- Unity 2022.3.76f1 or newer
+- Unity 6000.3.14f1 or newer
+- Unity 6000.4.4f1 or newer
+- Unity 6000.5.0a2 or newer
+
+> [!WARNING]\
+> The fix has not been backported to Unity 6000.0 and 6000.2 (as of July 2026).
+
+When using an affected Unity version, put a `link.xml` file under your `Assets/` folder
+to exclude the VYaml assembly from stripping:
+
+```xml
+<linker>
+  <assembly fullname="VYaml" preserve="all"/>
+</linker>
+```
+
+> [!IMPORTANT]\
+> Place the `link.xml` under `Assets/`; Unity ignores `link.xml` files inside UPM packages.\
+> Preserving individual types or members is not sufficient because the failure depends on
+> code layout, not on which members are removed.
+
 ## License
 
 MIT License
