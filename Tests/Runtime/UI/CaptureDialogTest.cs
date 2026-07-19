@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
@@ -189,7 +190,6 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description("Verify the screenshots from the following perspectives: dialog layout within screen bounds; Close and Start buttons visible; no overlap; text/background contrast")]
-        [TakeScreenshot]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersBaselineLayout()
         {
@@ -197,7 +197,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
+            await ScreenshotHelper.TakeScreenshotAsync();
         }
     }
 }

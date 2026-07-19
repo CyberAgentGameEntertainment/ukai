@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
@@ -80,7 +81,6 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description("Verify the screenshots from the following perspectives: bottom buttons ordered left→right Dismiss, Confirm; no overlap; text/background contrast; full-screen dark scrim")]
-        [TakeScreenshot]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersDismissThenConfirmButtons()
         {
@@ -88,7 +88,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
+            await ScreenshotHelper.TakeScreenshotAsync();
         }
     }
 }

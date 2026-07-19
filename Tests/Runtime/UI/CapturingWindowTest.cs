@@ -103,10 +103,6 @@ namespace Ukai.UI
         }
 
         [Test]
-        // Without PlayerPrefs the window uses its screen-derived default position, which is only
-        // controllable via GameView resolution in the Editor. In a player build the StopButton
-        // falls out of the actual screen and becomes unreachable. Editor only.
-        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_ClickStopButton_OnStopClickCalled()
         {
