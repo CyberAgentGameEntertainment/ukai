@@ -496,7 +496,7 @@ namespace Ukai.UI
                     var result = await finder.FindByMatcherAsync(matcher, reachable: false);
                     Assert.That(result.GameObject, Is.Null, $"'{name}' should not exist in slimmed ReplayDialog");
                 }
-                catch (System.TimeoutException)
+                catch (TimeoutException)
                 {
                     // expected: this control no longer exists in ReplayDialog
                 }

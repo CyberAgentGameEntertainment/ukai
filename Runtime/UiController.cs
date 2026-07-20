@@ -134,6 +134,8 @@ namespace Ukai
                     case UiState.MetadataFromReplay:
                     case UiState.ManageDialog:
                     case UiState.MetadataFromManage:
+                    case UiState.DownloadDialog:
+                    case UiState.DeviceNameDialog:
                     case UiState.Exit:
                     default:
                         throw new InvalidOperationException($"Unexpected state in capture flow: {state}");
@@ -267,6 +269,8 @@ namespace Ukai
                     case UiState.MetadataAfterCapture:
                     case UiState.ManageDialog:
                     case UiState.MetadataFromManage:
+                    case UiState.DownloadDialog:
+                    case UiState.DeviceNameDialog:
                     case UiState.Exit:
                     default:
                         throw new InvalidOperationException($"Unexpected state in replay flow: {state}");

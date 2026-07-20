@@ -9,7 +9,6 @@ using System.IO;
 using System.Text;
 using TestHelper.UI.ScreenshotFilenameStrategies;
 using Ukai.Components;
-using Ukai.Datastore;
 using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
@@ -19,7 +18,6 @@ using TestHelper.UI;
 using TestHelper.UI.Strategies;
 using TestHelper.UI.Visualizers;
 using UnityEngine;
-using VYaml.Annotations;
 using VYaml.Serialization;
 
 namespace Ukai
@@ -32,6 +30,8 @@ namespace Ukai
         private const string YamlExtension = ".yaml";
         private const string MetaExtension = ".meta";
         private const string ScreenshotPrefix = "Capture";
+        internal const string MyDeviceDirectoryName = "MyDevice";
+        internal const string CaptureTimestampFormat = "yyyyMMddHHmmssfff";
 
         [SuppressMessage("ReSharper", "InconsistentNaming")]
         private string _filePath;
@@ -53,9 +53,15 @@ namespace Ukai
 
         internal static string YamlDirectory
         {
-            get => s_yamlDirectory ??= Path.Combine(BaseDirectory, "MyDevice");
+            get => s_yamlDirectory ??= Path.Combine(BaseDirectory, MyDeviceDirectoryName);
             set => s_yamlDirectory = value;
         }
+
+        /// <summary>
+        /// Directory downloaded capture data for <paramref name="deviceUniqueIdentifier"/> is saved under.
+        /// </summary>
+        internal static string GetDownloadedDeviceDirectory(string deviceUniqueIdentifier) =>
+            Path.Combine(BaseDirectory, deviceUniqueIdentifier);
 
         // --- Capture properties ---
 
@@ -291,7 +297,7 @@ namespace Ukai
         /// </summary>
         public Config()
         {
-            _filePath = Path.Combine(YamlDirectory, $"{DateTime.Now:yyyyMMddHHmmssfff}{YamlExtension}");
+            _filePath = Path.Combine(YamlDirectory, $"{DateTime.Now.ToString(CaptureTimestampFormat)}{YamlExtension}");
             DirectoryPath = YamlDirectory;
         }
 

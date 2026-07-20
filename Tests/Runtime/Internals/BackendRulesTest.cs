@@ -14,7 +14,7 @@ namespace Ukai.Internals
     {
         private const string OwnDeviceUniqueIdentifier = "own-device-id";
 
-        private static Metadata CreateMetadata(string? deviceUniqueIdentifier, bool uploaded = false)
+        private static Metadata CreateMetadata(string deviceUniqueIdentifier, bool uploaded = false)
         {
             return new Metadata
             {

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Ukai.Datastore;
+using UnityEngine.UI;
 
 namespace Ukai.UI
 {
@@ -19,6 +20,19 @@ namespace Ukai.UI
             (RawMetadata, Metadata) = ReadMetadata(metaFilePath, config);
         }
 
+        /// <summary>
+        /// Resolves the entity list for a dialog's YamlFile dropdown from its (optional) Source dropdown,
+        /// falling back to <see cref="YamlFileSource.MyDevice"/> when the dialog has no Source dropdown.
+        /// </summary>
+        internal static List<YamlEntity> Resolve(Dropdown? sourceDropdown, List<YamlEntity>? testEntities,
+            Config config)
+        {
+            var source = sourceDropdown != null ? (YamlFileSource)sourceDropdown.value : YamlFileSource.MyDevice;
+            return source == YamlFileSource.Download
+                ? ReadAllDownloaded(Config.BaseDirectory, config)
+                : testEntities ?? ReadAll(config.DirectoryPath, config);
+        }
+
         internal static List<YamlEntity> ReadAll(string directoryPath, Config config)
         {
             if (!Directory.Exists(directoryPath))
@@ -32,8 +46,9 @@ namespace Ukai.UI
         }
 
         /// <summary>
-        /// Reads capture data from every subdirectory of <paramref name="baseDirectory"/> except "MyDevice"
-        /// (i.e. downloaded data, one subdirectory per source device), merged and ordered by filename descending.
+        /// Reads capture data from every subdirectory of <paramref name="baseDirectory"/> except
+        /// <see cref="Config.MyDeviceDirectoryName"/> (i.e. downloaded data, one subdirectory per source device),
+        /// merged and ordered by filename descending.
         /// </summary>
         internal static List<YamlEntity> ReadAllDownloaded(string baseDirectory, Config config)
         {
@@ -41,7 +56,7 @@ namespace Ukai.UI
                 return new List<YamlEntity>();
 
             return Directory.GetDirectories(baseDirectory)
-                .Where(directory => Path.GetFileName(directory) != "MyDevice")
+                .Where(directory => Path.GetFileName(directory) != Config.MyDeviceDirectoryName)
                 .SelectMany(directory => ReadAll(directory, config))
                 .OrderByDescending(entry => Path.GetFileName(entry.YamlFilePath))
                 .ToList();

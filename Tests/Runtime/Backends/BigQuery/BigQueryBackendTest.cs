@@ -51,7 +51,7 @@ namespace Ukai.Backends.BigQuery
 
         [Test]
         [Category("Acceptance")]
-        public async Task DeleteAsync_ExecutorReturnsNoRows_CompletesSuccessfully()
+        public void DeleteAsync_ExecutorReturnsNoRows_CompletesSuccessfully()
         {
             var executor = new FakeQueryExecutor { Result = Array.Empty<QueryResultRow>() };
             var sut = CreateSystemUnderTest(executor);
@@ -87,7 +87,7 @@ namespace Ukai.Backends.BigQuery
 
             var result = await sut.FetchDeviceNameMapAsync();
 
-            Assert.That(result, Is.EquivalentTo(new (string, string)[] { ("device-1", "Alice") }));
+            Assert.That(result, Is.EquivalentTo(new[] { ("device-1", "Alice") }));
         }
 
         [Test]

@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Datastore;
 using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
@@ -172,21 +173,9 @@ namespace Ukai.UI
 
                 if (confirmed)
                 {
-                    if (shouldDeleteFromBackend)
+                    if (shouldDeleteFromBackend && !await TryDeleteFromBackendAsync(metadata, cancellationToken))
                     {
-                        try
-                        {
-                            await _config.Backend!.DeleteAsync(metadata, cancellationToken);
-                        }
-                        catch (OperationCanceledException)
-                        {
-                            throw;
-                        }
-                        catch (Exception e)
-                        {
-                            Debug.LogException(e);
-                            return; // keep local files when backend deletion fails
-                        }
+                        return; // keep local files when backend deletion fails
                     }
 
                     CapturedDataStore.Delete(_config);
@@ -210,12 +199,27 @@ namespace Ukai.UI
             }
         }
 
+        private async UniTask<bool> TryDeleteFromBackendAsync(Metadata metadata, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _config.Backend!.DeleteAsync(metadata, cancellationToken);
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return false;
+            }
+        }
+
         private void DrawYamlFileDropdown()
         {
-            var source = _sourceDropdown != null ? (YamlFileSource)_sourceDropdown.value : YamlFileSource.MyDevice;
-            _yamlEntities = source == YamlFileSource.Download
-                ? YamlEntity.ReadAllDownloaded(Config.BaseDirectory, _config)
-                : _testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
+            _yamlEntities = YamlEntity.Resolve(_sourceDropdown, _testYamlEntities, _config);
 
             if (_yamlEntities.Count == 0)
             {

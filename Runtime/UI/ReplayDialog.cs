@@ -309,10 +309,7 @@ namespace Ukai.UI
 
         private void DrawYamlFileDropdown()
         {
-            var source = _sourceDropdown != null ? (YamlFileSource)_sourceDropdown.value : YamlFileSource.MyDevice;
-            _yamlEntities = source == YamlFileSource.Download
-                ? YamlEntity.ReadAllDownloaded(Config.BaseDirectory, _config)
-                : _testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
+            _yamlEntities = YamlEntity.Resolve(_sourceDropdown, _testYamlEntities, _config);
             if (_yamlEntities.Count == 0)
             {
                 Debug.LogWarning($"No YAML files found.");

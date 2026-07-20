@@ -117,14 +117,7 @@ ORDER BY capture_date_time DESC";
       AND capture_yaml IS NOT NULL
     ORDER BY uploaded_at DESC LIMIT 1) AS capture_yaml";
 
-            var parameters = new List<BigQueryParameter>
-            {
-                new("device_unique_identifier", BigQueryDbType.String, deviceUniqueIdentifier),
-                new("capture_date_time", BigQueryDbType.Timestamp,
-                    BigQueryTimestamp.ToUtcMicroseconds(captureDateTime)),
-            };
-
-            return new QuerySpec(sql, parameters);
+            return new QuerySpec(sql, BuildIdentifierParameters(deviceUniqueIdentifier, captureDateTime));
         }
 
         /// <summary>
@@ -137,15 +130,21 @@ ORDER BY capture_date_time DESC";
 WHERE device_unique_identifier = @device_unique_identifier
   AND capture_date_time = @capture_date_time";
 
-            var parameters = new List<BigQueryParameter>
+            return new QuerySpec(sql, BuildIdentifierParameters(deviceUniqueIdentifier, captureDateTime));
+        }
+
+        /// <summary>
+        /// Builds the (device_unique_identifier, capture_date_time) parameter pair shared by every
+        /// query keyed on a single capture row.
+        /// </summary>
+        private static List<BigQueryParameter> BuildIdentifierParameters(string deviceUniqueIdentifier,
+            DateTime captureDateTime) =>
+            new()
             {
                 new("device_unique_identifier", BigQueryDbType.String, deviceUniqueIdentifier),
                 new("capture_date_time", BigQueryDbType.Timestamp,
                     BigQueryTimestamp.ToUtcMicroseconds(captureDateTime)),
             };
-
-            return new QuerySpec(sql, parameters);
-        }
 
         /// <summary>
         /// Builds a query for the latest device_name per identifier (ordered by updated_at descending).

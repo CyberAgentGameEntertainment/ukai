@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -19,11 +21,9 @@ namespace Ukai.TestDoubles
     {
         public bool WasUploadCaptureDataAsyncCalled { get; private set; }
         public Metadata? UploadedMetadata { get; private set; }
-        public string? UploadedMetadataYaml { get; private set; }
         public string? UploadedCaptureYaml { get; private set; }
         public Exception? UploadCaptureDataAsyncException { get; set; }
 
-        public bool WasFetchCaptureDataAsyncCalled { get; private set; }
         public string FetchCaptureYamlResult { get; set; } = string.Empty;
         public string FetchMetadataYamlResult { get; set; } = string.Empty;
 
@@ -47,7 +47,6 @@ namespace Ukai.TestDoubles
         {
             WasUploadCaptureDataAsyncCalled = true;
             UploadedMetadata = metadata;
-            UploadedMetadataYaml = metadataYaml;
             UploadedCaptureYaml = captureYaml;
 
             if (UploadCaptureDataAsyncException != null)
@@ -59,10 +58,7 @@ namespace Ukai.TestDoubles
         }
 
         protected override UniTask<(string CaptureYaml, string MetadataYaml)> FetchCaptureDataAsync(
-            Metadata metadata, CancellationToken cancellationToken)
-        {
-            WasFetchCaptureDataAsyncCalled = true;
-            return UniTask.FromResult((FetchCaptureYamlResult, FetchMetadataYamlResult));
-        }
+            Metadata metadata, CancellationToken cancellationToken) =>
+            UniTask.FromResult((FetchCaptureYamlResult, FetchMetadataYamlResult));
     }
 }

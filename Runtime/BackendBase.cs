@@ -63,8 +63,9 @@ namespace Ukai
             var yamlPath = Path.Combine(destinationDirectory, fileName + ".yaml");
             var metaPath = Path.Combine(destinationDirectory, fileName + ".meta");
 
-            await File.WriteAllTextAsync(yamlPath, captureYaml, cancellationToken).ConfigureAwait(false);
-            await File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken).ConfigureAwait(false);
+            await UniTask.WhenAll(
+                File.WriteAllTextAsync(yamlPath, captureYaml, cancellationToken).AsUniTask(),
+                File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken).AsUniTask());
         }
 
         /// <inheritdoc/>
@@ -107,9 +108,9 @@ namespace Ukai
             MetadataYamlSerializer.Deserialize(metadataYaml);
 
         /// <summary>
-        /// Returns <paramref name="captureDateTime"/> formatted as "yyyyMMddHHmmssfff" (no extension).
+        /// Returns <paramref name="captureDateTime"/> formatted as <see cref="Config.CaptureTimestampFormat"/> (no extension).
         /// </summary>
         internal static string GetCaptureFileName(DateTime captureDateTime) =>
-            captureDateTime.ToString("yyyyMMddHHmmssfff");
+            captureDateTime.ToString(Config.CaptureTimestampFormat);
     }
 }

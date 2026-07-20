@@ -411,7 +411,7 @@ namespace Ukai.UI
 
         // --- Backend integration: Download / DeviceName buttons ---
 
-        private static string BuildMetaYaml(string? deviceUniqueIdentifier, bool uploaded, string title = "Test Capture")
+        private static string BuildMetaYaml(string deviceUniqueIdentifier, bool uploaded, string title = "Test Capture")
         {
             return $@"!Metadata
 captureConditions: !InitializeAction
@@ -436,7 +436,7 @@ uploaded: {(uploaded ? "true" : "false")}
 ";
         }
 
-        private (string YamlPath, string MetaPath) CreateCaptureFile(string? deviceUniqueIdentifier, bool uploaded)
+        private (string YamlPath, string MetaPath) CreateCaptureFile(string deviceUniqueIdentifier, bool uploaded)
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             File.WriteAllText(yamlPath, "---\n!NoteAction\n");

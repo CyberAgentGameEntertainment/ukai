@@ -20,7 +20,7 @@ namespace Ukai.Datastore
 
             var sut = DeviceNameMap.Parse(tsv);
 
-            Assert.That(sut.Entries, Is.EquivalentTo(new (string, string)[]
+            Assert.That(sut.Entries, Is.EquivalentTo(new[]
             {
                 ("device-1", "Alice"),
                 ("device-2", "Bob"),
@@ -37,7 +37,7 @@ namespace Ukai.Datastore
             var sut = DeviceNameMap.Parse(tsv);
 
             Assert.That(sut.Entries.Count, Is.EqualTo(2), "only the two well-formed lines should remain");
-            Assert.That(sut.Entries, Is.EquivalentTo(new (string, string)[]
+            Assert.That(sut.Entries, Is.EquivalentTo(new[]
             {
                 ("device-1", "Alice"),
                 ("device-2", "Bob"),
@@ -63,7 +63,7 @@ namespace Ukai.Datastore
 
             var sut = DeviceNameMap.Load(path);
 
-            Assert.That(sut.Entries, Is.EquivalentTo(new (string, string)[]
+            Assert.That(sut.Entries, Is.EquivalentTo(new[]
             {
                 ("device-1", "Alice"),
                 ("device-2", "Bob"),

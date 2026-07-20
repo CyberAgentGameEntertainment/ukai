@@ -4,7 +4,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -26,7 +25,7 @@ namespace Ukai.UI
         private readonly Dropdown _deviceDropdown = null!;
         private readonly InputField _queryInputField = null!;
         private readonly Dropdown _resultsDropdown = null!;
-        private readonly Text _metadataText = null!;
+        private readonly Text _metadataText;
         private readonly Button _searchButton = null!;
         private readonly Button _downloadButton = null!;
         private readonly Button _closeButton = null!;
@@ -236,7 +235,7 @@ namespace Ukai.UI
             {
                 var metadata = _searchResults[_resultsDropdown.value];
                 var destinationDirectory =
-                    Path.Combine(Config.BaseDirectory, metadata.CaptureConditions.DeviceUniqueIdentifier);
+                    Config.GetDownloadedDeviceDirectory(metadata.CaptureConditions.DeviceUniqueIdentifier);
                 await _config.Backend!.DownloadAsync(metadata, destinationDirectory, cancellationToken);
             }
             catch (OperationCanceledException)
