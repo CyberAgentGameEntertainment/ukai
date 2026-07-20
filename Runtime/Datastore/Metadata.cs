@@ -57,5 +57,10 @@ namespace Ukai.Datastore
         /// Duration of the capture in seconds.
         /// </summary>
         public float Duration { get; set; }
+
+        /// <summary>
+        /// True if this capture data has been uploaded to the backend at least once.
+        /// </summary>
+        public bool Uploaded { get; set; }
     }
 }

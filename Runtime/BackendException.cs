@@ -1,0 +1,22 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System;
+
+namespace Ukai
+{
+    /// <summary>
+    /// Represents a failure while communicating with an <see cref="IBackend"/> implementation.
+    /// </summary>
+    public sealed class BackendException : Exception
+    {
+        public BackendException(string message) : base(message)
+        {
+        }
+
+        public BackendException(string message, Exception innerException) : base(message, innerException)
+        {
+        }
+    }
+}

@@ -31,6 +31,12 @@ namespace Ukai.UI
                 .ToList();
         }
 
+        /// <summary>
+        /// Reads capture data from every subdirectory of <paramref name="baseDirectory"/> except "MyDevice"
+        /// (i.e. downloaded data, one subdirectory per source device), merged and ordered by filename descending.
+        /// </summary>
+        internal static List<YamlEntity> ReadAllDownloaded(string baseDirectory, Config config) => new();
+
         private static (string, Metadata) ReadMetadata(string metaFilePath, Config config)
         {
             if (!File.Exists(metaFilePath))

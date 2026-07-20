@@ -1,0 +1,30 @@
+{
+    "name": "Ukai.Backends.BigQuery",
+    "rootNamespace": "Ukai",
+    "references": [
+        "Ukai",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Google.Cloud.BigQuery.V2.dll",
+        "Google.Apis.Bigquery.v2.dll",
+        "Google.Apis.dll",
+        "Google.Apis.Auth.dll",
+        "Google.Apis.Core.dll",
+        "Google.Api.Gax.dll",
+        "Google.Api.Gax.Rest.dll",
+        "VYaml.dll",
+        "VYaml.Annotations.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS || ENABLE_CYBERAGENT_UKAI",
+        "ENABLE_CYBERAGENT_UKAI_BIGQUERY"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

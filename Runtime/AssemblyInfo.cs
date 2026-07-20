@@ -6,3 +6,4 @@ using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("Ukai.Editor")]
 [assembly: InternalsVisibleTo("Ukai.Tests")]
+[assembly: InternalsVisibleTo("Ukai.Backends.BigQuery")]

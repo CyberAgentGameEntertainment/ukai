@@ -17,7 +17,7 @@ namespace Ukai
     {
         CaptureDialog, Capturing, MetadataAfterCapture,
         ReplayDialog, Replaying, MetadataFromReplay,
-        ManageDialog, MetadataFromManage,
+        ManageDialog, MetadataFromManage, DownloadDialog, DeviceNameDialog,
         Exit,
     }
 

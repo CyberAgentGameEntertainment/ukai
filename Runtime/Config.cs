@@ -288,13 +288,10 @@ namespace Ukai
         };
 
         /// <summary>
-        /// Function to upload yaml, metadata, and screenshots to the backend.
+        /// Backend used to upload/download/search capture data and metadata.
+        /// Backend-integration UI (upload toggle, download/device-name buttons) is hidden when null.
         /// </summary>
-        /// <remarks>
-        /// This callback is kept as a public API for backend integration use cases.
-        /// As of this version, no UI component calls it — reconsider exposing it from the UI when a backend implementation is added.
-        /// </remarks>
-        public Func<Config, Awaitable>? UploadCaptureDataAsync { get; set; }
+        public IBackend? Backend { get; set; }
 
         /// <summary>
         /// <see cref="Canvas.sortingOrder"/> of <see cref="CapturingWindow"/>, <see cref="ActionSequenceWindow"/>, and visual indicators.
