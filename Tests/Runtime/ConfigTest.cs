@@ -247,6 +247,7 @@ screenshot:
                 LastActiveSceneName = "SampleScene",
                 ActionCount = 5,
                 Duration = 10.5f,
+                Uploaded = true,
             };
 
             var yaml = sut.SerializeToString(original);
@@ -259,6 +260,18 @@ screenshot:
             Assert.That(deserialized.LastActiveSceneName, Is.EqualTo("SampleScene"), "LastActiveSceneName");
             Assert.That(deserialized.ActionCount, Is.EqualTo(5), "ActionCount");
             Assert.That(deserialized.Duration, Is.EqualTo(10.5f).Within(0.001f), "Duration");
+            Assert.That(deserialized.Uploaded, Is.True, "Uploaded");
+        }
+
+        [Test]
+        public void DeserializeFromString_LegacyMetadataWithoutUploadedKey_UploadedIsFalse()
+        {
+            var sut = CreateSystemUnderTest();
+            const string legacyYaml = "title: Legacy Capture\ndescription: no uploaded key\n";
+
+            var deserialized = sut.DeserializeFromString<Metadata>(legacyYaml);
+
+            Assert.That(deserialized.Uploaded, Is.False);
         }
     }
 }

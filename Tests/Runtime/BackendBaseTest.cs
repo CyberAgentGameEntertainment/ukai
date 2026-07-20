@@ -1,0 +1,225 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using TestHelper.RuntimeInternals;
+using Ukai.Datastore;
+using Ukai.ReplayableActions;
+using Ukai.TestDoubles;
+
+namespace Ukai
+{
+    [TestFixture]
+    public class BackendBaseTest
+    {
+        private string _yamlFilePath;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _yamlFilePath = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(_yamlFilePath, "---\n!NoteAction\n");
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (File.Exists(_yamlFilePath)) File.Delete(_yamlFilePath);
+            var metaPath = Config.GetMetadataPath(_yamlFilePath);
+            if (File.Exists(metaPath)) File.Delete(metaPath);
+        }
+
+        // --- UploadAsync ---
+
+        [Test]
+        public async Task UploadAsync_NotUploaded_SendsCaptureYamlBody()
+        {
+            var metadata = new Metadata { Uploaded = false };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(sut.WasUploadCaptureDataAsyncCalled, Is.True);
+            Assert.That(sut.UploadedCaptureYaml, Is.Not.Null);
+        }
+
+        [Test]
+        public async Task UploadAsync_AlreadyUploaded_SendsNullCaptureYaml()
+        {
+            var metadata = new Metadata { Uploaded = true };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(sut.WasUploadCaptureDataAsyncCalled, Is.True);
+            Assert.That(sut.UploadedCaptureYaml, Is.Null);
+        }
+
+        [Test]
+        public async Task UploadAsync_BeforeMetadataUpload_SetsUploadedFlagOn()
+        {
+            var metadata = new Metadata { Uploaded = false };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(sut.WasUploadCaptureDataAsyncCalled, Is.True);
+            Assert.That(sut.UploadedMetadata?.Uploaded, Is.True);
+        }
+
+        [Test]
+        public async Task UploadAsync_Success_OverwritesLocalMetadataWithUploadedOn()
+        {
+            var metadata = new Metadata { Uploaded = false };
+            var sut = new SpyBackendBase();
+            var config = new Config();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            var metaPath = Config.GetMetadataPath(_yamlFilePath);
+            Assert.That(File.Exists(metaPath), Is.True, "local .meta file should be overwritten after upload");
+            var deserialized = config.DeserializeFromString<Metadata>(File.ReadAllText(metaPath));
+            Assert.That(deserialized.Uploaded, Is.True);
+        }
+
+        [Test]
+        public async Task UploadAsync_WithoutYamlPath_DoesNotChangeUploadedFlag()
+        {
+            var metadata = new Metadata { Uploaded = false };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata);
+
+            Assert.That(metadata.Uploaded, Is.False);
+        }
+
+        [Test]
+        public async Task UploadAsync_WithoutYamlPath_DoesNotOverwriteLocalMetadata()
+        {
+            var metadata = new Metadata { Uploaded = false };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata);
+
+            var metaPath = Config.GetMetadataPath(_yamlFilePath);
+            Assert.That(File.Exists(metaPath), Is.False);
+        }
+
+        [Test]
+        public void UploadAsync_TransportFailure_RestoresUploadedFlag()
+        {
+            var metadata = new Metadata { Uploaded = false };
+            var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
+
+            // The transport failure must actually be thrown (and rethrown by UploadAsync) for this
+            // scenario to be meaningful; otherwise "the flag is unchanged" would hold vacuously.
+            Assert.ThrowsAsync<BackendException>(async () => await sut.UploadAsync(metadata, _yamlFilePath));
+
+            Assert.That(metadata.Uploaded, Is.False);
+        }
+
+        [Test]
+        public void UploadAsync_TransportFailure_DoesNotOverwriteLocalMetadata()
+        {
+            var metadata = new Metadata { Uploaded = false };
+            var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
+
+            Assert.ThrowsAsync<BackendException>(async () => await sut.UploadAsync(metadata, _yamlFilePath));
+
+            var metaPath = Config.GetMetadataPath(_yamlFilePath);
+            Assert.That(File.Exists(metaPath), Is.False);
+        }
+
+        [Test]
+        public void UploadAsync_TransportFailure_Rethrows()
+        {
+            var metadata = new Metadata { Uploaded = false };
+            var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
+
+            Assert.ThrowsAsync<BackendException>(async () => await sut.UploadAsync(metadata, _yamlFilePath));
+        }
+
+        // --- DownloadAsync ---
+
+        [Test]
+        public async Task DownloadAsync_FetchSucceeds_SavesCaptureYamlToTimestampedFile()
+        {
+            var captureDateTime = new DateTime(2026, 1, 2, 3, 4, 5, 678);
+            var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
+            var sut = new SpyBackendBase
+            {
+                FetchCaptureYamlResult = "CAPTURE-YAML-BODY",
+                FetchMetadataYamlResult = "METADATA-YAML-BODY",
+            };
+            var destinationDirectory = CreateTempDestinationDirectory();
+
+            await sut.DownloadAsync(metadata, destinationDirectory);
+
+            var expectedFileName = captureDateTime.ToString("yyyyMMddHHmmssfff");
+            var yamlPath = Path.Combine(destinationDirectory, expectedFileName + ".yaml");
+            Assert.That(File.Exists(yamlPath), Is.True, "capture yaml file should be saved");
+            Assert.That(File.ReadAllText(yamlPath), Is.EqualTo("CAPTURE-YAML-BODY"));
+        }
+
+        [Test]
+        public async Task DownloadAsync_FetchSucceeds_SavesMetadataToTimestampedFile()
+        {
+            var captureDateTime = new DateTime(2026, 1, 2, 3, 4, 5, 678);
+            var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
+            var sut = new SpyBackendBase
+            {
+                FetchCaptureYamlResult = "CAPTURE-YAML-BODY",
+                FetchMetadataYamlResult = "METADATA-YAML-BODY",
+            };
+            var destinationDirectory = CreateTempDestinationDirectory();
+
+            await sut.DownloadAsync(metadata, destinationDirectory);
+
+            var expectedFileName = captureDateTime.ToString("yyyyMMddHHmmssfff");
+            var metaPath = Path.Combine(destinationDirectory, expectedFileName + ".meta");
+            Assert.That(File.Exists(metaPath), Is.True, "metadata file should be saved");
+            Assert.That(File.ReadAllText(metaPath), Is.EqualTo("METADATA-YAML-BODY"));
+        }
+
+        [Test]
+        public async Task DownloadAsync_DestinationDirectoryMissing_CreatesDirectory()
+        {
+            var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = DateTime.Now } };
+            var sut = new SpyBackendBase
+            {
+                FetchCaptureYamlResult = "CAPTURE-YAML-BODY",
+                FetchMetadataYamlResult = "METADATA-YAML-BODY",
+            };
+            var destinationDirectory = Path.Combine(CreateTempDestinationDirectory(), "missing-subdirectory");
+            Assume.That(Directory.Exists(destinationDirectory), Is.False);
+
+            await sut.DownloadAsync(metadata, destinationDirectory);
+
+            Assert.That(Directory.Exists(destinationDirectory), Is.True);
+        }
+
+        // --- GetCaptureFileName ---
+
+        [Test]
+        public void GetCaptureFileName_GivenDateTime_ReturnsTimestampFormat()
+        {
+            var dateTime = new DateTime(2026, 3, 4, 5, 6, 7, 89);
+
+            var actual = BackendBase.GetCaptureFileName(dateTime);
+
+            Assert.That(actual, Is.EqualTo(dateTime.ToString("yyyyMMddHHmmssfff")));
+        }
+
+        private static string CreateTempDestinationDirectory()
+        {
+            var seed = PathHelper.CreateTemporaryFilePath("yaml");
+            var directory = Path.Combine(Path.GetDirectoryName(seed)!, Path.GetFileNameWithoutExtension(seed) + "-dest");
+            Directory.CreateDirectory(directory);
+            return directory;
+        }
+    }
+}

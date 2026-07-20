@@ -14,8 +14,10 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
 
 namespace Ukai.UI
@@ -405,6 +407,393 @@ namespace Ukai.UI
 
             Canvas.ForceUpdateCanvases();
             await ScreenshotHelper.TakeScreenshotAsync();
+        }
+
+        // --- Backend integration: Download / DeviceName buttons ---
+
+        private static string BuildMetaYaml(string? deviceUniqueIdentifier, bool uploaded, string title = "Test Capture")
+        {
+            return $@"!Metadata
+captureConditions: !InitializeAction
+  schemaVersion: 6
+  captureDateTime: 2026-01-01T00:00:00.0000000+00:00
+  deviceUniqueIdentifier: {deviceUniqueIdentifier}
+  deviceName: TestDevice
+  deviceModel: TestModel
+  operatingSystem: TestOS
+  screenWidth: 800
+  screenHeight: 480
+  applicationVersion: 0.1.0
+  unityVersion: 6000.0.35f1
+  activeSceneName: Playground
+  timeoutSeconds: 1
+  frameCount: 1
+  unscaledTime: 1
+  screenshot:
+actionCount: 0
+title: '{title}'
+uploaded: {(uploaded ? "true" : "false")}
+";
+        }
+
+        private (string YamlPath, string MetaPath) CreateCaptureFile(string? deviceUniqueIdentifier, bool uploaded)
+        {
+            var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(yamlPath, "---\n!NoteAction\n");
+            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+            var metaPath = _config.MetadataPath;
+            File.WriteAllText(metaPath, BuildMetaYaml(deviceUniqueIdentifier, uploaded));
+            return (yamlPath, metaPath);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task BackendNotSet_DownloadAndDeviceNameButtonsAreHidden()
+        {
+            _config.Backend = null;
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var shortFinder = new GameObjectFinder(0.5D);
+            Exception downloadCaughtEx = null;
+            try
+            {
+                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "DownloadButton"));
+            }
+            catch (TimeoutException ex)
+            {
+                downloadCaughtEx = ex;
+            }
+
+            Exception deviceNameCaughtEx = null;
+            try
+            {
+                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "DeviceNameButton"));
+            }
+            catch (TimeoutException ex)
+            {
+                deviceNameCaughtEx = ex;
+            }
+
+            Assert.That(downloadCaughtEx, Is.Not.Null, "DownloadButton should not be active when Backend is not set");
+            Assert.That(deviceNameCaughtEx, Is.Not.Null, "DeviceNameButton should not be active when Backend is not set");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task BackendSet_DownloadAndDeviceNameButtonsAreVisible()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var downloadResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "DownloadButton"), interactable: true);
+            Assert.That(downloadResult.GameObject, Is.Not.Null);
+
+            var deviceNameResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "DeviceNameButton"), interactable: true);
+            Assert.That(deviceNameResult.GameObject, Is.Not.Null);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickDownloadButton_ReturnsDownload()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DownloadButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(ManageDialogResult.Download));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickDeviceNameButton_ReturnsDeviceName()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DeviceNameButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(ManageDialogResult.DeviceName));
+        }
+
+        // --- Source dropdown ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SourceDropdownMyDevice_ListsMyDeviceEntries()
+        {
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+            var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+            var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+            sourceDropdown.value = 0; // MyDevice
+            await Awaitable.NextFrameAsync();
+
+            var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+            var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
+            var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
+
+            Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(3), "MyDevice source should list the 3 test entries");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SourceDropdownDownload_ListsDownloadedEntries()
+        {
+            var originalBaseDirectory = Config.BaseDirectory;
+            try
+            {
+                var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
+                    "base-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
+                File.WriteAllText(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"), "---\n!NoteAction\n");
+                Config.BaseDirectory = baseDirectory;
+
+                _sut?.Dispose();
+                _sut = new ManageDialog(_config, TestYamlEntities());
+                _sut.ShowDialogAsync().Forget();
+                await Awaitable.NextFrameAsync();
+
+                var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+                var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+                var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+                sourceDropdown.value = 1; // Download
+                await Awaitable.NextFrameAsync();
+
+                var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+                var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
+                var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
+
+                Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(1), "Download source should list the downloaded entry");
+
+                // teardown
+                await Click("CloseButton");
+            }
+            finally
+            {
+                Config.BaseDirectory = originalBaseDirectory;
+            }
+        }
+
+        // --- Delete: backend integration ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeleteUploadedOwnDeviceDataWithBackend_ConfirmMessageMentionsBackendDeletion()
+        {
+            var (yamlPath, metaPath) = CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DeleteButton");
+            await Awaitable.NextFrameAsync();
+
+            var messageResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "Message"), reachable: false);
+            var message = messageResult.GameObject.GetComponent<Text>().text;
+            Assert.That(message, Does.Contain("backend").IgnoreCase.Or.Contain("cloud").IgnoreCase.Or.Contain("upload").IgnoreCase,
+                "Confirm message should mention backend deletion");
+
+            // teardown
+            await Click("DismissButton");
+            if (File.Exists(yamlPath)) File.Delete(yamlPath);
+            if (File.Exists(metaPath)) File.Delete(metaPath);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeleteUploadedOwnDeviceDataConfirmed_CallsDeleteAsyncThenDeletesLocalFiles()
+        {
+            var (yamlPath, metaPath) = CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
+            var spyBackend = new SpyBackend();
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DeleteButton");
+            await Awaitable.NextFrameAsync();
+            await Click("ConfirmButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.True, "DeleteAsync should be called for own-device uploaded data");
+            Assert.That(File.Exists(yamlPath), Is.False, "YAML should be deleted after backend deletion succeeds");
+            Assert.That(File.Exists(metaPath), Is.False, "metadata should be deleted after backend deletion succeeds");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeleteBackendFails_KeepsLocalFilesAndLogsError()
+        {
+            var (yamlPath, metaPath) = CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
+            var spyBackend = new SpyBackend { DeleteAsyncException = new BackendException("delete failed") };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("BackendException: delete failed"));
+
+            await Click("DeleteButton");
+            await Awaitable.NextFrameAsync();
+            await Click("ConfirmButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(File.Exists(yamlPath), Is.True, "YAML should be kept when backend deletion fails");
+            Assert.That(File.Exists(metaPath), Is.True, "metadata should be kept when backend deletion fails");
+
+            // teardown
+            await Click("CloseButton");
+            if (File.Exists(yamlPath)) File.Delete(yamlPath);
+            if (File.Exists(metaPath)) File.Delete(metaPath);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeleteOtherDeviceData_DeletesLocalOnly()
+        {
+            var (yamlPath, metaPath) = CreateCaptureFile("other-device-id", uploaded: true);
+            var spyBackend = new SpyBackend();
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DeleteButton");
+            await Awaitable.NextFrameAsync();
+            await Click("ConfirmButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.False, "DeleteAsync should not be called for other-device data");
+            Assert.That(File.Exists(yamlPath), Is.False, "YAML should still be deleted locally");
+            Assert.That(File.Exists(metaPath), Is.False, "metadata should still be deleted locally");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeleteNotUploadedData_DeletesLocalOnly()
+        {
+            var (yamlPath, metaPath) = CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: false);
+            var spyBackend = new SpyBackend();
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DeleteButton");
+            await Awaitable.NextFrameAsync();
+            await Click("ConfirmButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.False, "DeleteAsync should not be called for not-yet-uploaded data");
+            Assert.That(File.Exists(yamlPath), Is.False, "YAML should still be deleted locally");
+            Assert.That(File.Exists(metaPath), Is.False, "metadata should still be deleted locally");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task BackendSet_AllBottomButtonsFitWithinDialogWidth()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bodyResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBody"), reachable: false);
+            var bodyRt = bodyResult.GameObject.GetComponent<RectTransform>();
+            var bodyRect = UiLayoutUtils.GetLocalRect(bodyRt, bodyRt);
+
+            foreach (var buttonName in new[] { "CloseButton", "DeleteButton", "EditButton", "DownloadButton", "DeviceNameButton" })
+            {
+                var buttonResult = await s_finder.FindByMatcherAsync(
+                    new ComponentMatcher(typeof(Button), buttonName), interactable: true);
+                var buttonRt = buttonResult.GameObject.GetComponent<RectTransform>();
+                Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(buttonRt, bodyRt), bodyRect), Is.True,
+                    $"{buttonName} must fit within dialog width");
+            }
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description("Verify the screenshots from the following perspectives: download and device-name buttons visible within the dialog, no overlap with the existing bottom buttons, bottom buttons ordered left→right, label / background contrast")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task BackendSet_RendersDownloadAndDeviceNameButtons()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await ScreenshotHelper.TakeScreenshotAsync();
+
+            // teardown
+            await Click("CloseButton");
         }
     }
 }

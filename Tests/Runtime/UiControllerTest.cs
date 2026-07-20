@@ -13,6 +13,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.TestDoubles;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -474,6 +475,95 @@ screenshot: null
 
             // Cleanup
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task OpenManageDialogAsync_DownloadThenClose_ReturnsToManageDialog()
+        {
+            var path = CreateTempYamlFile();
+            var config = new Config
+            {
+                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                FilePath = path,
+                Backend = new SpyBackend(),
+            };
+            UiController.Instance.OpenManageDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DownloadButton");
+            await Awaitable.NextFrameAsync();
+
+            await Click("CloseButton"); // DownloadDialog's close
+            await Awaitable.NextFrameAsync();
+
+            var editResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
+            Assert.That(editResult.GameObject, Is.Not.Null, "ManageDialog should be shown again after DownloadDialog closes");
+
+            // Cleanup
+            await Click("CloseButton");
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task OpenManageDialogAsync_DeviceNameThenSave_ReturnsToManageDialog()
+        {
+            var path = CreateTempYamlFile();
+            var config = new Config
+            {
+                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                FilePath = path,
+                Backend = new SpyBackend(),
+            };
+            UiController.Instance.OpenManageDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DeviceNameButton");
+            await Awaitable.NextFrameAsync();
+
+            await Click("SaveButton"); // DeviceNameDialog's save
+            await Awaitable.NextFrameAsync();
+
+            var editResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
+            Assert.That(editResult.GameObject, Is.Not.Null, "ManageDialog should be shown again after DeviceNameDialog is saved");
+
+            // Cleanup
+            await Click("CloseButton");
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task OpenManageDialogAsync_DeviceNameThenCancel_ReturnsToManageDialog()
+        {
+            var path = CreateTempYamlFile();
+            var config = new Config
+            {
+                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                FilePath = path,
+                Backend = new SpyBackend(),
+            };
+            UiController.Instance.OpenManageDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("DeviceNameButton");
+            await Awaitable.NextFrameAsync();
+
+            await Click("CancelButton"); // DeviceNameDialog's cancel
+            await Awaitable.NextFrameAsync();
+
+            var editResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
+            Assert.That(editResult.GameObject, Is.Not.Null, "ManageDialog should be shown again after DeviceNameDialog is cancelled");
+
+            // Cleanup
+            await Click("CloseButton");
+            if (File.Exists(path)) File.Delete(path);
         }
     }
 }
