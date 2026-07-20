@@ -19,14 +19,19 @@ namespace Ukai.Backends.BigQuery
             _values = values;
         }
 
-        internal string? GetString(string fieldName) => null;
+        internal string? GetString(string fieldName) =>
+            _values.TryGetValue(fieldName, out var value) ? value as string : null;
 
-        internal bool? GetBool(string fieldName) => null;
+        internal bool? GetBool(string fieldName) =>
+            _values.TryGetValue(fieldName, out var value) ? value as bool? : null;
 
-        internal long? GetInt64(string fieldName) => null;
+        internal long? GetInt64(string fieldName) =>
+            _values.TryGetValue(fieldName, out var value) ? value as long? : null;
 
-        internal double? GetFloat64(string fieldName) => null;
+        internal double? GetFloat64(string fieldName) =>
+            _values.TryGetValue(fieldName, out var value) ? value as double? : null;
 
-        internal DateTime? GetTimestamp(string fieldName) => null;
+        internal DateTime? GetTimestamp(string fieldName) =>
+            _values.TryGetValue(fieldName, out var value) ? value as DateTime? : null;
     }
 }

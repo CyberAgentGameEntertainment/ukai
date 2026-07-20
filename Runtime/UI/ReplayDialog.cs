@@ -26,6 +26,7 @@ namespace Ukai.UI
         private const string PlayerPrefsKeyVerboseLog = PlayerPrefsKeyPrefix + "verbose-log";
         private const string PlayerPrefsKeyVisualiser = PlayerPrefsKeyPrefix + "visualiser";
         private readonly GameObject _dialogRoot;
+        private readonly Dropdown? _sourceDropdown;
         private readonly Dropdown _yamlFileDropdown = null!;
         private readonly Dropdown _delayModeDropdown = null!;
         private readonly InputField _finderTimeoutInputField = null!;
@@ -41,12 +42,14 @@ namespace Ukai.UI
         private readonly Button? _editMetadataButton;
 
         private readonly Config _config;
+        private readonly List<YamlEntity>? _testYamlEntities;
         private List<YamlEntity> _yamlEntities = null!;
 
         [SuppressMessage("ReSharper", "CognitiveComplexity")]
         public ReplayDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
             _config = config;
+            _testYamlEntities = testYamlEntities;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ReplayDialog");
@@ -63,6 +66,10 @@ namespace Ukai.UI
                         var delayMode = PlayerPrefs.GetInt(PlayerPrefsKeyDelayMode, (int)_config.DelayMode);
                         _delayModeDropdown = dropdown;
                         _delayModeDropdown.value = delayMode;
+                        break;
+                    case "Source":
+                        _sourceDropdown = dropdown;
+                        _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileDropdown());
                         break;
                     default:
                         Debug.LogError($"Unknown Dropdown: {dropdown.name}");
@@ -152,7 +159,7 @@ namespace Ukai.UI
 
             CreateCustomPropertyComponents();
 
-            DrawYamlFileDropdown(testYamlEntities);
+            DrawYamlFileDropdown();
         }
 
         private void CreateCustomPropertyComponents()
@@ -300,9 +307,12 @@ namespace Ukai.UI
             }
         }
 
-        private void DrawYamlFileDropdown(List<YamlEntity>? testYamlEntities = null)
+        private void DrawYamlFileDropdown()
         {
-            _yamlEntities = testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
+            var source = _sourceDropdown != null ? (YamlFileSource)_sourceDropdown.value : YamlFileSource.MyDevice;
+            _yamlEntities = source == YamlFileSource.Download
+                ? YamlEntity.ReadAllDownloaded(Config.BaseDirectory, _config)
+                : _testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
             if (_yamlEntities.Count == 0)
             {
                 Debug.LogWarning($"No YAML files found.");
@@ -323,8 +333,14 @@ namespace Ukai.UI
 
         private void ApplySettingsToConfig()
         {
-            var yamlEntity = _yamlEntities[_yamlFileDropdown.value];
-            _config.FilePath = yamlEntity.YamlFilePath;
+            // _yamlEntities can be empty when the selected Source has no entries (e.g. no files
+            // downloaded yet); the dialog remains operable, just without a selectable replay target.
+            YamlEntity? yamlEntity = _yamlEntities.Count > 0 ? _yamlEntities[_yamlFileDropdown.value] : null;
+            if (yamlEntity != null)
+            {
+                _config.FilePath = yamlEntity.Value.YamlFilePath;
+            }
+
             _config.DelayMode = (DelayMode)_delayModeDropdown.value;
 
             if (!string.IsNullOrEmpty(_finderTimeoutInputField.text) &&
@@ -339,7 +355,10 @@ namespace Ukai.UI
                 int.TryParse(_fastReplayPercentInputField.text, out var percent))
             {
                 _config.FastReplayPercent = percent;
-                _config.FastReplayActionCount = (int)(yamlEntity.ActionCount * (percent / 100f));
+                if (yamlEntity != null)
+                {
+                    _config.FastReplayActionCount = (int)(yamlEntity.Value.ActionCount * (percent / 100f));
+                }
             }
 
             if (!string.IsNullOrEmpty(_fastReplayTimeScaleInputField.text) &&

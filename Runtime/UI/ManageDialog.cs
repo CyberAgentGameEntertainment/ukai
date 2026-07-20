@@ -20,6 +20,7 @@ namespace Ukai.UI
         private const float ScreenshotMaxWidth = 320f - 20f;
 
         private readonly GameObject _dialogRoot;
+        private readonly Dropdown? _sourceDropdown;
         private readonly Dropdown _yamlFileDropdown = null!;
         private readonly RectTransform _detailContent;
         private readonly Text _metadataText;
@@ -27,13 +28,17 @@ namespace Ukai.UI
         private readonly Button _editButton = null!;
         private readonly Button _deleteButton = null!;
         private readonly Button _closeButton = null!;
+        private readonly Button? _downloadButton;
+        private readonly Button? _deviceNameButton;
 
         private readonly Config _config;
+        private readonly List<YamlEntity>? _testYamlEntities;
         private List<YamlEntity> _yamlEntities = null!;
 
         public ManageDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
             _config = config;
+            _testYamlEntities = testYamlEntities;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ManageDialog");
@@ -46,6 +51,10 @@ namespace Ukai.UI
                     case "YamlFile":
                         _yamlFileDropdown = dropdown;
                         _yamlFileDropdown.onValueChanged.AddListener(DrawMetadata);
+                        break;
+                    case "Source":
+                        _sourceDropdown = dropdown;
+                        _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileDropdown());
                         break;
                     default:
                         Debug.LogError($"Unknown Dropdown: {dropdown.name}");
@@ -66,18 +75,28 @@ namespace Ukai.UI
                     case "CloseButton":
                         _closeButton = button;
                         break;
+                    case "DownloadButton":
+                        _downloadButton = button;
+                        break;
+                    case "DeviceNameButton":
+                        _deviceNameButton = button;
+                        break;
                     default:
                         Debug.LogError($"Unknown Button: {button.name}");
                         break;
                 }
             }
 
+            var hasBackend = _config.Backend != null;
+            _downloadButton?.gameObject.SetActive(hasBackend);
+            _deviceNameButton?.gameObject.SetActive(hasBackend);
+
             _metadataText = _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "Metadata");
             _screenshotImage = _dialogRoot.GetComponentsInChildren<RawImage>().First(x => x.name == "Screenshot");
             _screenshotImage.texture = new Texture2D(0, 0);
             _detailContent = _metadataText.transform.parent.GetComponent<RectTransform>();
 
-            DrawYamlFileDropdown(testYamlEntities);
+            DrawYamlFileDropdown();
         }
 
         public void Dispose()
@@ -107,6 +126,20 @@ namespace Ukai.UI
             _deleteButton.onClick.RemoveAllListeners();
             _deleteButton.onClick.AddListener(() => HandleDeleteAsync(cancellationToken).Forget());
 
+            if (_downloadButton != null)
+            {
+                _downloadButton.onClick.RemoveAllListeners();
+                _downloadButton.onClick.AddListener(() =>
+                    completionSource.TrySetResult(ManageDialogResult.Download));
+            }
+
+            if (_deviceNameButton != null)
+            {
+                _deviceNameButton.onClick.RemoveAllListeners();
+                _deviceNameButton.onClick.AddListener(() =>
+                    completionSource.TrySetResult(ManageDialogResult.DeviceName));
+            }
+
             using (cancellationToken.Register(() => completionSource.TrySetCanceled(cancellationToken)))
             {
                 _dialogRoot.SetActive(true);
@@ -127,11 +160,35 @@ namespace Ukai.UI
             {
                 _deleteButton.interactable = false;
 
+                var metadata = _yamlEntities[_yamlFileDropdown.value].Metadata;
+                var shouldDeleteFromBackend =
+                    BackendRules.ShouldDeleteFromBackend(_config.Backend, metadata, SystemInfo.deviceUniqueIdentifier);
+                var message = shouldDeleteFromBackend
+                    ? "Delete this captured data from the backend and this device?"
+                    : "Delete this captured data?";
+
                 using var confirmDialog = new ConfirmDialog(_config);
-                var confirmed = await confirmDialog.ShowDialogAsync("Delete this captured data?", cancellationToken);
+                var confirmed = await confirmDialog.ShowDialogAsync(message, cancellationToken);
 
                 if (confirmed)
                 {
+                    if (shouldDeleteFromBackend)
+                    {
+                        try
+                        {
+                            await _config.Backend!.DeleteAsync(metadata, cancellationToken);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            throw;
+                        }
+                        catch (Exception e)
+                        {
+                            Debug.LogException(e);
+                            return; // keep local files when backend deletion fails
+                        }
+                    }
+
                     CapturedDataStore.Delete(_config);
                     DrawYamlFileDropdown();
                 }
@@ -153,9 +210,12 @@ namespace Ukai.UI
             }
         }
 
-        private void DrawYamlFileDropdown(List<YamlEntity>? testYamlEntities = null)
+        private void DrawYamlFileDropdown()
         {
-            _yamlEntities = testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
+            var source = _sourceDropdown != null ? (YamlFileSource)_sourceDropdown.value : YamlFileSource.MyDevice;
+            _yamlEntities = source == YamlFileSource.Download
+                ? YamlEntity.ReadAllDownloaded(Config.BaseDirectory, _config)
+                : _testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
 
             if (_yamlEntities.Count == 0)
             {

@@ -4,9 +4,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
+using Ukai.Internals.Serialization;
 
 namespace Ukai
 {
@@ -17,12 +19,53 @@ namespace Ukai
     public abstract class BackendBase : IBackend
     {
         /// <inheritdoc/>
-        public UniTask UploadAsync(Metadata metadata, string? yamlFilePath = null,
-            CancellationToken cancellationToken = default) => UniTask.CompletedTask;
+        public async UniTask UploadAsync(Metadata metadata, string? yamlFilePath = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (yamlFilePath == null)
+            {
+                return;
+            }
+
+            var previousUploaded = metadata.Uploaded;
+            string? captureYaml = null;
+            if (!previousUploaded)
+            {
+                captureYaml = await File.ReadAllTextAsync(yamlFilePath, cancellationToken).ConfigureAwait(false);
+            }
+
+            metadata.Uploaded = true;
+            var metadataYaml = SerializeMetadata(metadata);
+
+            try
+            {
+                await UploadCaptureDataAsync(metadata, metadataYaml, captureYaml, cancellationToken);
+            }
+            catch
+            {
+                metadata.Uploaded = previousUploaded;
+                throw;
+            }
+
+            var metaPath = Config.GetMetadataPath(yamlFilePath);
+            await File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken).ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
-        public UniTask DownloadAsync(Metadata metadata, string destinationDirectory,
-            CancellationToken cancellationToken = default) => UniTask.CompletedTask;
+        public async UniTask DownloadAsync(Metadata metadata, string destinationDirectory,
+            CancellationToken cancellationToken = default)
+        {
+            var (captureYaml, metadataYaml) = await FetchCaptureDataAsync(metadata, cancellationToken);
+
+            Directory.CreateDirectory(destinationDirectory);
+
+            var fileName = GetCaptureFileName(metadata.CaptureConditions.CaptureDateTime);
+            var yamlPath = Path.Combine(destinationDirectory, fileName + ".yaml");
+            var metaPath = Path.Combine(destinationDirectory, fileName + ".meta");
+
+            await File.WriteAllTextAsync(yamlPath, captureYaml, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken).ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
         public abstract UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
@@ -55,16 +98,18 @@ namespace Ukai
         /// <summary>
         /// Serializes <paramref name="metadata"/> using Ukai's default YAML conventions.
         /// </summary>
-        protected static string SerializeMetadata(Metadata metadata) => null!;
+        protected static string SerializeMetadata(Metadata metadata) => MetadataYamlSerializer.Serialize(metadata);
 
         /// <summary>
         /// Deserializes <paramref name="metadataYaml"/> using Ukai's default YAML conventions.
         /// </summary>
-        protected static Metadata DeserializeMetadata(string metadataYaml) => null!;
+        protected static Metadata DeserializeMetadata(string metadataYaml) =>
+            MetadataYamlSerializer.Deserialize(metadataYaml);
 
         /// <summary>
         /// Returns <paramref name="captureDateTime"/> formatted as "yyyyMMddHHmmssfff" (no extension).
         /// </summary>
-        internal static string GetCaptureFileName(DateTime captureDateTime) => null!;
+        internal static string GetCaptureFileName(DateTime captureDateTime) =>
+            captureDateTime.ToString("yyyyMMddHHmmssfff");
     }
 }

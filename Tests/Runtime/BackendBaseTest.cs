@@ -218,6 +218,12 @@ namespace Ukai
         {
             var seed = PathHelper.CreateTemporaryFilePath("yaml");
             var directory = Path.Combine(Path.GetDirectoryName(seed)!, Path.GetFileNameWithoutExtension(seed) + "-dest");
+            // PathHelper names this deterministically per test method, so a subdirectory created by a
+            // previous run (e.g. "missing-subdirectory") would otherwise leak into this run.
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
             Directory.CreateDirectory(directory);
             return directory;
         }

@@ -4,6 +4,7 @@
 
 using System;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -18,21 +19,28 @@ namespace Ukai.Backends.BigQuery
     /// </summary>
     public sealed class AccessTokenProviderCredential : ICredential, IHttpExecuteInterceptor
     {
+        private readonly Func<CancellationToken, UniTask<string>> _accessTokenProvider;
+
         public AccessTokenProviderCredential(Func<CancellationToken, UniTask<string>> accessTokenProvider)
         {
+            _accessTokenProvider = accessTokenProvider;
         }
 
         /// <inheritdoc/>
         public void Initialize(ConfigurableHttpClient httpClient)
         {
+            httpClient.MessageHandler.AddExecuteInterceptor(this);
         }
 
         /// <inheritdoc/>
-        public Task<string> GetAccessTokenForRequestAsync(string? authUri = null,
-            CancellationToken cancellationToken = default) => Task.FromResult<string>(null!);
+        public async Task<string> GetAccessTokenForRequestAsync(string? authUri = null,
+            CancellationToken cancellationToken = default) => await _accessTokenProvider(cancellationToken);
 
         /// <inheritdoc/>
-        public Task InterceptAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
+        public async Task InterceptAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var token = await _accessTokenProvider(cancellationToken);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
     }
 }

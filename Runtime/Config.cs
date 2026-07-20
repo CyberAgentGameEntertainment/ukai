@@ -261,31 +261,7 @@ namespace Ukai
         /// <remarks>
         /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
         /// </remarks>
-        public List<Type> ReplayableTypes { get; } = new()
-        {
-            // built-in actions
-            typeof(ClickAction),
-            typeof(ClickAndHoldAction),
-            typeof(DragAction),
-            typeof(InitializeAction),
-            typeof(MoveAction),
-            typeof(NoteAction),
-            typeof(SceneActivatedAction),
-            typeof(SceneLoadedAction),
-            typeof(SwipeAction),
-            typeof(TextInputAction),
-            typeof(ToggleAction),
-            typeof(TransformAction),
-            typeof(VerifyActiveSceneAction),
-
-            // built-in objects
-            typeof(ReplayableButton),
-            typeof(ReplayableObject),
-            typeof(ReplayableToggle),
-
-            // metadata of capture data
-            typeof(Metadata),
-        };
+        public List<Type> ReplayableTypes { get; } = new(SerializerOptionsFactory.DefaultReplayableTypes);
 
         /// <summary>
         /// Backend used to upload/download/search capture data and metadata.
@@ -320,30 +296,7 @@ namespace Ukai
         }
 
         internal YamlSerializerOptions GetOrCreateSerializerOptions()
-        {
-            if (_serializerOptions != null)
-                return _serializerOptions;
-
-            var tagToType = new Dictionary<string, Type>(ReplayableTypes.Count);
-            foreach (var type in ReplayableTypes)
-                tagToType["!" + type.Name] = type;
-
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(tagToType);
-            var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(tagToType);
-            var resolver = CompositeResolver.Create(new IYamlFormatterResolver[]
-            {
-                new UkaiResolver(actionFmt, objectFmt),
-                UnityResolver.Instance,
-                StandardResolver.Instance,
-            });
-
-            _serializerOptions = new YamlSerializerOptions
-            {
-                Resolver = resolver,
-                NamingConvention = NamingConvention.LowerCamelCase,
-            };
-            return _serializerOptions;
-        }
+            => _serializerOptions ??= SerializerOptionsFactory.Create(ReplayableTypes);
 
         internal byte[] SerializeToBytes<T>(T value)
             => YamlSerializer.Serialize(value, GetOrCreateSerializerOptions()).ToArray();

@@ -4,11 +4,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.BigQuery.V2;
 using Ukai.Datastore;
+using UnityEngine;
 
 namespace Ukai.Backends.BigQuery
 {
@@ -19,54 +21,101 @@ namespace Ukai.Backends.BigQuery
     public sealed class BigQueryBackend : BackendBase
     {
         public const string DefaultDatasetId = "ukai";
+        private const string CaptureDataTableId = "capture_data";
+        private const string DeviceNamesTableId = "device_names";
+
+        private readonly IQueryExecutor _queryExecutor;
+        private readonly string _captureDataTablePath;
+        private readonly string _deviceNamesTablePath;
 
         /// <summary>Wraps a pre-built client (custom endpoint, emulator, custom ICredential, etc.).</summary>
         public BigQueryBackend(BigQueryClient client, string datasetId = DefaultDatasetId)
+            : this(new BigQueryClientQueryExecutor(client), client.ProjectId, datasetId)
         {
         }
 
         /// <summary>Creates a client from a credential (service account JSON, access token, ADC).</summary>
         public BigQueryBackend(string projectId, GoogleCredential credential, string datasetId = DefaultDatasetId)
+            : this(BigQueryClient.Create(projectId, credential), datasetId)
         {
         }
 
         /// <summary>Creates a client that fetches/refreshes a short-lived access token via the provider on every request.</summary>
         public BigQueryBackend(string projectId, Func<CancellationToken, UniTask<string>> accessTokenProvider,
             string datasetId = DefaultDatasetId)
+            : this(new BigQueryClientBuilder
+            {
+                ProjectId = projectId,
+                Credential = new AccessTokenProviderCredential(accessTokenProvider),
+            }.Build(), datasetId)
         {
         }
 
         // Test seam. Production ctors delegate here after wrapping the client.
         internal BigQueryBackend(IQueryExecutor queryExecutor, string projectId, string datasetId)
         {
+            _queryExecutor = queryExecutor;
+            _captureDataTablePath = BigQuerySqlBuilder.BuildTablePath(projectId, datasetId, CaptureDataTableId);
+            _deviceNamesTablePath = BigQuerySqlBuilder.BuildTablePath(projectId, datasetId, DeviceNamesTableId);
         }
 
         /// <inheritdoc/>
-        public override UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
-            string? deviceUniqueIdentifier = null, CancellationToken cancellationToken = default) =>
-            UniTask.FromResult<IReadOnlyList<Metadata>>(null!);
+        public override async UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
+            string? deviceUniqueIdentifier = null, CancellationToken cancellationToken = default)
+        {
+            var querySpec = BigQuerySqlBuilder.BuildSearchCaptureData(_captureDataTablePath, query,
+                deviceUniqueIdentifier);
+            var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+            return rows.Select(row => DeserializeMetadata(row.GetString("metadata_yaml")!)).ToList();
+        }
 
         /// <inheritdoc/>
-        public override UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default) =>
-            UniTask.CompletedTask;
+        public override async UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default)
+        {
+            var conditions = metadata.CaptureConditions;
+            var querySpec = BigQuerySqlBuilder.BuildDeleteCaptureData(_captureDataTablePath,
+                conditions.DeviceUniqueIdentifier, conditions.CaptureDateTime);
+            await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+        }
 
         /// <inheritdoc/>
-        public override UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
-            FetchDeviceNameMapAsync(CancellationToken cancellationToken = default) =>
-            UniTask.FromResult<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>(null!);
+        public override async UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
+            FetchDeviceNameMapAsync(CancellationToken cancellationToken = default)
+        {
+            var querySpec = BigQuerySqlBuilder.BuildFetchDeviceNames(_deviceNamesTablePath);
+            var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+            return rows.Select(row =>
+                (row.GetString("device_unique_identifier")!, row.GetString("device_name")!)).ToList();
+        }
 
         /// <inheritdoc/>
-        // Identifier is stamped with SystemInfo.deviceUniqueIdentifier.
-        public override UniTask RegisterDeviceNameAsync(string deviceName,
-            CancellationToken cancellationToken = default) => UniTask.CompletedTask;
+        public override async UniTask RegisterDeviceNameAsync(string deviceName,
+            CancellationToken cancellationToken = default)
+        {
+            var querySpec = BigQuerySqlBuilder.BuildInsertDeviceName(_deviceNamesTablePath,
+                SystemInfo.deviceUniqueIdentifier, deviceName);
+            await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+        }
 
         /// <inheritdoc/>
-        protected override UniTask UploadCaptureDataAsync(Metadata metadata, string metadataYaml,
-            string? captureYaml, CancellationToken cancellationToken) => UniTask.CompletedTask;
+        protected override async UniTask UploadCaptureDataAsync(Metadata metadata, string metadataYaml,
+            string? captureYaml, CancellationToken cancellationToken)
+        {
+            var querySpec = BigQuerySqlBuilder.BuildInsertCaptureData(_captureDataTablePath, metadata, metadataYaml,
+                captureYaml);
+            await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+        }
 
         /// <inheritdoc/>
-        protected override UniTask<(string CaptureYaml, string MetadataYaml)> FetchCaptureDataAsync(
-            Metadata metadata, CancellationToken cancellationToken) =>
-            UniTask.FromResult<(string CaptureYaml, string MetadataYaml)>(default);
+        protected override async UniTask<(string CaptureYaml, string MetadataYaml)> FetchCaptureDataAsync(
+            Metadata metadata, CancellationToken cancellationToken)
+        {
+            var conditions = metadata.CaptureConditions;
+            var querySpec = BigQuerySqlBuilder.BuildFetchCaptureData(_captureDataTablePath,
+                conditions.DeviceUniqueIdentifier, conditions.CaptureDateTime);
+            var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+            var row = rows[0];
+            return (row.GetString("capture_yaml")!, row.GetString("metadata_yaml")!);
+        }
     }
 }

@@ -5,6 +5,9 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Ukai.UI
 {
@@ -13,19 +16,130 @@ namespace Ukai.UI
     /// </summary>
     internal sealed class DeviceNameDialog : IDisposable
     {
+        private const string PlayerPrefsKeyDeviceName = "ukai.ui.devicenamedialog.device-name";
+
+        private readonly GameObject _dialogRoot;
+        private readonly InputField _deviceNameInputField = null!;
+        private readonly Button _saveButton = null!;
+        private readonly Button _cancelButton = null!;
+
+        private readonly Config _config;
+
         public DeviceNameDialog(Config config)
         {
+            _config = config;
+
+            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
+            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DeviceNameDialog");
+            _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
+
+            foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
+            {
+                switch (inputField.name)
+                {
+                    case "DeviceName":
+                        _deviceNameInputField = inputField;
+                        _deviceNameInputField.text =
+                            PlayerPrefs.GetString(PlayerPrefsKeyDeviceName, SystemInfo.deviceName);
+                        break;
+                    default:
+                        Debug.LogError($"Unknown InputField: {inputField.name}");
+                        break;
+                }
+            }
+
+            foreach (var button in _dialogRoot.GetComponentsInChildren<Button>())
+            {
+                switch (button.name)
+                {
+                    case "SaveButton":
+                        _saveButton = button;
+                        break;
+                    case "CancelButton":
+                        _cancelButton = button;
+                        break;
+                    default:
+                        Debug.LogError($"Unknown Button: {button.name}");
+                        break;
+                }
+            }
         }
 
         public void Dispose()
         {
+            if (_dialogRoot == null)
+            {
+                return;
+            }
+
+            Object.Destroy(_dialogRoot);
         }
 
-        public UniTask<DeviceNameDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default) =>
-            UniTask.FromResult(default(DeviceNameDialogResult));
+        public async UniTask<DeviceNameDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default)
+        {
+            var completionSource = new UniTaskCompletionSource<DeviceNameDialogResult>();
+
+            _saveButton.onClick.RemoveAllListeners();
+            _saveButton.onClick.AddListener(() => HandleSaveAsync(completionSource, cancellationToken).Forget());
+
+            _cancelButton.onClick.RemoveAllListeners();
+            _cancelButton.onClick.AddListener(() =>
+                completionSource.TrySetResult(DeviceNameDialogResult.Cancel));
+
+            _dialogRoot.SetActive(true);
+            using (cancellationToken.Register(() => completionSource.TrySetCanceled(cancellationToken)))
+            {
+                try
+                {
+                    return await completionSource.Task;
+                }
+                finally
+                {
+                    _dialogRoot.SetActive(false);
+                }
+            }
+        }
+
+        private async UniTaskVoid HandleSaveAsync(
+            UniTaskCompletionSource<DeviceNameDialogResult> completionSource,
+            CancellationToken cancellationToken)
+        {
+            SetButtonsInteractable(false);
+            try
+            {
+                var deviceName = _deviceNameInputField.text;
+                PlayerPrefs.SetString(PlayerPrefsKeyDeviceName, deviceName);
+                PlayerPrefs.Save();
+
+                await _config.Backend!.RegisterDeviceNameAsync(deviceName, cancellationToken);
+
+                completionSource.TrySetResult(DeviceNameDialogResult.Save);
+            }
+            catch (OperationCanceledException)
+            {
+                completionSource.TrySetCanceled(cancellationToken);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                completionSource.TrySetResult(DeviceNameDialogResult.Save);
+            }
+            finally
+            {
+                SetButtonsInteractable(true);
+            }
+        }
+
+        private void SetButtonsInteractable(bool interactable)
+        {
+            _saveButton.interactable = interactable;
+            _cancelButton.interactable = interactable;
+        }
 
         internal static void ClearPlayerPrefs()
         {
+            PlayerPrefs.DeleteKey(PlayerPrefsKeyDeviceName);
+            PlayerPrefs.Save();
         }
     }
 }

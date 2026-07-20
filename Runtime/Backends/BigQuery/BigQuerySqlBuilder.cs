@@ -3,6 +3,9 @@
 // --------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using Google.Cloud.BigQuery.V2;
 using Ukai.Datastore;
 
 namespace Ukai.Backends.BigQuery
@@ -12,18 +15,58 @@ namespace Ukai.Backends.BigQuery
     /// </summary>
     internal static class BigQuerySqlBuilder
     {
+        private static readonly Regex ValidIdentifierPattern = new(@"^[A-Za-z0-9_\-]+$", RegexOptions.Compiled);
+
         /// <summary>
         /// Validates identifiers (alphanumeric/underscore/hyphen only, backticks rejected) and
         /// returns "project.dataset.table".
         /// </summary>
-        internal static string BuildTablePath(string projectId, string datasetId, string tableId) => null!;
+        internal static string BuildTablePath(string projectId, string datasetId, string tableId)
+        {
+            ValidateIdentifier(projectId);
+            ValidateIdentifier(datasetId);
+            ValidateIdentifier(tableId);
+            return $"{projectId}.{datasetId}.{tableId}";
+        }
 
         /// <summary>
         /// Builds an INSERT into the capture-data table, setting uploaded_at = CURRENT_TIMESTAMP().
         /// When <paramref name="captureYaml"/> is null, capture_yaml is bound as a typed-null String parameter.
         /// </summary>
         internal static QuerySpec BuildInsertCaptureData(string captureDataTablePath, Metadata metadata,
-            string metadataYaml, string? captureYaml) => default;
+            string metadataYaml, string? captureYaml)
+        {
+            var conditions = metadata.CaptureConditions;
+            var sql = $@"INSERT INTO `{captureDataTablePath}`
+(device_unique_identifier, capture_date_time, title, description, expected, device_model, operating_system,
+ application_version, last_active_scene_name, run_as_automated_test, action_count, duration,
+ capture_yaml, metadata_yaml, uploaded_at)
+VALUES
+(@device_unique_identifier, @capture_date_time, @title, @description, @expected, @device_model, @operating_system,
+ @application_version, @last_active_scene_name, @run_as_automated_test, @action_count, @duration,
+ @capture_yaml, @metadata_yaml, CURRENT_TIMESTAMP())";
+
+            var parameters = new List<BigQueryParameter>
+            {
+                new("device_unique_identifier", BigQueryDbType.String, conditions.DeviceUniqueIdentifier),
+                new("capture_date_time", BigQueryDbType.Timestamp,
+                    BigQueryTimestamp.ToUtcMicroseconds(conditions.CaptureDateTime)),
+                new("title", BigQueryDbType.String, metadata.Title),
+                new("description", BigQueryDbType.String, metadata.Description),
+                new("expected", BigQueryDbType.String, metadata.Expected),
+                new("device_model", BigQueryDbType.String, conditions.DeviceModel),
+                new("operating_system", BigQueryDbType.String, conditions.OperatingSystem),
+                new("application_version", BigQueryDbType.String, conditions.ApplicationVersion),
+                new("last_active_scene_name", BigQueryDbType.String, metadata.LastActiveSceneName),
+                new("run_as_automated_test", BigQueryDbType.Bool, metadata.RunAsAutomatedTest),
+                new("action_count", BigQueryDbType.Int64, (long)metadata.ActionCount),
+                new("duration", BigQueryDbType.Float64, (double)metadata.Duration),
+                new("capture_yaml", BigQueryDbType.String, captureYaml),
+                new("metadata_yaml", BigQueryDbType.String, metadataYaml),
+            };
+
+            return new QuerySpec(sql, parameters);
+        }
 
         /// <summary>
         /// Builds a search over the latest row per identifier (ROW_NUMBER), case-insensitive partial match
@@ -32,29 +75,119 @@ namespace Ukai.Backends.BigQuery
         /// capture_date_time descending.
         /// </summary>
         internal static QuerySpec BuildSearchCaptureData(string captureDataTablePath, string query,
-            string? deviceUniqueIdentifier) => default;
+            string? deviceUniqueIdentifier)
+        {
+            var devicePredicate = deviceUniqueIdentifier != null
+                ? "\n  AND device_unique_identifier = @device_unique_identifier"
+                : string.Empty;
+
+            var sql = $@"WITH latest AS (
+  SELECT *,
+    ROW_NUMBER() OVER (PARTITION BY device_unique_identifier, capture_date_time ORDER BY uploaded_at DESC) AS row_number
+  FROM `{captureDataTablePath}`
+)
+SELECT *
+FROM latest
+WHERE row_number = 1{devicePredicate}
+  AND (@query = '' OR CONTAINS_SUBSTR(COALESCE(title, ''), @query) OR CONTAINS_SUBSTR(COALESCE(description, ''), @query))
+ORDER BY capture_date_time DESC";
+
+            var parameters = new List<BigQueryParameter> { new("query", BigQueryDbType.String, query) };
+            if (deviceUniqueIdentifier != null)
+            {
+                parameters.Add(new BigQueryParameter("device_unique_identifier", BigQueryDbType.String,
+                    deviceUniqueIdentifier));
+            }
+
+            return new QuerySpec(sql, parameters);
+        }
 
         /// <summary>
         /// Builds a single query that fetches the latest metadata_yaml and the latest non-null capture_yaml.
         /// </summary>
         internal static QuerySpec BuildFetchCaptureData(string captureDataTablePath,
-            string deviceUniqueIdentifier, DateTime captureDateTime) => default;
+            string deviceUniqueIdentifier, DateTime captureDateTime)
+        {
+            var sql = $@"SELECT
+  (SELECT metadata_yaml FROM `{captureDataTablePath}`
+    WHERE device_unique_identifier = @device_unique_identifier AND capture_date_time = @capture_date_time
+    ORDER BY uploaded_at DESC LIMIT 1) AS metadata_yaml,
+  (SELECT capture_yaml FROM `{captureDataTablePath}`
+    WHERE device_unique_identifier = @device_unique_identifier AND capture_date_time = @capture_date_time
+      AND capture_yaml IS NOT NULL
+    ORDER BY uploaded_at DESC LIMIT 1) AS capture_yaml";
+
+            var parameters = new List<BigQueryParameter>
+            {
+                new("device_unique_identifier", BigQueryDbType.String, deviceUniqueIdentifier),
+                new("capture_date_time", BigQueryDbType.Timestamp,
+                    BigQueryTimestamp.ToUtcMicroseconds(captureDateTime)),
+            };
+
+            return new QuerySpec(sql, parameters);
+        }
 
         /// <summary>
         /// Builds a DELETE for all rows of the given identifier. Zero affected rows is treated as success.
         /// </summary>
         internal static QuerySpec BuildDeleteCaptureData(string captureDataTablePath,
-            string deviceUniqueIdentifier, DateTime captureDateTime) => default;
+            string deviceUniqueIdentifier, DateTime captureDateTime)
+        {
+            var sql = $@"DELETE FROM `{captureDataTablePath}`
+WHERE device_unique_identifier = @device_unique_identifier
+  AND capture_date_time = @capture_date_time";
+
+            var parameters = new List<BigQueryParameter>
+            {
+                new("device_unique_identifier", BigQueryDbType.String, deviceUniqueIdentifier),
+                new("capture_date_time", BigQueryDbType.Timestamp,
+                    BigQueryTimestamp.ToUtcMicroseconds(captureDateTime)),
+            };
+
+            return new QuerySpec(sql, parameters);
+        }
 
         /// <summary>
         /// Builds a query for the latest device_name per identifier (ordered by updated_at descending).
         /// </summary>
-        internal static QuerySpec BuildFetchDeviceNames(string deviceNamesTablePath) => default;
+        internal static QuerySpec BuildFetchDeviceNames(string deviceNamesTablePath)
+        {
+            var sql = $@"WITH latest AS (
+  SELECT *,
+    ROW_NUMBER() OVER (PARTITION BY device_unique_identifier ORDER BY updated_at DESC) AS row_number
+  FROM `{deviceNamesTablePath}`
+)
+SELECT device_unique_identifier, device_name
+FROM latest
+WHERE row_number = 1";
+
+            return new QuerySpec(sql, Array.Empty<BigQueryParameter>());
+        }
 
         /// <summary>
         /// Builds an INSERT into the device-names table.
         /// </summary>
         internal static QuerySpec BuildInsertDeviceName(string deviceNamesTablePath,
-            string deviceUniqueIdentifier, string deviceName) => default;
+            string deviceUniqueIdentifier, string deviceName)
+        {
+            var sql = $@"INSERT INTO `{deviceNamesTablePath}` (device_unique_identifier, device_name, updated_at)
+VALUES (@device_unique_identifier, @device_name, CURRENT_TIMESTAMP())";
+
+            var parameters = new List<BigQueryParameter>
+            {
+                new("device_unique_identifier", BigQueryDbType.String, deviceUniqueIdentifier),
+                new("device_name", BigQueryDbType.String, deviceName),
+            };
+
+            return new QuerySpec(sql, parameters);
+        }
+
+        private static void ValidateIdentifier(string identifier)
+        {
+            if (!ValidIdentifierPattern.IsMatch(identifier))
+            {
+                throw new Exception($"Invalid BigQuery identifier: '{identifier}'");
+            }
+        }
     }
 }

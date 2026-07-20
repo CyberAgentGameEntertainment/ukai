@@ -175,7 +175,13 @@ namespace Ukai
                     {
                         using var dialog = new ManageDialog(config);
                         var result = await dialog.ShowDialogAsync(cancellationToken);
-                        state = result == ManageDialogResult.Edit ? UiState.MetadataFromManage : UiState.Exit;
+                        state = result switch
+                        {
+                            ManageDialogResult.Edit => UiState.MetadataFromManage,
+                            ManageDialogResult.Download => UiState.DownloadDialog,
+                            ManageDialogResult.DeviceName => UiState.DeviceNameDialog,
+                            _ => UiState.Exit,
+                        };
                         break;
                     }
 
@@ -183,6 +189,22 @@ namespace Ukai
                     {
                         var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
                         using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
+                        await dialog.ShowDialogAsync(cancellationToken);
+                        state = UiState.ManageDialog;
+                        break;
+                    }
+
+                    case UiState.DownloadDialog:
+                    {
+                        using var dialog = new DownloadDialog(config);
+                        await dialog.ShowDialogAsync(cancellationToken);
+                        state = UiState.ManageDialog;
+                        break;
+                    }
+
+                    case UiState.DeviceNameDialog:
+                    {
+                        using var dialog = new DeviceNameDialog(config);
                         await dialog.ShowDialogAsync(cancellationToken);
                         state = UiState.ManageDialog;
                         break;

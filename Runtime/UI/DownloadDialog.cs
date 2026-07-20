@@ -3,8 +3,15 @@
 // --------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Datastore;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Ukai.UI
 {
@@ -13,15 +20,244 @@ namespace Ukai.UI
     /// </summary>
     internal sealed class DownloadDialog : IDisposable
     {
+        private const string AllDevicesLabel = "All";
+
+        private readonly GameObject _dialogRoot;
+        private readonly Dropdown _deviceDropdown = null!;
+        private readonly InputField _queryInputField = null!;
+        private readonly Dropdown _resultsDropdown = null!;
+        private readonly Text _metadataText = null!;
+        private readonly Button _searchButton = null!;
+        private readonly Button _downloadButton = null!;
+        private readonly Button _closeButton = null!;
+
+        private readonly Config _config;
+        private IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> _deviceNameMap =
+            Array.Empty<(string, string)>();
+        private IReadOnlyList<Metadata> _searchResults = Array.Empty<Metadata>();
+
         public DownloadDialog(Config config)
         {
+            _config = config;
+
+            var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
+            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DownloadDialog");
+            _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
+
+            foreach (var dropdown in _dialogRoot.GetComponentsInChildren<Dropdown>())
+            {
+                switch (dropdown.name)
+                {
+                    case "Device":
+                        _deviceDropdown = dropdown;
+                        break;
+                    case "Results":
+                        _resultsDropdown = dropdown;
+                        _resultsDropdown.onValueChanged.AddListener(DrawMetadata);
+                        break;
+                    default:
+                        Debug.LogError($"Unknown Dropdown: {dropdown.name}");
+                        break;
+                }
+            }
+
+            foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
+            {
+                switch (inputField.name)
+                {
+                    case "Query":
+                        _queryInputField = inputField;
+                        break;
+                    default:
+                        Debug.LogError($"Unknown InputField: {inputField.name}");
+                        break;
+                }
+            }
+
+            foreach (var button in _dialogRoot.GetComponentsInChildren<Button>())
+            {
+                switch (button.name)
+                {
+                    case "SearchButton":
+                        _searchButton = button;
+                        break;
+                    case "DownloadButton":
+                        _downloadButton = button;
+                        break;
+                    case "CloseButton":
+                        _closeButton = button;
+                        break;
+                    default:
+                        Debug.LogError($"Unknown Button: {button.name}");
+                        break;
+                }
+            }
+
+            _metadataText = _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "Metadata");
+
+            DrawDeviceDropdown();
         }
 
         public void Dispose()
         {
+            if (_dialogRoot == null)
+            {
+                return;
+            }
+
+            Object.Destroy(_dialogRoot);
         }
 
-        public UniTask<DownloadDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default) =>
-            UniTask.FromResult(default(DownloadDialogResult));
+        public async UniTask<DownloadDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default)
+        {
+            var completionSource = new UniTaskCompletionSource<DownloadDialogResult>();
+
+            _searchButton.onClick.RemoveAllListeners();
+            _searchButton.onClick.AddListener(() => HandleSearchAsync(cancellationToken).Forget());
+
+            _downloadButton.onClick.RemoveAllListeners();
+            _downloadButton.onClick.AddListener(() => HandleDownloadAsync(cancellationToken).Forget());
+
+            _closeButton.onClick.RemoveAllListeners();
+            _closeButton.onClick.AddListener(() => completionSource.TrySetResult(DownloadDialogResult.Close));
+
+            using (cancellationToken.Register(() => completionSource.TrySetCanceled(cancellationToken)))
+            {
+                _dialogRoot.SetActive(true);
+                await RefreshDeviceNameMapAsync(cancellationToken);
+                try
+                {
+                    return await completionSource.Task;
+                }
+                finally
+                {
+                    _dialogRoot.SetActive(false);
+                }
+            }
+        }
+
+        private async UniTask RefreshDeviceNameMapAsync(CancellationToken cancellationToken)
+        {
+            SetButtonsInteractable(false);
+            try
+            {
+                var backend = _config.Backend;
+                if (backend != null)
+                {
+                    var fetched = await backend.FetchDeviceNameMapAsync(cancellationToken);
+                    _deviceNameMap = fetched;
+                    new DeviceNameMap(fetched).Save(DeviceNameMap.DefaultPath);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                _deviceNameMap = DeviceNameMap.Load(DeviceNameMap.DefaultPath).Entries;
+            }
+            finally
+            {
+                DrawDeviceDropdown();
+                SetButtonsInteractable(true);
+            }
+        }
+
+        private void DrawDeviceDropdown()
+        {
+            _deviceDropdown.ClearOptions();
+            var options = new List<string> { AllDevicesLabel };
+            options.AddRange(_deviceNameMap.Select(entry => entry.DeviceName));
+            _deviceDropdown.AddOptions(options);
+            _deviceDropdown.RefreshShownValue();
+        }
+
+        private async UniTaskVoid HandleSearchAsync(CancellationToken cancellationToken)
+        {
+            SetButtonsInteractable(false);
+            try
+            {
+                var deviceUniqueIdentifier = _deviceDropdown.value == 0
+                    ? null
+                    : _deviceNameMap[_deviceDropdown.value - 1].DeviceUniqueIdentifier;
+
+                _searchResults = await _config.Backend!.SearchAsync(_queryInputField.text, deviceUniqueIdentifier,
+                    cancellationToken);
+
+                _resultsDropdown.ClearOptions();
+                _resultsDropdown.AddOptions(_searchResults.Select(m => m.Title ?? string.Empty).ToList());
+                _resultsDropdown.RefreshShownValue();
+
+                if (_searchResults.Count > 0)
+                {
+                    _resultsDropdown.value = 0;
+                    _resultsDropdown.onValueChanged.Invoke(0);
+                }
+                else
+                {
+                    _metadataText.text = string.Empty;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // silently exit on cancellation
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+            finally
+            {
+                SetButtonsInteractable(true);
+            }
+        }
+
+        private void DrawMetadata(int index)
+        {
+            if (_searchResults.Count == 0)
+            {
+                return;
+            }
+
+            _metadataText.text = _config.SerializeToString(_searchResults[index]);
+        }
+
+        private async UniTaskVoid HandleDownloadAsync(CancellationToken cancellationToken)
+        {
+            if (_searchResults.Count == 0)
+            {
+                return;
+            }
+
+            SetButtonsInteractable(false);
+            try
+            {
+                var metadata = _searchResults[_resultsDropdown.value];
+                var destinationDirectory =
+                    Path.Combine(Config.BaseDirectory, metadata.CaptureConditions.DeviceUniqueIdentifier);
+                await _config.Backend!.DownloadAsync(metadata, destinationDirectory, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // silently exit on cancellation
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+            finally
+            {
+                SetButtonsInteractable(true);
+            }
+        }
+
+        private void SetButtonsInteractable(bool interactable)
+        {
+            _searchButton.interactable = interactable;
+            _downloadButton.interactable = interactable;
+            _closeButton.interactable = interactable;
+        }
     }
 }

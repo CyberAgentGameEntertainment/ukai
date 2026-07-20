@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -17,6 +18,7 @@ namespace Ukai.UI
         private readonly InputField _descriptionInputField = null!;
         private readonly InputField _expectedInputField = null!;
         private readonly Toggle _runAsAutomatedTestToggle = null!;
+        private readonly Toggle? _uploadToggle;
         private readonly Button _saveButton = null!;
         private readonly Button? _saveAndReplayButton;
         private readonly Button _cancelButton = null!;
@@ -66,12 +68,15 @@ namespace Ukai.UI
                 }
             }
 
-            foreach (var toggle in _dialogRoot.GetComponentsInChildren<Toggle>())
+            foreach (var toggle in _dialogRoot.GetComponentsInChildren<Toggle>(true))
             {
                 switch (toggle.name)
                 {
                     case "RunAsAutomatedTest":
                         _runAsAutomatedTestToggle = toggle;
+                        break;
+                    case "Upload":
+                        _uploadToggle = toggle;
                         break;
                     default:
                         Debug.LogError($"Unknown Toggle: {toggle.name}");
@@ -107,6 +112,16 @@ namespace Ukai.UI
             {
                 _dialogTitleText.text = HeaderTextFor(_mode);
             }
+
+            if (_uploadToggle != null)
+            {
+                var hasBackend = _config.Backend != null;
+                _uploadToggle.gameObject.SetActive(hasBackend);
+                if (hasBackend)
+                {
+                    _uploadToggle.isOn = _metadata.Uploaded;
+                }
+            }
         }
 
         public void Dispose()
@@ -125,13 +140,19 @@ namespace Ukai.UI
 
             _saveButton.onClick.RemoveAllListeners();
             _saveButton.onClick.AddListener(() =>
-                completionSource.TrySetResult(MetadataDialogResult.Save));
+            {
+                DisableActionButtonsIfUploading();
+                completionSource.TrySetResult(MetadataDialogResult.Save);
+            });
 
             if (_saveAndReplayButton != null)
             {
                 _saveAndReplayButton.onClick.RemoveAllListeners();
                 _saveAndReplayButton.onClick.AddListener(() =>
-                    completionSource.TrySetResult(MetadataDialogResult.SaveAndReplay));
+                {
+                    DisableActionButtonsIfUploading();
+                    completionSource.TrySetResult(MetadataDialogResult.SaveAndReplay);
+                });
             }
 
             _cancelButton.onClick.RemoveAllListeners();
@@ -151,6 +172,11 @@ namespace Ukai.UI
                     _metadata.Expected = _expectedInputField.text;
                     _metadata.RunAsAutomatedTest = _runAsAutomatedTestToggle.isOn;
                     await SaveMetadata(cancellationToken);
+
+                    if (_uploadToggle != null && _uploadToggle.isOn)
+                    {
+                        await HandleUploadAsync(cancellationToken);
+                    }
                 }
 
                 _dialogRoot.SetActive(false);
@@ -191,6 +217,60 @@ namespace Ukai.UI
 
         private static string HeaderTextFor(MetadataDialogMode mode) =>
             mode == MetadataDialogMode.New ? "Enter Metadata" : "Edit Metadata";
+
+        private void DisableActionButtonsIfUploading()
+        {
+            if (_uploadToggle != null && _uploadToggle.isOn)
+            {
+                SetActionButtonsInteractable(false);
+            }
+        }
+
+        private async UniTask HandleUploadAsync(CancellationToken cancellationToken)
+        {
+            // SaveMetadata awaits a raw Task (File.WriteAllTextAsync); its continuation is not
+            // guaranteed to resume on the main thread, but everything below touches Unity UI objects.
+            await UniTask.SwitchToMainThread();
+
+            try
+            {
+                if (BackendRules.IsCapturedByOtherDevice(_metadata, SystemInfo.deviceUniqueIdentifier))
+                {
+                    using var confirmDialog = new ConfirmDialog(_config);
+                    var confirmed = await confirmDialog.ShowDialogAsync(
+                        "This capture data was recorded on another device. Overwrite the uploaded data?",
+                        cancellationToken);
+                    if (!confirmed)
+                    {
+                        return;
+                    }
+                }
+
+                await _config.Backend!.UploadAsync(_metadata, _config.FilePath, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                (_config.Logger ?? Debug.unityLogger).LogException(e);
+            }
+            finally
+            {
+                SetActionButtonsInteractable(true);
+            }
+        }
+
+        private void SetActionButtonsInteractable(bool interactable)
+        {
+            _saveButton.interactable = interactable;
+            _cancelButton.interactable = interactable;
+            if (_saveAndReplayButton != null)
+            {
+                _saveAndReplayButton.interactable = interactable;
+            }
+        }
 
         private async UniTask SaveMetadata(CancellationToken cancellationToken)
         {

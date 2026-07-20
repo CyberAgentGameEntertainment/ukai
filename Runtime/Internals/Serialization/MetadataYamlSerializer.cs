@@ -2,7 +2,9 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using System.Text;
 using Ukai.Datastore;
+using VYaml.Serialization;
 
 namespace Ukai.Internals.Serialization
 {
@@ -12,8 +14,19 @@ namespace Ukai.Internals.Serialization
     /// </summary>
     internal static class MetadataYamlSerializer
     {
-        internal static string Serialize(Metadata metadata) => null!;
+        private static readonly YamlSerializerOptions Options =
+            SerializerOptionsFactory.Create(SerializerOptionsFactory.DefaultReplayableTypes);
 
-        internal static Metadata Deserialize(string yaml) => null!;
+        internal static string Serialize(Metadata metadata)
+        {
+            var memory = YamlSerializer.Serialize(metadata, Options);
+            return Encoding.UTF8.GetString(memory.Span);
+        }
+
+        internal static Metadata Deserialize(string yaml)
+        {
+            var bytes = Encoding.UTF8.GetBytes(yaml);
+            return YamlSerializer.Deserialize<Metadata>(bytes, Options);
+        }
     }
 }

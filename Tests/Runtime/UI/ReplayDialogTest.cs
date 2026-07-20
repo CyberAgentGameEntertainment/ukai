@@ -678,9 +678,6 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             Assert.That(PlayerPrefs.HasKey(PlayerPrefsKeySource), Is.False, "Source selection must not be persisted");
-
-            // teardown
-            await Click("CloseButton");
         }
     }
 }

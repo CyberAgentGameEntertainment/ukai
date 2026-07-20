@@ -106,6 +106,12 @@ namespace Ukai.Datastore
             var seed = PathHelper.CreateTemporaryFilePath("tsv");
             var nestedDirectory = Path.Combine(Path.GetDirectoryName(seed)!, "nested-" + Path.GetFileNameWithoutExtension(seed));
             var path = Path.Combine(nestedDirectory, "DeviceNameMap.tsv");
+            // PathHelper names this deterministically per test method, so a directory created by a
+            // previous run would otherwise leak into this run.
+            if (Directory.Exists(nestedDirectory))
+            {
+                Directory.Delete(nestedDirectory, recursive: true);
+            }
             Assume.That(Directory.Exists(nestedDirectory), Is.False);
             var sut = new DeviceNameMap(new List<(string DeviceUniqueIdentifier, string DeviceName)> { ("device-1", "Alice") });
 

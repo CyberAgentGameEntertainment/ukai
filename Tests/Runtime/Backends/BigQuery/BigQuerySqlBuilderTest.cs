@@ -136,9 +136,11 @@ namespace Ukai.Backends.BigQuery
         [Test]
         public void BuildSearchCaptureData_NoDeviceFilter_OmitsDevicePredicate()
         {
+            // Checks the absence of a device *filter* rather than the SQL text: the latest-row-per-identifier
+            // ROW_NUMBER partition legitimately references device_unique_identifier even without a device filter.
             var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
 
-            Assert.That(spec.Sql, Does.Not.Contain("device_unique_identifier"));
+            Assert.That(spec.Parameters.Any(p => p.Name == "device_unique_identifier"), Is.False);
         }
 
         [Test]
