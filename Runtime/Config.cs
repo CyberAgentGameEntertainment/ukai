@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using TestHelper.UI.ScreenshotFilenameStrategies;
+using Ukai.Backends;
 using Ukai.Components;
 using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;

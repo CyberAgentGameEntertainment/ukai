@@ -4,7 +4,7 @@
 
 using System;
 
-namespace Ukai
+namespace Ukai.Backends
 {
     /// <summary>
     /// Represents a failure while communicating with an <see cref="IBackend"/> implementation.

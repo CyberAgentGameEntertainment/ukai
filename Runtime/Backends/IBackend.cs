@@ -7,7 +7,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
 
-namespace Ukai
+namespace Ukai.Backends
 {
     /// <summary>
     /// Abstraction for a backend that stores and retrieves capture data and metadata.

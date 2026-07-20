@@ -2,6 +2,7 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+using Ukai.Backends;
 using Ukai.Datastore;
 
 namespace Ukai.Internals

@@ -10,7 +10,7 @@ using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
 using Ukai.Internals.Serialization;
 
-namespace Ukai
+namespace Ukai.Backends
 {
     /// <summary>
     /// Base implementation of <see cref="IBackend"/> that provides the upload/download template methods
