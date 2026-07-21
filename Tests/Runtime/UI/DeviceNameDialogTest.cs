@@ -5,6 +5,7 @@
 #nullable enable
 
 using System;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -16,6 +17,7 @@ using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using Ukai.TestDoubles;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
 
 namespace Ukai.UI
@@ -213,6 +215,35 @@ namespace Ukai.UI
             var result = await resultTask;
 
             Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Cancel));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task RegisterDeviceNameFails_ShowsErrorDialogAndReturnsSave()
+        {
+            var spyBackend = new SpyBackend { RegisterDeviceNameAsyncException = new BackendException("register failed") };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: register failed"));
+
+            await TextInput("DeviceName", "New Device Name");
+            await Click("SaveButton");
+            await Awaitable.NextFrameAsync();
+
+            var errorResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
+            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when registering the device name fails");
+
+            await Click("OkButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Save), "dialog should still resolve as Save since the name is saved locally");
+            Assert.That(GetSavedDeviceNameFromPlayerPrefs(), Is.EqualTo("New Device Name"), "device name should remain saved in PlayerPrefs despite the backend failure");
         }
 
         [Test]

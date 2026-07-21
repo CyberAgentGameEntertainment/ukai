@@ -687,6 +687,13 @@ uploaded: {(uploaded ? "true" : "false")}
             await Click("ConfirmButton");
             await Awaitable.NextFrameAsync();
 
+            var errorResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
+            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when backend deletion fails");
+
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
             Assert.That(File.Exists(yamlPath), Is.True, "YAML should be kept when backend deletion fails");
             Assert.That(File.Exists(metaPath), Is.True, "metadata should be kept when backend deletion fails");
 

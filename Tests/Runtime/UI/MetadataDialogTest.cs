@@ -500,9 +500,16 @@ namespace Ukai.UI
 
             await Toggle("Upload", true);
             await Click("SaveButton");
+            await Awaitable.NextFrameAsync();
+
+            var errorResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
+            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when upload fails");
+
+            await Click("OkButton");
             var result = await resultTask;
 
-            Assert.That(result, Is.EqualTo(MetadataDialogResult.Save));
+            Assert.That(result, Is.EqualTo(MetadataDialogResult.Save), "dialog should still resolve as Save since metadata is saved locally");
         }
 
         [Test]

@@ -164,9 +164,17 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            var errorResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
+            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when fetching device names fails");
+
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
             var deviceResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Dropdown), "Device"));
             var deviceDropdown = deviceResult.GameObject.GetComponent<Dropdown>();
-            Assert.That(deviceDropdown.options.Select(o => o.text), Does.Contain("Existing Name"));
+            Assert.That(deviceDropdown.options.Select(o => o.text), Does.Contain("Existing Name"),
+                "device dropdown should fall back to the local TSV cache after the error dialog is dismissed");
 
             // teardown
             await Click("CloseButton");
@@ -361,6 +369,86 @@ namespace Ukai.UI
             var closeResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "CloseButton"), interactable: true);
             Assert.That(closeResult.GameObject, Is.Not.Null);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SearchFails_ShowsErrorDialogAndKeepsDialogOpen()
+        {
+            var spyBackend = new SpyBackend { SearchAsyncException = new BackendException("search failed") };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: search failed"));
+
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            var errorResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
+            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when search fails");
+
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "download dialog should remain open after search fails");
+
+            var searchResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
+            Assert.That(searchResult.GameObject, Is.Not.Null, "SearchButton should be interactable again after the error dialog is dismissed");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DownloadFails_ShowsErrorDialogAndKeepsDialogOpen()
+        {
+            var spyBackend = new SpyBackend
+            {
+                SearchResult = new[] { CreateSearchResultMetadata("device-1", "Found Capture") },
+                DownloadAsyncException = new BackendException("download failed"),
+            };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            var resultsResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Dropdown), "Results"));
+            var resultsDropdown = resultsResult.GameObject.GetComponent<Dropdown>();
+            resultsDropdown.value = 0;
+            await Awaitable.NextFrameAsync();
+
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: download failed"));
+
+            await Click("DownloadButton");
+            await Awaitable.NextFrameAsync();
+
+            var errorResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
+            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when download fails");
+
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "download dialog should remain open after download fails");
+
+            var downloadResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "DownloadButton"), interactable: true);
+            Assert.That(downloadResult.GameObject, Is.Not.Null, "DownloadButton should be interactable again after the error dialog is dismissed");
 
             // teardown
             await Click("CloseButton");

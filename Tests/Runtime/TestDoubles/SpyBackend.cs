@@ -28,9 +28,11 @@ namespace Ukai.TestDoubles
         public string? SearchedDeviceUniqueIdentifier { get; private set; }
         public IReadOnlyList<Metadata> SearchResult { get; set; } = Array.Empty<Metadata>();
         public UniTaskCompletionSource? SearchGate { get; set; }
+        public Exception? SearchAsyncException { get; set; }
 
         public bool WasDownloadAsyncCalled { get; private set; }
         public string? DownloadDestinationDirectory { get; private set; }
+        public Exception? DownloadAsyncException { get; set; }
 
         public bool WasDeleteAsyncCalled { get; private set; }
         public Exception? DeleteAsyncException { get; set; }
@@ -43,6 +45,7 @@ namespace Ukai.TestDoubles
         public bool WasRegisterDeviceNameAsyncCalled { get; private set; }
         public string? RegisteredDeviceName { get; private set; }
         public UniTaskCompletionSource? RegisterDeviceNameGate { get; set; }
+        public Exception? RegisterDeviceNameAsyncException { get; set; }
 
         public async UniTask UploadAsync(Metadata metadata, string? yamlFilePath = null,
             CancellationToken cancellationToken = default)
@@ -71,6 +74,11 @@ namespace Ukai.TestDoubles
                 await SearchGate.Task;
             }
 
+            if (SearchAsyncException != null)
+            {
+                throw SearchAsyncException;
+            }
+
             return SearchResult;
         }
 
@@ -79,6 +87,12 @@ namespace Ukai.TestDoubles
         {
             WasDownloadAsyncCalled = true;
             DownloadDestinationDirectory = destinationDirectory;
+
+            if (DownloadAsyncException != null)
+            {
+                throw DownloadAsyncException;
+            }
+
             return UniTask.CompletedTask;
         }
 
@@ -115,6 +129,11 @@ namespace Ukai.TestDoubles
             if (RegisterDeviceNameGate != null)
             {
                 await RegisterDeviceNameGate.Task;
+            }
+
+            if (RegisterDeviceNameAsyncException != null)
+            {
+                throw RegisterDeviceNameAsyncException;
             }
         }
     }
