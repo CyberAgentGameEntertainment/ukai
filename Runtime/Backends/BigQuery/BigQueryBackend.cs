@@ -68,7 +68,7 @@ namespace Ukai.Backends.BigQuery
             var querySpec = BigQuerySqlBuilder.BuildSearchCaptureData(_captureDataTablePath, query,
                 deviceUniqueIdentifier);
             var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
-            return rows.Select(row => DeserializeMetadata(row.GetString("metadata_yaml")!)).ToList();
+            return rows.Select(row => DeserializeMetadata(row.GetString("metadata_raw_yaml")!)).ToList();
         }
 
         /// <inheritdoc/>
@@ -100,16 +100,16 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        protected override async UniTask UploadCaptureDataAsync(Metadata metadata, string metadataYaml,
-            string? captureYaml, CancellationToken cancellationToken)
+        protected override async UniTask UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml,
+            string? captureRawYaml, CancellationToken cancellationToken)
         {
-            var querySpec = BigQuerySqlBuilder.BuildInsertCaptureData(_captureDataTablePath, metadata, metadataYaml,
-                captureYaml);
+            var querySpec = BigQuerySqlBuilder.BuildInsertCaptureData(_captureDataTablePath, metadata,
+                metadataRawYaml, captureRawYaml);
             await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
         }
 
         /// <inheritdoc/>
-        protected override async UniTask<(string CaptureYaml, string MetadataYaml)> FetchCaptureDataAsync(
+        protected override async UniTask<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(
             Metadata metadata, CancellationToken cancellationToken)
         {
             var conditions = metadata.CaptureConditions;
@@ -117,7 +117,7 @@ namespace Ukai.Backends.BigQuery
                 conditions.DeviceUniqueIdentifier, conditions.CaptureDateTime);
             var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
             var row = rows[0];
-            return (row.GetString("capture_yaml")!, row.GetString("metadata_yaml")!);
+            return (row.GetString("capture_raw_yaml")!, row.GetString("metadata_raw_yaml")!);
         }
     }
 }

@@ -48,7 +48,7 @@ namespace Ukai
             await sut.UploadAsync(metadata, _yamlFilePath);
 
             Assert.That(sut.WasUploadCaptureDataAsyncCalled, Is.True);
-            Assert.That(sut.UploadedCaptureYaml, Is.Not.Null);
+            Assert.That(sut.UploadedCaptureRawYaml, Is.Not.Null);
         }
 
         [Test]
@@ -60,7 +60,7 @@ namespace Ukai
             await sut.UploadAsync(metadata, _yamlFilePath);
 
             Assert.That(sut.WasUploadCaptureDataAsyncCalled, Is.True);
-            Assert.That(sut.UploadedCaptureYaml, Is.Null);
+            Assert.That(sut.UploadedCaptureRawYaml, Is.Null);
         }
 
         [Test]
@@ -160,8 +160,8 @@ namespace Ukai
             var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
             var sut = new SpyBackendBase
             {
-                FetchCaptureYamlResult = "CAPTURE-YAML-BODY",
-                FetchMetadataYamlResult = "METADATA-YAML-BODY",
+                FetchCaptureRawYamlResult = "CAPTURE-YAML-BODY",
+                FetchMetadataRawYamlResult = "METADATA-YAML-BODY",
             };
             var destinationDirectory = CreateTempDestinationDirectory();
 
@@ -180,8 +180,8 @@ namespace Ukai
             var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
             var sut = new SpyBackendBase
             {
-                FetchCaptureYamlResult = "CAPTURE-YAML-BODY",
-                FetchMetadataYamlResult = "METADATA-YAML-BODY",
+                FetchCaptureRawYamlResult = "CAPTURE-YAML-BODY",
+                FetchMetadataRawYamlResult = "METADATA-YAML-BODY",
             };
             var destinationDirectory = CreateTempDestinationDirectory();
 
@@ -199,8 +199,8 @@ namespace Ukai
             var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = DateTime.Now } };
             var sut = new SpyBackendBase
             {
-                FetchCaptureYamlResult = "CAPTURE-YAML-BODY",
-                FetchMetadataYamlResult = "METADATA-YAML-BODY",
+                FetchCaptureRawYamlResult = "CAPTURE-YAML-BODY",
+                FetchMetadataRawYamlResult = "METADATA-YAML-BODY",
             };
             var destinationDirectory = Path.Combine(CreateTempDestinationDirectory(), "missing-subdirectory");
             Assume.That(Directory.Exists(destinationDirectory), Is.False);

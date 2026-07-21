@@ -30,18 +30,18 @@ namespace Ukai.Backends
             }
 
             var previousUploaded = metadata.Uploaded;
-            string? captureYaml = null;
+            string? captureRawYaml = null;
             if (!previousUploaded)
             {
-                captureYaml = await File.ReadAllTextAsync(yamlFilePath, cancellationToken);
+                captureRawYaml = await File.ReadAllTextAsync(yamlFilePath, cancellationToken);
             }
 
             metadata.Uploaded = true;
-            var metadataYaml = SerializeMetadata(metadata);
+            var metadataRawYaml = SerializeMetadata(metadata);
 
             try
             {
-                await UploadCaptureDataAsync(metadata, metadataYaml, captureYaml, cancellationToken);
+                await UploadCaptureDataAsync(metadata, metadataRawYaml, captureRawYaml, cancellationToken);
             }
             catch
             {
@@ -50,14 +50,14 @@ namespace Ukai.Backends
             }
 
             var metaPath = Config.GetMetadataPath(yamlFilePath);
-            await File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken);
+            await File.WriteAllTextAsync(metaPath, metadataRawYaml, cancellationToken);
         }
 
         /// <inheritdoc/>
         public async UniTask DownloadAsync(Metadata metadata, string destinationDirectory,
             CancellationToken cancellationToken = default)
         {
-            var (captureYaml, metadataYaml) = await FetchCaptureDataAsync(metadata, cancellationToken);
+            var (captureRawYaml, metadataRawYaml) = await FetchCaptureDataAsync(metadata, cancellationToken);
 
             Directory.CreateDirectory(destinationDirectory);
 
@@ -66,8 +66,8 @@ namespace Ukai.Backends
             var metaPath = Path.Combine(destinationDirectory, fileName + ".meta");
 
             await UniTask.WhenAll(
-                File.WriteAllTextAsync(yamlPath, captureYaml, cancellationToken).AsUniTask(),
-                File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken).AsUniTask());
+                File.WriteAllTextAsync(yamlPath, captureRawYaml, cancellationToken).AsUniTask(),
+                File.WriteAllTextAsync(metaPath, metadataRawYaml, cancellationToken).AsUniTask());
         }
 
         /// <inheritdoc/>
@@ -87,15 +87,15 @@ namespace Ukai.Backends
 
         /// <summary>
         /// Sends capture data to the backend transport.
-        /// When <paramref name="captureYaml"/> is null, only metadata is sent (uploaded flag already on).
+        /// When <paramref name="captureRawYaml"/> is null, only metadata is sent (uploaded flag already on).
         /// </summary>
-        protected abstract UniTask UploadCaptureDataAsync(Metadata metadata, string metadataYaml,
-            string? captureYaml, CancellationToken cancellationToken);
+        protected abstract UniTask UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml,
+            string? captureRawYaml, CancellationToken cancellationToken);
 
         /// <summary>
         /// Fetches the latest non-null capture YAML and the latest metadata YAML for <paramref name="metadata"/>.
         /// </summary>
-        protected abstract UniTask<(string CaptureYaml, string MetadataYaml)> FetchCaptureDataAsync(
+        protected abstract UniTask<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(
             Metadata metadata, CancellationToken cancellationToken);
 
         /// <summary>

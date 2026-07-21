@@ -33,20 +33,20 @@ namespace Ukai.Backends.BigQuery
 
         /// <summary>
         /// Builds an INSERT into the capture-data table, setting uploaded_at = CURRENT_TIMESTAMP().
-        /// When <paramref name="captureYaml"/> is null, capture_yaml is bound as a typed-null String parameter.
+        /// When <paramref name="captureRawYaml"/> is null, capture_raw_yaml is bound as a typed-null String parameter.
         /// </summary>
         internal static QuerySpec BuildInsertCaptureData(string captureDataTablePath, Metadata metadata,
-            string metadataYaml, string? captureYaml)
+            string metadataRawYaml, string? captureRawYaml)
         {
             var conditions = metadata.CaptureConditions;
             var sql = $@"INSERT INTO `{captureDataTablePath}`
 (device_unique_identifier, capture_date_time, title, description, expected, device_model, operating_system,
  application_version, last_active_scene_name, run_as_automated_test, action_count, duration,
- capture_yaml, metadata_yaml, uploaded_at)
+ capture_raw_yaml, metadata_raw_yaml, uploaded_at)
 VALUES
 (@device_unique_identifier, @capture_date_time, @title, @description, @expected, @device_model, @operating_system,
  @application_version, @last_active_scene_name, @run_as_automated_test, @action_count, @duration,
- @capture_yaml, @metadata_yaml, CURRENT_TIMESTAMP())";
+ @capture_raw_yaml, @metadata_raw_yaml, CURRENT_TIMESTAMP())";
 
             var parameters = new List<BigQueryParameter>
             {
@@ -63,8 +63,8 @@ VALUES
                 new("run_as_automated_test", BigQueryDbType.Bool, metadata.RunAsAutomatedTest),
                 new("action_count", BigQueryDbType.Int64, (long)metadata.ActionCount),
                 new("duration", BigQueryDbType.Float64, (double)metadata.Duration),
-                new("capture_yaml", BigQueryDbType.String, captureYaml),
-                new("metadata_yaml", BigQueryDbType.String, metadataYaml),
+                new("capture_raw_yaml", BigQueryDbType.String, captureRawYaml),
+                new("metadata_raw_yaml", BigQueryDbType.String, metadataRawYaml),
             };
 
             return new QuerySpec(sql, parameters);
@@ -105,19 +105,19 @@ ORDER BY capture_date_time DESC";
         }
 
         /// <summary>
-        /// Builds a single query that fetches the latest metadata_yaml and the latest non-null capture_yaml.
+        /// Builds a single query that fetches the latest metadata_raw_yaml and the latest non-null capture_raw_yaml.
         /// </summary>
         internal static QuerySpec BuildFetchCaptureData(string captureDataTablePath,
             string deviceUniqueIdentifier, DateTime captureDateTime)
         {
             var sql = $@"SELECT
-  (SELECT metadata_yaml FROM `{captureDataTablePath}`
+  (SELECT metadata_raw_yaml FROM `{captureDataTablePath}`
     WHERE device_unique_identifier = @device_unique_identifier AND capture_date_time = @capture_date_time
-    ORDER BY uploaded_at DESC LIMIT 1) AS metadata_yaml,
-  (SELECT capture_yaml FROM `{captureDataTablePath}`
+    ORDER BY uploaded_at DESC LIMIT 1) AS metadata_raw_yaml,
+  (SELECT capture_raw_yaml FROM `{captureDataTablePath}`
     WHERE device_unique_identifier = @device_unique_identifier AND capture_date_time = @capture_date_time
-      AND capture_yaml IS NOT NULL
-    ORDER BY uploaded_at DESC LIMIT 1) AS capture_yaml";
+      AND capture_raw_yaml IS NOT NULL
+    ORDER BY uploaded_at DESC LIMIT 1) AS capture_raw_yaml";
 
             return new QuerySpec(sql, BuildIdentifierParameters(deviceUniqueIdentifier, captureDateTime));
         }

@@ -22,11 +22,11 @@ namespace Ukai.TestDoubles
     {
         public bool WasUploadCaptureDataAsyncCalled { get; private set; }
         public Metadata? UploadedMetadata { get; private set; }
-        public string? UploadedCaptureYaml { get; private set; }
+        public string? UploadedCaptureRawYaml { get; private set; }
         public Exception? UploadCaptureDataAsyncException { get; set; }
 
-        public string FetchCaptureYamlResult { get; set; } = string.Empty;
-        public string FetchMetadataYamlResult { get; set; } = string.Empty;
+        public string FetchCaptureRawYamlResult { get; set; } = string.Empty;
+        public string FetchMetadataRawYamlResult { get; set; } = string.Empty;
 
         public override UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
             string? deviceUniqueIdentifier = null, CancellationToken cancellationToken = default) =>
@@ -43,12 +43,12 @@ namespace Ukai.TestDoubles
         public override UniTask RegisterDeviceNameAsync(string deviceName,
             CancellationToken cancellationToken = default) => UniTask.CompletedTask;
 
-        protected override UniTask UploadCaptureDataAsync(Metadata metadata, string metadataYaml,
-            string? captureYaml, CancellationToken cancellationToken)
+        protected override UniTask UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml,
+            string? captureRawYaml, CancellationToken cancellationToken)
         {
             WasUploadCaptureDataAsyncCalled = true;
             UploadedMetadata = metadata;
-            UploadedCaptureYaml = captureYaml;
+            UploadedCaptureRawYaml = captureRawYaml;
 
             if (UploadCaptureDataAsyncException != null)
             {
@@ -58,8 +58,8 @@ namespace Ukai.TestDoubles
             return UniTask.CompletedTask;
         }
 
-        protected override UniTask<(string CaptureYaml, string MetadataYaml)> FetchCaptureDataAsync(
+        protected override UniTask<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(
             Metadata metadata, CancellationToken cancellationToken) =>
-            UniTask.FromResult((FetchCaptureYamlResult, FetchMetadataYamlResult));
+            UniTask.FromResult((FetchCaptureRawYamlResult, FetchMetadataRawYamlResult));
     }
 }

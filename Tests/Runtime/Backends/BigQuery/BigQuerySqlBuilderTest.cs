@@ -73,21 +73,21 @@ namespace Ukai.Backends.BigQuery
         }
 
         [Test]
-        public void BuildInsertCaptureData_WithCaptureYaml_BindsCaptureYamlParameter()
+        public void BuildInsertCaptureData_WithCaptureRawYaml_BindsCaptureRawYamlParameter()
         {
             var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml", "capture-yaml-body");
 
-            var parameter = spec.Parameters.Single(p => p.Name == "capture_yaml");
+            var parameter = spec.Parameters.Single(p => p.Name == "capture_raw_yaml");
             Assert.That(parameter.Value, Is.EqualTo("capture-yaml-body"));
         }
 
         [Test]
         [Category("Acceptance")]
-        public void BuildInsertCaptureData_WithoutCaptureYaml_BindsTypedNullCaptureYamlParameter()
+        public void BuildInsertCaptureData_WithoutCaptureRawYaml_BindsTypedNullCaptureRawYamlParameter()
         {
             var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml", null);
 
-            var parameter = spec.Parameters.Single(p => p.Name == "capture_yaml");
+            var parameter = spec.Parameters.Single(p => p.Name == "capture_raw_yaml");
             Assert.That(parameter.Type, Is.EqualTo(BigQueryDbType.String));
             Assert.That(parameter.Value, Is.Null);
         }
@@ -170,20 +170,20 @@ namespace Ukai.Backends.BigQuery
         // --- BuildFetchCaptureData ---
 
         [Test]
-        public void BuildFetchCaptureData_Always_SelectsMetadataYamlFromLatestRow()
+        public void BuildFetchCaptureData_Always_SelectsMetadataRawYamlFromLatestRow()
         {
             var spec = BigQuerySqlBuilder.BuildFetchCaptureData(TablePath, "device-1", new DateTime(2026, 1, 1));
 
-            Assert.That(spec.Sql, Does.Contain("metadata_yaml"));
+            Assert.That(spec.Sql, Does.Contain("metadata_raw_yaml"));
         }
 
         [Test]
         [Category("Acceptance")]
-        public void BuildFetchCaptureData_Always_SelectsCaptureYamlFromLatestNonNullRow()
+        public void BuildFetchCaptureData_Always_SelectsCaptureRawYamlFromLatestNonNullRow()
         {
             var spec = BigQuerySqlBuilder.BuildFetchCaptureData(TablePath, "device-1", new DateTime(2026, 1, 1));
 
-            Assert.That(spec.Sql, Does.Contain("capture_yaml"));
+            Assert.That(spec.Sql, Does.Contain("capture_raw_yaml"));
             Assert.That(spec.Sql, Does.Contain("IS NOT NULL"));
         }
 
