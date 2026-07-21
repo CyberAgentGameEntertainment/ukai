@@ -1,3 +1,5 @@
+#nullable enable
+
 using Ukai.ReplayableActions;
 using VYaml.Annotations;
 

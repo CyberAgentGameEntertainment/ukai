@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 namespace Ukai.ReplayableActions.Utils
 {
     public class ParallelActionHelper

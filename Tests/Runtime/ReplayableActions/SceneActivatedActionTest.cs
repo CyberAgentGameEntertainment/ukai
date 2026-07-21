@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 #if UNITY_EDITOR
 using System.Threading.Tasks;
 using NUnit.Framework;

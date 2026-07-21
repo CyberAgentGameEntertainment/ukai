@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using UnityEngine;
 using VYaml.Emitter;
 using VYaml.Parser;

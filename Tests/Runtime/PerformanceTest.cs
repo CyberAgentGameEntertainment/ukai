@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 #if ENABLE_PERFORMANCE_TESTING
 using System.Collections;
 using System.IO;

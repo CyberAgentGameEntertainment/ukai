@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
