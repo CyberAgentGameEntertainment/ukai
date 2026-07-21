@@ -20,6 +20,35 @@ A capture and replay framework for games made with Unity.
 - [Google.Cloud.BigQuery.V2](https://www.nuget.org/packages/Google.Cloud.BigQuery.V2) v3.11.0 or newer — required for backend feature
 - [Google.Cloud.Storage.V1](https://www.nuget.org/packages/Google.Cloud.Storage.V1) v4.14.0 or newer — required for backend feature
 
+#### Code stripping with the backend feature
+
+When you build a player with managed code stripping (e.g., IL2CPP) and the backend
+feature enabled, put a `link.xml` under your `Assets/` folder — Unity ignores
+`link.xml` files inside UPM packages — to keep the types that the Google SDK
+populates via reflection:
+
+```xml
+<linker>
+    <!-- Required: REST request/response DTOs (Google.Apis.Bigquery.v2.Data.*) are
+         populated by Newtonsoft.Json via reflection; their members are not statically
+         referenced anywhere, so stripping would remove them. -->
+    <assembly fullname="Google.Apis.Bigquery.v2" preserve="all" ignoreIfMissing="1"/>
+    <!-- Required: OAuth2 token/credential DTOs (TokenResponse, JsonCredentialParameters,
+         etc.) are also deserialized via reflection. -->
+    <assembly fullname="Google.Apis.Auth" preserve="all" ignoreIfMissing="1"/>
+    <!-- Insurance: these assemblies are reached by static references from
+         Ukai.Backends.BigQuery and the entries above, so stripping should keep what is
+         actually used. They have not been verified against an IL2CPP build; trim them
+         only after testing your own build. -->
+    <assembly fullname="Google.Cloud.BigQuery.V2" preserve="all" ignoreIfMissing="1"/>
+    <assembly fullname="Google.Apis" preserve="all" ignoreIfMissing="1"/>
+    <assembly fullname="Google.Apis.Core" preserve="all" ignoreIfMissing="1"/>
+    <assembly fullname="Google.Api.Gax" preserve="all" ignoreIfMissing="1"/>
+    <assembly fullname="Google.Api.Gax.Rest" preserve="all" ignoreIfMissing="1"/>
+    <assembly fullname="Newtonsoft.Json" preserve="all" ignoreIfMissing="1"/>
+</linker>
+```
+
 ## Compatibility
 
 Legacy YamlDotNet-format capture files are readable for backward compatibility.
