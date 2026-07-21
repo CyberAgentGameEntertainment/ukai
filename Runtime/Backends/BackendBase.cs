@@ -33,7 +33,7 @@ namespace Ukai.Backends
             string? captureYaml = null;
             if (!previousUploaded)
             {
-                captureYaml = await File.ReadAllTextAsync(yamlFilePath, cancellationToken).ConfigureAwait(false);
+                captureYaml = await File.ReadAllTextAsync(yamlFilePath, cancellationToken);
             }
 
             metadata.Uploaded = true;
@@ -50,7 +50,7 @@ namespace Ukai.Backends
             }
 
             var metaPath = Config.GetMetadataPath(yamlFilePath);
-            await File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -65,15 +65,9 @@ namespace Ukai.Backends
             var yamlPath = Path.Combine(destinationDirectory, fileName + ".yaml");
             var metaPath = Path.Combine(destinationDirectory, fileName + ".meta");
 
-            // useCurrentSynchronizationContext: false for the same reason the raw Task awaits in
-            // UploadAsync use ConfigureAwait(false): AsUniTask() defaults to posting the completion
-            // to the current synchronization context, which deadlocks sync-over-async callers
-            // (e.g. Assert.ThrowsAsync) that block the main thread while waiting.
             await UniTask.WhenAll(
-                File.WriteAllTextAsync(yamlPath, captureYaml, cancellationToken)
-                    .AsUniTask(useCurrentSynchronizationContext: false),
-                File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken)
-                    .AsUniTask(useCurrentSynchronizationContext: false));
+                File.WriteAllTextAsync(yamlPath, captureYaml, cancellationToken).AsUniTask(),
+                File.WriteAllTextAsync(metaPath, metadataYaml, cancellationToken).AsUniTask());
         }
 
         /// <inheritdoc/>

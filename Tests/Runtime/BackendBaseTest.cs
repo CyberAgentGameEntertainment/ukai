@@ -7,6 +7,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.RuntimeInternals;
 using Ukai.Backends;
@@ -113,37 +114,41 @@ namespace Ukai
         }
 
         [Test]
-        public void UploadAsync_TransportFailure_RestoresUploadedFlag()
+        public async Task UploadAsync_TransportFailure_RestoresUploadedFlag()
         {
             var metadata = new Metadata { Uploaded = false };
             var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
 
             // The transport failure must actually be thrown (and rethrown by UploadAsync) for this
             // scenario to be meaningful; otherwise "the flag is unchanged" would hold vacuously.
-            Assert.ThrowsAsync<BackendException>(async () => await sut.UploadAsync(metadata, _yamlFilePath));
+            var caught = await CatchAsync<BackendException>(() => sut.UploadAsync(metadata, _yamlFilePath));
 
+            Assert.That(caught, Is.Not.Null);
             Assert.That(metadata.Uploaded, Is.False);
         }
 
         [Test]
-        public void UploadAsync_TransportFailure_DoesNotOverwriteLocalMetadata()
+        public async Task UploadAsync_TransportFailure_DoesNotOverwriteLocalMetadata()
         {
             var metadata = new Metadata { Uploaded = false };
             var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
 
-            Assert.ThrowsAsync<BackendException>(async () => await sut.UploadAsync(metadata, _yamlFilePath));
+            var caught = await CatchAsync<BackendException>(() => sut.UploadAsync(metadata, _yamlFilePath));
 
+            Assert.That(caught, Is.Not.Null);
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
             Assert.That(File.Exists(metaPath), Is.False);
         }
 
         [Test]
-        public void UploadAsync_TransportFailure_Rethrows()
+        public async Task UploadAsync_TransportFailure_Rethrows()
         {
             var metadata = new Metadata { Uploaded = false };
             var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
 
-            Assert.ThrowsAsync<BackendException>(async () => await sut.UploadAsync(metadata, _yamlFilePath));
+            var caught = await CatchAsync<BackendException>(() => sut.UploadAsync(metadata, _yamlFilePath));
+
+            Assert.That(caught, Is.Not.Null);
         }
 
         // --- DownloadAsync ---
@@ -215,6 +220,25 @@ namespace Ukai
             var actual = BackendBase.GetCaptureFileName(dateTime);
 
             Assert.That(actual, Is.EqualTo(dateTime.ToString("yyyyMMddHHmmssfff")));
+        }
+
+        // NUnit's Assert.ThrowsAsync blocks the calling thread while awaiting the delegate's Task,
+        // which deadlocks under Unity's SynchronizationContext when the continuation needs to resume
+        // on that same (blocked) thread. Awaiting directly in an async Task test method avoids the
+        // blocking wait entirely.
+        private static async Task<TException?> CatchAsync<TException>(Func<UniTask> action)
+            where TException : Exception
+        {
+            try
+            {
+                await action();
+            }
+            catch (TException e)
+            {
+                return e;
+            }
+
+            return null;
         }
 
         private static string CreateTempDestinationDirectory()
