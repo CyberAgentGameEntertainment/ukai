@@ -47,7 +47,8 @@ namespace Ukai.Backends.BigQuery
         [Category("Acceptance")]
         public void BuildTablePath_InvalidIdentifier_Throws(string identifier)
         {
-            Assert.Throws<Exception>(() => BigQuerySqlBuilder.BuildTablePath(identifier, "ukai", "capture_data"));
+            Assert.That(() => BigQuerySqlBuilder.BuildTablePath(identifier, "ukai", "capture_data"),
+                Throws.TypeOf<Exception>());
         }
 
         // --- BuildInsertCaptureData ---
