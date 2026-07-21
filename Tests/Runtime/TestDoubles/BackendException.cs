@@ -6,10 +6,10 @@
 
 using System;
 
-namespace Ukai.Backends
+namespace Ukai.TestDoubles
 {
     /// <summary>
-    /// Represents a failure while communicating with an <see cref="IBackend"/> implementation.
+    /// Exception thrown by the spy backends to simulate a failure while communicating with a backend.
     /// </summary>
     public sealed class BackendException : Exception
     {
