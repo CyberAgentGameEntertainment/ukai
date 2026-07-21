@@ -87,12 +87,14 @@ namespace Ukai.UI
         /// Shows the error dialog for an exception caught in a backend-operation catch block.
         /// </summary>
         /// <remarks>
-        /// Switches to the main thread first: the backend executor only guarantees a main-thread
-        /// return on success (it collects results on a worker thread and only switches back after
-        /// that completes), so a fault can reach this catch block while still off the main thread.
-        /// Constructing/showing a dialog off the main thread would throw, and the test double used
-        /// to fake <c>IBackend</c> always completes on the main thread, so omitting this switch
-        /// would pass every test while breaking with a real backend.
+        /// Switches to the main thread first: <c>IBackend</c> is a public extensibility point, and
+        /// even the bundled <c>BackendBase.UploadAsync</c>/<c>DownloadAsync</c> deliberately avoid
+        /// capturing the calling synchronization context (<c>ConfigureAwait(false)</c> /
+        /// <c>useCurrentSynchronizationContext: false</c>, to prevent sync-over-async test callers
+        /// from deadlocking), so a thrown exception is not guaranteed to reach this catch block on the
+        /// main thread. Constructing/showing a dialog off the main thread would throw, and the test
+        /// double used to fake <c>IBackend</c> always completes on the main thread, so omitting this
+        /// switch would pass every test while breaking with a real backend.
         /// </remarks>
         internal static async UniTask ShowAsync(Config config, string operationDescription, Exception exception,
             CancellationToken cancellationToken = default)

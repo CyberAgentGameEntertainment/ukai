@@ -163,7 +163,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             var shortFinder = new GameObjectFinder();
-            TimeoutException caughtEx = null;
+            TimeoutException? caughtEx = null;
             try
             {
                 await shortFinder.FindByNameAsync("BackgroundButton", reachable: true);

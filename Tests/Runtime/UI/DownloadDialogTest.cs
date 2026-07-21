@@ -98,6 +98,16 @@ namespace Ukai.UI
             };
         }
 
+        private static async UniTask ExpectErrorDialogAndDismissAsync(string assertMessage)
+        {
+            var errorResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
+            Assert.That(errorResult.GameObject, Is.Not.Null, assertMessage);
+
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+        }
+
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
@@ -164,12 +174,7 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var errorResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
-            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when fetching device names fails");
-
-            await Click("OkButton");
-            await Awaitable.NextFrameAsync();
+            await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when fetching device names fails");
 
             var deviceResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Dropdown), "Device"));
             var deviceDropdown = deviceResult.GameObject.GetComponent<Dropdown>();
@@ -391,12 +396,7 @@ namespace Ukai.UI
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
 
-            var errorResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
-            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when search fails");
-
-            await Click("OkButton");
-            await Awaitable.NextFrameAsync();
+            await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when search fails");
 
             Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "download dialog should remain open after search fails");
 
@@ -437,12 +437,7 @@ namespace Ukai.UI
             await Click("DownloadButton");
             await Awaitable.NextFrameAsync();
 
-            var errorResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
-            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when download fails");
-
-            await Click("OkButton");
-            await Awaitable.NextFrameAsync();
+            await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when download fails");
 
             Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "download dialog should remain open after download fails");
 
