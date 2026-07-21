@@ -158,6 +158,8 @@ namespace Ukai.UI
             {
                 Debug.LogException(e);
                 _deviceNameMap = DeviceNameMap.Load(DeviceNameMap.DefaultPath).Entries;
+                await ErrorDialog.ShowAsync(_config, "Failed to fetch device names from the backend.", e,
+                    cancellationToken);
             }
             finally
             {
@@ -208,6 +210,7 @@ namespace Ukai.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                await ErrorDialog.ShowAsync(_config, "Failed to search capture data.", e, cancellationToken);
             }
             finally
             {
@@ -247,6 +250,7 @@ namespace Ukai.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                await ErrorDialog.ShowAsync(_config, "Failed to download capture data.", e, cancellationToken);
             }
             finally
             {

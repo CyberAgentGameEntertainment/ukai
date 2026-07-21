@@ -67,7 +67,21 @@ namespace Ukai.UI
             await Click("OkButton");
             await resultTask;
 
-            Assert.That(resultTask.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+            // A UniTask backed by UniTaskCompletionSource cannot have its Status re-read after being
+            // awaited (the core invalidates its token on consumption), so completion is already proven
+            // by the await above completing without throwing; assert the dialog closed instead.
+            TimeoutException? caughtEx = null;
+            try
+            {
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "OkButton"),
+                    interactable: true);
+            }
+            catch (TimeoutException ex)
+            {
+                caughtEx = ex;
+            }
+
+            Assert.That(caughtEx, Is.Not.Null, "ErrorDialog should be closed after OK is clicked");
         }
 
         [Test]
@@ -76,6 +90,10 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowAsync_Shown_DisplaysOperationDescriptionAndExceptionMessage()
         {
+            // ShowAsync constructs its own ErrorDialog; dispose the SetUp-created _sut first so its
+            // idle "Message"/"OkButton" don't produce a duplicate match alongside ShowAsync's instance.
+            _sut.Dispose();
+
             var exception = new Exception("boom");
             var showTask = ErrorDialog.ShowAsync(_config, "Failed to upload capture data.", exception);
             await Awaitable.NextFrameAsync();
@@ -97,6 +115,10 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowAsync_InvokedFromThreadPoolThread_ShowsErrorDialog()
         {
+            // ShowAsync constructs its own ErrorDialog; dispose the SetUp-created _sut first so its
+            // idle "OkButton" doesn't produce a duplicate match alongside ShowAsync's instance.
+            _sut.Dispose();
+
             await UniTask.SwitchToThreadPool();
             var showTask = ErrorDialog.ShowAsync(_config, "Failed to upload capture data.", new Exception("boom"));
             await UniTask.SwitchToMainThread();

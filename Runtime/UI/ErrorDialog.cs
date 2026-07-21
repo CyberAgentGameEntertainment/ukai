@@ -19,30 +19,88 @@ namespace Ukai.UI
     /// </summary>
     internal sealed class ErrorDialog : IDisposable
     {
-        private readonly GameObject _dialogRoot = null!;
+        private readonly GameObject _dialogRoot;
         private readonly Text? _messageText;
         private readonly Button _okButton = null!;
 
         public ErrorDialog(Config config)
         {
+            var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
+            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ErrorDialog");
+            _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
+
+            foreach (var text in _dialogRoot.GetComponentsInChildren<Text>())
+            {
+                if (text.name == "Message")
+                {
+                    _messageText = text;
+                }
+            }
+
+            foreach (var button in _dialogRoot.GetComponentsInChildren<Button>())
+            {
+                switch (button.name)
+                {
+                    case "OkButton":
+                        _okButton = button;
+                        break;
+                    default:
+                        Debug.LogError($"Unknown Button: {button.name}");
+                        break;
+                }
+            }
         }
 
         public void Dispose()
         {
+            if (_dialogRoot == null) return;
+            Object.Destroy(_dialogRoot);
         }
 
-        public UniTask ShowDialogAsync(string message, CancellationToken cancellationToken = default)
+        public async UniTask ShowDialogAsync(string message, CancellationToken cancellationToken = default)
         {
-            return default;
+            if (_messageText != null)
+            {
+                _messageText.text = message;
+            }
+
+            var completionSource = new UniTaskCompletionSource();
+
+            _okButton.onClick.RemoveAllListeners();
+            _okButton.onClick.AddListener(() => completionSource.TrySetResult());
+
+            using (cancellationToken.Register(() => completionSource.TrySetCanceled(cancellationToken)))
+            {
+                _dialogRoot.SetActive(true);
+                try
+                {
+                    await completionSource.Task;
+                }
+                finally
+                {
+                    _dialogRoot.SetActive(false);
+                }
+            }
         }
 
         /// <summary>
         /// Shows the error dialog for an exception caught in a backend-operation catch block.
         /// </summary>
-        internal static UniTask ShowAsync(Config config, string operationDescription, Exception exception,
+        /// <remarks>
+        /// Switches to the main thread first: the backend executor only guarantees a main-thread
+        /// return on success (it collects results on a worker thread and only switches back after
+        /// that completes), so a fault can reach this catch block while still off the main thread.
+        /// Constructing/showing a dialog off the main thread would throw, and the test double used
+        /// to fake <c>IBackend</c> always completes on the main thread, so omitting this switch
+        /// would pass every test while breaking with a real backend.
+        /// </remarks>
+        internal static async UniTask ShowAsync(Config config, string operationDescription, Exception exception,
             CancellationToken cancellationToken = default)
         {
-            return default;
+            await UniTask.SwitchToMainThread();
+
+            using var dialog = new ErrorDialog(config);
+            await dialog.ShowDialogAsync(operationDescription + "\n" + exception.Message, cancellationToken);
         }
     }
 }

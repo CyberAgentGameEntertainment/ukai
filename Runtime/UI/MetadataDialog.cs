@@ -257,6 +257,7 @@ namespace Ukai.UI
             catch (Exception e)
             {
                 (_config.Logger ?? Debug.unityLogger).LogException(e);
+                await ErrorDialog.ShowAsync(_config, "Failed to upload capture data.", e, cancellationToken);
             }
             finally
             {

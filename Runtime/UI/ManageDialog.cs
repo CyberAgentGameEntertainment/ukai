@@ -215,6 +215,8 @@ namespace Ukai.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                await ErrorDialog.ShowAsync(_config, "Failed to delete capture data from the backend.", e,
+                    cancellationToken);
                 return false;
             }
         }

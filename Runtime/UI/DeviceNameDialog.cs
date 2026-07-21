@@ -124,6 +124,7 @@ namespace Ukai.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                await ErrorDialog.ShowAsync(_config, "Failed to register device name.", e, cancellationToken);
                 completionSource.TrySetResult(DeviceNameDialogResult.Save);
             }
             finally
