@@ -120,7 +120,7 @@ namespace Ukai.UI
             return null;
         }
 
-        private static void WriteStringToPlayerPrefs(string key, string value)
+        private static void WriteStringToPlayerPrefs(string key, string? value)
         {
             if (value == null)
             {
@@ -356,7 +356,7 @@ namespace Ukai.UI
         [TestCase(null, "foo", "foo")]
         [TestCase("bar", "foo", "bar")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_WithCustomStringProperty_ShowToggle(string savedValue, string defaultValue,
+        public async Task ShowDialogAsync_WithCustomStringProperty_ShowToggle(string? savedValue, string defaultValue,
             string expected)
         {
             const string Label = "Custom string prop";

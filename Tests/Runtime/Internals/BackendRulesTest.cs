@@ -14,7 +14,7 @@ namespace Ukai.Internals
     {
         private const string OwnDeviceUniqueIdentifier = "own-device-id";
 
-        private static Metadata CreateMetadata(string deviceUniqueIdentifier, bool uploaded = false)
+        private static Metadata CreateMetadata(string? deviceUniqueIdentifier, bool uploaded = false)
         {
             return new Metadata
             {
@@ -43,7 +43,7 @@ namespace Ukai.Internals
 
         [TestCase(null)]
         [TestCase("")]
-        public void IsCapturedByOtherDevice_MissingDeviceIdentifier_ReturnsTrue(string deviceUniqueIdentifier)
+        public void IsCapturedByOtherDevice_MissingDeviceIdentifier_ReturnsTrue(string? deviceUniqueIdentifier)
         {
             var metadata = CreateMetadata(deviceUniqueIdentifier);
 

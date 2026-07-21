@@ -325,11 +325,12 @@ namespace Ukai.UI
         [TestCase("")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task SaveWithUploadToggleOnAndMissingDeviceIdentifier_ShowsConfirmDialog(string deviceUniqueIdentifier)
+        public async Task SaveWithUploadToggleOnAndMissingDeviceIdentifier_ShowsConfirmDialog(
+            string? deviceUniqueIdentifier)
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = deviceUniqueIdentifier! };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             _sut.ShowDialogAsync().Forget();
