@@ -67,11 +67,8 @@ namespace Ukai.Internals.Serialization
         [Test]
         public void Deserialize_LegacyYamlWithUnknownKeys_LoadsRemainingFields()
         {
-            const string legacyYaml = "title: Legacy Capture\n" +
-                                       "description: has removed keys\n" +
-                                       "expected: This is expected\n" +
-                                       "runAsAutomatedTest: true\n" +
-                                       "uploaded: true\n";
+            const string legacyYaml =
+                "title: Legacy Capture\ndescription: has removed keys\nexpected: This is expected\nrunAsAutomatedTest: true\nuploaded: true\n";
 
             var deserialized = MetadataYamlSerializer.Deserialize(legacyYaml);
 

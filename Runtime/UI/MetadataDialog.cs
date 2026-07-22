@@ -69,14 +69,13 @@ namespace Ukai.UI
 
             foreach (var toggle in _dialogRoot.GetComponentsInChildren<Toggle>(true))
             {
-                switch (toggle.name)
+                if (toggle.name == "Upload")
                 {
-                    case "Upload":
-                        _uploadToggle = toggle;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Toggle: {toggle.name}");
-                        break;
+                    _uploadToggle = toggle;
+                }
+                else
+                {
+                    Debug.LogError($"Unknown Toggle: {toggle.name}");
                 }
             }
 
@@ -165,7 +164,7 @@ namespace Ukai.UI
                 {
                     _metadata.Title = _titleInputField.text;
                     _metadata.Description = _descriptionInputField.text;
-                    await SaveMetadata(cancellationToken);
+                    await SaveMetadataAsync(cancellationToken);
 
                     if (_uploadToggle != null && _uploadToggle.isOn)
                     {
@@ -222,7 +221,7 @@ namespace Ukai.UI
 
         private async UniTask HandleUploadAsync(CancellationToken cancellationToken)
         {
-            // SaveMetadata awaits a raw Task (File.WriteAllTextAsync); its continuation is not
+            // SaveMetadataAsync awaits a raw Task (File.WriteAllTextAsync); its continuation is not
             // guaranteed to resume on the main thread, but everything below touches Unity UI objects.
             await UniTask.SwitchToMainThread();
 
@@ -267,7 +266,7 @@ namespace Ukai.UI
             }
         }
 
-        private async UniTask SaveMetadata(CancellationToken cancellationToken)
+        private async UniTask SaveMetadataAsync(CancellationToken cancellationToken)
         {
             var yaml = _config.SerializeToString(_metadata);
             var path = _config.MetadataPath;
