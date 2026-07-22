@@ -38,12 +38,12 @@ namespace Ukai.TestDoubles
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
         /// </summary>
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
 
         /// <summary>
         /// Pageable or scrollable UI components (e.g., Scroll view, Carousel, Paged dialog) the <c>ClickTarget</c> is on.
         /// </summary>
-        public IReplayableObject Paginator { get; set; }
+        public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
         public int FrameCount { get; set; }
@@ -52,7 +52,7 @@ namespace Ukai.TestDoubles
         public float UnscaledTime { get; set; }
 
         /// <inheritdoc/>
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
@@ -93,7 +93,7 @@ namespace Ukai.TestDoubles
         /// <param name="button">Click target <c>GameObject</c> with a <see cref="UnityEngine.UI.Button"/></param>
         /// <param name="clickPosition">Click screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
-        public FakeClickAction(Button button, Vector2 clickPosition = default, string notes = null)
+        public FakeClickAction(Button button, Vector2 clickPosition = default, string? notes = null)
         {
             ClickTarget = new ReplayableButton(button);
             ClickPosition = clickPosition;
@@ -111,7 +111,7 @@ namespace Ukai.TestDoubles
         /// <param name="gameObject">Click target <see cref="UnityEngine.GameObject"/></param>
         /// <param name="clickPosition">Click screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
-        public FakeClickAction(GameObject gameObject, Vector2 clickPosition = default, string notes = null)
+        public FakeClickAction(GameObject gameObject, Vector2 clickPosition = default, string? notes = null)
         {
             ClickTarget = new ReplayableObject(gameObject);
             ClickPosition = clickPosition;

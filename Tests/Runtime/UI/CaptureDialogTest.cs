@@ -27,7 +27,7 @@ namespace Ukai.UI
     {
         private static readonly GameObjectFinder s_finder = new(0.1D);
         private Config _config;
-        private CaptureDialog _sut;
+        private CaptureDialog? _sut;
 
         [SetUp]
         public void SetUp()
@@ -82,7 +82,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickStartButton_ReturnsStart()
         {
-            var resultTask = _sut.ShowDialogAsync();
+            var resultTask = _sut!.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
             await Click("StartButton");
@@ -95,7 +95,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickCloseButton_ReturnsClose()
         {
-            var resultTask = _sut.ShowDialogAsync();
+            var resultTask = _sut!.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
             await Click("CloseButton");
@@ -108,7 +108,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickStartButton_SavesScreenshotScaleAsInt()
         {
-            var resultTask = _sut.ShowDialogAsync();
+            var resultTask = _sut!.ShowDialogAsync();
             await TextInput("ScreenshotScale", "50");
             await Click("StartButton");
             await resultTask;
@@ -122,7 +122,7 @@ namespace Ukai.UI
         public async Task ShowDialogAsync_CancellationRequested_TaskCanceled()
         {
             using var cts = new CancellationTokenSource();
-            var showTask = _sut.ShowDialogAsync(cts.Token);
+            var showTask = _sut!.ShowDialogAsync(cts.Token);
             await Awaitable.NextFrameAsync();
 
             cts.Cancel();
@@ -142,7 +142,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickCloseButton_NotSaveToPlayerPrefs()
         {
-            _sut.ShowDialogAsync().Forget();
+            _sut!.ShowDialogAsync().Forget();
             await TextInput("ScreenshotScale", "1");
             await Click("CloseButton");
 
@@ -153,7 +153,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_NotInputScreenshotScale_SetDefaultValue()
         {
-            _sut.ShowDialogAsync().Forget();
+            _sut!.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
             await Click("StartButton");
 
@@ -181,7 +181,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_InputScreenshotScale_SetInputValue()
         {
-            _sut.ShowDialogAsync().Forget();
+            _sut!.ShowDialogAsync().Forget();
             await TextInput("ScreenshotScale", "45");
             await Click("StartButton");
 
@@ -195,7 +195,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersBaselineLayout()
         {
-            _sut.ShowDialogAsync().Forget();
+            _sut!.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
             Canvas.ForceUpdateCanvases();

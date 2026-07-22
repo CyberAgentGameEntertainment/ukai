@@ -112,7 +112,7 @@ namespace Ukai.UI
             PlayerPrefs.Save();
         }
 
-        private static string GetStringFromPlayerPrefs(string key)
+        private static string? GetStringFromPlayerPrefs(string key)
         {
             if (PlayerPrefs.HasKey(key))
             {
@@ -630,7 +630,7 @@ namespace Ukai.UI
                 var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
                     "base-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
-                File.WriteAllText(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"), "---\n!NoteAction\n");
+                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"), "---\n!NoteAction\n");
                 Config.BaseDirectory = baseDirectory;
 
                 using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());

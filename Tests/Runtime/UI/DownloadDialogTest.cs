@@ -34,7 +34,7 @@ namespace Ukai.UI
         private static readonly GameObjectFinder s_finder = new(0.5D);
 
         private Config _config;
-        private DownloadDialog _sut;
+        private DownloadDialog? _sut;
         private string _originalBaseDirectory;
         private string _baseDirectory;
 
@@ -163,7 +163,7 @@ namespace Ukai.UI
         public async Task FetchDeviceNameMapFails_LogsErrorAndFallsBackToLocalTsv()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(DeviceNameMap.DefaultPath)!);
-            File.WriteAllText(DeviceNameMap.DefaultPath, "existing-device\tExisting Name\n");
+            await File.WriteAllTextAsync(DeviceNameMap.DefaultPath, "existing-device\tExisting Name\n");
             var spyBackend = new SpyBackend { FetchDeviceNameMapAsyncException = new BackendException("fetch failed") };
             _config.Backend = spyBackend;
             _sut?.Dispose();
@@ -294,7 +294,7 @@ namespace Ukai.UI
                 new ComponentMatcher(typeof(Text), "Metadata"), reachable: false);
             Assert.That(metadataResult.GameObject.GetComponent<Text>().text, Does.Contain("Found Capture"));
 
-            Exception screenshotCaughtEx = null;
+            Exception? screenshotCaughtEx = null;
             try
             {
                 await new GameObjectFinder(0.2D).FindByMatcherAsync(new ComponentMatcher(typeof(RawImage), "Screenshot"), reachable: true);

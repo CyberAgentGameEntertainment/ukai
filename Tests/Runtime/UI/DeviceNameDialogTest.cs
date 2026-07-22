@@ -32,7 +32,7 @@ namespace Ukai.UI
         private static readonly GameObjectFinder s_finder = new(0.5D);
 
         private Config _config;
-        private DeviceNameDialog _sut;
+        private DeviceNameDialog? _sut;
 
         public void Dispose()
         {
@@ -78,7 +78,7 @@ namespace Ukai.UI
             await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
         }
 
-        private static string GetSavedDeviceNameFromPlayerPrefs()
+        private static string? GetSavedDeviceNameFromPlayerPrefs()
         {
             return PlayerPrefs.HasKey(PlayerPrefsKeyDeviceName) ? PlayerPrefs.GetString(PlayerPrefsKeyDeviceName) : null;
         }

@@ -36,7 +36,7 @@ namespace Ukai.UI
 
         private Metadata _metadata;
         private Config _config;
-        private MetadataDialog _sut;
+        private MetadataDialog? _sut;
 
         public void Dispose()
         {
@@ -128,7 +128,7 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            Exception caughtEx = null;
+            Exception? caughtEx = null;
             try
             {
                 await s_shortFinder.FindByMatcherAsync(
@@ -167,7 +167,7 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            Exception caughtEx = null;
+            Exception? caughtEx = null;
             try
             {
                 await s_shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle), "Upload"));
@@ -282,7 +282,7 @@ namespace Ukai.UI
             await Click("SaveButton");
             await Awaitable.NextFrameAsync();
 
-            Exception caughtEx = null;
+            Exception? caughtEx = null;
             try
             {
                 await s_shortFinder.FindByMatcherAsync(
@@ -457,7 +457,7 @@ namespace Ukai.UI
             await resultTask;
 
             Assert.That(File.Exists(_config.MetadataPath), Is.True);
-            var deserialized = _config.DeserializeFromString<Metadata>(File.ReadAllText(_config.MetadataPath));
+            var deserialized = _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
             Assert.That(deserialized.Uploaded, Is.True);
 
             if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);

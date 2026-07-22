@@ -45,7 +45,7 @@ namespace Ukai.UI
         {
             var sut = new ActionIconPool(new Config());
 
-            Assert.That(() => sut.Rent(key1), Throws.TypeOf<ArgumentNullException>()
+            Assert.That(() => sut.Rent(key1!), Throws.TypeOf<ArgumentNullException>()
                 .And.Message.EqualTo("Primary key cannot be null or empty.\nParameter name: key1"));
         }
 

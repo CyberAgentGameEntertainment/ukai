@@ -189,7 +189,7 @@ namespace Ukai
         ///   <item>value (Type, object): Type and default-value of property. Supported types are <c>bool</c> and <c>string</c>.</item>
         /// </list>
         /// </summary>
-        public Dictionary<string, (Type, object)> CustomProperties { get; set; } = new();
+        public Dictionary<string, (Type, object?)> CustomProperties { get; set; } = new();
 
         /// <summary>
         /// Verbose logger used in <c>ReplayableAction</c>, <c>GameObjectFinder</c>, and <c>Operator</c> instance.

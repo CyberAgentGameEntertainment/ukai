@@ -1,2 +1,7 @@
 is_global = true
 dotnet_diagnostic.CS0618.severity = error
+
+# VSTHRD200: Use "Async" suffix for async methods
+# Test methods follow the Subject_Scenario naming convention and are invoked by the test runner via
+# reflection, not awaited by caller code, so the "Async" suffix convention does not apply to them.
+dotnet_diagnostic.VSTHRD200.severity = none

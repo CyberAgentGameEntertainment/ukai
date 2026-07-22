@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using Ukai.Backends.BigQuery.TestDoubles;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
 using UnityEngine;
@@ -120,7 +121,7 @@ namespace Ukai.Backends.BigQuery
                 },
             };
             var yamlPath = Path.Combine(CreateTempDirectory(), "capture.yaml");
-            File.WriteAllText(yamlPath, "---\n!NoteAction\n");
+            await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
 
             await sut.UploadAsync(metadata, yamlPath);
 
@@ -160,9 +161,9 @@ namespace Ukai.Backends.BigQuery
             var yamlPath = Path.Combine(destinationDirectory, expectedFileName + ".yaml");
             var metaPath = Path.Combine(destinationDirectory, expectedFileName + ".meta");
             Assert.That(File.Exists(yamlPath), Is.True);
-            Assert.That(File.ReadAllText(yamlPath), Is.EqualTo("CAPTURE-YAML-BODY"));
+            Assert.That(await File.ReadAllTextAsync(yamlPath), Is.EqualTo("CAPTURE-YAML-BODY"));
             Assert.That(File.Exists(metaPath), Is.True);
-            Assert.That(File.ReadAllText(metaPath), Is.EqualTo("METADATA-YAML-BODY"));
+            Assert.That(await File.ReadAllTextAsync(metaPath), Is.EqualTo("METADATA-YAML-BODY"));
         }
     }
 }

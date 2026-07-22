@@ -31,7 +31,7 @@ namespace Ukai.UI
     {
         private static readonly GameObjectFinder s_finder = new(0.5D);
         private Config _config;
-        private ManageDialog _sut;
+        private ManageDialog? _sut;
 
         public void Dispose()
         {
@@ -156,7 +156,7 @@ namespace Ukai.UI
         public async Task ShowDialogAsync_ClickDelete_ShowsConfirmDialog()
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(yamlPath, "---\n!NoteAction\n");
+            await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
@@ -184,10 +184,10 @@ namespace Ukai.UI
         public async Task ShowDialogAsync_DeleteConfirmed_DeletesFilesAndReloadsList()
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(yamlPath, "---\n!NoteAction\n");
+            await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
-            File.WriteAllText(metaPath, "title: test\n");
+            await File.WriteAllTextAsync(metaPath, "title: test\n");
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
@@ -214,7 +214,7 @@ namespace Ukai.UI
         public async Task ShowDialogAsync_DeleteDismissed_KeepsFiles()
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(yamlPath, "---\n!NoteAction\n");
+            await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
@@ -380,7 +380,7 @@ namespace Ukai.UI
 
             // The background button should NOT be reachable while ManageDialog is shown (scrim blocks it)
             var shortFinder = new GameObjectFinder();
-            TimeoutException caughtEx = null;
+            TimeoutException? caughtEx = null;
             try
             {
                 await shortFinder.FindByNameAsync("BackgroundButton", reachable: true);
@@ -438,13 +438,13 @@ uploaded: {(uploaded ? "true" : "false")}
 ";
         }
 
-        private (string YamlPath, string MetaPath) CreateCaptureFile(string deviceUniqueIdentifier, bool uploaded)
+        private async Task<(string YamlPath, string MetaPath)> CreateCaptureFile(string deviceUniqueIdentifier, bool uploaded)
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(yamlPath, "---\n!NoteAction\n");
+            await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
-            File.WriteAllText(metaPath, BuildMetaYaml(deviceUniqueIdentifier, uploaded));
+            await File.WriteAllTextAsync(metaPath, BuildMetaYaml(deviceUniqueIdentifier, uploaded));
             return (yamlPath, metaPath);
         }
 
@@ -460,7 +460,7 @@ uploaded: {(uploaded ? "true" : "false")}
             await Awaitable.NextFrameAsync();
 
             var shortFinder = new GameObjectFinder(0.5D);
-            Exception downloadCaughtEx = null;
+            Exception? downloadCaughtEx = null;
             try
             {
                 await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "DownloadButton"));
@@ -470,7 +470,7 @@ uploaded: {(uploaded ? "true" : "false")}
                 downloadCaughtEx = ex;
             }
 
-            Exception deviceNameCaughtEx = null;
+            Exception? deviceNameCaughtEx = null;
             try
             {
                 await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "DeviceNameButton"));
@@ -583,7 +583,7 @@ uploaded: {(uploaded ? "true" : "false")}
                 var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
                     "base-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
-                File.WriteAllText(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"), "---\n!NoteAction\n");
+                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"), "---\n!NoteAction\n");
                 Config.BaseDirectory = baseDirectory;
 
                 _sut?.Dispose();
@@ -619,7 +619,7 @@ uploaded: {(uploaded ? "true" : "false")}
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DeleteUploadedOwnDeviceDataWithBackend_ConfirmMessageMentionsBackendDeletion()
         {
-            var (yamlPath, metaPath) = CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
+            var (yamlPath, metaPath) = await CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
@@ -646,7 +646,7 @@ uploaded: {(uploaded ? "true" : "false")}
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DeleteUploadedOwnDeviceDataConfirmed_CallsDeleteAsyncThenDeletesLocalFiles()
         {
-            var (yamlPath, metaPath) = CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
+            var (yamlPath, metaPath) = await CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
             _sut?.Dispose();
@@ -672,7 +672,7 @@ uploaded: {(uploaded ? "true" : "false")}
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DeleteBackendFails_KeepsLocalFilesAndLogsError()
         {
-            var (yamlPath, metaPath) = CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
+            var (yamlPath, metaPath) = await CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: true);
             var spyBackend = new SpyBackend { DeleteAsyncException = new BackendException("delete failed") };
             _config.Backend = spyBackend;
             _sut?.Dispose();
@@ -708,7 +708,7 @@ uploaded: {(uploaded ? "true" : "false")}
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DeleteOtherDeviceData_DeletesLocalOnly()
         {
-            var (yamlPath, metaPath) = CreateCaptureFile("other-device-id", uploaded: true);
+            var (yamlPath, metaPath) = await CreateCaptureFile("other-device-id", uploaded: true);
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
             _sut?.Dispose();
@@ -733,7 +733,7 @@ uploaded: {(uploaded ? "true" : "false")}
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DeleteNotUploadedData_DeletesLocalOnly()
         {
-            var (yamlPath, metaPath) = CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: false);
+            var (yamlPath, metaPath) = await CreateCaptureFile(SystemInfo.deviceUniqueIdentifier, uploaded: false);
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
             _sut?.Dispose();

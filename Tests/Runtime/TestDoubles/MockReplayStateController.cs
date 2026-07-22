@@ -12,7 +12,7 @@ namespace Ukai.TestDoubles
     public class MockReplayStateController : IReplayStateController
     {
         public ReplayState State { get; set; }
-        public Action PauseDelegate { get; set; }
+        public Action? PauseDelegate { get; set; }
 
         public void Pause()
         {

@@ -233,7 +233,7 @@ namespace Ukai.UI
             return go;
         }
 
-        private static GameObject CreateCustomToggle(Transform parent, string label, object defaultValue)
+        private static GameObject CreateCustomToggle(Transform parent, string label, object? defaultValue)
         {
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CustomToggleCell");
             var go = Object.Instantiate(prefab, parent, false);
@@ -246,7 +246,7 @@ namespace Ukai.UI
             text.text = label;
 
             var key = GetKeyFromLabel(label);
-            var savedValue = defaultValue.ToString().ToLowerInvariant() == "true" ? 1 : 0;
+            var savedValue = defaultValue != null && defaultValue.ToString().ToLowerInvariant() == "true" ? 1 : 0;
             var isOn = PlayerPrefs.GetInt(key, savedValue) != 0;
             toggle.isOn = isOn;
 
@@ -414,11 +414,11 @@ namespace Ukai.UI
                 var (type, value) = _config.CustomProperties[label];
                 if (type == typeof(string))
                 {
-                    PlayerPrefs.SetString(key, value.ToString());
+                    PlayerPrefs.SetString(key, value?.ToString() ?? string.Empty);
                 }
                 else if (type == typeof(bool))
                 {
-                    PlayerPrefs.SetInt(key, value.ToString().ToLowerInvariant() == "true" ? 1 : 0);
+                    PlayerPrefs.SetInt(key, value != null && value.ToString().ToLowerInvariant() == "true" ? 1 : 0);
                 }
                 else
                 {

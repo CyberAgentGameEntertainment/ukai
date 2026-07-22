@@ -26,10 +26,10 @@ namespace Ukai.Internals.Serialization
         }
 
         private static UkaiResolver CreateSystemUnderTestWithFormatters(
-            IYamlFormatter<Vector2> vector2Formatter = null,
-            IYamlFormatter<Vector3> vector3Formatter = null,
-            IYamlFormatter<Quaternion> quaternionFormatter = null,
-            IEnumFormatterFactory enumFormatterFactory = null)
+            IYamlFormatter<Vector2>? vector2Formatter = null,
+            IYamlFormatter<Vector3>? vector3Formatter = null,
+            IYamlFormatter<Quaternion>? quaternionFormatter = null,
+            IEnumFormatterFactory? enumFormatterFactory = null)
         {
             var actionFormatter = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, System.Type>());
             var objectFormatter = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, System.Type>());

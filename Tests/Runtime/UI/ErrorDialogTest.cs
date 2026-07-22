@@ -26,7 +26,7 @@ namespace Ukai.UI
     {
         private static readonly GameObjectFinder s_finder = new(0.5D);
         private Config _config;
-        private ErrorDialog _sut;
+        private ErrorDialog? _sut;
 
         [SetUp]
         public void SetUp()
@@ -61,7 +61,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickOk_Completes()
         {
-            var resultTask = _sut.ShowDialogAsync("Something went wrong.");
+            var resultTask = _sut!.ShowDialogAsync("Something went wrong.");
             await Awaitable.NextFrameAsync();
 
             await Click("OkButton");
@@ -92,7 +92,7 @@ namespace Ukai.UI
         {
             // ShowAsync constructs its own ErrorDialog; dispose the SetUp-created _sut first so its
             // idle "Message"/"OkButton" don't produce a duplicate match alongside ShowAsync's instance.
-            _sut.Dispose();
+            _sut!.Dispose();
 
             var exception = new Exception("boom");
             var showTask = ErrorDialog.ShowAsync(_config, "Failed to upload capture data.", exception);
@@ -117,7 +117,7 @@ namespace Ukai.UI
         {
             // ShowAsync constructs its own ErrorDialog; dispose the SetUp-created _sut first so its
             // idle "OkButton" doesn't produce a duplicate match alongside ShowAsync's instance.
-            _sut.Dispose();
+            _sut!.Dispose();
 
             await UniTask.SwitchToThreadPool();
             var showTask = ErrorDialog.ShowAsync(_config, "Failed to upload capture data.", new Exception("boom"));
@@ -139,7 +139,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ElementBehindDialog_CannotBeClickedThrough()
         {
-            _sut.ShowDialogAsync("Something went wrong.").Forget();
+            _sut!.ShowDialogAsync("Something went wrong.").Forget();
             await Awaitable.NextFrameAsync();
 
             // Place an interactable button at the bottom-left corner of the screen,
@@ -185,7 +185,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersMessageAndOkButton()
         {
-            _sut.ShowDialogAsync("Failed to upload capture data.\nSomething went wrong.").Forget();
+            _sut!.ShowDialogAsync("Failed to upload capture data.\nSomething went wrong.").Forget();
             await Awaitable.NextFrameAsync();
 
             Canvas.ForceUpdateCanvases();

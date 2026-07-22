@@ -525,7 +525,7 @@ duration: \d+\.\d+
         public async Task StopCaptureAsync_FiresCaptureStoppedEvent_WithFinalizedMetadata()
         {
             var capturedChannel = -1;
-            Metadata capturedMetadata = null;
+            Metadata? capturedMetadata = null;
 
             CaptureController.Instance.CaptureStopped += (ch, meta) =>
             {

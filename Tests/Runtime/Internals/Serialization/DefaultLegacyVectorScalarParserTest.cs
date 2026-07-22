@@ -16,7 +16,7 @@ namespace Ukai.Internals.Serialization
     [TestFixture]
     public class DefaultLegacyVectorScalarParserTest
     {
-        private CultureInfo _originalCulture;
+        private CultureInfo? _originalCulture;
 
         [TearDown]
         public void TearDown()

@@ -269,7 +269,7 @@ screenshot: null
             Directory.CreateDirectory(tempDir);
             const string YamlContent = "---\n!NoteAction\nnotes: uicontroller-test\nframeCount: 30\nunscaledTime: 1.0\nscreenshot: null\n";
             var path = Path.Combine(tempDir, "test.yaml");
-            File.WriteAllText(path, YamlContent);
+            await File.WriteAllTextAsync(path, YamlContent);
             var config = new Config { DirectoryPath = tempDir, FilePath = path, ShowActionSequenceWindow = false };
 
             PlayerPrefs.DeleteKey("ukai.ui.replaydialog.timeout");
@@ -358,7 +358,7 @@ screenshot: null
             // DelayByFrameCount loop to run for many frames, ensuring Pause+Stop can be
             // called reliably before the action executes
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(path, "---\n!ClickAction\nclickTarget: !ReplayableObject\n  name: DummyButton\n  path: /DummyPath/DummyButton\nclickPosition: [0, 0]\nnotes: null\npaginator: null\nframeCount: 10000\nunscaledTime: 1000.0\nscreenshot: null\n");
+            await File.WriteAllTextAsync(path, "---\n!ClickAction\nclickTarget: !ReplayableObject\n  name: DummyButton\n  path: /DummyPath/DummyButton\nclickPosition: [0, 0]\nnotes: null\npaginator: null\nframeCount: 10000\nunscaledTime: 1000.0\nscreenshot: null\n");
             PlayerPrefs.DeleteKey("ukai.ui.replaydialog.delay-mode");
             PlayerPrefs.Save();
             var config = new Config

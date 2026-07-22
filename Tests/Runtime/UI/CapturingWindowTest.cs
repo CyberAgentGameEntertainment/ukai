@@ -20,7 +20,7 @@ namespace Ukai.UI
     public class CapturingWindowTest
     {
         private const int CanvasSortingOrder = 10000;
-        private CapturingWindow _sut;
+        private CapturingWindow? _sut;
 
         [SetUp]
         public void SetUp()

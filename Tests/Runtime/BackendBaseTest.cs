@@ -86,7 +86,7 @@ namespace Ukai
 
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
             Assert.That(File.Exists(metaPath), Is.True, "local .meta file should be overwritten after upload");
-            var deserialized = config.DeserializeFromString<Metadata>(File.ReadAllText(metaPath));
+            var deserialized = config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(metaPath));
             Assert.That(deserialized.Uploaded, Is.True);
         }
 
@@ -170,7 +170,7 @@ namespace Ukai
             var expectedFileName = captureDateTime.ToString("yyyyMMddHHmmssfff");
             var yamlPath = Path.Combine(destinationDirectory, expectedFileName + ".yaml");
             Assert.That(File.Exists(yamlPath), Is.True, "capture yaml file should be saved");
-            Assert.That(File.ReadAllText(yamlPath), Is.EqualTo("CAPTURE-YAML-BODY"));
+            Assert.That(await File.ReadAllTextAsync(yamlPath), Is.EqualTo("CAPTURE-YAML-BODY"));
         }
 
         [Test]
@@ -190,7 +190,7 @@ namespace Ukai
             var expectedFileName = captureDateTime.ToString("yyyyMMddHHmmssfff");
             var metaPath = Path.Combine(destinationDirectory, expectedFileName + ".meta");
             Assert.That(File.Exists(metaPath), Is.True, "metadata file should be saved");
-            Assert.That(File.ReadAllText(metaPath), Is.EqualTo("METADATA-YAML-BODY"));
+            Assert.That(await File.ReadAllTextAsync(metaPath), Is.EqualTo("METADATA-YAML-BODY"));
         }
 
         [Test]
