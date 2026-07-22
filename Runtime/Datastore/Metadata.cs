@@ -22,19 +22,6 @@ namespace Ukai.Datastore
         public string? Description { get; set; }
 
         /// <summary>
-        /// Prompt to describe the expected result or behavior when replayed.
-        /// </summary>
-        /// <remarks>
-        /// In the future, we will replay the captured data as an automated test and pass the final screenshot and this prompt to the LLM for pass/fail evaluation.
-        /// </remarks>
-        public string? Expected { get; set; }
-
-        /// <summary>
-        /// Run as an automated test if true.
-        /// </summary>
-        public bool RunAsAutomatedTest { get; set; }
-
-        /// <summary>
         /// Conditions at the start of capture.
         /// </summary>
         public InitializeAction CaptureConditions { get; set; }

@@ -40,12 +40,12 @@ namespace Ukai.Backends.BigQuery
         {
             var conditions = metadata.CaptureConditions;
             var sql = $@"INSERT INTO `{captureDataTablePath}`
-(device_unique_identifier, capture_date_time, title, description, expected, device_model, operating_system,
- application_version, last_active_scene_name, run_as_automated_test, action_count, duration,
+(device_unique_identifier, capture_date_time, title, description, device_model, operating_system,
+ application_version, last_active_scene_name, action_count, duration,
  capture_raw_yaml, metadata_raw_yaml, uploaded_at)
 VALUES
-(@device_unique_identifier, @capture_date_time, @title, @description, @expected, @device_model, @operating_system,
- @application_version, @last_active_scene_name, @run_as_automated_test, @action_count, @duration,
+(@device_unique_identifier, @capture_date_time, @title, @description, @device_model, @operating_system,
+ @application_version, @last_active_scene_name, @action_count, @duration,
  @capture_raw_yaml, @metadata_raw_yaml, CURRENT_TIMESTAMP())";
 
             var parameters = new List<BigQueryParameter>
@@ -55,12 +55,10 @@ VALUES
                     BigQueryTimestamp.ToUtcMicroseconds(conditions.CaptureDateTime)),
                 new("title", BigQueryDbType.String, metadata.Title),
                 new("description", BigQueryDbType.String, metadata.Description),
-                new("expected", BigQueryDbType.String, metadata.Expected),
                 new("device_model", BigQueryDbType.String, conditions.DeviceModel),
                 new("operating_system", BigQueryDbType.String, conditions.OperatingSystem),
                 new("application_version", BigQueryDbType.String, conditions.ApplicationVersion),
                 new("last_active_scene_name", BigQueryDbType.String, metadata.LastActiveSceneName),
-                new("run_as_automated_test", BigQueryDbType.Bool, metadata.RunAsAutomatedTest),
                 new("action_count", BigQueryDbType.Int64, (long)metadata.ActionCount),
                 new("duration", BigQueryDbType.Float64, (double)metadata.Duration),
                 new("capture_raw_yaml", BigQueryDbType.String, captureRawYaml),

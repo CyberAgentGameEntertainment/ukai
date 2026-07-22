@@ -21,8 +21,6 @@ namespace Ukai.UI
         private readonly GameObject _dialogRoot;
         private readonly InputField _titleInputField = null!;
         private readonly InputField _descriptionInputField = null!;
-        private readonly InputField _expectedInputField = null!;
-        private readonly Toggle _runAsAutomatedTestToggle = null!;
         private readonly Toggle? _uploadToggle;
         private readonly Button _saveButton = null!;
         private readonly Button? _saveAndReplayButton;
@@ -63,10 +61,6 @@ namespace Ukai.UI
                         _descriptionInputField = inputField;
                         _descriptionInputField.text = metadata.Description;
                         break;
-                    case "Expected":
-                        _expectedInputField = inputField;
-                        _expectedInputField.text = metadata.Expected;
-                        break;
                     default:
                         Debug.LogError($"Unknown InputField: {inputField.name}");
                         break;
@@ -77,9 +71,6 @@ namespace Ukai.UI
             {
                 switch (toggle.name)
                 {
-                    case "RunAsAutomatedTest":
-                        _runAsAutomatedTestToggle = toggle;
-                        break;
                     case "Upload":
                         _uploadToggle = toggle;
                         break;
@@ -174,8 +165,6 @@ namespace Ukai.UI
                 {
                     _metadata.Title = _titleInputField.text;
                     _metadata.Description = _descriptionInputField.text;
-                    _metadata.Expected = _expectedInputField.text;
-                    _metadata.RunAsAutomatedTest = _runAsAutomatedTestToggle.isOn;
                     await SaveMetadata(cancellationToken);
 
                     if (_uploadToggle != null && _uploadToggle.isOn)
