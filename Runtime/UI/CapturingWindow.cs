@@ -9,6 +9,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
+// ReSharper disable Unity.UnknownResource
+// Rider's Unity resource-path inspection does not recognize this package's Resources/ folder because it
+// is embedded as a git submodule, so paths that resolve correctly at runtime are misreported as missing.
 namespace Ukai.UI
 {
     internal sealed class CapturingWindow : IDisposable

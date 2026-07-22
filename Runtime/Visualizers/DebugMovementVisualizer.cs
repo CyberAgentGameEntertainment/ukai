@@ -7,6 +7,9 @@
 using UnityEngine;
 using UnityEngine.AI;
 
+// ReSharper disable Unity.UnknownResource
+// Rider's Unity resource-path inspection does not recognize this package's Resources/ folder because it
+// is embedded as a git submodule, so paths that resolve correctly at runtime are misreported as missing.
 namespace Ukai.Visualizers
 {
     /// <summary>
