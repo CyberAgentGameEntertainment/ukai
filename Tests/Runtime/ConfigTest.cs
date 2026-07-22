@@ -244,8 +244,6 @@ screenshot:
             {
                 Title = "Test Title",
                 Description = "Test Description",
-                Expected = "Expected Result",
-                RunAsAutomatedTest = true,
                 LastActiveSceneName = "SampleScene",
                 ActionCount = 5,
                 Duration = 10.5f,
@@ -257,8 +255,6 @@ screenshot:
 
             Assert.That(deserialized.Title, Is.EqualTo("Test Title"), "Title");
             Assert.That(deserialized.Description, Is.EqualTo("Test Description"), "Description");
-            Assert.That(deserialized.Expected, Is.EqualTo("Expected Result"), "Expected");
-            Assert.That(deserialized.RunAsAutomatedTest, Is.True, "RunAsAutomatedTest");
             Assert.That(deserialized.LastActiveSceneName, Is.EqualTo("SampleScene"), "LastActiveSceneName");
             Assert.That(deserialized.ActionCount, Is.EqualTo(5), "ActionCount");
             Assert.That(deserialized.Duration, Is.EqualTo(10.5f).Within(0.001f), "Duration");
@@ -274,6 +270,23 @@ screenshot:
             var deserialized = sut.DeserializeFromString<Metadata>(legacyYaml);
 
             Assert.That(deserialized.Uploaded, Is.False);
+        }
+
+        [Test]
+        public void DeserializeFromString_LegacyMetadataWithUnknownKeys_LoadsRemainingFields()
+        {
+            var sut = CreateSystemUnderTest();
+            const string legacyYaml = "title: Legacy Capture\n" +
+                                       "description: has removed keys\n" +
+                                       "expected: This is expected\n" +
+                                       "runAsAutomatedTest: true\n" +
+                                       "uploaded: true\n";
+
+            var deserialized = sut.DeserializeFromString<Metadata>(legacyYaml);
+
+            Assert.That(deserialized.Title, Is.EqualTo("Legacy Capture"), "Title");
+            Assert.That(deserialized.Description, Is.EqualTo("has removed keys"), "Description");
+            Assert.That(deserialized.Uploaded, Is.True, "Uploaded");
         }
     }
 }

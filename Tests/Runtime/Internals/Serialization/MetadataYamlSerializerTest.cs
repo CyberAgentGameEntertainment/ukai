@@ -20,8 +20,6 @@ namespace Ukai.Internals.Serialization
             {
                 Title = "Test Title",
                 Description = "Test Description",
-                Expected = "Expected Result",
-                RunAsAutomatedTest = true,
                 CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = "device-1" },
                 LastActiveSceneName = "SampleScene",
                 LastScreenshot = "shot.png",
@@ -35,8 +33,6 @@ namespace Ukai.Internals.Serialization
 
             Assert.That(deserialized.Title, Is.EqualTo("Test Title"), "Title");
             Assert.That(deserialized.Description, Is.EqualTo("Test Description"), "Description");
-            Assert.That(deserialized.Expected, Is.EqualTo("Expected Result"), "Expected");
-            Assert.That(deserialized.RunAsAutomatedTest, Is.True, "RunAsAutomatedTest");
             Assert.That(deserialized.CaptureConditions.DeviceUniqueIdentifier, Is.EqualTo("device-1"),
                 "CaptureConditions.DeviceUniqueIdentifier");
             Assert.That(deserialized.LastActiveSceneName, Is.EqualTo("SampleScene"), "LastActiveSceneName");
@@ -66,6 +62,22 @@ namespace Ukai.Internals.Serialization
             var deserialized = MetadataYamlSerializer.Deserialize(legacyYaml);
 
             Assert.That(deserialized.Uploaded, Is.False);
+        }
+
+        [Test]
+        public void Deserialize_LegacyYamlWithUnknownKeys_LoadsRemainingFields()
+        {
+            const string legacyYaml = "title: Legacy Capture\n" +
+                                       "description: has removed keys\n" +
+                                       "expected: This is expected\n" +
+                                       "runAsAutomatedTest: true\n" +
+                                       "uploaded: true\n";
+
+            var deserialized = MetadataYamlSerializer.Deserialize(legacyYaml);
+
+            Assert.That(deserialized.Title, Is.EqualTo("Legacy Capture"), "Title");
+            Assert.That(deserialized.Description, Is.EqualTo("has removed keys"), "Description");
+            Assert.That(deserialized.Uploaded, Is.True, "Uploaded");
         }
     }
 }
