@@ -73,6 +73,8 @@ VALUES
         /// on title/description via CONTAINS_SUBSTR. An empty query short-circuits to "@query = ''".
         /// A null <paramref name="deviceUniqueIdentifier"/> omits the device predicate. Orders by
         /// capture_date_time descending.
+        /// Projects only the columns this query needs (not SELECT *): capture_raw_yaml is deliberately
+        /// excluded so a search does not scan the capture-body column of every row (see "Backend_ja.md").
         /// </summary>
         internal static QuerySpec BuildSearchCaptureData(string captureDataTablePath, string query,
             string? deviceUniqueIdentifier)
@@ -82,11 +84,11 @@ VALUES
                 : string.Empty;
 
             var sql = $@"WITH latest AS (
-  SELECT *,
+  SELECT device_unique_identifier, capture_date_time, title, description, metadata_raw_yaml,
     ROW_NUMBER() OVER (PARTITION BY device_unique_identifier, capture_date_time ORDER BY uploaded_at DESC) AS row_number
   FROM `{captureDataTablePath}`
 )
-SELECT *
+SELECT metadata_raw_yaml
 FROM latest
 WHERE row_number = 1{devicePredicate}
   AND (@query = '' OR CONTAINS_SUBSTR(COALESCE(title, ''), @query) OR CONTAINS_SUBSTR(COALESCE(description, ''), @query))
@@ -152,7 +154,7 @@ WHERE device_unique_identifier = @device_unique_identifier
         internal static QuerySpec BuildFetchDeviceNames(string deviceNamesTablePath)
         {
             var sql = $@"WITH latest AS (
-  SELECT *,
+  SELECT device_unique_identifier, device_name,
     ROW_NUMBER() OVER (PARTITION BY device_unique_identifier ORDER BY updated_at DESC) AS row_number
   FROM `{deviceNamesTablePath}`
 )
