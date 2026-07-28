@@ -23,6 +23,10 @@ namespace Ukai.UI
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            if (eventData.clickCount >= 2)
+            {
+                DoubleClicked?.Invoke();
+            }
         }
     }
 }

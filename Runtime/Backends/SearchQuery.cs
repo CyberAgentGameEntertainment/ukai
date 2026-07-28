@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using Ukai.Internals;
 
 namespace Ukai.Backends
 {
@@ -29,9 +30,9 @@ namespace Ukai.Backends
         public SearchQuery(string? text = null, string? deviceUniqueIdentifier = null,
             IEnumerable<string?>? tags = null)
         {
-            Text = null!;
-            DeviceUniqueIdentifier = null;
-            Tags = null!;
+            Text = text ?? string.Empty;
+            DeviceUniqueIdentifier = string.IsNullOrEmpty(deviceUniqueIdentifier) ? null : deviceUniqueIdentifier;
+            Tags = TagRules.Normalize(tags);
         }
     }
 }

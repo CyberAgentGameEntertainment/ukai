@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -21,6 +22,7 @@ using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
 
 namespace Ukai.UI
@@ -202,6 +204,9 @@ namespace Ukai.UI
             _config.Backend = new SpyBackend { FetchTagCandidatesAsyncException = new BackendException("fetch failed") };
             _sut?.Dispose();
             _sut = new AddTagDialog(_config);
+
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: fetch failed"));
+
             _sut.ShowDialogAsync(Array.Empty<string>()).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -220,6 +225,9 @@ namespace Ukai.UI
             _config.Backend = new SpyBackend { FetchTagCandidatesAsyncException = new BackendException("fetch failed") };
             _sut?.Dispose();
             _sut = new AddTagDialog(_config);
+
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: fetch failed"));
+
             _sut.ShowDialogAsync(Array.Empty<string>()).Forget();
             await Awaitable.NextFrameAsync();
 

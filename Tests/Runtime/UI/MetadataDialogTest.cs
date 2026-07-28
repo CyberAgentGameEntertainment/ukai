@@ -1003,8 +1003,10 @@ namespace Ukai.UI
             await Click("AddTagButton");
             await Awaitable.NextFrameAsync();
 
-            var addButtonResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "AddButton"), interactable: true);
+            // AddButton is non-interactable on open with blank input (TagRules.CanAdd), so its
+            // presence -- not its interactable state -- is what proves the dialog opened.
+            var addButtonResult = await s_shortFinder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddButton"), reachable: false);
             Assert.That(addButtonResult.GameObject, Is.Not.Null, "AddTagDialog should be displayed");
 
             // teardown

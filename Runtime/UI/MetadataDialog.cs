@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -32,9 +33,9 @@ namespace Ukai.UI
         private readonly Config _config;
         private readonly MetadataDialogMode _mode;
 
-        private readonly List<string> _tags = new();
-        private readonly TagFlow _tagFlow = null!;
-        private readonly DialogBodyResizer _bodyResizer = null!;
+        private readonly List<string> _tags;
+        private readonly TagFlow _tagFlow;
+        private readonly DialogBodyResizer _bodyResizer;
 
         public MetadataDialog(Metadata metadata, Config config,
             MetadataDialogMode mode = MetadataDialogMode.Edit)
@@ -122,6 +123,21 @@ namespace Ukai.UI
                     _uploadToggle.isOn = _metadata.Uploaded;
                 }
             }
+
+            // Built after the four name-scan loops above: TagFlow instantiates its own "AddTagButton"
+            // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
+            // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
+            var dialogBackground = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
+                .First(t => t.name == "DialogBackground");
+            var dialogBody = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
+                .First(t => t.name == "DialogBody");
+            var tagFlowRoot = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
+                .First(t => t.name == "TagFlow");
+
+            _tags = metadata.Tags != null ? new List<string>(metadata.Tags) : new List<string>();
+            _bodyResizer = new DialogBodyResizer(dialogBody, dialogBackground);
+            _tagFlow = new TagFlow(tagFlowRoot, TagFlowMetrics.Default) { HeightChanged = _bodyResizer.Grow };
+            _tagFlow.Render(_tags);
         }
 
         public void Dispose()
@@ -131,12 +147,16 @@ namespace Ukai.UI
                 return;
             }
 
+            _tagFlow.Dispose();
             Object.Destroy(_dialogRoot);
         }
 
         public async UniTask<MetadataDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default)
         {
             var completionSource = new UniTaskCompletionSource<MetadataDialogResult>();
+
+            _tagFlow.TagClicked = tag => HandleTagClickedAsync(tag, cancellationToken).Forget();
+            _tagFlow.AddRequested = () => HandleAddTagAsync(cancellationToken).Forget();
 
             _saveButton.onClick.RemoveAllListeners();
             _saveButton.onClick.AddListener(() =>
@@ -169,6 +189,10 @@ namespace Ukai.UI
                 {
                     _metadata.Title = _titleInputField.text;
                     _metadata.Description = _descriptionInputField.text;
+                    // A copy: later _tags mutations (from a subsequent dialog open) must not alias
+                    // the metadata already saved to disk. null (not []) for an empty list so the YAML
+                    // round-trips to the same null the deserializer produces for a missing key.
+                    _metadata.Tags = _tags.Count > 0 ? new List<string>(_tags) : null;
                     await SaveMetadataAsync(cancellationToken);
 
                     if (_uploadToggle != null && _uploadToggle.isOn)
@@ -245,6 +269,13 @@ namespace Ukai.UI
                 }
 
                 await _config.Backend!.UploadAsync(_metadata, _config.FilePath, cancellationToken);
+
+                // Best-effort: mirrors what the backend now knows. GetAsync populates the cache first --
+                // Add() is a no-op on an unpopulated cache (the eventual fetch would already include
+                // these tags), so a cache that has never been queried yet needs this fetch to make the
+                // subsequent Add() take effect.
+                await _config.TagCandidates.GetAsync(_config.Backend, cancellationToken);
+                _config.TagCandidates.Add(_tags);
             }
             catch (OperationCanceledException)
             {
@@ -269,6 +300,8 @@ namespace Ukai.UI
             {
                 _saveAndReplayButton.interactable = interactable;
             }
+
+            _tagFlow.SetInteractable(interactable);
         }
 
         private async UniTask SaveMetadataAsync(CancellationToken cancellationToken)
@@ -279,17 +312,49 @@ namespace Ukai.UI
         }
 
         /// <summary>Handles a click on an assigned tag: confirm, then remove.</summary>
-        /// <remarks>Not yet wired up (Step 3).</remarks>
         private async UniTaskVoid HandleTagClickedAsync(string tag, CancellationToken cancellationToken)
         {
-            await UniTask.CompletedTask;
+            try
+            {
+                using var confirmDialog = new ConfirmDialog(_config);
+                var confirmed = await confirmDialog.ShowDialogAsync($"Remove tag \"{tag}\"?", cancellationToken);
+                if (confirmed)
+                {
+                    _tags.Remove(tag);
+                    _tagFlow.Render(_tags);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // silently exit on cancellation
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         /// <summary>Handles a click on the "+ Add" button: show <see cref="AddTagDialog"/>, then append.</summary>
-        /// <remarks>Not yet wired up (Step 3).</remarks>
         private async UniTaskVoid HandleAddTagAsync(CancellationToken cancellationToken)
         {
-            await UniTask.CompletedTask;
+            try
+            {
+                using var dialog = new AddTagDialog(_config);
+                var result = await dialog.ShowDialogAsync(_tags, cancellationToken);
+                if (result.IsAdded && !_tags.Contains(result.Tag!, StringComparer.Ordinal))
+                {
+                    _tags.Add(result.Tag!);
+                    _tagFlow.Render(_tags);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // silently exit on cancellation
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
     }
 }

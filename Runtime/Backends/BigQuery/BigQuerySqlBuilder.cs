@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Google.Cloud.BigQuery.V2;
 using Ukai.Datastore;
+using Ukai.Internals;
 
 namespace Ukai.Backends.BigQuery
 {
@@ -41,11 +42,11 @@ namespace Ukai.Backends.BigQuery
             var conditions = metadata.CaptureConditions;
             var sql = $@"INSERT INTO `{captureDataTablePath}`
 (device_unique_identifier, capture_date_time, title, description, device_model, operating_system,
- application_version, last_active_scene_name, action_count, duration,
+ application_version, last_active_scene_name, action_count, duration, tags,
  capture_raw_yaml, metadata_raw_yaml, uploaded_at)
 VALUES
 (@device_unique_identifier, @capture_date_time, @title, @description, @device_model, @operating_system,
- @application_version, @last_active_scene_name, @action_count, @duration,
+ @application_version, @last_active_scene_name, @action_count, @duration, @tags,
  @capture_raw_yaml, @metadata_raw_yaml, CURRENT_TIMESTAMP())";
 
             var parameters = new List<BigQueryParameter>
@@ -61,6 +62,7 @@ VALUES
                 new("last_active_scene_name", BigQueryDbType.String, metadata.LastActiveSceneName),
                 new("action_count", BigQueryDbType.Int64, (long)metadata.ActionCount),
                 new("duration", BigQueryDbType.Float64, (double)metadata.Duration),
+                BuildTagsParameter("tags", TagRules.Normalize(metadata.Tags)),
                 new("capture_raw_yaml", BigQueryDbType.String, captureRawYaml),
                 new("metadata_raw_yaml", BigQueryDbType.String, metadataRawYaml),
             };
@@ -70,15 +72,18 @@ VALUES
 
         /// <summary>
         /// Builds a search over the latest row per identifier (ROW_NUMBER), case-insensitive partial match
-        /// on title/description via CONTAINS_SUBSTR. An empty query text short-circuits to "@query = ''".
-        /// A null <see cref="SearchQuery.DeviceUniqueIdentifier"/> omits the device predicate. Orders by
-        /// capture_date_time descending.
+        /// on title/description via CONTAINS_SUBSTR, AND-matching on <see cref="SearchQuery.Tags"/>. An
+        /// empty query text short-circuits to "@query = ''". A null <see cref="SearchQuery.DeviceUniqueIdentifier"/>
+        /// omits the device predicate; an empty <see cref="SearchQuery.Tags"/> omits the tags predicate.
+        /// Orders by capture_date_time descending.
         /// Projects only the columns this query needs (not SELECT *): capture_raw_yaml is deliberately
         /// excluded so a search does not scan the capture-body column of every row (see "Backend_ja.md").
         /// </summary>
         /// <remarks>
-        /// Tag filtering (<see cref="SearchQuery.Tags"/>) is not yet implemented (Step 3): the tags
-        /// column is not projected and no tag predicate is applied.
+        /// The tag predicate sits outside the CTE, not inside it: filtering inside the CTE would compute
+        /// ROW_NUMBER() over only tag-matching rows, so a superseded older row that carried the tag could
+        /// incorrectly become row_number = 1 even though the latest row dropped it. tags must therefore
+        /// join the CTE projection regardless of whether this particular search filters by tags.
         /// </remarks>
         internal static QuerySpec BuildSearchCaptureData(string captureDataTablePath, SearchQuery query)
         {
@@ -86,16 +91,20 @@ VALUES
             var devicePredicate = deviceUniqueIdentifier != null
                 ? "\n  AND device_unique_identifier = @device_unique_identifier"
                 : string.Empty;
+            var tagsPredicate = query.Tags.Count > 0
+                ? "\n  AND (SELECT COUNT(*) FROM UNNEST(@tags) AS required_tag\n" +
+                  "       WHERE required_tag IN UNNEST(latest.tags)) = ARRAY_LENGTH(@tags)"
+                : string.Empty;
 
             var sql = $@"WITH latest AS (
-  SELECT device_unique_identifier, capture_date_time, title, description, metadata_raw_yaml,
+  SELECT device_unique_identifier, capture_date_time, title, description, tags, metadata_raw_yaml,
     ROW_NUMBER() OVER (PARTITION BY device_unique_identifier, capture_date_time ORDER BY uploaded_at DESC) AS row_number
   FROM `{captureDataTablePath}`
 )
 SELECT metadata_raw_yaml
 FROM latest
 WHERE row_number = 1{devicePredicate}
-  AND (@query = '' OR CONTAINS_SUBSTR(COALESCE(title, ''), @query) OR CONTAINS_SUBSTR(COALESCE(description, ''), @query))
+  AND (@query = '' OR CONTAINS_SUBSTR(COALESCE(title, ''), @query) OR CONTAINS_SUBSTR(COALESCE(description, ''), @query)){tagsPredicate}
 ORDER BY capture_date_time DESC";
 
             var parameters = new List<BigQueryParameter> { new("query", BigQueryDbType.String, query.Text) };
@@ -105,23 +114,57 @@ ORDER BY capture_date_time DESC";
                     deviceUniqueIdentifier));
             }
 
+            if (query.Tags.Count > 0)
+            {
+                parameters.Add(BuildTagsParameter("tags", query.Tags));
+            }
+
             return new QuerySpec(sql, parameters);
         }
 
         /// <summary>
         /// Builds a query for the distinct shared tag vocabulary, ordered ascending.
         /// </summary>
-        /// <remarks>Not yet implemented (Step 3).</remarks>
-        internal static QuerySpec BuildFetchTagCandidates(string tagCandidatesTablePath) =>
-            new(string.Empty, Array.Empty<BigQueryParameter>());
+        internal static QuerySpec BuildFetchTagCandidates(string tagCandidatesTablePath)
+        {
+            var sql = $@"SELECT DISTINCT tag
+FROM `{tagCandidatesTablePath}`
+ORDER BY tag";
+
+            return new QuerySpec(sql, Array.Empty<BigQueryParameter>());
+        }
 
         /// <summary>
         /// Builds an INSERT that registers tags not already present in the shared vocabulary.
         /// </summary>
-        /// <remarks>Not yet implemented (Step 3).</remarks>
+        /// <remarks>
+        /// Best-effort size control only: BigQuery DML has no unique constraint, so two devices can
+        /// insert the same new tag concurrently. Correctness is guaranteed by SELECT DISTINCT on the
+        /// read side (<see cref="BuildFetchTagCandidates"/>), not by this guard. The unnested alias is
+        /// "new_tag", not "tag": with "AS tag" the unqualified "tag" inside NOT EXISTS would resolve to
+        /// the subquery's own "existing.tag", turning the guard into an always-true self-comparison.
+        /// </remarks>
         internal static QuerySpec BuildInsertTagCandidates(string tagCandidatesTablePath,
-            IReadOnlyList<string> tags) =>
-            new(string.Empty, Array.Empty<BigQueryParameter>());
+            IReadOnlyList<string> tags)
+        {
+            var sql = $@"INSERT INTO `{tagCandidatesTablePath}` (tag, registered_at)
+SELECT DISTINCT new_tag, CURRENT_TIMESTAMP()
+FROM UNNEST(@tags) AS new_tag
+WHERE NOT EXISTS (SELECT 1 FROM `{tagCandidatesTablePath}` AS existing WHERE existing.tag = new_tag)";
+
+            var parameters = new List<BigQueryParameter> { BuildTagsParameter("tags", tags) };
+            return new QuerySpec(sql, parameters);
+        }
+
+        /// <summary>
+        /// Binds <paramref name="tags"/> as an ARRAY&lt;STRING&gt; parameter. Re-normalizes even though
+        /// callers already do: this is the exact point where the SDK's ARRAY-parameter preconditions
+        /// (non-null value; runtime type assignable to IReadOnlyList&lt;string&gt;; no null elements) must
+        /// hold, and setting ArrayElementType explicitly bypasses element-type inference so an empty
+        /// array is safe client-side.
+        /// </summary>
+        private static BigQueryParameter BuildTagsParameter(string name, IReadOnlyList<string> tags) =>
+            new(name, BigQueryDbType.Array, TagRules.Normalize(tags)) { ArrayElementType = BigQueryDbType.String };
 
         /// <summary>
         /// Builds a single query that fetches the latest metadata_raw_yaml and the latest non-null capture_raw_yaml.

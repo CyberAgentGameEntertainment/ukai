@@ -6,11 +6,14 @@
 
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.TestDoubles;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai.Internals
 {
@@ -102,6 +105,7 @@ namespace Ukai.Internals
             var spyBackend = new SpyBackend { FetchTagCandidatesAsyncException = new Exception("fetch failed") };
             var sut = new TagCandidateCache();
 
+            LogAssert.Expect(LogType.Exception, new Regex("fetch failed"));
             var actual = await sut.GetAsync(spyBackend);
 
             Assert.That(actual, Is.Empty);
@@ -127,7 +131,9 @@ namespace Ukai.Internals
             var spyBackend = new SpyBackend { FetchTagCandidatesAsyncException = new Exception("fetch failed") };
             var sut = new TagCandidateCache();
 
+            LogAssert.Expect(LogType.Exception, new Regex("fetch failed"));
             await sut.GetAsync(spyBackend);
+            LogAssert.Expect(LogType.Exception, new Regex("fetch failed"));
             await sut.GetAsync(spyBackend);
 
             Assert.That(spyBackend.FetchTagCandidatesAsyncCallCount, Is.EqualTo(2));

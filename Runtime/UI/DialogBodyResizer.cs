@@ -5,6 +5,7 @@
 #nullable enable
 
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Ukai.UI
 {
@@ -14,8 +15,17 @@ namespace Ukai.UI
     /// </summary>
     internal sealed class DialogBodyResizer
     {
+        private const float Epsilon = 0.0001f;
+
+        private readonly RectTransform _dialogBody;
+        private readonly RectTransform _dialogBackground;
+        private readonly LayoutElement? _bodyLayoutElement;
+
         internal DialogBodyResizer(RectTransform dialogBody, RectTransform dialogBackground)
         {
+            _dialogBody = dialogBody;
+            _dialogBackground = dialogBackground;
+            _bodyLayoutElement = dialogBody.GetComponent<LayoutElement>();
         }
 
         /// <summary>
@@ -25,6 +35,24 @@ namespace Ukai.UI
         /// </summary>
         internal void Grow(float heightDelta)
         {
+            if (Mathf.Abs(heightDelta) <= Epsilon)
+            {
+                return;
+            }
+
+            var bodySize = _dialogBody.sizeDelta;
+            _dialogBody.sizeDelta = new Vector2(bodySize.x, bodySize.y + heightDelta);
+
+            if (_bodyLayoutElement != null && _bodyLayoutElement.preferredHeight >= 0f)
+            {
+                _bodyLayoutElement.preferredHeight += heightDelta;
+            }
+
+            // Tag add/remove happens mid-session (unlike ReplayDialog's ctor-time sizeDelta write, which
+            // predates the first layout pass), so a synchronous rebuild is required -- otherwise the
+            // resize lands a frame later and an immediate geometry read (e.g. IsWithin assertions) sees
+            // the stale size.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_dialogBackground);
         }
     }
 }

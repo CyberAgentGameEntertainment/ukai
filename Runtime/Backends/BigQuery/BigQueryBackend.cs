@@ -30,7 +30,7 @@ namespace Ukai.Backends.BigQuery
         private readonly IQueryExecutor _queryExecutor;
         private readonly string _captureDataTablePath;
         private readonly string _deviceNamesTablePath;
-        private readonly string _tagCandidatesTablePath = null!; // built in the internal test-seam ctor (Step 3)
+        private readonly string _tagCandidatesTablePath;
 
         /// <summary>Wraps a pre-built client (custom endpoint, emulator, custom ICredential, etc.).</summary>
         public BigQueryBackend(BigQueryClient client, string datasetId = DefaultDatasetId)
@@ -61,6 +61,7 @@ namespace Ukai.Backends.BigQuery
             _queryExecutor = queryExecutor;
             _captureDataTablePath = BigQuerySqlBuilder.BuildTablePath(projectId, datasetId, CaptureDataTableId);
             _deviceNamesTablePath = BigQuerySqlBuilder.BuildTablePath(projectId, datasetId, DeviceNamesTableId);
+            _tagCandidatesTablePath = BigQuerySqlBuilder.BuildTablePath(projectId, datasetId, TagCandidatesTableId);
         }
 
         /// <inheritdoc/>
@@ -73,13 +74,26 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public override UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
-            CancellationToken cancellationToken = default) =>
-            UniTask.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+        public override async UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            var querySpec = BigQuerySqlBuilder.BuildFetchTagCandidates(_tagCandidatesTablePath);
+            var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+            return rows.Select(row => row.GetString("tag")!).ToList();
+        }
 
         /// <inheritdoc/>
-        public override UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
-            CancellationToken cancellationToken = default) => UniTask.CompletedTask;
+        public override async UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
+            CancellationToken cancellationToken = default)
+        {
+            if (tags.Count == 0)
+            {
+                return;
+            }
+
+            var querySpec = BigQuerySqlBuilder.BuildInsertTagCandidates(_tagCandidatesTablePath, tags);
+            await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+        }
 
         /// <inheritdoc/>
         public override async UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default)

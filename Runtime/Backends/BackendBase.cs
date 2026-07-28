@@ -10,7 +10,9 @@ using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
+using Ukai.Internals;
 using Ukai.Internals.Serialization;
+using UnityEngine;
 
 namespace Ukai.Backends
 {
@@ -51,6 +53,36 @@ namespace Ukai.Backends
 
             var metaPath = Config.GetMetadataPath(yamlFilePath);
             await File.WriteAllTextAsync(metaPath, metadataRawYaml, cancellationToken);
+
+            await RegisterTagCandidatesBestEffortAsync(metadata, cancellationToken);
+        }
+
+        /// <summary>
+        /// Publishes this capture's tags to the shared vocabulary. Best-effort: the upload has already
+        /// succeeded and the tags are already durable in metadata_raw_yaml and the tags column, so a
+        /// failure here is logged and swallowed rather than reported as an upload failure.
+        /// </summary>
+        private async UniTask RegisterTagCandidatesBestEffortAsync(Metadata metadata,
+            CancellationToken cancellationToken)
+        {
+            var tags = TagRules.Normalize(metadata.Tags);
+            if (tags.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await RegisterTagCandidatesAsync(tags, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         /// <inheritdoc/>

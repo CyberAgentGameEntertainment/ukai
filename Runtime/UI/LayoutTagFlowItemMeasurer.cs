@@ -5,6 +5,7 @@
 #nullable enable
 
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Ukai.UI
 {
@@ -14,6 +15,12 @@ namespace Ukai.UI
     /// </summary>
     internal sealed class LayoutTagFlowItemMeasurer : ITagFlowItemMeasurer
     {
-        public float MeasureWidth(RectTransform item) => 0f;
+        public float MeasureWidth(RectTransform item)
+        {
+            var preferredWidth = LayoutUtility.GetPreferredWidth(item);
+            // A bare RectTransform with no layout-driving component (Text, LayoutElement, ...) reports a
+            // preferred width of 0, which is not a usable measurement -- fall back to the authored rect.
+            return preferredWidth > 0f ? preferredWidth : item.rect.width;
+        }
     }
 }

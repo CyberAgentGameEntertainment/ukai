@@ -25,6 +25,6 @@ namespace Ukai.UI
 
         internal static AddTagDialogResult Cancelled() => new(false, null);
 
-        internal static AddTagDialogResult Added(string tag) => new(false, null);
+        internal static AddTagDialogResult Added(string tag) => new(true, tag);
     }
 }

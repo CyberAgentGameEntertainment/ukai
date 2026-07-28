@@ -11,6 +11,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Backends;
 using Ukai.Datastore;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -42,8 +43,8 @@ namespace Ukai.UI
         private IReadOnlyList<Metadata> _searchResults = Array.Empty<Metadata>();
 
         private readonly List<string> _searchTags = new();
-        private readonly TagFlow _tagFlow = null!;
-        private readonly DialogBodyResizer _bodyResizer = null!;
+        private readonly TagFlow _tagFlow;
+        private readonly DialogBodyResizer _bodyResizer;
 
         public DownloadDialog(Config config)
         {
@@ -104,6 +105,20 @@ namespace Ukai.UI
 
             _metadataText = _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "Metadata");
 
+            // Built after the three name-scan loops above: TagFlow instantiates its own "AddTagButton"
+            // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
+            // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
+            var dialogBackground = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
+                .First(t => t.name == "DialogBackground");
+            var dialogBody = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
+                .First(t => t.name == "DialogBody");
+            var tagFlowRoot = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
+                .First(t => t.name == "TagFlow");
+
+            _bodyResizer = new DialogBodyResizer(dialogBody, dialogBackground);
+            _tagFlow = new TagFlow(tagFlowRoot, TagFlowMetrics.Default) { HeightChanged = _bodyResizer.Grow };
+            _tagFlow.Render(_searchTags);
+
             DrawDeviceDropdown();
         }
 
@@ -114,12 +129,22 @@ namespace Ukai.UI
                 return;
             }
 
+            _tagFlow.Dispose();
             Object.Destroy(_dialogRoot);
         }
 
         public async UniTask<DownloadDialogResult> ShowDialogAsync(CancellationToken cancellationToken = default)
         {
             var completionSource = new UniTaskCompletionSource<DownloadDialogResult>();
+
+            // Unlike MetadataDialog's assigned-tag removal, a search tag is a filter criterion, not
+            // captured data -- removing it is inconsequential, so no ConfirmDialog is shown.
+            _tagFlow.TagClicked = tag =>
+            {
+                _searchTags.Remove(tag);
+                _tagFlow.Render(_searchTags);
+            };
+            _tagFlow.AddRequested = () => HandleAddTagAsync(cancellationToken).Forget();
 
             _searchButton.onClick.RemoveAllListeners();
             _searchButton.onClick.AddListener(() => HandleSearchAsync(cancellationToken).Forget());
@@ -271,13 +296,30 @@ namespace Ukai.UI
             _searchButton.interactable = interactable;
             _downloadButton.interactable = interactable;
             _closeButton.interactable = interactable;
+            _tagFlow.SetInteractable(interactable);
         }
 
         /// <summary>Handles a click on the "+ Add" button: show <see cref="AddTagDialog"/>, then append.</summary>
-        /// <remarks>Not yet wired up (Step 3).</remarks>
         private async UniTaskVoid HandleAddTagAsync(CancellationToken cancellationToken)
         {
-            await UniTask.CompletedTask;
+            try
+            {
+                using var dialog = new AddTagDialog(_config);
+                var result = await dialog.ShowDialogAsync(_searchTags, cancellationToken);
+                if (result.IsAdded && !_searchTags.Contains(result.Tag!, StringComparer.Ordinal))
+                {
+                    _searchTags.Add(result.Tag!);
+                    _tagFlow.Render(_searchTags);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // silently exit on cancellation
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
     }
 }
