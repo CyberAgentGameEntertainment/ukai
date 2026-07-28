@@ -5,13 +5,16 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.Datastore;
+using Ukai.Internals;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
 using TestHelper.Attributes;
@@ -91,6 +94,40 @@ namespace Ukai.UI
             var toggleOperator = new UguiToggleOperator();
             await toggleOperator.OperateAsync(finderResult.GameObject, isOn, finderResult.RaycastResult,
                 CancellationToken.None);
+        }
+
+        private static async UniTask<GameObject> FindTagButtonAsync(string tag, bool interactable = true)
+        {
+            var matcher = new ComponentMatcher(componentType: typeof(Button), name: $"Tag:{tag}");
+            var finderResult = interactable
+                ? await s_finder.FindByMatcherAsync(matcher, interactable: true)
+                : await s_finder.FindByMatcherAsync(matcher, reachable: false);
+            return finderResult.GameObject;
+        }
+
+        private static async UniTask AssertTagButtonNotFoundAsync(string tag)
+        {
+            Exception? caughtEx = null;
+            try
+            {
+                await s_shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), $"Tag:{tag}"),
+                    reachable: false);
+            }
+            catch (TimeoutException ex)
+            {
+                caughtEx = ex;
+            }
+
+            Assert.That(caughtEx, Is.Not.Null, $"Tag '{tag}' should not be displayed");
+        }
+
+        private static async UniTask AddTagViaDialogAsync(string tag)
+        {
+            await Click("AddTagButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("TagName", tag);
+            await Click("AddButton");
+            await Awaitable.NextFrameAsync();
         }
 
         [Test]
@@ -833,6 +870,538 @@ namespace Ukai.UI
 
             Canvas.ForceUpdateCanvases();
             await ScreenshotHelper.TakeScreenshotAsync();
+        }
+
+        // --- Tags section ---
+
+        [TestCase(false)]
+        [TestCase(true)]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TagsSectionIsVisible(bool hasBackend)
+        {
+            _config.Backend = hasBackend ? new SpyBackend() : null;
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var labelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "TagsLabel"), reachable: false);
+            Assert.That(labelResult.GameObject, Is.Not.Null, "Tags section label should be displayed");
+
+            var addButtonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
+            Assert.That(addButtonResult.GameObject, Is.Not.Null, "add-tag button should be displayed");
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task MetadataWithTags_EachAssignedTagIsDisplayedAsClickableText()
+        {
+            _metadata.Tags = new List<string> { "regression", "ios" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var regressionTag = await FindTagButtonAsync("regression");
+            Assert.That(regressionTag, Is.Not.Null);
+            var iosTag = await FindTagButtonAsync("ios");
+            Assert.That(iosTag, Is.Not.Null);
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickAssignedTag_ShowsARemovalConfirmDialog()
+        {
+            _metadata.Tags = new List<string> { "regression" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("Tag:regression");
+            await Awaitable.NextFrameAsync();
+
+            var confirmResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "ConfirmButton"), interactable: true);
+            Assert.That(confirmResult.GameObject, Is.Not.Null, "removal confirm dialog should appear");
+            var messageResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "Message"), reachable: false);
+            Assert.That(messageResult.GameObject.GetComponent<Text>().text, Does.Contain("regression"));
+
+            // teardown
+            await Click("DismissButton");
+            await Awaitable.NextFrameAsync();
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagRemovalConfirmed_TheTagIsNoLongerDisplayed()
+        {
+            _metadata.Tags = new List<string> { "regression" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("Tag:regression");
+            await Awaitable.NextFrameAsync();
+            await Click("ConfirmButton");
+            await Awaitable.NextFrameAsync();
+
+            await AssertTagButtonNotFoundAsync("regression");
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagRemovalDismissed_TheTagIsStillDisplayed()
+        {
+            _metadata.Tags = new List<string> { "regression" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("Tag:regression");
+            await Awaitable.NextFrameAsync();
+            await Click("DismissButton");
+            await Awaitable.NextFrameAsync();
+
+            var tag = await FindTagButtonAsync("regression");
+            Assert.That(tag, Is.Not.Null);
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickAddTagButton_ShowsTheAddTagDialog()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("AddTagButton");
+            await Awaitable.NextFrameAsync();
+
+            var addButtonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddButton"), interactable: true);
+            Assert.That(addButtonResult.GameObject, Is.Not.Null, "AddTagDialog should be displayed");
+
+            // teardown
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagAddedFromTheAddTagDialog_TheTagIsDisplayedInTheFlow()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await AddTagViaDialogAsync("crash-on-boot");
+
+            var tag = await FindTagButtonAsync("crash-on-boot");
+            Assert.That(tag, Is.Not.Null);
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SaveWithTags_WritesThoseTagsToTheMetadataFile()
+        {
+            _metadata.Tags = new List<string> { "regression" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await AddTagViaDialogAsync("ios");
+            await Click("SaveButton");
+            await resultTask;
+
+            var deserialized = _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
+            Assert.That(deserialized.Tags, Is.EquivalentTo(new[] { "regression", "ios" }));
+
+            if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SaveWithTagsAddedInSequence_WritesTheTagsInInsertionOrder()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await AddTagViaDialogAsync("second-tag");
+            await AddTagViaDialogAsync("first-tag");
+            await Click("SaveButton");
+            await resultTask;
+
+            var deserialized = _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
+            Assert.That(deserialized.Tags, Is.EqualTo(new[] { "second-tag", "first-tag" }));
+
+            if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SaveWithAllTagsRemoved_WritesNullTagsToTheMetadataFile()
+        {
+            _metadata.Tags = new List<string> { "regression" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Click("Tag:regression");
+            await Awaitable.NextFrameAsync();
+            await Click("ConfirmButton");
+            await Awaitable.NextFrameAsync();
+            await Click("SaveButton");
+            await resultTask;
+
+            var deserialized = _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
+            Assert.That(deserialized.Tags, Is.Null);
+
+            if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CancelAfterEditingTags_LeavesTheSuppliedMetadataTagsUnchanged()
+        {
+            _metadata.Tags = new List<string> { "regression" };
+            var tagsBeforeDialog = new List<string>(_metadata.Tags);
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await AddTagViaDialogAsync("ios");
+            await Click("CancelButton");
+            await resultTask;
+
+            Assert.That(_metadata.Tags, Is.EqualTo(tagsBeforeDialog));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task UploadInProgress_TagCellsAndTheAddTagButtonAreNotInteractable()
+        {
+            var spyBackend = new SpyBackend { UploadGate = new UniTaskCompletionSource() };
+            _config.Backend = spyBackend;
+            _metadata.Tags = new List<string> { "regression" };
+            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Toggle("Upload", true);
+            await Click("SaveButton");
+            await Awaitable.NextFrameAsync();
+
+            var tagResult = await s_shortFinder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "Tag:regression"), reachable: false);
+            Assert.That(tagResult.GameObject.GetComponent<Button>().interactable, Is.False,
+                "tag cell should be non-interactable while uploading");
+            var addButtonResult = await s_shortFinder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddTagButton"), reachable: false);
+            Assert.That(addButtonResult.GameObject.GetComponent<Button>().interactable, Is.False,
+                "add-tag button should be non-interactable while uploading");
+
+            // teardown
+            spyBackend.UploadGate!.TrySetResult();
+            await resultTask;
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task UploadSucceedsWithTags_ThoseTagsAreListedAsCandidatesInASubsequentAddTagDialog()
+        {
+            var spyBackend = new SpyBackend();
+            _config.Backend = spyBackend;
+            _config.TagCandidates = new TagCandidateCache(); // isolate from the process-wide Shared instance
+            _metadata.Tags = new List<string> { "regression" };
+            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await Toggle("Upload", true);
+            await Click("SaveButton");
+            await resultTask;
+
+            using var addTagDialog = new AddTagDialog(_config);
+            addTagDialog.ShowDialogAsync(Array.Empty<string>()).Forget();
+            await Awaitable.NextFrameAsync();
+
+            var candidateResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "Candidate:regression"), reachable: false);
+            Assert.That(candidateResult.GameObject, Is.Not.Null);
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SaveWithoutUpload_TheTagsAreNotListedAsCandidatesInASubsequentAddTagDialog()
+        {
+            _config.Backend = new SpyBackend();
+            _config.TagCandidates = new TagCandidateCache(); // isolate from the process-wide Shared instance
+            _metadata.Tags = new List<string> { "regression" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            // Upload toggle left off.
+            await Click("SaveButton");
+            await resultTask;
+
+            using var addTagDialog = new AddTagDialog(_config);
+            addTagDialog.ShowDialogAsync(Array.Empty<string>()).Forget();
+            await Awaitable.NextFrameAsync();
+
+            Exception? caughtEx = null;
+            try
+            {
+                await s_shortFinder.FindByMatcherAsync(
+                    new ComponentMatcher(typeof(Button), "Candidate:regression"), reachable: false);
+            }
+            catch (TimeoutException ex)
+            {
+                caughtEx = ex;
+            }
+
+            Assert.That(caughtEx, Is.Not.Null, "a merely-saved (not uploaded) tag should not become a candidate");
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        // --- Tags section: layout ---
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagsFitInOneRow_AllTagCellsAndTheAddTagButtonAreWithinTheDialogBackground()
+        {
+            _metadata.Tags = new List<string> { "regression" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
+
+            var tagRt = (await FindTagButtonAsync("regression")).GetComponent<RectTransform>();
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(tagRt, bgRt), bgRect), Is.True);
+
+            var addButtonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
+            var addButtonRt = addButtonResult.GameObject.GetComponent<RectTransform>();
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(addButtonRt, bgRt), bgRect), Is.True);
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        private static List<string> CreateManyTags(int count) =>
+            Enumerable.Range(0, count).Select(i => $"generated-tag-number-{i:00}").ToList();
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagsWrapToMultipleRows_AllTagCellsAndTheAddTagButtonAreWithinTheDialogBackground()
+        {
+            _metadata.Tags = CreateManyTags(20);
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
+
+            foreach (var tag in _metadata.Tags)
+            {
+                var tagRt = (await FindTagButtonAsync(tag, interactable: false)).GetComponent<RectTransform>();
+                Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(tagRt, bgRt), bgRect), Is.True,
+                    $"tag cell '{tag}' must fit within the dialog background");
+            }
+
+            var addButtonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddTagButton"), reachable: false);
+            var addButtonRt = addButtonResult.GameObject.GetComponent<RectTransform>();
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(addButtonRt, bgRt), bgRect), Is.True);
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagsWrapToMultipleRows_NoTagCellOverlapsAnotherTagCell()
+        {
+            _metadata.Tags = CreateManyTags(20);
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+
+            var tagRects = new List<Rect>();
+            foreach (var tag in _metadata.Tags)
+            {
+                var tagRt = (await FindTagButtonAsync(tag, interactable: false)).GetComponent<RectTransform>();
+                tagRects.Add(UiLayoutUtils.GetLocalRect(tagRt, bgRt));
+            }
+
+            for (var i = 0; i < tagRects.Count; i++)
+            {
+                for (var j = i + 1; j < tagRects.Count; j++)
+                {
+                    Assert.That(tagRects[i].Overlaps(tagRects[j]), Is.False,
+                        $"tag cell {i} must not overlap tag cell {j}");
+                }
+            }
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagsWrapToMultipleRows_TheUploadToggleAndActionButtonsRemainWithinTheDialogBackground()
+        {
+            _config.Backend = new SpyBackend();
+            _metadata.Tags = CreateManyTags(20);
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
+
+            var toggleResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Toggle), "Upload"), interactable: true);
+            var toggleRt = toggleResult.GameObject.GetComponent<RectTransform>();
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(toggleRt, bgRt), bgRect), Is.True);
+
+            foreach (var buttonName in new[] { "CancelButton", "SaveButton", "SaveAndReplayButton" })
+            {
+                var buttonResult = await s_finder.FindByMatcherAsync(
+                    new ComponentMatcher(typeof(Button), buttonName), interactable: true);
+                var buttonRt = buttonResult.GameObject.GetComponent<RectTransform>();
+                Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(buttonRt, bgRt), bgRect), Is.True,
+                    $"'{buttonName}' must fit within the dialog background");
+            }
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        // --- Tags section: visual verification ---
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description("After running this test, verify the screenshots from the following perspectives: the Tags section sits between the Description field and the Upload toggle; assigned tags render as link-styled text (blue with an underline) distinguishable from plain labels; the add-tag button sits at the end of the tag flow; no overlap between elements; tag text/background contrast; typography (font size, style, family) consistent with the other dialog labels and no missing glyphs")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task MetadataWithTags_RendersTheTagsSection()
+        {
+            _config.Backend = new SpyBackend();
+            _metadata.Tags = new List<string> { "regression", "ios", "crash-on-boot" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await ScreenshotHelper.TakeScreenshotAsync();
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description("After running this test, verify the screenshots from the following perspectives: tag rows wrap within the dialog width with even row spacing; the dialog grew to accommodate the extra rows; no clipping or overlap of tag cells; the add-tag button participates in the flow; controls below the tag flow remain fully visible; text/background contrast")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagsWrapToMultipleRows_RendersWrappedTagRows()
+        {
+            _metadata.Tags = CreateManyTags(20);
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await ScreenshotHelper.TakeScreenshotAsync();
+
+            // teardown
+            await Click("SaveButton");
         }
     }
 }

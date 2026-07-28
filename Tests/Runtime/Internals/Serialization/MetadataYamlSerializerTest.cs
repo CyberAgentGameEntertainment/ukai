@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System.Collections.Generic;
 using NUnit.Framework;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
@@ -75,6 +76,66 @@ namespace Ukai.Internals.Serialization
             Assert.That(deserialized.Title, Is.EqualTo("Legacy Capture"), "Title");
             Assert.That(deserialized.Description, Is.EqualTo("has removed keys"), "Description");
             Assert.That(deserialized.Uploaded, Is.True, "Uploaded");
+        }
+
+        // --- Tags ---
+
+        [Test]
+        [Category("Acceptance")]
+        public void RoundTrip_TagsWithValues_PreservesTags()
+        {
+            var original = new Metadata { Tags = new List<string> { "regression", "ios" } };
+
+            var yaml = MetadataYamlSerializer.Serialize(original);
+            var deserialized = MetadataYamlSerializer.Deserialize(yaml);
+
+            Assert.That(deserialized.Tags, Is.EqualTo(new[] { "regression", "ios" }));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void RoundTrip_NullTags_TagsIsNull()
+        {
+            var original = new Metadata { Tags = null };
+
+            var yaml = MetadataYamlSerializer.Serialize(original);
+            var deserialized = MetadataYamlSerializer.Deserialize(yaml);
+
+            Assert.That(deserialized.Tags, Is.Null);
+        }
+
+        [Test]
+        public void RoundTrip_EmptyTags_TagsIsAnEmptyList()
+        {
+            var original = new Metadata { Tags = new List<string>() };
+
+            var yaml = MetadataYamlSerializer.Serialize(original);
+            var deserialized = MetadataYamlSerializer.Deserialize(yaml);
+
+            Assert.That(deserialized.Tags, Is.Not.Null);
+            Assert.That(deserialized.Tags, Is.Empty);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void Serialize_Always_WritesTagsUnderTheTagsKey()
+        {
+            var original = new Metadata { Tags = new List<string> { "regression" } };
+
+            var yaml = MetadataYamlSerializer.Serialize(original);
+
+            Assert.That(yaml, Does.Contain("tags"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void Deserialize_LegacyYamlWithoutTagsKey_TagsIsNull()
+        {
+            const string legacyYaml = "title: Legacy Capture\ndescription: no tags key\n";
+
+            var deserialized = MetadataYamlSerializer.Deserialize(legacyYaml);
+
+            Assert.That(deserialized.Tags, Is.Null);
         }
     }
 }

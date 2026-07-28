@@ -285,5 +285,16 @@ screenshot:
             Assert.That(deserialized.Description, Is.EqualTo("has removed keys"), "Description");
             Assert.That(deserialized.Uploaded, Is.True, "Uploaded");
         }
+
+        [Test]
+        public void DeserializeFromString_MetadataYamlWithTags_LoadsTags()
+        {
+            var sut = CreateSystemUnderTest();
+            const string yaml = "title: Tagged Capture\ntags:\n- regression\n- ios\n";
+
+            var deserialized = sut.DeserializeFromString<Metadata>(yaml);
+
+            Assert.That(deserialized.Tags, Is.EqualTo(new[] { "regression", "ios" }));
+        }
     }
 }

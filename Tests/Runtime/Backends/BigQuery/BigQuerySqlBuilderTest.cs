@@ -5,6 +5,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Google.Cloud.BigQuery.V2;
 using NUnit.Framework;
@@ -108,13 +109,60 @@ namespace Ukai.Backends.BigQuery
             Assert.That(spec.Parameters.Any(p => Equals(p.Value, metadata.Title)), Is.True);
         }
 
+        [Test]
+        [Category("Acceptance")]
+        public void BuildInsertCaptureData_Always_IncludesTheTagsColumn()
+        {
+            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml",
+                "capture-yaml");
+
+            Assert.That(spec.Sql, Does.Contain("tags"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void BuildInsertCaptureData_MetadataWithTags_BindsTheTagsArrayParameter()
+        {
+            var metadata = CreateMetadata();
+            metadata.Tags = new List<string> { "regression", "ios" };
+
+            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, metadata, "metadata-yaml",
+                "capture-yaml");
+
+            var parameter = spec.Parameters.Single(p => p.Name == "tags");
+            Assert.That(parameter.Type, Is.EqualTo(BigQueryDbType.Array));
+            Assert.That(parameter.ArrayElementType, Is.EqualTo(BigQueryDbType.String));
+            Assert.That(parameter.Value, Is.EqualTo(new[] { "regression", "ios" }));
+        }
+
+        private static readonly object?[] NullOrEmptyTagsSource =
+        {
+            null,
+            Array.Empty<string>(),
+        };
+
+        [TestCaseSource(nameof(NullOrEmptyTagsSource))]
+        public void BuildInsertCaptureData_MetadataWithoutTags_BindsAnEmptyTagsArrayParameter(string[]? tags)
+        {
+            var metadata = CreateMetadata();
+            metadata.Tags = tags?.ToList();
+
+            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, metadata, "metadata-yaml",
+                "capture-yaml");
+
+            var parameter = spec.Parameters.Single(p => p.Name == "tags");
+            Assert.That(parameter.Type, Is.EqualTo(BigQueryDbType.Array));
+            Assert.That(parameter.ArrayElementType, Is.EqualTo(BigQueryDbType.String));
+            Assert.That(parameter.Value, Is.EqualTo(Array.Empty<string>()));
+        }
+
         // --- BuildSearchCaptureData ---
 
         [Test]
         [Category("Acceptance")]
         public void BuildSearchCaptureData_Always_SelectsLatestRowPerIdentifier()
         {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
 
             Assert.That(spec.Sql, Does.Contain("ROW_NUMBER"));
         }
@@ -123,7 +171,7 @@ namespace Ukai.Backends.BigQuery
         [Category("Acceptance")]
         public void BuildSearchCaptureData_Always_IncludesEmptyQueryShortCircuit()
         {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "", null);
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery(""));
 
             Assert.That(spec.Sql, Does.Contain("@query = ''"));
             Assert.That(spec.Parameters.Any(p => p.Name == "query" && Equals(p.Value, "")), Is.True);
@@ -133,7 +181,7 @@ namespace Ukai.Backends.BigQuery
         [Category("Acceptance")]
         public void BuildSearchCaptureData_Always_IncludesCaseInsensitivePartialMatch()
         {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
 
             Assert.That(spec.Sql, Does.Contain("CONTAINS_SUBSTR"));
             Assert.That(spec.Sql, Does.Contain("COALESCE(title"));
@@ -145,7 +193,7 @@ namespace Ukai.Backends.BigQuery
         {
             // Checks the absence of a device *filter* rather than the SQL text: the latest-row-per-identifier
             // ROW_NUMBER partition legitimately references device_unique_identifier even without a device filter.
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
 
             Assert.That(spec.Parameters.Any(p => p.Name == "device_unique_identifier"), Is.False);
         }
@@ -154,7 +202,7 @@ namespace Ukai.Backends.BigQuery
         [Category("Acceptance")]
         public void BuildSearchCaptureData_WithDeviceFilter_IncludesDevicePredicate()
         {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", "device-1");
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword", "device-1"));
 
             Assert.That(spec.Sql, Does.Contain("device_unique_identifier"));
             Assert.That(spec.Parameters.Any(p => Equals(p.Value, "device-1")), Is.True);
@@ -164,7 +212,7 @@ namespace Ukai.Backends.BigQuery
         [Category("Acceptance")]
         public void BuildSearchCaptureData_Always_OrdersByCaptureDateTimeDescending()
         {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
 
             Assert.That(spec.Sql, Does.Contain("ORDER BY"));
             Assert.That(spec.Sql, Does.Contain("capture_date_time"));
@@ -175,7 +223,7 @@ namespace Ukai.Backends.BigQuery
         [Category("Acceptance")]
         public void BuildSearchCaptureData_Always_OmitsWildcardProjection()
         {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
 
             Assert.That(spec.Sql, Does.Not.Contain("SELECT *"));
         }
@@ -184,23 +232,83 @@ namespace Ukai.Backends.BigQuery
         [Category("Acceptance")]
         public void BuildSearchCaptureData_Always_ProjectsExactColumnsInCte()
         {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
 
             // An exact literal match (rather than a per-column blocklist/allowlist) is the only way to prove
             // the CTE excludes every column it doesn't need: uploaded_at, for instance, legitimately appears
             // elsewhere in this SQL (inside the ROW_NUMBER OVER ORDER BY), so a Does.Not.Contain("uploaded_at")
-            // check could never be added to a blocklist even though it must not be projected here.
+            // check could never be added to a blocklist even though it must not be projected here. tags is
+            // included here (unlike capture_raw_yaml) because the tag predicate must read latest.tags, so it
+            // has to be projected by the CTE regardless of whether this particular search filters by tags.
             Assert.That(spec.Sql, Does.Contain(
-                "SELECT device_unique_identifier, capture_date_time, title, description, metadata_raw_yaml,\n"));
+                "SELECT device_unique_identifier, capture_date_time, title, description, tags, metadata_raw_yaml,\n"));
         }
 
         [Test]
         [Category("Acceptance")]
         public void BuildSearchCaptureData_Always_ProjectsOnlyMetadataRawYaml()
         {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
 
             Assert.That(spec.Sql, Does.Contain("\nSELECT metadata_raw_yaml\nFROM latest"));
+        }
+
+        [Test]
+        public void BuildSearchCaptureData_NoTagsFilter_OmitsTheTagsPredicate()
+        {
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
+
+            Assert.That(spec.Parameters.Any(p => p.Name == "tags"), Is.False);
+            Assert.That(spec.Sql, Does.Not.Contain("UNNEST(@tags)"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void BuildSearchCaptureData_WithTagsFilter_RequiresEveryRequestedTag()
+        {
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath,
+                new SearchQuery("keyword", tags: new[] { "regression", "ios" }));
+
+            // The tag predicate must count how many of the requested tags are found on the row and
+            // compare that count against the total number of requested tags (AND semantics), not merely
+            // check for any overlap (which would be OR semantics).
+            Assert.That(spec.Sql, Does.Contain("UNNEST(@tags)"));
+            Assert.That(spec.Sql, Does.Contain("ARRAY_LENGTH(@tags)"));
+        }
+
+        [Test]
+        public void BuildSearchCaptureData_WithTagsFilter_BindsTheTagsAsAnArrayParameter()
+        {
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath,
+                new SearchQuery("keyword", tags: new[] { "regression", "ios" }));
+
+            var parameter = spec.Parameters.Single(p => p.Name == "tags");
+            Assert.That(parameter.Type, Is.EqualTo(BigQueryDbType.Array));
+            Assert.That(parameter.ArrayElementType, Is.EqualTo(BigQueryDbType.String));
+            Assert.That(parameter.Value, Is.EqualTo(new[] { "regression", "ios" }));
+        }
+
+        [Test]
+        public void BuildSearchCaptureData_WithTagsFilter_DoesNotInlineTagValuesInSql()
+        {
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath,
+                new SearchQuery("keyword", tags: new[] { "sentinel-tag-value" }));
+
+            Assert.That(spec.Sql, Does.Not.Contain("sentinel-tag-value"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void BuildSearchCaptureData_WithTagsFilter_AppliesTheTagPredicateOutsideTheLatestRowCte()
+        {
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath,
+                new SearchQuery("keyword", tags: new[] { "regression" }));
+
+            var cteEndIndex = spec.Sql.IndexOf("SELECT metadata_raw_yaml", StringComparison.Ordinal);
+            var tagPredicateIndex = spec.Sql.IndexOf("UNNEST(@tags)", StringComparison.Ordinal);
+            Assert.That(cteEndIndex, Is.GreaterThanOrEqualTo(0));
+            Assert.That(tagPredicateIndex, Is.GreaterThan(cteEndIndex),
+                "the tag predicate must be in the outer query, after the latest-row CTE closes");
         }
 
         // --- BuildFetchCaptureData ---
@@ -289,6 +397,99 @@ namespace Ukai.Backends.BigQuery
             Assert.That(spec.Sql, Does.Contain("INSERT"));
             Assert.That(spec.Parameters.Any(p => Equals(p.Value, "device-1")), Is.True);
             Assert.That(spec.Parameters.Any(p => Equals(p.Value, "Alice")), Is.True);
+        }
+
+        // --- BuildFetchTagCandidates ---
+
+        private const string TagCandidatesTablePath = "my-project.ukai.tag_candidates";
+
+        [Test]
+        [Category("Acceptance")]
+        public void BuildFetchTagCandidates_Always_ProjectsExactColumns()
+        {
+            var spec = BigQuerySqlBuilder.BuildFetchTagCandidates(TagCandidatesTablePath);
+
+            Assert.That(spec.Sql, Does.Contain("SELECT DISTINCT tag"));
+        }
+
+        [Test]
+        public void BuildFetchTagCandidates_Always_TargetsTheTagCandidatesTable()
+        {
+            var spec = BigQuerySqlBuilder.BuildFetchTagCandidates(TagCandidatesTablePath);
+
+            Assert.That(spec.Sql, Does.Contain(TagCandidatesTablePath));
+        }
+
+        [Test]
+        public void BuildFetchTagCandidates_Always_OrdersByTagAscending()
+        {
+            var spec = BigQuerySqlBuilder.BuildFetchTagCandidates(TagCandidatesTablePath);
+
+            Assert.That(spec.Sql, Does.Contain("ORDER BY tag"));
+            Assert.That(spec.Sql, Does.Not.Contain("DESC"));
+        }
+
+        // --- BuildInsertTagCandidates ---
+
+        [Test]
+        [Category("Acceptance")]
+        public void BuildInsertTagCandidates_Always_ProducesAnInsertIntoTheTagCandidatesTable()
+        {
+            var spec = BigQuerySqlBuilder.BuildInsertTagCandidates(TagCandidatesTablePath, new[] { "regression" });
+
+            Assert.That(spec.Sql, Does.Contain("INSERT"));
+            Assert.That(spec.Sql, Does.Contain(TagCandidatesTablePath));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void BuildInsertTagCandidates_Always_SkipsTagsAlreadyPresentInTheTable()
+        {
+            var spec = BigQuerySqlBuilder.BuildInsertTagCandidates(TagCandidatesTablePath, new[] { "regression" });
+
+            Assert.That(spec.Sql, Does.Contain("NOT EXISTS"));
+            Assert.That(spec.Sql, Does.Contain(TagCandidatesTablePath));
+        }
+
+        [Test]
+        public void BuildInsertTagCandidates_Always_DeduplicatesTheSuppliedTags()
+        {
+            var spec = BigQuerySqlBuilder.BuildInsertTagCandidates(TagCandidatesTablePath, new[] { "regression" });
+
+            Assert.That(spec.Sql, Does.Contain("SELECT DISTINCT"));
+        }
+
+        [Test]
+        public void BuildInsertTagCandidates_Always_AliasesTheUnnestedValueDistinctlyFromTheTagColumn()
+        {
+            var spec = BigQuerySqlBuilder.BuildInsertTagCandidates(TagCandidatesTablePath, new[] { "regression" });
+
+            // "AS tag" would make the unqualified "tag" inside NOT EXISTS resolve to the NOT EXISTS
+            // subquery's own "existing.tag", turning the guard into a self-comparison that always holds.
+            Assert.That(spec.Sql, Does.Not.Contain("AS tag "));
+            Assert.That(spec.Sql, Does.Not.Contain("AS tag\n"));
+        }
+
+        [Test]
+        public void BuildInsertTagCandidates_Always_BindsTagValuesAsParameters()
+        {
+            var spec = BigQuerySqlBuilder.BuildInsertTagCandidates(TagCandidatesTablePath,
+                new[] { "sentinel-tag-value" });
+
+            Assert.That(spec.Sql, Does.Not.Contain("sentinel-tag-value"));
+            var parameter = spec.Parameters.Single(p => p.Name == "tags");
+            Assert.That(parameter.Type, Is.EqualTo(BigQueryDbType.Array));
+            Assert.That(parameter.ArrayElementType, Is.EqualTo(BigQueryDbType.String));
+            Assert.That(parameter.Value, Is.EqualTo(new[] { "sentinel-tag-value" }));
+        }
+
+        [Test]
+        public void BuildInsertTagCandidates_Always_RecordsTheRegistrationTimestamp()
+        {
+            var spec = BigQuerySqlBuilder.BuildInsertTagCandidates(TagCandidatesTablePath, new[] { "regression" });
+
+            Assert.That(spec.Sql, Does.Contain("registered_at"));
+            Assert.That(spec.Sql, Does.Contain("CURRENT_TIMESTAMP()"));
         }
     }
 }

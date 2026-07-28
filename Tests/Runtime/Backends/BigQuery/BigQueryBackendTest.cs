@@ -46,7 +46,7 @@ namespace Ukai.Backends.BigQuery
             };
             var sut = CreateSystemUnderTest(executor);
 
-            var result = await sut.SearchAsync("keyword");
+            var result = await sut.SearchAsync(new SearchQuery("keyword"));
 
             Assert.That(result.Count, Is.EqualTo(1));
             Assert.That(result[0].Title, Is.EqualTo("Found Capture"));
@@ -127,6 +127,85 @@ namespace Ukai.Backends.BigQuery
 
             Assert.That(executor.WasCalled, Is.True);
             Assert.That(executor.CapturedQuery.Sql, Does.Contain("INSERT"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task FetchTagCandidatesAsync_ExecutorReturnsRows_ReturnsTheTagList()
+        {
+            var executor = new FakeQueryExecutor
+            {
+                Result = new[]
+                {
+                    new QueryResultRow(new Dictionary<string, object?> { ["tag"] = "regression" }),
+                    new QueryResultRow(new Dictionary<string, object?> { ["tag"] = "ios" }),
+                },
+            };
+            var sut = CreateSystemUnderTest(executor);
+
+            var result = await sut.FetchTagCandidatesAsync();
+
+            Assert.That(result, Is.EqualTo(new[] { "regression", "ios" }));
+        }
+
+        [Test]
+        public async Task FetchTagCandidatesAsync_ExecutorReturnsNoRows_ReturnsAnEmptyList()
+        {
+            var executor = new FakeQueryExecutor { Result = Array.Empty<QueryResultRow>() };
+            var sut = CreateSystemUnderTest(executor);
+
+            var result = await sut.FetchTagCandidatesAsync();
+
+            Assert.That(result, Is.Empty);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task FetchTagCandidatesAsync_Always_QueriesTheTagCandidatesTable()
+        {
+            var executor = new FakeQueryExecutor();
+            var sut = CreateSystemUnderTest(executor);
+
+            await sut.FetchTagCandidatesAsync();
+
+            Assert.That(executor.CapturedQuery.Sql, Does.Contain($"{ProjectId}.{DatasetId}.tag_candidates"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task RegisterTagCandidatesAsync_WithTags_IssuesAnInsertQueryToTheExecutor()
+        {
+            var executor = new FakeQueryExecutor();
+            var sut = CreateSystemUnderTest(executor);
+
+            await sut.RegisterTagCandidatesAsync(new[] { "regression" });
+
+            Assert.That(executor.WasCalled, Is.True);
+            Assert.That(executor.CapturedQuery.Sql, Does.Contain("INSERT"));
+            Assert.That(executor.CapturedQuery.Sql, Does.Contain($"{ProjectId}.{DatasetId}.tag_candidates"));
+        }
+
+        [Test]
+        public async Task RegisterTagCandidatesAsync_EmptyTags_DoesNotQueryTheExecutor()
+        {
+            var executor = new FakeQueryExecutor();
+            var sut = CreateSystemUnderTest(executor);
+
+            await sut.RegisterTagCandidatesAsync(Array.Empty<string>());
+
+            Assert.That(executor.WasCalled, Is.False);
+        }
+
+        [Test]
+        public async Task SearchAsync_QueryCarriesTags_BindsTheTagsParameterInTheIssuedQuery()
+        {
+            var executor = new FakeQueryExecutor();
+            var sut = CreateSystemUnderTest(executor);
+
+            await sut.SearchAsync(new SearchQuery(tags: new[] { "regression" }));
+
+            var parameter = executor.CapturedQuery.Parameters.Single(p => p.Name == "tags");
+            Assert.That(parameter.Value, Is.EqualTo(new[] { "regression" }));
         }
 
         [Test]

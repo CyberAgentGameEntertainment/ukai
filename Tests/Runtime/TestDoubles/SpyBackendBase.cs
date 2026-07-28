@@ -23,17 +23,40 @@ namespace Ukai.TestDoubles
         public bool WasUploadCaptureDataAsyncCalled { get; private set; }
         public Metadata? UploadedMetadata { get; private set; }
         public string? UploadedCaptureRawYaml { get; private set; }
+        public string? UploadedMetadataRawYaml { get; private set; }
         public Exception? UploadCaptureDataAsyncException { get; set; }
 
         public string FetchCaptureRawYamlResult { get; set; } = string.Empty;
         public string FetchMetadataRawYamlResult { get; set; } = string.Empty;
 
-        public override UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
-            string? deviceUniqueIdentifier = null, CancellationToken cancellationToken = default) =>
+        public bool WasRegisterTagCandidatesAsyncCalled { get; private set; }
+        public IReadOnlyList<string>? RegisteredTagCandidates { get; private set; }
+        public Exception? RegisterTagCandidatesAsyncException { get; set; }
+
+        public override UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+            CancellationToken cancellationToken = default) =>
             UniTask.FromResult<IReadOnlyList<Metadata>>(Array.Empty<Metadata>());
 
         public override UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default) =>
             UniTask.CompletedTask;
+
+        public override UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
+            CancellationToken cancellationToken = default) =>
+            UniTask.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+
+        public override UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
+            CancellationToken cancellationToken = default)
+        {
+            WasRegisterTagCandidatesAsyncCalled = true;
+            RegisteredTagCandidates = tags;
+
+            if (RegisterTagCandidatesAsyncException != null)
+            {
+                throw RegisterTagCandidatesAsyncException;
+            }
+
+            return UniTask.CompletedTask;
+        }
 
         public override UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
             FetchDeviceNameMapAsync(CancellationToken cancellationToken = default) =>
@@ -49,6 +72,7 @@ namespace Ukai.TestDoubles
             WasUploadCaptureDataAsyncCalled = true;
             UploadedMetadata = metadata;
             UploadedCaptureRawYaml = captureRawYaml;
+            UploadedMetadataRawYaml = metadataRawYaml;
 
             if (UploadCaptureDataAsyncException != null)
             {

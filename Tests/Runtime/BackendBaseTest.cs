@@ -5,7 +5,10 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
@@ -14,6 +17,8 @@ using Ukai.Backends;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai
 {
@@ -149,6 +154,176 @@ namespace Ukai
             var caught = await CatchAsync<BackendException>(() => sut.UploadAsync(metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
+        }
+
+        // --- UploadAsync: tag-candidate registration (best-effort) ---
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task UploadAsync_MetadataWithTags_RegistersThoseTagsAsCandidates()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression", "ios" } };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(sut.RegisteredTagCandidates, Is.EquivalentTo(new[] { "regression", "ios" }));
+        }
+
+        [Test]
+        public async Task UploadAsync_MetadataTagsAreUnnormalized_RegistersNormalizedTags()
+        {
+            var metadata = new Metadata
+            {
+                Uploaded = false,
+                Tags = new List<string> { " regression ", "regression", "", "   " },
+            };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(sut.RegisteredTagCandidates, Is.Not.Null);
+            Assert.That(sut.RegisteredTagCandidates, Does.Not.Contain(""));
+            Assert.That(sut.RegisteredTagCandidates, Does.Not.Contain(" regression "));
+            Assert.That(sut.RegisteredTagCandidates!.Count(tag => tag == "regression"), Is.EqualTo(1));
+        }
+
+        private static readonly object?[] NullOrEmptyTagsSource =
+        {
+            null,
+            Array.Empty<string>(),
+        };
+
+        [TestCaseSource(nameof(NullOrEmptyTagsSource))]
+        public async Task UploadAsync_MetadataWithoutTags_DoesNotRegisterTagCandidates(string[]? tags)
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = tags?.ToList() };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(sut.WasRegisterTagCandidatesAsyncCalled, Is.False);
+        }
+
+        [Test]
+        public async Task UploadAsync_WithoutYamlPath_DoesNotRegisterTagCandidates()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata);
+
+            Assert.That(sut.WasRegisterTagCandidatesAsyncCalled, Is.False);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task UploadAsync_TagCandidateRegistrationFails_CompletesWithoutRethrowing()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
+            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new Exception("register failed") };
+
+            LogAssert.Expect(LogType.Exception, new Regex("register failed"));
+
+            // Reaching this assertion at all is the test: had UploadAsync rethrown, the await above would
+            // have propagated the exception and failed the test before this line ever ran.
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(sut.WasRegisterTagCandidatesAsyncCalled, Is.True);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task UploadAsync_TagCandidateRegistrationFails_LogsTheFailure()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
+            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new Exception("register failed") };
+
+            LogAssert.Expect(LogType.Exception, new Regex("register failed"));
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+        }
+
+        [Test]
+        public async Task UploadAsync_TagCandidateRegistrationFails_KeepsTheUploadedFlagOn()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
+            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new Exception("register failed") };
+
+            LogAssert.Expect(LogType.Exception, new Regex("register failed"));
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(metadata.Uploaded, Is.True);
+        }
+
+        [Test]
+        public async Task UploadAsync_TagCandidateRegistrationFails_StillWritesTheLocalMetadataFile()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
+            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new Exception("register failed") };
+
+            LogAssert.Expect(LogType.Exception, new Regex("register failed"));
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            var metaPath = Config.GetMetadataPath(_yamlFilePath);
+            Assert.That(File.Exists(metaPath), Is.True);
+            var config = new Config();
+            var deserialized = config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(metaPath));
+            Assert.That(deserialized.Uploaded, Is.True);
+        }
+
+        [Test]
+        public async Task UploadAsync_TagCandidateRegistrationIsCancelled_Rethrows()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
+            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new OperationCanceledException() };
+
+            var caught = await CatchAsync<OperationCanceledException>(() => sut.UploadAsync(metadata, _yamlFilePath));
+
+            Assert.That(caught, Is.Not.Null);
+        }
+
+        [Test]
+        public async Task UploadAsync_MetadataWithUnnormalizedTags_LeavesTheMetadataTagsUnchanged()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { " regression ", "regression" } };
+            var tagsBeforeCall = new List<string>(metadata.Tags);
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(metadata.Tags, Is.EqualTo(tagsBeforeCall));
+        }
+
+        [Test]
+        public async Task UploadAsync_MetadataWithoutTags_LocalMetadataFileKeepsNullTags()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = null };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            var metaPath = Config.GetMetadataPath(_yamlFilePath);
+            var config = new Config();
+            var deserialized = config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(metaPath));
+            Assert.That(deserialized.Tags, Is.Null);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task UploadAsync_MetadataWithTags_TheUploadedMetadataYamlCarriesThoseTags()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression", "ios" } };
+            var sut = new SpyBackendBase();
+
+            await sut.UploadAsync(metadata, _yamlFilePath);
+
+            Assert.That(sut.UploadedMetadataRawYaml, Is.Not.Null);
+            var config = new Config();
+            var deserialized = config.DeserializeFromString<Metadata>(sut.UploadedMetadataRawYaml!);
+            Assert.That(deserialized.Tags, Is.EqualTo(new[] { "regression", "ios" }));
         }
 
         // --- DownloadAsync ---

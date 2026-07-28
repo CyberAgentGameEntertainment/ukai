@@ -25,10 +25,23 @@ namespace Ukai.TestDoubles
         public UniTaskCompletionSource? UploadGate { get; set; }
 
         public bool WasSearchAsyncCalled { get; private set; }
+        public SearchQuery? CapturedSearchQuery { get; private set; }
         public string? SearchedDeviceUniqueIdentifier { get; private set; }
         public IReadOnlyList<Metadata> SearchResult { get; set; } = Array.Empty<Metadata>();
         public UniTaskCompletionSource? SearchGate { get; set; }
         public Exception? SearchAsyncException { get; set; }
+
+        public bool WasFetchTagCandidatesAsyncCalled { get; private set; }
+        // A plain call count, not just WasFetchTagCandidatesAsyncCalled, is needed by
+        // TagCandidateCacheTest's "fetches only once across multiple GetAsync calls" cases.
+        public int FetchTagCandidatesAsyncCallCount { get; private set; }
+        public IReadOnlyList<string> TagCandidatesResult { get; set; } = Array.Empty<string>();
+        public Exception? FetchTagCandidatesAsyncException { get; set; }
+        public UniTaskCompletionSource? FetchTagCandidatesGate { get; set; }
+
+        public bool WasRegisterTagCandidatesAsyncCalled { get; private set; }
+        public IReadOnlyList<string>? RegisteredTagCandidates { get; private set; }
+        public Exception? RegisterTagCandidatesAsyncException { get; set; }
 
         public bool WasDownloadAsyncCalled { get; private set; }
         public string? DownloadDestinationDirectory { get; private set; }
@@ -63,11 +76,12 @@ namespace Ukai.TestDoubles
             }
         }
 
-        public async UniTask<IReadOnlyList<Metadata>> SearchAsync(string query, string? deviceUniqueIdentifier = null,
+        public async UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
             CancellationToken cancellationToken = default)
         {
             WasSearchAsyncCalled = true;
-            SearchedDeviceUniqueIdentifier = deviceUniqueIdentifier;
+            CapturedSearchQuery = query;
+            SearchedDeviceUniqueIdentifier = query.DeviceUniqueIdentifier;
 
             if (SearchGate != null)
             {
@@ -80,6 +94,39 @@ namespace Ukai.TestDoubles
             }
 
             return SearchResult;
+        }
+
+        public async UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            WasFetchTagCandidatesAsyncCalled = true;
+            FetchTagCandidatesAsyncCallCount++;
+
+            if (FetchTagCandidatesGate != null)
+            {
+                await FetchTagCandidatesGate.Task;
+            }
+
+            if (FetchTagCandidatesAsyncException != null)
+            {
+                throw FetchTagCandidatesAsyncException;
+            }
+
+            return TagCandidatesResult;
+        }
+
+        public UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
+            CancellationToken cancellationToken = default)
+        {
+            WasRegisterTagCandidatesAsyncCalled = true;
+            RegisteredTagCandidates = tags;
+
+            if (RegisterTagCandidatesAsyncException != null)
+            {
+                throw RegisterTagCandidatesAsyncException;
+            }
+
+            return UniTask.CompletedTask;
         }
 
         public UniTask DownloadAsync(Metadata metadata, string destinationDirectory,
