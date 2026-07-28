@@ -31,17 +31,6 @@ namespace Ukai.Backends.BigQuery
             };
         }
 
-        // Scopes an assertion to the "latest" CTE's SELECT list, excluding the PARTITION BY clause
-        // (which legitimately repeats some of the same column names) and the outer query that follows.
-        // Relies on both BuildSearchCaptureData and BuildFetchDeviceNames opening with
-        // "WITH latest AS (\n  SELECT ..." followed by "ROW_NUMBER() OVER (...)".
-        private static string ExtractCteProjection(string sql)
-        {
-            var start = sql.IndexOf("SELECT ", StringComparison.Ordinal) + "SELECT ".Length;
-            var end = sql.IndexOf("ROW_NUMBER", StringComparison.Ordinal);
-            return sql[start..end];
-        }
-
         // --- BuildTablePath ---
 
         [Test]
@@ -68,7 +57,8 @@ namespace Ukai.Backends.BigQuery
         [Category("Acceptance")]
         public void BuildInsertCaptureData_Always_ProducesInsertStatement()
         {
-            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml", "capture-yaml");
+            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml",
+                "capture-yaml");
 
             Assert.That(spec.Sql, Does.Contain("INSERT"));
             Assert.That(spec.Sql, Does.Contain(TablePath));
@@ -77,7 +67,8 @@ namespace Ukai.Backends.BigQuery
         [Test]
         public void BuildInsertCaptureData_Always_SetsUploadedAtToCurrentTimestamp()
         {
-            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml", "capture-yaml");
+            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml",
+                "capture-yaml");
 
             Assert.That(spec.Sql, Does.Contain("uploaded_at"));
             Assert.That(spec.Sql, Does.Contain("CURRENT_TIMESTAMP()"));
@@ -86,7 +77,8 @@ namespace Ukai.Backends.BigQuery
         [Test]
         public void BuildInsertCaptureData_WithCaptureRawYaml_BindsCaptureRawYamlParameter()
         {
-            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml", "capture-yaml-body");
+            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, CreateMetadata(), "metadata-yaml",
+                "capture-yaml-body");
 
             var parameter = spec.Parameters.Single(p => p.Name == "capture_raw_yaml");
             Assert.That(parameter.Value, Is.EqualTo("capture-yaml-body"));
@@ -109,7 +101,8 @@ namespace Ukai.Backends.BigQuery
         {
             var metadata = CreateMetadata();
 
-            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, metadata, "metadata-yaml", "capture-yaml-body");
+            var spec = BigQuerySqlBuilder.BuildInsertCaptureData(TablePath, metadata, "metadata-yaml",
+                "capture-yaml-body");
 
             Assert.That(spec.Sql, Does.Not.Contain(metadata.Title));
             Assert.That(spec.Parameters.Any(p => Equals(p.Value, metadata.Title)), Is.True);
@@ -187,21 +180,18 @@ namespace Ukai.Backends.BigQuery
             Assert.That(spec.Sql, Does.Not.Contain("SELECT *"));
         }
 
-        [TestCase("capture_raw_yaml")]
-        [TestCase("screenshots_archive_uri")]
-        [TestCase("last_screenshot_uri")]
-        [TestCase("device_model")]
-        [TestCase("operating_system")]
-        [TestCase("application_version")]
-        [TestCase("last_active_scene_name")]
-        [TestCase("action_count")]
-        [TestCase("duration")]
+        [Test]
         [Category("Acceptance")]
-        public void BuildSearchCaptureData_Always_OmitsColumnsUnusedBySearch(string column)
+        public void BuildSearchCaptureData_Always_ProjectsExactColumnsInCte()
         {
             var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
 
-            Assert.That(spec.Sql, Does.Not.Contain(column));
+            // An exact literal match (rather than a per-column blocklist/allowlist) is the only way to prove
+            // the CTE excludes every column it doesn't need: uploaded_at, for instance, legitimately appears
+            // elsewhere in this SQL (inside the ROW_NUMBER OVER ORDER BY), so a Does.Not.Contain("uploaded_at")
+            // check could never be added to a blocklist even though it must not be projected here.
+            Assert.That(spec.Sql, Does.Contain(
+                "SELECT device_unique_identifier, capture_date_time, title, description, metadata_raw_yaml,\n"));
         }
 
         [Test]
@@ -211,19 +201,6 @@ namespace Ukai.Backends.BigQuery
             var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
 
             Assert.That(spec.Sql, Does.Contain("\nSELECT metadata_raw_yaml\nFROM latest"));
-        }
-
-        [TestCase("device_unique_identifier")]
-        [TestCase("capture_date_time")]
-        [TestCase("title")]
-        [TestCase("description")]
-        [TestCase("metadata_raw_yaml")]
-        [Category("Acceptance")]
-        public void BuildSearchCaptureData_Always_ProjectsColumnsRequiredByOuterQuery(string column)
-        {
-            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, "keyword", null);
-
-            Assert.That(ExtractCteProjection(spec.Sql), Does.Contain(column));
         }
 
         // --- BuildFetchCaptureData ---
@@ -292,13 +269,13 @@ namespace Ukai.Backends.BigQuery
             Assert.That(spec.Sql, Does.Not.Contain("SELECT *"));
         }
 
-        [TestCase("device_unique_identifier")]
-        [TestCase("device_name")]
-        public void BuildFetchDeviceNames_Always_ProjectsColumnsRequiredByOuterQuery(string column)
+        [Test]
+        [Category("Acceptance")]
+        public void BuildFetchDeviceNames_Always_ProjectsExactColumnsInCte()
         {
             var spec = BigQuerySqlBuilder.BuildFetchDeviceNames(TablePath);
 
-            Assert.That(ExtractCteProjection(spec.Sql), Does.Contain(column));
+            Assert.That(spec.Sql, Does.Contain("SELECT device_unique_identifier, device_name,\n"));
         }
 
         // --- BuildInsertDeviceName ---
