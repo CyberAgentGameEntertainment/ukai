@@ -87,14 +87,25 @@ VALUES
         /// </remarks>
         internal static QuerySpec BuildSearchCaptureData(string captureDataTablePath, SearchQuery query)
         {
-            var deviceUniqueIdentifier = query.DeviceUniqueIdentifier;
-            var devicePredicate = deviceUniqueIdentifier != null
-                ? "\n  AND device_unique_identifier = @device_unique_identifier"
-                : string.Empty;
-            var tagsPredicate = query.Tags.Count > 0
-                ? "\n  AND (SELECT COUNT(*) FROM UNNEST(@tags) AS required_tag\n" +
-                  "       WHERE required_tag IN UNNEST(latest.tags)) = ARRAY_LENGTH(@tags)"
-                : string.Empty;
+            var parameters = new List<BigQueryParameter> { new("query", BigQueryDbType.String, query.Text) };
+
+            // Each optional predicate's SQL fragment and bound parameter are built together so they
+            // can't drift apart (e.g. a fragment referencing @tags with no matching parameter added).
+            var devicePredicate = string.Empty;
+            if (query.DeviceUniqueIdentifier != null)
+            {
+                devicePredicate = "\n  AND device_unique_identifier = @device_unique_identifier";
+                parameters.Add(new BigQueryParameter("device_unique_identifier", BigQueryDbType.String,
+                    query.DeviceUniqueIdentifier));
+            }
+
+            var tagsPredicate = string.Empty;
+            if (query.Tags.Count > 0)
+            {
+                tagsPredicate = "\n  AND (SELECT COUNT(*) FROM UNNEST(@tags) AS required_tag\n" +
+                                "       WHERE required_tag IN UNNEST(latest.tags)) = ARRAY_LENGTH(@tags)";
+                parameters.Add(BuildTagsParameter("tags", query.Tags));
+            }
 
             var sql = $@"WITH latest AS (
   SELECT device_unique_identifier, capture_date_time, title, description, tags, metadata_raw_yaml,
@@ -106,18 +117,6 @@ FROM latest
 WHERE row_number = 1{devicePredicate}
   AND (@query = '' OR CONTAINS_SUBSTR(COALESCE(title, ''), @query) OR CONTAINS_SUBSTR(COALESCE(description, ''), @query)){tagsPredicate}
 ORDER BY capture_date_time DESC";
-
-            var parameters = new List<BigQueryParameter> { new("query", BigQueryDbType.String, query.Text) };
-            if (deviceUniqueIdentifier != null)
-            {
-                parameters.Add(new BigQueryParameter("device_unique_identifier", BigQueryDbType.String,
-                    deviceUniqueIdentifier));
-            }
-
-            if (query.Tags.Count > 0)
-            {
-                parameters.Add(BuildTagsParameter("tags", query.Tags));
-            }
 
             return new QuerySpec(sql, parameters);
         }

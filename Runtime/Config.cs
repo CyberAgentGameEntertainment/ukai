@@ -47,7 +47,7 @@ namespace Ukai
 
         internal static string BaseDirectory
         {
-            get => s_baseDirectory ??= Internals.CommandLineArgs.GetBaseDirectory();
+            get => s_baseDirectory ??= CommandLineArgs.GetBaseDirectory();
             set
             {
                 s_baseDirectory = value;

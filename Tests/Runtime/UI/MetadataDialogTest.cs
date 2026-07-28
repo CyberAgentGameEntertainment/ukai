@@ -290,7 +290,8 @@ namespace Ukai.UI
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
@@ -309,7 +310,8 @@ namespace Ukai.UI
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             _sut.ShowDialogAsync().Forget();
@@ -380,7 +382,8 @@ namespace Ukai.UI
 
             var confirmResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "ConfirmButton"), interactable: true);
-            Assert.That(confirmResult.GameObject, Is.Not.Null, "ConfirmDialog should appear for missing device identifier");
+            Assert.That(confirmResult.GameObject, Is.Not.Null,
+                "ConfirmDialog should appear for missing device identifier");
 
             // teardown
             await Click("DismissButton");
@@ -463,7 +466,8 @@ namespace Ukai.UI
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
             _metadata.Uploaded = false;
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
@@ -494,7 +498,8 @@ namespace Ukai.UI
             await resultTask;
 
             Assert.That(File.Exists(_config.MetadataPath), Is.True);
-            var deserialized = _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
+            var deserialized =
+                _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
             Assert.That(deserialized.Uploaded, Is.True);
 
             if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
@@ -507,7 +512,8 @@ namespace Ukai.UI
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config, MetadataDialogMode.New);
             var resultTask = _sut.ShowDialogAsync();
@@ -527,7 +533,8 @@ namespace Ukai.UI
         {
             var spyBackend = new SpyBackend { UploadAsyncException = new BackendException("upload failed") };
             _config.Backend = spyBackend;
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
@@ -546,7 +553,8 @@ namespace Ukai.UI
             await Click("OkButton");
             var result = await resultTask;
 
-            Assert.That(result, Is.EqualTo(MetadataDialogResult.Save), "dialog should still resolve as Save since metadata is saved locally");
+            Assert.That(result, Is.EqualTo(MetadataDialogResult.Save),
+                "dialog should still resolve as Save since metadata is saved locally");
         }
 
         [Test]
@@ -556,7 +564,8 @@ namespace Ukai.UI
         {
             var spyBackend = new SpyBackend { UploadGate = new UniTaskCompletionSource() };
             _config.Backend = spyBackend;
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
@@ -608,7 +617,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: upload toggle visible within the dialog, no overlap with other controls, correct visibility state, toggle label / background contrast")]
+        [Description(
+            "Verify the screenshots from the following perspectives: upload toggle visible within the dialog, no overlap with other controls, correct visibility state, toggle label / background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task BackendSet_RendersUploadToggle()
         {
@@ -801,9 +811,12 @@ namespace Ukai.UI
 
             var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
 
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveAndReplayRt, bgRt), bgRect), Is.True, "SaveAndReplayButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(cancelRt, bgRt), bgRect), Is.True,
+                "CancelButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveRt, bgRt), bgRect), Is.True,
+                "SaveButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveAndReplayRt, bgRt), bgRect), Is.True,
+                "SaveAndReplayButton must fit within dialog width");
 
             // teardown
             await Click("SaveButton");
@@ -835,8 +848,10 @@ namespace Ukai.UI
 
             var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
 
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(cancelRt, bgRt), bgRect), Is.True, "CancelButton must fit within dialog width");
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveRt, bgRt), bgRect), Is.True, "SaveButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(cancelRt, bgRt), bgRect), Is.True,
+                "CancelButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(saveRt, bgRt), bgRect), Is.True,
+                "SaveButton must fit within dialog width");
 
             // teardown
             await Click("CancelButton");
@@ -844,7 +859,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save, Save and Replay; all 3 visible within dialog width; no overlap; text/background contrast")]
+        [Description(
+            "Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save, Save and Replay; all 3 visible within dialog width; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task NewMode_RendersActionButtonsCancelSaveSaveAndReplay()
         {
@@ -859,7 +875,8 @@ namespace Ukai.UI
 
         [TestCase(MetadataDialogMode.Edit)]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save; Save and Replay hidden; no overlap; text/background contrast")]
+        [Description(
+            "Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save; Save and Replay hidden; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task EditMode_RendersActionButtonsCancelSaveOnly(object mode)
         {
@@ -1049,7 +1066,8 @@ namespace Ukai.UI
             await Click("SaveButton");
             await resultTask;
 
-            var deserialized = _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
+            var deserialized =
+                _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
             Assert.That(deserialized.Tags, Is.EquivalentTo(new[] { "regression", "ios" }));
 
             if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
@@ -1070,7 +1088,8 @@ namespace Ukai.UI
             await Click("SaveButton");
             await resultTask;
 
-            var deserialized = _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
+            var deserialized =
+                _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
             Assert.That(deserialized.Tags, Is.EqualTo(new[] { "second-tag", "first-tag" }));
 
             if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
@@ -1094,7 +1113,8 @@ namespace Ukai.UI
             await Click("SaveButton");
             await resultTask;
 
-            var deserialized = _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
+            var deserialized =
+                _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
             Assert.That(deserialized.Tags, Is.Null);
 
             if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
@@ -1127,7 +1147,8 @@ namespace Ukai.UI
             var spyBackend = new SpyBackend { UploadGate = new UniTaskCompletionSource() };
             _config.Backend = spyBackend;
             _metadata.Tags = new List<string> { "regression" };
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
@@ -1160,7 +1181,8 @@ namespace Ukai.UI
             _config.Backend = spyBackend;
             _config.TagCandidates = new TagCandidateCache(); // isolate from the process-wide Shared instance
             _metadata.Tags = new List<string> { "regression" };
-            _metadata.CaptureConditions = new InitializeAction { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
@@ -1369,7 +1391,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("After running this test, verify the screenshots from the following perspectives: the Tags section sits between the Description field and the Upload toggle; assigned tags render as link-styled text (blue with an underline) distinguishable from plain labels; the add-tag button sits at the end of the tag flow; no overlap between elements; tag text/background contrast; typography (font size, style, family) consistent with the other dialog labels and no missing glyphs")]
+        [Description(
+            "After running this test, verify the screenshots from the following perspectives: the Tags section sits between the Description field and the Upload toggle; assigned tags render as link-styled text (blue with an underline) distinguishable from plain labels; the add-tag button sits at the end of the tag flow; no overlap between elements; tag text/background contrast; typography (font size, style, family) consistent with the other dialog labels and no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task MetadataWithTags_RendersTheTagsSection()
         {
@@ -1389,7 +1412,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("After running this test, verify the screenshots from the following perspectives: tag rows wrap within the dialog width with even row spacing; the dialog grew to accommodate the extra rows; no clipping or overlap of tag cells; the add-tag button participates in the flow; controls below the tag flow remain fully visible; text/background contrast")]
+        [Description(
+            "After running this test, verify the screenshots from the following perspectives: tag rows wrap within the dialog width with even row spacing; the dialog grew to accommodate the extra rows; no clipping or overlap of tag cells; the add-tag button participates in the flow; controls below the tag flow remain fully visible; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task TagsWrapToMultipleRows_RendersWrappedTagRows()
         {

@@ -35,8 +35,6 @@ namespace Ukai.UI
         private readonly GameObject _tagCellPrefab;
         private readonly GameObject _addButtonInstance;
 
-        private float _lastHeight;
-
         /// <param name="flowRoot">The "TagFlow" RectTransform authored in the host prefab (a VerticalLayoutGroup).</param>
         /// <param name="metrics">Row-wrapping metrics matching the host prefab's authoring.</param>
         /// <param name="measurer">Null uses <see cref="LayoutTagFlowItemMeasurer"/>.</param>
@@ -45,7 +43,6 @@ namespace Ukai.UI
             _flowRoot = flowRoot;
             _metrics = metrics;
             _measurer = measurer ?? new LayoutTagFlowItemMeasurer();
-            _lastHeight = _flowRoot.sizeDelta.y;
 
             _rowPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagFlowRow");
             _tagCellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagLinkCell");
@@ -77,6 +74,7 @@ namespace Ukai.UI
         /// </summary>
         internal void Render(IReadOnlyList<string>? tags)
         {
+            var previousHeight = _flowRoot.sizeDelta.y;
             var effectiveTags = tags ?? Array.Empty<string>();
 
             // Park the persistent add button directly under flowRoot before destroying old rows -- it
@@ -115,12 +113,31 @@ namespace Ukai.UI
             var newHeight = TagFlowLayout.MeasureHeight(rowCount, _metrics);
             _flowRoot.sizeDelta = new Vector2(_flowRoot.sizeDelta.x, newHeight);
 
-            var delta = newHeight - _lastHeight;
-            _lastHeight = newHeight;
+            var delta = newHeight - previousHeight;
             if (Mathf.Abs(delta) > HeightEpsilon)
             {
                 HeightChanged?.Invoke(delta);
             }
+        }
+
+        /// <summary>
+        /// Locates "DialogBackground"/"DialogBody"/"TagFlow" under <paramref name="dialogRoot"/> (the
+        /// name-scan convention this codebase's dialogs use) and builds a <see cref="TagFlow"/> wired to
+        /// a <see cref="DialogBodyResizer"/> that grows the dialog on height changes -- the host does
+        /// not need to keep the resizer itself, since the returned <see cref="TagFlow"/>'s
+        /// <see cref="HeightChanged"/> delegate already holds the only reference it needs. Call after
+        /// the host dialog's own name-scan loops -- this instantiates the "AddTagButton" child, which a
+        /// <c>Button</c> scan snapshot taken afterward would otherwise misreport as unknown.
+        /// </summary>
+        internal static TagFlow AttachTo(GameObject dialogRoot)
+        {
+            var rectTransforms = dialogRoot.GetComponentsInChildren<RectTransform>(true);
+            var dialogBackground = rectTransforms.First(t => t.name == "DialogBackground");
+            var dialogBody = rectTransforms.First(t => t.name == "DialogBody");
+            var tagFlowRoot = rectTransforms.First(t => t.name == "TagFlow");
+
+            var bodyResizer = new DialogBodyResizer(dialogBody, dialogBackground);
+            return new TagFlow(tagFlowRoot, TagFlowMetrics.Default) { HeightChanged = bodyResizer.Grow };
         }
 
         /// <summary>Gates every tag <c>Button</c> and the <c>[+ Add]</c> <c>Button</c>.</summary>

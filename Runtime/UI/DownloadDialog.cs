@@ -11,7 +11,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Backends;
 using Ukai.Datastore;
-using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -38,13 +37,14 @@ namespace Ukai.UI
         private readonly Button _closeButton = null!;
 
         private readonly Config _config;
+
         private IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> _deviceNameMap =
             Array.Empty<(string, string)>();
+
         private IReadOnlyList<Metadata> _searchResults = Array.Empty<Metadata>();
 
         private readonly List<string> _searchTags = new();
         private readonly TagFlow _tagFlow;
-        private readonly DialogBodyResizer _bodyResizer;
 
         public DownloadDialog(Config config)
         {
@@ -108,15 +108,7 @@ namespace Ukai.UI
             // Built after the three name-scan loops above: TagFlow instantiates its own "AddTagButton"
             // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
             // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
-            var dialogBackground = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
-                .First(t => t.name == "DialogBackground");
-            var dialogBody = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
-                .First(t => t.name == "DialogBody");
-            var tagFlowRoot = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
-                .First(t => t.name == "TagFlow");
-
-            _bodyResizer = new DialogBodyResizer(dialogBody, dialogBackground);
-            _tagFlow = new TagFlow(tagFlowRoot, TagFlowMetrics.Default) { HeightChanged = _bodyResizer.Grow };
+            _tagFlow = TagFlow.AttachTo(_dialogRoot);
             _tagFlow.Render(_searchTags);
 
             DrawDeviceDropdown();
@@ -144,7 +136,8 @@ namespace Ukai.UI
                 _searchTags.Remove(tag);
                 _tagFlow.Render(_searchTags);
             };
-            _tagFlow.AddRequested = () => HandleAddTagAsync(cancellationToken).Forget();
+            _tagFlow.AddRequested = () =>
+                AddTagDialog.ShowAndApplyAsync(_config, _searchTags, _tagFlow, cancellationToken).Forget();
 
             _searchButton.onClick.RemoveAllListeners();
             _searchButton.onClick.AddListener(() => HandleSearchAsync(cancellationToken).Forget());
@@ -297,29 +290,6 @@ namespace Ukai.UI
             _downloadButton.interactable = interactable;
             _closeButton.interactable = interactable;
             _tagFlow.SetInteractable(interactable);
-        }
-
-        /// <summary>Handles a click on the "+ Add" button: show <see cref="AddTagDialog"/>, then append.</summary>
-        private async UniTaskVoid HandleAddTagAsync(CancellationToken cancellationToken)
-        {
-            try
-            {
-                using var dialog = new AddTagDialog(_config);
-                var result = await dialog.ShowDialogAsync(_searchTags, cancellationToken);
-                if (result.IsAdded && !_searchTags.Contains(result.Tag!, StringComparer.Ordinal))
-                {
-                    _searchTags.Add(result.Tag!);
-                    _tagFlow.Render(_searchTags);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // silently exit on cancellation
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-            }
         }
     }
 }

@@ -28,7 +28,9 @@ namespace Ukai.Internals
         private readonly ILogger? _logger;
 
         private List<string>? _cached;
+
         private bool _isFetching;
+
         // Fan-out for concurrent first callers: a UniTaskCompletionSource supports exactly one
         // registered continuation (UniTaskCompletionSourceCore throws "Already continuation registered"
         // on a second concurrent await), so late arrivals get their own waiter instead of sharing the

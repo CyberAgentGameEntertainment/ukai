@@ -41,7 +41,8 @@ namespace Ukai.Backends.BigQuery
             {
                 Result = new[]
                 {
-                    new QueryResultRow(new Dictionary<string, object?> { ["metadata_raw_yaml"] = "title: Found Capture\n" }),
+                    new QueryResultRow(new Dictionary<string, object?>
+                        { ["metadata_raw_yaml"] = "title: Found Capture\n" }),
                 },
             };
             var sut = CreateSystemUnderTest(executor);

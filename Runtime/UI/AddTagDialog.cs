@@ -36,7 +36,7 @@ namespace Ukai.UI
         private readonly Config _config;
         private IReadOnlyCollection<string> _assignedTags = Array.Empty<string>();
         private IReadOnlyList<string> _candidates = Array.Empty<string>();
-        private UniTaskCompletionSource<AddTagDialogResult>? _completionSource;
+        private IReadOnlyList<string> _lastRenderedCandidates = Array.Empty<string>();
 
         public AddTagDialog(Config config)
         {
@@ -93,12 +93,11 @@ namespace Ukai.UI
             _tagNameInputField.SetTextWithoutNotify(string.Empty);
 
             var completionSource = new UniTaskCompletionSource<AddTagDialogResult>();
-            _completionSource = completionSource;
 
             _tagNameInputField.onValueChanged.RemoveAllListeners();
             _tagNameInputField.onValueChanged.AddListener(_ =>
             {
-                RefreshCandidateList();
+                RefreshCandidateList(completionSource);
                 UpdateAddButtonInteractable();
             });
 
@@ -123,7 +122,7 @@ namespace Ukai.UI
                     // internally), so no ErrorDialog here -- the shared vocabulary is a convenience,
                     // not something worth interrupting tag entry for.
                     _candidates = await _config.TagCandidates.GetAsync(_config.Backend, cancellationToken);
-                    RefreshCandidateList();
+                    RefreshCandidateList(completionSource);
                     _cancelButton.interactable = true;
                     UpdateAddButtonInteractable();
 
@@ -148,9 +147,18 @@ namespace Ukai.UI
             _cancelButton.interactable = interactable;
         }
 
-        private void RefreshCandidateList()
+        private void RefreshCandidateList(UniTaskCompletionSource<AddTagDialogResult> completionSource)
         {
             var visible = TagRules.FilterCandidates(_candidates, _assignedTags, _tagNameInputField.text);
+            // _assignedTags/_candidates are fixed for this dialog's lifetime, so visible is a pure
+            // function of the filter text alone -- skip the destroy/rebuild when a keystroke didn't
+            // actually change the matched set (e.g. typing past a still-unique match).
+            if (visible.SequenceEqual(_lastRenderedCandidates))
+            {
+                return;
+            }
+
+            _lastRenderedCandidates = visible;
 
             foreach (var child in _candidateContent.Cast<Transform>().ToArray())
             {
@@ -177,7 +185,7 @@ namespace Ukai.UI
                 // so confirmation does not depend on which of the two fires first.
                 var doubleClickHandler = cellGo.AddComponent<DoubleClickHandler>();
                 doubleClickHandler.DoubleClicked = () =>
-                    _completionSource?.TrySetResult(AddTagDialogResult.Added(tag));
+                    completionSource.TrySetResult(AddTagDialogResult.Added(tag));
             }
 
             // VerticalLayoutGroup.preferredHeight is a value cached by CalculateLayoutInputVertical(),
@@ -192,6 +200,34 @@ namespace Ukai.UI
         private void UpdateAddButtonInteractable()
         {
             _addButton.interactable = TagRules.CanAdd(_tagNameInputField.text, _assignedTags);
+        }
+
+        /// <summary>
+        /// Shows the dialog and, if a tag was added, appends it to <paramref name="tags"/> and re-renders
+        /// <paramref name="tagFlow"/>. Shared by <c>MetadataDialog</c> and <c>DownloadDialog</c>'s
+        /// "+ Add" handlers, which are otherwise identical apart from which list they mutate.
+        /// </summary>
+        internal static async UniTaskVoid ShowAndApplyAsync(Config config, List<string> tags, TagFlow tagFlow,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                using var dialog = new AddTagDialog(config);
+                var result = await dialog.ShowDialogAsync(tags, cancellationToken);
+                if (result.IsAdded && TagRules.CanAdd(result.Tag, tags))
+                {
+                    tags.Add(result.Tag!);
+                    tagFlow.Render(tags);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // silently exit on cancellation
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
     }
 }

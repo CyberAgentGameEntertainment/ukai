@@ -53,7 +53,7 @@ namespace Ukai.UI
         public void Render_NullOrEmptyTags_ShowsOnlyTheAddButtonInASingleRow(string[]? tags)
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
 
             sut.Render(tags);
 
@@ -68,7 +68,7 @@ namespace Ukai.UI
         public void Render_TagList_CreatesOneClickableCellPerTag()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
 
             sut.Render(new[] { "regression", "ios" });
 
@@ -84,7 +84,7 @@ namespace Ukai.UI
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
             var measurer = new StubTagFlowItemMeasurer { DefaultWidth = 20f };
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
 
             sut.Render(new[] { "tag-a", "tag-b" });
 
@@ -100,7 +100,7 @@ namespace Ukai.UI
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
             var measurer = new StubTagFlowItemMeasurer { DefaultWidth = 30f };
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
 
             // tag-a(30) + tag-b(30): used 30, then 30+10+30=70 <= 100 -> both row0.
             // tag-c(30): 70+10+30=110 > 100 -> row1.
@@ -117,7 +117,7 @@ namespace Ukai.UI
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
             var measurer = new StubTagFlowItemMeasurer { DefaultWidth = 30f };
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
 
             sut.Render(new[] { "tag-a", "tag-b", "tag-c" });
 
@@ -137,7 +137,7 @@ namespace Ukai.UI
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
             var measurer = new StubTagFlowItemMeasurer();
             measurer.WidthsByName["Tag:wide-tag"] = 500f;
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
 
             sut.Render(new[] { "wide-tag" });
 
@@ -154,7 +154,7 @@ namespace Ukai.UI
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight); // authored for exactly one row
             var measurer = new StubTagFlowItemMeasurer { DefaultWidth = 20f };
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
             float? raisedDelta = null;
             sut.HeightChanged = d => raisedDelta = d;
 
@@ -169,7 +169,7 @@ namespace Ukai.UI
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
             var measurer = new StubTagFlowItemMeasurer { DefaultWidth = 30f };
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
             sut.Render(new[] { "tag-a" }); // one row baseline
 
             float? raisedDelta = null;
@@ -186,7 +186,7 @@ namespace Ukai.UI
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
             var measurer = new StubTagFlowItemMeasurer { DefaultWidth = 30f };
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
             sut.Render(new[] { "tag-a", "tag-b", "tag-c" }); // two rows baseline
 
             float? raisedDelta = null;
@@ -203,7 +203,7 @@ namespace Ukai.UI
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
             var measurer = new StubTagFlowItemMeasurer { DefaultWidth = 20f };
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
             sut.Render(new[] { "tag-a" }); // one row baseline
 
             float? raisedDelta = null;
@@ -219,7 +219,7 @@ namespace Ukai.UI
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
             var measurer = new StubTagFlowItemMeasurer { DefaultWidth = 30f };
-            var sut = new TagFlow(flowRoot, Metrics, measurer);
+            using var sut = new TagFlow(flowRoot, Metrics, measurer);
             sut.Render(new[] { "tag-a" }); // one row baseline
 
             sut.Render(new[] { "tag-a", "tag-b", "tag-c" }); // overflows to a second row
@@ -233,7 +233,7 @@ namespace Ukai.UI
         public void Render_AfterAPreviousRender_RemovesThePreviousTagCells()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
             sut.Render(new[] { "old-tag" });
 
             sut.Render(new[] { "new-tag" });
@@ -249,7 +249,7 @@ namespace Ukai.UI
         public void ClickTag_Always_ReportsThatTag()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
             sut.Render(new[] { "regression" });
             string? clickedTag = null;
             sut.TagClicked = tag => clickedTag = tag;
@@ -264,7 +264,7 @@ namespace Ukai.UI
         public void ClickAddButton_Always_ReportsAnAddRequest()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
             sut.Render(null);
             var addRequestedCount = 0;
             sut.AddRequested = () => addRequestedCount++;
@@ -279,7 +279,7 @@ namespace Ukai.UI
         public void ClickAddButton_AfterARerender_ReportsAnAddRequest()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
             sut.Render(new[] { "tag-a" });
             sut.Render(new[] { "tag-a", "tag-b" });
             var addRequestedCount = 0;
@@ -297,7 +297,7 @@ namespace Ukai.UI
         public void SetInteractable_False_TagCellsAndTheAddButtonAreNotInteractable()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
             sut.Render(new[] { "regression" });
 
             sut.SetInteractable(false);
@@ -311,7 +311,7 @@ namespace Ukai.UI
         public void SetInteractable_True_TagCellsAndTheAddButtonAreInteractable()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
             sut.Render(new[] { "regression" });
             sut.SetInteractable(false);
 
@@ -328,9 +328,12 @@ namespace Ukai.UI
         public async Task Dispose_Always_DestroysTheRenderedRowsAndCells()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
+            using var sut = new TagFlow(flowRoot, Metrics, new StubTagFlowItemMeasurer());
             sut.Render(new[] { "regression" });
 
+            // Dispose() is the action under test: called explicitly here (rather than only relying on
+            // the using declaration's scope-exit dispose) so its effect can be observed after awaiting
+            // the deferred Destroy() below.
             sut.Dispose();
             await Awaitable.NextFrameAsync(); // Destroy() is deferred to end-of-frame
 

@@ -82,7 +82,8 @@ namespace Ukai.UI
         {
             var body = CreateRectTransform("DialogBody", 360f, 200f);
             var layoutElement = body.gameObject.AddComponent<LayoutElement>();
-            Assume.That(layoutElement.preferredHeight, Is.EqualTo(-1f), "LayoutElement.preferredHeight default is unset (-1)");
+            Assume.That(layoutElement.preferredHeight, Is.EqualTo(-1f),
+                "LayoutElement.preferredHeight default is unset (-1)");
             var background = CreateRectTransform("DialogBackground", 360f, 200f);
             var sut = new DialogBodyResizer(body, background);
 

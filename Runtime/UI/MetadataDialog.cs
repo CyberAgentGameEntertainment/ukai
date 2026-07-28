@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -35,7 +34,6 @@ namespace Ukai.UI
 
         private readonly List<string> _tags;
         private readonly TagFlow _tagFlow;
-        private readonly DialogBodyResizer _bodyResizer;
 
         public MetadataDialog(Metadata metadata, Config config,
             MetadataDialogMode mode = MetadataDialogMode.Edit)
@@ -127,16 +125,8 @@ namespace Ukai.UI
             // Built after the four name-scan loops above: TagFlow instantiates its own "AddTagButton"
             // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
             // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
-            var dialogBackground = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
-                .First(t => t.name == "DialogBackground");
-            var dialogBody = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
-                .First(t => t.name == "DialogBody");
-            var tagFlowRoot = _dialogRoot.GetComponentsInChildren<RectTransform>(true)
-                .First(t => t.name == "TagFlow");
-
             _tags = metadata.Tags != null ? new List<string>(metadata.Tags) : new List<string>();
-            _bodyResizer = new DialogBodyResizer(dialogBody, dialogBackground);
-            _tagFlow = new TagFlow(tagFlowRoot, TagFlowMetrics.Default) { HeightChanged = _bodyResizer.Grow };
+            _tagFlow = TagFlow.AttachTo(_dialogRoot);
             _tagFlow.Render(_tags);
         }
 
@@ -156,7 +146,8 @@ namespace Ukai.UI
             var completionSource = new UniTaskCompletionSource<MetadataDialogResult>();
 
             _tagFlow.TagClicked = tag => HandleTagClickedAsync(tag, cancellationToken).Forget();
-            _tagFlow.AddRequested = () => HandleAddTagAsync(cancellationToken).Forget();
+            _tagFlow.AddRequested = () =>
+                AddTagDialog.ShowAndApplyAsync(_config, _tags, _tagFlow, cancellationToken).Forget();
 
             _saveButton.onClick.RemoveAllListeners();
             _saveButton.onClick.AddListener(() =>
@@ -321,29 +312,6 @@ namespace Ukai.UI
                 if (confirmed)
                 {
                     _tags.Remove(tag);
-                    _tagFlow.Render(_tags);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // silently exit on cancellation
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-            }
-        }
-
-        /// <summary>Handles a click on the "+ Add" button: show <see cref="AddTagDialog"/>, then append.</summary>
-        private async UniTaskVoid HandleAddTagAsync(CancellationToken cancellationToken)
-        {
-            try
-            {
-                using var dialog = new AddTagDialog(_config);
-                var result = await dialog.ShowDialogAsync(_tags, cancellationToken);
-                if (result.IsAdded && !_tags.Contains(result.Tag!, StringComparer.Ordinal))
-                {
-                    _tags.Add(result.Tag!);
                     _tagFlow.Render(_tags);
                 }
             }

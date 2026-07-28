@@ -32,6 +32,7 @@ namespace Ukai.TestDoubles
         public Exception? SearchAsyncException { get; set; }
 
         public bool WasFetchTagCandidatesAsyncCalled { get; private set; }
+
         // A plain call count, not just WasFetchTagCandidatesAsyncCalled, is needed by
         // TagCandidateCacheTest's "fetches only once across multiple GetAsync calls" cases.
         public int FetchTagCandidatesAsyncCallCount { get; private set; }
@@ -51,8 +52,10 @@ namespace Ukai.TestDoubles
         public Exception? DeleteAsyncException { get; set; }
 
         public bool WasFetchDeviceNameMapAsyncCalled { get; private set; }
+
         public IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> DeviceNameMapResult { get; set; } =
             Array.Empty<(string, string)>();
+
         public Exception? FetchDeviceNameMapAsyncException { get; set; }
 
         public bool WasRegisterDeviceNameAsyncCalled { get; private set; }

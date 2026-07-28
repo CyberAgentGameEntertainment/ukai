@@ -48,7 +48,8 @@ namespace Ukai.UI
         public void SetUp()
         {
             UkaiCanvas.DisposeInstance();
-            _config = new Config { TagCandidates = new TagCandidateCache() }; // isolate from the process-wide Shared instance
+            _config = new Config
+                { TagCandidates = new TagCandidateCache() }; // isolate from the process-wide Shared instance
         }
 
         [TearDown]
@@ -101,6 +102,7 @@ namespace Ukai.UI
                 var text = content.GetChild(i).GetComponentInChildren<Text>();
                 if (text != null) labels.Add(text.text);
             }
+
             return labels;
         }
 
@@ -201,7 +203,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task CandidateFetchFails_TheCandidateListIsEmpty()
         {
-            _config.Backend = new SpyBackend { FetchTagCandidatesAsyncException = new BackendException("fetch failed") };
+            _config.Backend = new SpyBackend
+                { FetchTagCandidatesAsyncException = new BackendException("fetch failed") };
             _sut?.Dispose();
             _sut = new AddTagDialog(_config);
 
@@ -222,7 +225,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task CandidateFetchFails_NoErrorDialogIsShown()
         {
-            _config.Backend = new SpyBackend { FetchTagCandidatesAsyncException = new BackendException("fetch failed") };
+            _config.Backend = new SpyBackend
+                { FetchTagCandidatesAsyncException = new BackendException("fetch failed") };
             _sut?.Dispose();
             _sut = new AddTagDialog(_config);
 
@@ -593,7 +597,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("After running this test, verify the screenshots from the following perspectives: the text input sits above the candidate list; the cancel button sits to the left of the add button at the bottom; the dialog is drawn on top of the underlying dialog with the blocker dimming it; candidate rows are legible and not clipped; disabled add button renders visibly grayed out; text/background contrast; typography consistent with the other dialogs and no missing glyphs")]
+        [Description(
+            "After running this test, verify the screenshots from the following perspectives: the text input sits above the candidate list; the cancel button sits to the left of the add button at the bottom; the dialog is drawn on top of the underlying dialog with the blocker dimming it; candidate rows are legible and not clipped; disabled add button renders visibly grayed out; text/background contrast; typography consistent with the other dialogs and no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersTheTagInputAndCandidateList()
         {

@@ -320,7 +320,8 @@ namespace Ukai.UI
             Exception? screenshotCaughtEx = null;
             try
             {
-                await new GameObjectFinder(0.2D).FindByMatcherAsync(new ComponentMatcher(typeof(RawImage), "Screenshot"), reachable: true);
+                await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                    new ComponentMatcher(typeof(RawImage), "Screenshot"), reachable: true);
             }
             catch (TimeoutException ex)
             {
@@ -392,7 +393,8 @@ namespace Ukai.UI
             await Click("DownloadButton");
             await Awaitable.NextFrameAsync();
 
-            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "dialog should remain open after download");
+            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded),
+                "dialog should remain open after download");
 
             var closeResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "CloseButton"), interactable: true);
@@ -421,11 +423,13 @@ namespace Ukai.UI
 
             await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when search fails");
 
-            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "download dialog should remain open after search fails");
+            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded),
+                "download dialog should remain open after search fails");
 
             var searchResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
-            Assert.That(searchResult.GameObject, Is.Not.Null, "SearchButton should be interactable again after the error dialog is dismissed");
+            Assert.That(searchResult.GameObject, Is.Not.Null,
+                "SearchButton should be interactable again after the error dialog is dismissed");
 
             // teardown
             await Click("CloseButton");
@@ -462,11 +466,13 @@ namespace Ukai.UI
 
             await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when download fails");
 
-            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "download dialog should remain open after download fails");
+            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded),
+                "download dialog should remain open after download fails");
 
             var downloadResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "DownloadButton"), interactable: true);
-            Assert.That(downloadResult.GameObject, Is.Not.Null, "DownloadButton should be interactable again after the error dialog is dismissed");
+            Assert.That(downloadResult.GameObject, Is.Not.Null,
+                "DownloadButton should be interactable again after the error dialog is dismissed");
 
             // teardown
             await Click("CloseButton");
@@ -517,7 +523,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: device dropdown, query input, search button, results dropdown, and metadata area visible within the dialog, no overlap between elements, text / background contrast")]
+        [Description(
+            "Verify the screenshots from the following perspectives: device dropdown, query input, search button, results dropdown, and metadata area visible within the dialog, no overlap between elements, text / background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersSearchAndResultControls()
         {
@@ -794,7 +801,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("After running this test, verify the screenshots from the following perspectives: the tag flow sits below the Device/Query row; search tags render as link-styled text with the add-tag button at the end; no overlap with the results dropdown or action buttons; text/background contrast; typography consistent with the other dialog controls")]
+        [Description(
+            "After running this test, verify the screenshots from the following perspectives: the tag flow sits below the Device/Query row; search tags render as link-styled text with the add-tag button at the end; no overlap with the results dropdown or action buttons; text/background contrast; typography consistent with the other dialog controls")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task WithSearchTags_RendersTheTagFlow()
         {

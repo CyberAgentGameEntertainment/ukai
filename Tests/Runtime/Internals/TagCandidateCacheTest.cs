@@ -139,7 +139,7 @@ namespace Ukai.Internals
             Assert.That(spyBackend.FetchTagCandidatesAsyncCallCount, Is.EqualTo(2));
         }
 
-        [TestCase(true)] // token already cancelled before the call
+        [TestCase(true)]  // token already cancelled before the call
         [TestCase(false)] // backend throws mid-fetch
         public async Task GetAsync_FetchIsCancelled_RethrowsOperationCanceledException(bool cancelTokenBeforeCall)
         {
@@ -153,10 +153,10 @@ namespace Ukai.Internals
             {
                 spyBackend.FetchTagCandidatesAsyncException = new OperationCanceledException();
             }
+
             var sut = new TagCandidateCache();
 
-            var caught = await CatchAsync<OperationCanceledException>(
-                () => sut.GetAsync(spyBackend, cts.Token));
+            var caught = await CatchAsync<OperationCanceledException>(() => sut.GetAsync(spyBackend, cts.Token));
 
             Assert.That(caught, Is.Not.Null);
         }

@@ -332,7 +332,8 @@ namespace Ukai
         public async Task DownloadAsync_FetchSucceeds_SavesCaptureYamlToTimestampedFile()
         {
             var captureDateTime = new DateTime(2026, 1, 2, 3, 4, 5, 678);
-            var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
+            var metadata = new Metadata
+                { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
             var sut = new SpyBackendBase
             {
                 FetchCaptureRawYamlResult = "CAPTURE-YAML-BODY",
@@ -352,7 +353,8 @@ namespace Ukai
         public async Task DownloadAsync_FetchSucceeds_SavesMetadataToTimestampedFile()
         {
             var captureDateTime = new DateTime(2026, 1, 2, 3, 4, 5, 678);
-            var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
+            var metadata = new Metadata
+                { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
             var sut = new SpyBackendBase
             {
                 FetchCaptureRawYamlResult = "CAPTURE-YAML-BODY",
@@ -419,13 +421,15 @@ namespace Ukai
         private static string CreateTempDestinationDirectory()
         {
             var seed = PathHelper.CreateTemporaryFilePath("yaml");
-            var directory = Path.Combine(Path.GetDirectoryName(seed)!, Path.GetFileNameWithoutExtension(seed) + "-dest");
+            var directory = Path.Combine(Path.GetDirectoryName(seed)!,
+                Path.GetFileNameWithoutExtension(seed) + "-dest");
             // PathHelper names this deterministically per test method, so a subdirectory created by a
             // previous run (e.g. "missing-subdirectory") would otherwise leak into this run.
             if (Directory.Exists(directory))
             {
                 Directory.Delete(directory, recursive: true);
             }
+
             Directory.CreateDirectory(directory);
             return directory;
         }

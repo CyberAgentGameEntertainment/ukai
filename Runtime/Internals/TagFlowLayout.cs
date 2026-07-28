@@ -47,16 +47,11 @@ namespace Ukai.Internals
                 }
 
                 rows[i] = row;
+                // An over-wide item (usedWidth > RowWidth here) needs no explicit "start a new row"
+                // step for the next item: usedWidth alone already exceeds RowWidth, so the next
+                // iteration's fitsCurrentRow check fails on its own regardless of that item's width.
                 usedWidth = rowHasItem ? usedWidth + metrics.ItemSpacing + width : width;
                 rowHasItem = true;
-
-                if (width > metrics.RowWidth)
-                {
-                    // Force the next item onto a new row so this over-wide item stays alone on its row.
-                    row++;
-                    usedWidth = 0f;
-                    rowHasItem = false;
-                }
             }
 
             return rows;
