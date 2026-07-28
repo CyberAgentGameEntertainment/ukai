@@ -71,11 +71,19 @@ namespace Ukai.Backends
         }
 
         /// <inheritdoc/>
-        public abstract UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
-            string? deviceUniqueIdentifier = null, CancellationToken cancellationToken = default);
+        public abstract UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+            CancellationToken cancellationToken = default);
 
         /// <inheritdoc/>
         public abstract UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default);
+
+        /// <inheritdoc/>
+        public abstract UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
+            CancellationToken cancellationToken = default);
+
+        /// <inheritdoc/>
+        public abstract UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
+            CancellationToken cancellationToken = default);
 
         /// <inheritdoc/>
         public abstract UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -30,6 +31,10 @@ namespace Ukai.UI
         private readonly Metadata _metadata;
         private readonly Config _config;
         private readonly MetadataDialogMode _mode;
+
+        private readonly List<string> _tags = new();
+        private readonly TagFlow _tagFlow = null!;
+        private readonly DialogBodyResizer _bodyResizer = null!;
 
         public MetadataDialog(Metadata metadata, Config config,
             MetadataDialogMode mode = MetadataDialogMode.Edit)
@@ -271,6 +276,20 @@ namespace Ukai.UI
             var yaml = _config.SerializeToString(_metadata);
             var path = _config.MetadataPath;
             await File.WriteAllTextAsync(path, yaml, Encoding.UTF8, cancellationToken);
+        }
+
+        /// <summary>Handles a click on an assigned tag: confirm, then remove.</summary>
+        /// <remarks>Not yet wired up (Step 3).</remarks>
+        private async UniTaskVoid HandleTagClickedAsync(string tag, CancellationToken cancellationToken)
+        {
+            await UniTask.CompletedTask;
+        }
+
+        /// <summary>Handles a click on the "+ Add" button: show <see cref="AddTagDialog"/>, then append.</summary>
+        /// <remarks>Not yet wired up (Step 3).</remarks>
+        private async UniTaskVoid HandleAddTagAsync(CancellationToken cancellationToken)
+        {
+            await UniTask.CompletedTask;
         }
     }
 }

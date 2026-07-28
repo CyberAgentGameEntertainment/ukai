@@ -70,15 +70,19 @@ VALUES
 
         /// <summary>
         /// Builds a search over the latest row per identifier (ROW_NUMBER), case-insensitive partial match
-        /// on title/description via CONTAINS_SUBSTR. An empty query short-circuits to "@query = ''".
-        /// A null <paramref name="deviceUniqueIdentifier"/> omits the device predicate. Orders by
+        /// on title/description via CONTAINS_SUBSTR. An empty query text short-circuits to "@query = ''".
+        /// A null <see cref="SearchQuery.DeviceUniqueIdentifier"/> omits the device predicate. Orders by
         /// capture_date_time descending.
         /// Projects only the columns this query needs (not SELECT *): capture_raw_yaml is deliberately
         /// excluded so a search does not scan the capture-body column of every row (see "Backend_ja.md").
         /// </summary>
-        internal static QuerySpec BuildSearchCaptureData(string captureDataTablePath, string query,
-            string? deviceUniqueIdentifier)
+        /// <remarks>
+        /// Tag filtering (<see cref="SearchQuery.Tags"/>) is not yet implemented (Step 3): the tags
+        /// column is not projected and no tag predicate is applied.
+        /// </remarks>
+        internal static QuerySpec BuildSearchCaptureData(string captureDataTablePath, SearchQuery query)
         {
+            var deviceUniqueIdentifier = query.DeviceUniqueIdentifier;
             var devicePredicate = deviceUniqueIdentifier != null
                 ? "\n  AND device_unique_identifier = @device_unique_identifier"
                 : string.Empty;
@@ -94,7 +98,7 @@ WHERE row_number = 1{devicePredicate}
   AND (@query = '' OR CONTAINS_SUBSTR(COALESCE(title, ''), @query) OR CONTAINS_SUBSTR(COALESCE(description, ''), @query))
 ORDER BY capture_date_time DESC";
 
-            var parameters = new List<BigQueryParameter> { new("query", BigQueryDbType.String, query) };
+            var parameters = new List<BigQueryParameter> { new("query", BigQueryDbType.String, query.Text) };
             if (deviceUniqueIdentifier != null)
             {
                 parameters.Add(new BigQueryParameter("device_unique_identifier", BigQueryDbType.String,
@@ -103,6 +107,21 @@ ORDER BY capture_date_time DESC";
 
             return new QuerySpec(sql, parameters);
         }
+
+        /// <summary>
+        /// Builds a query for the distinct shared tag vocabulary, ordered ascending.
+        /// </summary>
+        /// <remarks>Not yet implemented (Step 3).</remarks>
+        internal static QuerySpec BuildFetchTagCandidates(string tagCandidatesTablePath) =>
+            new(string.Empty, Array.Empty<BigQueryParameter>());
+
+        /// <summary>
+        /// Builds an INSERT that registers tags not already present in the shared vocabulary.
+        /// </summary>
+        /// <remarks>Not yet implemented (Step 3).</remarks>
+        internal static QuerySpec BuildInsertTagCandidates(string tagCandidatesTablePath,
+            IReadOnlyList<string> tags) =>
+            new(string.Empty, Array.Empty<BigQueryParameter>());
 
         /// <summary>
         /// Builds a single query that fetches the latest metadata_raw_yaml and the latest non-null capture_raw_yaml.

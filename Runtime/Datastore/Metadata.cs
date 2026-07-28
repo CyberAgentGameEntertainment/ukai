@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using Ukai.ReplayableActions;
 using VYaml.Annotations;
 
@@ -20,6 +21,15 @@ namespace Ukai.Datastore
         /// Description of the capture data.
         /// </summary>
         public string? Description { get; set; }
+
+        /// <summary>
+        /// User-assigned tags for categorizing this capture. Null or missing means no tags.
+        /// </summary>
+        /// <remarks>
+        /// No property initializer: the VYaml 1.3 source generator emits <c>Tags = default(List&lt;string&gt;)!</c>
+        /// for a missing key, which would silently overwrite a <c>= new()</c> initializer.
+        /// </remarks>
+        public List<string>? Tags { get; set; }
 
         /// <summary>
         /// Conditions at the start of capture.

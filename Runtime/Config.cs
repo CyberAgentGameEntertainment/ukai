@@ -12,6 +12,7 @@ using System.Text;
 using TestHelper.UI.ScreenshotFilenameStrategies;
 using Ukai.Backends;
 using Ukai.Components;
+using Ukai.Internals;
 using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
@@ -277,6 +278,13 @@ namespace Ukai
         /// Backend-integration UI (upload toggle, download/device-name buttons) is hidden when null.
         /// </summary>
         public IBackend? Backend { get; set; }
+
+        /// <summary>
+        /// Shared, in-memory tag-candidate vocabulary used by <c>AddTagDialog</c>. Defaults to the
+        /// process-wide <see cref="TagCandidateCache.Shared"/> instance so the vocabulary is fetched
+        /// from <see cref="Backend"/> only once per process.
+        /// </summary>
+        internal TagCandidateCache TagCandidates { get; set; } = TagCandidateCache.Shared;
 
         /// <summary>
         /// <see cref="Canvas.sortingOrder"/> of <see cref="CapturingWindow"/>, <see cref="ActionSequenceWindow"/>, and visual indicators.

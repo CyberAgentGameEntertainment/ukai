@@ -25,9 +25,20 @@ namespace Ukai.Backends
 
         /// <summary>
         /// Searches metadata on the backend.
-        /// Interpretation of <paramref name="query"/> is implementation-defined.
+        /// Interpretation of <paramref name="query"/>'s text is implementation-defined; tags are AND-matched.
         /// </summary>
-        UniTask<IReadOnlyList<Metadata>> SearchAsync(string query, string? deviceUniqueIdentifier = null,
+        UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Fetches the shared tag-candidate vocabulary.
+        /// </summary>
+        UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Registers tags not yet in the shared vocabulary. Already-known tags are ignored.
+        /// </summary>
+        UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
             CancellationToken cancellationToken = default);
 
         /// <summary>

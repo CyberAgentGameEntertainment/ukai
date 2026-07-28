@@ -25,10 +25,12 @@ namespace Ukai.Backends.BigQuery
         public const string DefaultDatasetId = "ukai";
         private const string CaptureDataTableId = "capture_data";
         private const string DeviceNamesTableId = "device_names";
+        private const string TagCandidatesTableId = "tag_candidates";
 
         private readonly IQueryExecutor _queryExecutor;
         private readonly string _captureDataTablePath;
         private readonly string _deviceNamesTablePath;
+        private readonly string _tagCandidatesTablePath = null!; // built in the internal test-seam ctor (Step 3)
 
         /// <summary>Wraps a pre-built client (custom endpoint, emulator, custom ICredential, etc.).</summary>
         public BigQueryBackend(BigQueryClient client, string datasetId = DefaultDatasetId)
@@ -62,14 +64,22 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public override async UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
-            string? deviceUniqueIdentifier = null, CancellationToken cancellationToken = default)
+        public override async UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+            CancellationToken cancellationToken = default)
         {
-            var querySpec = BigQuerySqlBuilder.BuildSearchCaptureData(_captureDataTablePath, query,
-                deviceUniqueIdentifier);
+            var querySpec = BigQuerySqlBuilder.BuildSearchCaptureData(_captureDataTablePath, query);
             var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
             return rows.Select(row => DeserializeMetadata(row.GetString("metadata_raw_yaml")!)).ToList();
         }
+
+        /// <inheritdoc/>
+        public override UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
+            CancellationToken cancellationToken = default) =>
+            UniTask.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+
+        /// <inheritdoc/>
+        public override UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
+            CancellationToken cancellationToken = default) => UniTask.CompletedTask;
 
         /// <inheritdoc/>
         public override async UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default)

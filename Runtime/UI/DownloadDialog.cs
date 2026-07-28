@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Backends;
 using Ukai.Datastore;
 using UnityEngine;
 using UnityEngine.UI;
@@ -39,6 +40,10 @@ namespace Ukai.UI
         private IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> _deviceNameMap =
             Array.Empty<(string, string)>();
         private IReadOnlyList<Metadata> _searchResults = Array.Empty<Metadata>();
+
+        private readonly List<string> _searchTags = new();
+        private readonly TagFlow _tagFlow = null!;
+        private readonly DialogBodyResizer _bodyResizer = null!;
 
         public DownloadDialog(Config config)
         {
@@ -189,8 +194,8 @@ namespace Ukai.UI
                     ? null
                     : _deviceNameMap[_deviceDropdown.value - 1].DeviceUniqueIdentifier;
 
-                _searchResults = await _config.Backend!.SearchAsync(_queryInputField.text, deviceUniqueIdentifier,
-                    cancellationToken);
+                _searchResults = await _config.Backend!.SearchAsync(
+                    new SearchQuery(_queryInputField.text, deviceUniqueIdentifier, _searchTags), cancellationToken);
 
                 _resultsDropdown.ClearOptions();
                 _resultsDropdown.AddOptions(_searchResults.Select(m => m.Title ?? string.Empty).ToList());
@@ -266,6 +271,13 @@ namespace Ukai.UI
             _searchButton.interactable = interactable;
             _downloadButton.interactable = interactable;
             _closeButton.interactable = interactable;
+        }
+
+        /// <summary>Handles a click on the "+ Add" button: show <see cref="AddTagDialog"/>, then append.</summary>
+        /// <remarks>Not yet wired up (Step 3).</remarks>
+        private async UniTaskVoid HandleAddTagAsync(CancellationToken cancellationToken)
+        {
+            await UniTask.CompletedTask;
         }
     }
 }
