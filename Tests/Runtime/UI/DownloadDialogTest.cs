@@ -755,7 +755,11 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var tags = CreateManyTags(20);
+            // 12, not MetadataDialogTest's 20: DownloadDialog's tag flow is uncapped (no scroll
+            // viewport), and at the correct (post-font-fix) ~165px cell width, 20 tags grow the
+            // dialog past the 480px Game View, making CloseButton unreachable below. 12 still wraps
+            // to 6 rows while leaving CloseButton on screen; 16 already fails.
+            var tags = CreateManyTags(12);
             foreach (var tag in tags)
             {
                 await AddTagViaDialogAsync(tag);

@@ -23,16 +23,25 @@ namespace Ukai.Internals
         /// <summary>Vertical gap between rows (px).</summary>
         internal float RowSpacing { get; }
 
-        internal TagFlowMetrics(float rowWidth, float itemSpacing, float rowHeight, float rowSpacing)
+        /// <summary>
+        /// Rows visible before the host's scroll viewport caps growth (<see cref="int.MaxValue"/> means
+        /// unbounded -- the pre-viewport behavior, kept as the default so callers that construct their own
+        /// metrics without naming this parameter are unaffected).
+        /// </summary>
+        internal int MaxVisibleRows { get; }
+
+        internal TagFlowMetrics(float rowWidth, float itemSpacing, float rowHeight, float rowSpacing,
+            int maxVisibleRows = int.MaxValue)
         {
             RowWidth = rowWidth;
             ItemSpacing = itemSpacing;
             RowHeight = rowHeight;
             RowSpacing = rowSpacing;
+            MaxVisibleRows = maxVisibleRows;
         }
 
         /// <summary>The metrics authored into <c>MetadataDialog.prefab</c>/<c>DownloadDialog.prefab</c>'s TagFlow.</summary>
         internal static TagFlowMetrics Default { get; } = new(rowWidth: 340f, itemSpacing: 4f, rowHeight: 22f,
-            rowSpacing: 2f);
+            rowSpacing: 2f, maxVisibleRows: 3);
     }
 }

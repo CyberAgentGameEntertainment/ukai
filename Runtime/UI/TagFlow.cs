@@ -31,6 +31,8 @@ namespace Ukai.UI
         private readonly RectTransform _flowRoot;
         private readonly TagFlowMetrics _metrics;
         private readonly ITagFlowItemMeasurer _measurer;
+        private readonly ScrollRect? _scrollHost;
+        private readonly RectTransform? _scrollHostRect;
         private readonly GameObject _rowPrefab;
         private readonly GameObject _tagCellPrefab;
         private readonly GameObject _addButtonInstance;
@@ -38,11 +40,23 @@ namespace Ukai.UI
         /// <param name="flowRoot">The "TagFlow" RectTransform authored in the host prefab (a VerticalLayoutGroup).</param>
         /// <param name="metrics">Row-wrapping metrics matching the host prefab's authoring.</param>
         /// <param name="measurer">Null uses <see cref="LayoutTagFlowItemMeasurer"/>.</param>
-        internal TagFlow(RectTransform flowRoot, TagFlowMetrics metrics, ITagFlowItemMeasurer? measurer = null)
+        /// <param name="scrollHost">
+        /// Null keeps the pre-viewport behavior: <paramref name="flowRoot"/> grows to the full content
+        /// height and <see cref="HeightChanged"/> reports that height's delta. Non-null caps the visible
+        /// height at <see cref="TagFlowMetrics.MaxVisibleRows"/> on this <c>ScrollRect</c>'s own
+        /// <c>RectTransform</c> instead -- <paramref name="flowRoot"/> still grows to the full content
+        /// height (so rows keep stacking correctly inside it), but <see cref="HeightChanged"/> reports
+        /// the capped viewport height's delta, and this class scrolls the host to the bottom on every
+        /// render so the last row (which always holds the add button) stays in view.
+        /// </param>
+        internal TagFlow(RectTransform flowRoot, TagFlowMetrics metrics, ITagFlowItemMeasurer? measurer = null,
+            ScrollRect? scrollHost = null)
         {
             _flowRoot = flowRoot;
             _metrics = metrics;
             _measurer = measurer ?? new LayoutTagFlowItemMeasurer();
+            _scrollHost = scrollHost;
+            _scrollHostRect = scrollHost != null ? (RectTransform)scrollHost.transform : null;
 
             _rowPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagFlowRow");
             _tagCellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagLinkCell");
@@ -74,7 +88,9 @@ namespace Ukai.UI
         /// </summary>
         internal void Render(IReadOnlyList<string>? tags)
         {
-            var previousHeight = _flowRoot.sizeDelta.y;
+            // With a scroll host, flowRoot's own height isn't what the dialog grows by (see below) --
+            // the viewport's (capped) height is, so the delta must be measured against that instead.
+            var previousHeight = _scrollHostRect != null ? _scrollHostRect.sizeDelta.y : _flowRoot.sizeDelta.y;
             var effectiveTags = tags ?? Array.Empty<string>();
 
             // Park the persistent add button directly under flowRoot before destroying old rows -- it
@@ -110,8 +126,24 @@ namespace Ukai.UI
                 items[i].SetParent(rows[rowAssignments[i]], false);
             }
 
-            var newHeight = TagFlowLayout.MeasureHeight(rowCount, _metrics);
-            _flowRoot.sizeDelta = new Vector2(_flowRoot.sizeDelta.x, newHeight);
+            var contentHeight = TagFlowLayout.MeasureHeight(rowCount, _metrics);
+            _flowRoot.sizeDelta = new Vector2(_flowRoot.sizeDelta.x, contentHeight);
+
+            float newHeight;
+            if (_scrollHostRect != null)
+            {
+                var viewportRows = Mathf.Min(rowCount, _metrics.MaxVisibleRows);
+                newHeight = TagFlowLayout.MeasureHeight(viewportRows, _metrics);
+                _scrollHostRect.sizeDelta = new Vector2(_scrollHostRect.sizeDelta.x, newHeight);
+
+                // The add button is always the last item in the flow -- scrolling to the bottom keeps
+                // it (and the last row) reachable instead of clipped past the viewport's far edge.
+                _scrollHost!.verticalNormalizedPosition = 0f;
+            }
+            else
+            {
+                newHeight = contentHeight;
+            }
 
             var delta = newHeight - previousHeight;
             if (Mathf.Abs(delta) > HeightEpsilon)
@@ -136,8 +168,15 @@ namespace Ukai.UI
             var dialogBody = rectTransforms.First(t => t.name == "DialogBody");
             var tagFlowRoot = rectTransforms.First(t => t.name == "TagFlow");
 
+            // FirstOrDefault, not First: a host prefab authored before the scroll viewport was
+            // introduced has no "TagFlowScroll", and the uncapped behavior (null) is the correct
+            // degrade rather than throwing.
+            var scrollHost = dialogRoot.GetComponentsInChildren<ScrollRect>(true)
+                .FirstOrDefault(s => s.name == "TagFlowScroll");
+
             var bodyResizer = new DialogBodyResizer(dialogBody, dialogBackground);
-            return new TagFlow(tagFlowRoot, TagFlowMetrics.Default) { HeightChanged = bodyResizer.Grow };
+            return new TagFlow(tagFlowRoot, TagFlowMetrics.Default, scrollHost: scrollHost)
+                { HeightChanged = bodyResizer.Grow };
         }
 
         /// <summary>Gates every tag <c>Button</c> and the <c>[+ Add]</c> <c>Button</c>.</summary>
