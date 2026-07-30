@@ -19,6 +19,7 @@ using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using Ukai.Datastore;
+using Ukai.Internals;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
@@ -54,7 +55,8 @@ namespace Ukai.UI
             _baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
                 "base-" + Guid.NewGuid().ToString("N"));
             Config.BaseDirectory = _baseDirectory;
-            _config = new Config();
+            _config = new Config
+                { TagCandidates = new TagCandidateCache() }; // isolate from the process-wide Shared instance
         }
 
         [TearDown]

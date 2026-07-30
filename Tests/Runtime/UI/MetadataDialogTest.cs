@@ -52,7 +52,8 @@ namespace Ukai.UI
         {
             UkaiCanvas.DisposeInstance();
             _metadata = new Metadata();
-            _config = new Config();
+            _config = new Config
+                { TagCandidates = new TagCandidateCache() }; // isolate from the process-wide Shared instance
             _config.FilePath = PathHelper.CreateTemporaryFilePath("yaml");
         }
 
@@ -1179,7 +1180,6 @@ namespace Ukai.UI
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
-            _config.TagCandidates = new TagCandidateCache(); // isolate from the process-wide Shared instance
             _metadata.Tags = new List<string> { "regression" };
             _metadata.CaptureConditions = new InitializeAction
                 { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
@@ -1210,7 +1210,6 @@ namespace Ukai.UI
         public async Task SaveWithoutUpload_TheTagsAreNotListedAsCandidatesInASubsequentAddTagDialog()
         {
             _config.Backend = new SpyBackend();
-            _config.TagCandidates = new TagCandidateCache(); // isolate from the process-wide Shared instance
             _metadata.Tags = new List<string> { "regression" };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
