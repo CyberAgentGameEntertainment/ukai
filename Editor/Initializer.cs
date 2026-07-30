@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using Ukai.Internals;
 using Ukai.UI;
 using UnityEngine;
 
@@ -17,6 +18,7 @@ namespace Ukai.Editor
             CaptureController.DisposeInstance();
             ReplayController.DisposeInstance();
             UkaiCanvas.DisposeInstance();
+            TagCandidateCache.DisposeInstance();
         }
     }
 }

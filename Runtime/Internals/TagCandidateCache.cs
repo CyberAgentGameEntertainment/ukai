@@ -19,11 +19,25 @@ namespace Ukai.Internals
     /// </summary>
     internal sealed class TagCandidateCache
     {
+        private static TagCandidateCache? s_shared;
+
         /// <summary>
-        /// Process-wide instance. <see cref="Config.TagCandidates"/> defaults to this. Get-only: nothing
-        /// mutates it, so a test assigns its own instance to its own <see cref="Config"/> and leaks nothing.
+        /// Process-wide instance. <see cref="Config.TagCandidates"/> defaults to this. A test that wants
+        /// isolation assigns its own instance to its own <see cref="Config"/> instead of using this one.
+        /// Reset via <see cref="DisposeInstance"/> on every Play Mode entry (see
+        /// <c>Editor/Initializer.cs</c>) -- this project disables domain reload, so without that reset a
+        /// cache populated during one Play Mode session (e.g. a Play Mode test run) would otherwise stay
+        /// populated for every later Play Mode session in the same Editor process.
         /// </summary>
-        internal static TagCandidateCache Shared { get; } = new();
+        internal static TagCandidateCache Shared => s_shared ??= new TagCandidateCache();
+
+        /// <summary>
+        /// Drops the process-wide <see cref="Shared"/> instance so the next access creates a fresh one.
+        /// </summary>
+        internal static void DisposeInstance()
+        {
+            s_shared = null;
+        }
 
         private readonly ILogger? _logger;
 
