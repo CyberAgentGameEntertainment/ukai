@@ -509,63 +509,85 @@ screenshot: null
             if (File.Exists(path)) File.Delete(path);
         }
 
+        // --- DeviceNameDialog: standalone flow ---
+
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task OpenManageDialogAsync_DeviceNameThenSave_ReturnsToManageDialog()
+        public async Task DeviceNameDialogOpened_DeviceNameInputIsShown()
         {
-            var path = CreateTempYamlFile();
-            var config = new Config
+            var config = new Config();
+            UiController.Instance.OpenDeviceNameDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName"));
+            Assert.That(inputResult.GameObject, Is.Not.Null, "DeviceName input field should be visible");
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [TestCase("SaveButton")]
+        [TestCase("CancelButton")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeviceNameDialogDismissed_FlowEndsWithoutShowingManageDialog(string buttonName)
+        {
+            var config = new Config { Backend = new SpyBackend() };
+            var uiTask = UiController.Instance.OpenDeviceNameDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            if (buttonName == "SaveButton")
             {
-                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
-                FilePath = path,
-                Backend = new SpyBackend(),
-            };
-            UiController.Instance.OpenManageDialogAsync(config).Forget();
-            await Awaitable.NextFrameAsync();
+                await TextInput("DeviceName", "New Device Name");
+            }
+            await Click(buttonName);
+            await uiTask;
 
-            await Click("DeviceNameButton");
-            await Awaitable.NextFrameAsync();
+            Assert.That(UiController.Instance.IsRunning, Is.False);
 
-            await Click("SaveButton"); // DeviceNameDialog's save
-            await Awaitable.NextFrameAsync();
+            var shortFinder = new GameObjectFinder(0.5D);
 
-            var editResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
-            Assert.That(editResult.GameObject, Is.Not.Null, "ManageDialog should be shown again after DeviceNameDialog is saved");
+            TimeoutException? dialogCaughtEx = null;
+            try
+            {
+                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName"));
+            }
+            catch (TimeoutException ex)
+            {
+                dialogCaughtEx = ex;
+            }
+            Assert.That(dialogCaughtEx, Is.Not.Null, "DeviceNameDialog should disappear after it is dismissed");
 
-            // Cleanup
-            await Click("CloseButton");
-            if (File.Exists(path)) File.Delete(path);
+            TimeoutException? manageDialogCaughtEx = null;
+            try
+            {
+                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
+            }
+            catch (TimeoutException ex)
+            {
+                manageDialogCaughtEx = ex;
+            }
+            Assert.That(manageDialogCaughtEx, Is.Not.Null, "ManageDialog should not be shown after DeviceNameDialog is dismissed");
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task OpenManageDialogAsync_DeviceNameThenCancel_ReturnsToManageDialog()
+        public async Task DeviceNameDialogRequestedWhileRunning_ThrowsInvalidOperationException()
         {
-            var path = CreateTempYamlFile();
-            var config = new Config
+            var config = new Config { Backend = new SpyBackend() };
+            UiController.Instance.OpenDeviceNameDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            try
             {
-                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
-                FilePath = path,
-                Backend = new SpyBackend(),
-            };
-            UiController.Instance.OpenManageDialogAsync(config).Forget();
-            await Awaitable.NextFrameAsync();
-
-            await Click("DeviceNameButton");
-            await Awaitable.NextFrameAsync();
-
-            await Click("CancelButton"); // DeviceNameDialog's cancel
-            await Awaitable.NextFrameAsync();
-
-            var editResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
-            Assert.That(editResult.GameObject, Is.Not.Null, "ManageDialog should be shown again after DeviceNameDialog is cancelled");
-
-            // Cleanup
-            await Click("CloseButton");
-            if (File.Exists(path)) File.Delete(path);
+                await UiController.Instance.OpenDeviceNameDialogAsync(config);
+                Assert.Fail("Expected InvalidOperationException to be thrown");
+            }
+            catch (InvalidOperationException)
+            {
+                // expected
+            }
         }
     }
 }

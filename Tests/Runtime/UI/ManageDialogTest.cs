@@ -411,7 +411,7 @@ namespace Ukai.UI
             await ScreenshotHelper.TakeScreenshotAsync();
         }
 
-        // --- Backend integration: Download / DeviceName buttons ---
+        // --- Backend integration: Download button ---
 
         private static string BuildMetaYaml(string deviceUniqueIdentifier, bool uploaded, string title = "Test Capture")
         {
@@ -451,7 +451,7 @@ uploaded: {(uploaded ? "true" : "false")}
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendNotSet_DownloadAndDeviceNameButtonsAreHidden()
+        public async Task BackendNotSet_DownloadButtonIsHidden()
         {
             _config.Backend = null;
             _sut?.Dispose();
@@ -470,18 +470,7 @@ uploaded: {(uploaded ? "true" : "false")}
                 downloadCaughtEx = ex;
             }
 
-            Exception? deviceNameCaughtEx = null;
-            try
-            {
-                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "DeviceNameButton"));
-            }
-            catch (TimeoutException ex)
-            {
-                deviceNameCaughtEx = ex;
-            }
-
             Assert.That(downloadCaughtEx, Is.Not.Null, "DownloadButton should not be active when Backend is not set");
-            Assert.That(deviceNameCaughtEx, Is.Not.Null, "DeviceNameButton should not be active when Backend is not set");
 
             // teardown
             await Click("CloseButton");
@@ -490,7 +479,7 @@ uploaded: {(uploaded ? "true" : "false")}
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendSet_DownloadAndDeviceNameButtonsAreVisible()
+        public async Task BackendSet_DownloadButtonIsVisible()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -502,9 +491,33 @@ uploaded: {(uploaded ? "true" : "false")}
                 new ComponentMatcher(typeof(Button), "DownloadButton"), interactable: true);
             Assert.That(downloadResult.GameObject, Is.Not.Null);
 
-            var deviceNameResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "DeviceNameButton"), interactable: true);
-            Assert.That(deviceNameResult.GameObject, Is.Not.Null);
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task BackendSet_DeviceNameButtonIsNotShown()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var shortFinder = new GameObjectFinder(0.5D);
+            Exception? deviceNameCaughtEx = null;
+            try
+            {
+                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "DeviceNameButton"));
+            }
+            catch (TimeoutException ex)
+            {
+                deviceNameCaughtEx = ex;
+            }
+
+            Assert.That(deviceNameCaughtEx, Is.Not.Null, "DeviceNameButton should not exist in ManageDialog");
 
             // teardown
             await Click("CloseButton");
@@ -756,7 +769,7 @@ uploaded: {(uploaded ? "true" : "false")}
             var bodyRt = bodyResult.GameObject.GetComponent<RectTransform>();
             var bodyRect = UiLayoutUtils.GetLocalRect(bodyRt, bodyRt);
 
-            foreach (var buttonName in new[] { "CloseButton", "DeleteButton", "EditButton", "DownloadButton", "DeviceNameButton" })
+            foreach (var buttonName in new[] { "CloseButton", "DeleteButton", "EditButton", "DownloadButton" })
             {
                 var buttonResult = await s_finder.FindByMatcherAsync(
                     new ComponentMatcher(typeof(Button), buttonName), interactable: true);
@@ -771,9 +784,9 @@ uploaded: {(uploaded ? "true" : "false")}
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: download and device-name buttons visible within the dialog, no overlap with the existing bottom buttons, bottom buttons ordered left→right, label / background contrast")]
+        [Description("Verify the screenshots from the following perspectives: no device-name button rendered in the bottom button row; remaining buttons rendered center-aligned and packed left→right in the order Close, Delete, Edit Metadata, Download; balanced spacing between buttons; label/background contrast; font size, style, and family consistent across buttons; no missing glyphs (tofu/blank); no sprite distortion, bleeding, or unintended clipping")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendSet_RendersDownloadAndDeviceNameButtons()
+        public async Task BackendSet_RendersDownloadButton()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
