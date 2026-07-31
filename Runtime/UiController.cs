@@ -73,9 +73,7 @@ namespace Ukai
         /// </summary>
         public UniTask OpenDeviceNameDialogAsync(Config config,
             CancellationToken cancellationToken = default)
-        {
-            return default;
-        }
+            => RunExclusiveAsync(RunDeviceNameFlowAsync, config, cancellationToken);
 
         private async UniTask RunExclusiveAsync(Func<Config, CancellationToken, UniTask> flow,
             Config config, CancellationToken cancellationToken)
@@ -278,9 +276,10 @@ namespace Ukai
             }
         }
 
-        private static UniTask RunDeviceNameFlowAsync(Config config, CancellationToken cancellationToken)
+        private static async UniTask RunDeviceNameFlowAsync(Config config, CancellationToken cancellationToken)
         {
-            return default;
+            using var dialog = new DeviceNameDialog(config);
+            await dialog.ShowDialogAsync(cancellationToken);
         }
 
         private static async UniTask DoReplayAsync(Config config, CancellationToken cancellationToken)

@@ -68,6 +68,8 @@ namespace Ukai.UI
                         break;
                 }
             }
+
+            SetButtonsInteractable(true);
         }
 
         public void Dispose()
@@ -138,7 +140,9 @@ namespace Ukai.UI
 
         private void SetButtonsInteractable(bool interactable)
         {
-            _saveButton.interactable = interactable;
+            // Opened directly from a menu now, so Backend may be unset; Save would NRE via
+            // _config.Backend! in HandleSaveAsync, so keep it disabled in that case.
+            _saveButton.interactable = interactable && _config.Backend != null;
             _cancelButton.interactable = interactable;
         }
 
