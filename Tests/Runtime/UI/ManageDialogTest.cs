@@ -527,23 +527,6 @@ uploaded: {(uploaded ? "true" : "false")}
             Assert.That(result, Is.EqualTo(ManageDialogResult.Download));
         }
 
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickDeviceNameButton_ReturnsDeviceName()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, TestYamlEntities());
-            var resultTask = _sut.ShowDialogAsync();
-            await Awaitable.NextFrameAsync();
-
-            await Click("DeviceNameButton");
-            var result = await resultTask;
-
-            Assert.That(result, Is.EqualTo(ManageDialogResult.DeviceName));
-        }
-
         // --- Source dropdown ---
 
         [Test]

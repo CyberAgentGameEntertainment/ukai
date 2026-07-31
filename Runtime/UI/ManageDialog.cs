@@ -35,7 +35,6 @@ namespace Ukai.UI
         private readonly Button _deleteButton = null!;
         private readonly Button _closeButton = null!;
         private readonly Button? _downloadButton;
-        private readonly Button? _deviceNameButton;
 
         private readonly Config _config;
         private readonly List<YamlEntity>? _testYamlEntities;
@@ -84,9 +83,6 @@ namespace Ukai.UI
                     case "DownloadButton":
                         _downloadButton = button;
                         break;
-                    case "DeviceNameButton":
-                        _deviceNameButton = button;
-                        break;
                     default:
                         Debug.LogError($"Unknown Button: {button.name}");
                         break;
@@ -95,7 +91,6 @@ namespace Ukai.UI
 
             var hasBackend = _config.Backend != null;
             _downloadButton?.gameObject.SetActive(hasBackend);
-            _deviceNameButton?.gameObject.SetActive(hasBackend);
 
             _metadataText = _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "Metadata");
             _screenshotImage = _dialogRoot.GetComponentsInChildren<RawImage>().First(x => x.name == "Screenshot");
@@ -137,13 +132,6 @@ namespace Ukai.UI
                 _downloadButton.onClick.RemoveAllListeners();
                 _downloadButton.onClick.AddListener(() =>
                     completionSource.TrySetResult(ManageDialogResult.Download));
-            }
-
-            if (_deviceNameButton != null)
-            {
-                _deviceNameButton.onClick.RemoveAllListeners();
-                _deviceNameButton.onClick.AddListener(() =>
-                    completionSource.TrySetResult(ManageDialogResult.DeviceName));
             }
 
             using (cancellationToken.Register(() => completionSource.TrySetCanceled(cancellationToken)))

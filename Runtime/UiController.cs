@@ -19,7 +19,7 @@ namespace Ukai
     {
         CaptureDialog, Capturing, MetadataAfterCapture,
         ReplayDialog, Replaying, MetadataFromReplay,
-        ManageDialog, MetadataFromManage, DownloadDialog, DeviceNameDialog,
+        ManageDialog, MetadataFromManage, DownloadDialog,
         Exit,
     }
 
@@ -67,6 +67,15 @@ namespace Ukai
         public UniTask OpenReplayDialogAsync(Config config,
             CancellationToken cancellationToken = default)
             => RunExclusiveAsync(RunReplayFlowAsync, config, cancellationToken);
+
+        /// <summary>
+        /// Opens the device name dialog.
+        /// </summary>
+        public UniTask OpenDeviceNameDialogAsync(Config config,
+            CancellationToken cancellationToken = default)
+        {
+            return default;
+        }
 
         private async UniTask RunExclusiveAsync(Func<Config, CancellationToken, UniTask> flow,
             Config config, CancellationToken cancellationToken)
@@ -137,7 +146,6 @@ namespace Ukai
                     case UiState.ManageDialog:
                     case UiState.MetadataFromManage:
                     case UiState.DownloadDialog:
-                    case UiState.DeviceNameDialog:
                     case UiState.Exit:
                     default:
                         throw new InvalidOperationException($"Unexpected state in capture flow: {state}");
@@ -183,7 +191,6 @@ namespace Ukai
                         {
                             ManageDialogResult.Edit => UiState.MetadataFromManage,
                             ManageDialogResult.Download => UiState.DownloadDialog,
-                            ManageDialogResult.DeviceName => UiState.DeviceNameDialog,
                             _ => UiState.Exit,
                         };
                         break;
@@ -201,14 +208,6 @@ namespace Ukai
                     case UiState.DownloadDialog:
                     {
                         using var dialog = new DownloadDialog(config);
-                        await dialog.ShowDialogAsync(cancellationToken);
-                        state = UiState.ManageDialog;
-                        break;
-                    }
-
-                    case UiState.DeviceNameDialog:
-                    {
-                        using var dialog = new DeviceNameDialog(config);
                         await dialog.ShowDialogAsync(cancellationToken);
                         state = UiState.ManageDialog;
                         break;
@@ -272,12 +271,16 @@ namespace Ukai
                     case UiState.ManageDialog:
                     case UiState.MetadataFromManage:
                     case UiState.DownloadDialog:
-                    case UiState.DeviceNameDialog:
                     case UiState.Exit:
                     default:
                         throw new InvalidOperationException($"Unexpected state in replay flow: {state}");
                 }
             }
+        }
+
+        private static UniTask RunDeviceNameFlowAsync(Config config, CancellationToken cancellationToken)
+        {
+            return default;
         }
 
         private static async UniTask DoReplayAsync(Config config, CancellationToken cancellationToken)
