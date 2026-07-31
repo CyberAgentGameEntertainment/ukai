@@ -537,10 +537,7 @@ screenshot: null
             var uiTask = UiController.Instance.OpenDeviceNameDialogAsync(config);
             await Awaitable.NextFrameAsync();
 
-            if (buttonName == "SaveButton")
-            {
-                await TextInput("DeviceName", "New Device Name");
-            }
+            await TextInput("DeviceName", "New Device Name");
             await Click(buttonName);
             await uiTask;
 
