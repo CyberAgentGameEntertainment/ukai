@@ -80,7 +80,9 @@ namespace Ukai.UI
 
         private static string? GetSavedDeviceNameFromPlayerPrefs()
         {
-            return PlayerPrefs.HasKey(PlayerPrefsKeyDeviceName) ? PlayerPrefs.GetString(PlayerPrefsKeyDeviceName) : null;
+            return PlayerPrefs.HasKey(PlayerPrefsKeyDeviceName)
+                ? PlayerPrefs.GetString(PlayerPrefsKeyDeviceName)
+                : null;
         }
 
         [Test]
@@ -222,7 +224,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task RegisterDeviceNameFails_ShowsErrorDialogAndReturnsSave()
         {
-            var spyBackend = new SpyBackend { RegisterDeviceNameAsyncException = new BackendException("register failed") };
+            var spyBackend = new SpyBackend
+                { RegisterDeviceNameAsyncException = new BackendException("register failed") };
             _config.Backend = spyBackend;
             _sut?.Dispose();
             _sut = new DeviceNameDialog(_config);
@@ -237,13 +240,16 @@ namespace Ukai.UI
 
             var errorResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
-            Assert.That(errorResult.GameObject, Is.Not.Null, "ErrorDialog should appear when registering the device name fails");
+            Assert.That(errorResult.GameObject, Is.Not.Null,
+                "ErrorDialog should appear when registering the device name fails");
 
             await Click("OkButton");
             var result = await resultTask;
 
-            Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Save), "dialog should still resolve as Save since the name is saved locally");
-            Assert.That(GetSavedDeviceNameFromPlayerPrefs(), Is.EqualTo("New Device Name"), "device name should remain saved in PlayerPrefs despite the backend failure");
+            Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Save),
+                "dialog should still resolve as Save since the name is saved locally");
+            Assert.That(GetSavedDeviceNameFromPlayerPrefs(), Is.EqualTo("New Device Name"),
+                "device name should remain saved in PlayerPrefs despite the backend failure");
         }
 
         [Test]
@@ -332,7 +338,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: save button rendered in a disabled (grayed-out) state, cancel button rendered in an enabled state, save/cancel ordered left→right, label/background contrast, font size, style, and family consistent across both buttons, no missing glyphs (tofu/blank), no sprite distortion, bleeding, or unintended clipping")]
+        [Description(
+            "Verify the screenshots from the following perspectives: save button rendered in a disabled (grayed-out) state, cancel button rendered in an enabled state, save/cancel ordered left→right, label/background contrast, font size, style, and family consistent across both buttons, no missing glyphs (tofu/blank), no sprite distortion, bleeding, or unintended clipping")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task BackendNotSet_RendersSaveButtonAsDisabled()
         {
@@ -351,7 +358,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: device-name input field and save/cancel buttons visible within the dialog, no overlap between elements, save/cancel ordered left→right, text/background contrast")]
+        [Description(
+            "Verify the screenshots from the following perspectives: device-name input field and save/cancel buttons visible within the dialog, no overlap between elements, save/cancel ordered left→right, text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersInputAndButtons()
         {

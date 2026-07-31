@@ -29,10 +29,12 @@ namespace Ukai.UI
         private readonly Button _cancelButton = null!;
 
         private readonly Config _config;
+        private readonly bool _hasBackend;
 
         public DeviceNameDialog(Config config)
         {
             _config = config;
+            _hasBackend = _config.Backend != null;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DeviceNameDialog");
@@ -142,7 +144,7 @@ namespace Ukai.UI
         {
             // Opened directly from a menu now, so Backend may be unset; Save would NRE via
             // _config.Backend! in HandleSaveAsync, so keep it disabled in that case.
-            _saveButton.interactable = interactable && _config.Backend != null;
+            _saveButton.interactable = interactable && _hasBackend;
             _cancelButton.interactable = interactable;
         }
 

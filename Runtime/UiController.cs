@@ -69,7 +69,8 @@ namespace Ukai
             => RunExclusiveAsync(RunReplayFlowAsync, config, cancellationToken);
 
         /// <summary>
-        /// Opens the device name dialog.
+        /// Opens the device name dialog. Its Save button is disabled when
+        /// <see cref="Config.Backend"/> is unset; the dialog can still be closed with Cancel.
         /// </summary>
         public UniTask OpenDeviceNameDialogAsync(Config config,
             CancellationToken cancellationToken = default)
@@ -106,37 +107,38 @@ namespace Ukai
                 switch (state)
                 {
                     case UiState.CaptureDialog:
-                    {
-                        using var dialog = new CaptureDialog(config);
-                        var result = await dialog.ShowDialogAsync(cancellationToken);
-                        state = result == CaptureDialogResult.Start ? UiState.Capturing : UiState.Exit;
-                        break;
-                    }
+                        {
+                            using var dialog = new CaptureDialog(config);
+                            var result = await dialog.ShowDialogAsync(cancellationToken);
+                            state = result == CaptureDialogResult.Start ? UiState.Capturing : UiState.Exit;
+                            break;
+                        }
 
                     case UiState.Capturing:
-                    {
-                        capturedMetadata = await DoCaptureAsync(config, cancellationToken);
-                        state = UiState.MetadataAfterCapture;
-                        break;
-                    }
+                        {
+                            capturedMetadata = await DoCaptureAsync(config, cancellationToken);
+                            state = UiState.MetadataAfterCapture;
+                            break;
+                        }
 
                     case UiState.MetadataAfterCapture:
-                    {
-                        using var dialog = new MetadataDialog(capturedMetadata ?? new Metadata(), config,
-                            MetadataDialogMode.New);
-                        var result = await dialog.ShowDialogAsync(cancellationToken);
-                        if (result == MetadataDialogResult.SaveAndReplay)
                         {
-                            config.DirectoryPath = Path.GetDirectoryName(config.FilePath) ?? string.Empty;
-                            await RunReplayFlowAsync(config, cancellationToken);
+                            using var dialog = new MetadataDialog(capturedMetadata ?? new Metadata(), config,
+                                MetadataDialogMode.New);
+                            var result = await dialog.ShowDialogAsync(cancellationToken);
+                            if (result == MetadataDialogResult.SaveAndReplay)
+                            {
+                                config.DirectoryPath = Path.GetDirectoryName(config.FilePath) ?? string.Empty;
+                                await RunReplayFlowAsync(config, cancellationToken);
+                            }
+                            else if (result == MetadataDialogResult.Cancel)
+                            {
+                                CapturedDataStore.Delete(config);
+                            }
+
+                            state = UiState.Exit;
+                            break;
                         }
-                        else if (result == MetadataDialogResult.Cancel)
-                        {
-                            CapturedDataStore.Delete(config);
-                        }
-                        state = UiState.Exit;
-                        break;
-                    }
 
                     case UiState.ReplayDialog:
                     case UiState.Replaying:
@@ -154,6 +156,7 @@ namespace Ukai
         private static async UniTask<Metadata> DoCaptureAsync(Config config, CancellationToken cancellationToken)
         {
             var completionSource = new UniTaskCompletionSource<Metadata>();
+
             void OnCaptureStopped(int ch, Metadata meta)
             {
                 if (ch == config.Channel) completionSource.TrySetResult(meta);
@@ -182,34 +185,34 @@ namespace Ukai
                 switch (state)
                 {
                     case UiState.ManageDialog:
-                    {
-                        using var dialog = new ManageDialog(config);
-                        var result = await dialog.ShowDialogAsync(cancellationToken);
-                        state = result switch
                         {
-                            ManageDialogResult.Edit => UiState.MetadataFromManage,
-                            ManageDialogResult.Download => UiState.DownloadDialog,
-                            _ => UiState.Exit,
-                        };
-                        break;
-                    }
+                            using var dialog = new ManageDialog(config);
+                            var result = await dialog.ShowDialogAsync(cancellationToken);
+                            state = result switch
+                            {
+                                ManageDialogResult.Edit => UiState.MetadataFromManage,
+                                ManageDialogResult.Download => UiState.DownloadDialog,
+                                _ => UiState.Exit,
+                            };
+                            break;
+                        }
 
                     case UiState.MetadataFromManage:
-                    {
-                        var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
-                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
-                        await dialog.ShowDialogAsync(cancellationToken);
-                        state = UiState.ManageDialog;
-                        break;
-                    }
+                        {
+                            var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
+                            using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
+                            await dialog.ShowDialogAsync(cancellationToken);
+                            state = UiState.ManageDialog;
+                            break;
+                        }
 
                     case UiState.DownloadDialog:
-                    {
-                        using var dialog = new DownloadDialog(config);
-                        await dialog.ShowDialogAsync(cancellationToken);
-                        state = UiState.ManageDialog;
-                        break;
-                    }
+                        {
+                            using var dialog = new DownloadDialog(config);
+                            await dialog.ShowDialogAsync(cancellationToken);
+                            state = UiState.ManageDialog;
+                            break;
+                        }
 
                     case UiState.CaptureDialog:
                     case UiState.Capturing:
@@ -235,33 +238,33 @@ namespace Ukai
                 switch (state)
                 {
                     case UiState.ReplayDialog:
-                    {
-                        using var dialog = new ReplayDialog(config);
-                        var result = await dialog.ShowDialogAsync(cancellationToken);
-                        state = result switch
                         {
-                            ReplayDialogResult.Start => UiState.Replaying,
-                            ReplayDialogResult.EditMetadata => UiState.MetadataFromReplay,
-                            _ => UiState.Exit,
-                        };
-                        break;
-                    }
+                            using var dialog = new ReplayDialog(config);
+                            var result = await dialog.ShowDialogAsync(cancellationToken);
+                            state = result switch
+                            {
+                                ReplayDialogResult.Start => UiState.Replaying,
+                                ReplayDialogResult.EditMetadata => UiState.MetadataFromReplay,
+                                _ => UiState.Exit,
+                            };
+                            break;
+                        }
 
                     case UiState.Replaying:
-                    {
-                        await DoReplayAsync(config, cancellationToken);
-                        state = UiState.ReplayDialog;
-                        break;
-                    }
+                        {
+                            await DoReplayAsync(config, cancellationToken);
+                            state = UiState.ReplayDialog;
+                            break;
+                        }
 
                     case UiState.MetadataFromReplay:
-                    {
-                        var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
-                        using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
-                        await dialog.ShowDialogAsync(cancellationToken);
-                        state = UiState.ReplayDialog;
-                        break;
-                    }
+                        {
+                            var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
+                            using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
+                            await dialog.ShowDialogAsync(cancellationToken);
+                            state = UiState.ReplayDialog;
+                            break;
+                        }
 
                     case UiState.CaptureDialog:
                     case UiState.Capturing:

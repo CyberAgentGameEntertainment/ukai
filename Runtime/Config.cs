@@ -275,7 +275,9 @@ namespace Ukai
 
         /// <summary>
         /// Backend used to upload/download/search capture data and metadata.
-        /// Backend-integration UI (upload toggle, download/device-name buttons) is hidden when null.
+        /// Backend-integration UI (upload toggle, download button) is hidden when null; the device
+        /// name dialog's Save button is disabled instead, since it can be opened directly from a
+        /// host menu regardless of whether a backend is configured.
         /// </summary>
         public IBackend? Backend { get; set; }
 

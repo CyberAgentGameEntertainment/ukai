@@ -80,6 +80,21 @@ screenshot: null
             await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
         }
 
+        private static async UniTask AssertTimesOutAsync(Func<UniTask> find, string message)
+        {
+            TimeoutException? caughtEx = null;
+            try
+            {
+                await find();
+            }
+            catch (TimeoutException ex)
+            {
+                caughtEx = ex;
+            }
+
+            Assert.That(caughtEx, Is.Not.Null, message);
+        }
+
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task OpenCaptureDialogAsync_ClickClose_EndsWithoutCapturing()
@@ -205,7 +220,8 @@ screenshot: null
             // ManageDialog should be visible again with CloseButton and EditButton
             var closeMatcher = new ComponentMatcher(typeof(Button), "CloseButton");
             var closeResult = await s_finder.FindByMatcherAsync(closeMatcher, interactable: true);
-            Assert.That(closeResult.GameObject, Is.Not.Null, "ManageDialog CloseButton should be visible after returning from MetadataDialog");
+            Assert.That(closeResult.GameObject, Is.Not.Null,
+                "ManageDialog CloseButton should be visible after returning from MetadataDialog");
 
             // Close ManageDialog to end the flow
             await Click("CloseButton");
@@ -244,7 +260,8 @@ screenshot: null
         public async Task ReplayFlow_ReplayCompleted_ReturnsToReplayDialog()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, ShowActionSequenceWindow = false };
+            var config = new Config
+                { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, ShowActionSequenceWindow = false };
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
             await Awaitable.NextFrameAsync();
 
@@ -267,7 +284,8 @@ screenshot: null
         {
             var tempDir = Path.Combine(Path.GetTempPath(), $"UkaiReplayPreserve{Guid.NewGuid():N}");
             Directory.CreateDirectory(tempDir);
-            const string YamlContent = "---\n!NoteAction\nnotes: uicontroller-test\nframeCount: 30\nunscaledTime: 1.0\nscreenshot: null\n";
+            const string YamlContent =
+                "---\n!NoteAction\nnotes: uicontroller-test\nframeCount: 30\nunscaledTime: 1.0\nscreenshot: null\n";
             var path = Path.Combine(tempDir, "test.yaml");
             await File.WriteAllTextAsync(path, YamlContent);
             var config = new Config { DirectoryPath = tempDir, FilePath = path, ShowActionSequenceWindow = false };
@@ -358,7 +376,8 @@ screenshot: null
             // DelayByFrameCount loop to run for many frames, ensuring Pause+Stop can be
             // called reliably before the action executes
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            await File.WriteAllTextAsync(path, "---\n!ClickAction\nclickTarget: !ReplayableObject\n  name: DummyButton\n  path: /DummyPath/DummyButton\nclickPosition: [0, 0]\nnotes: null\npaginator: null\nframeCount: 10000\nunscaledTime: 1000.0\nscreenshot: null\n");
+            await File.WriteAllTextAsync(path,
+                "---\n!ClickAction\nclickTarget: !ReplayableObject\n  name: DummyButton\n  path: /DummyPath/DummyButton\nclickPosition: [0, 0]\nnotes: null\npaginator: null\nframeCount: 10000\nunscaledTime: 1000.0\nscreenshot: null\n");
             PlayerPrefs.DeleteKey("ukai.ui.replaydialog.delay-mode");
             PlayerPrefs.Save();
             var config = new Config
@@ -460,7 +479,8 @@ screenshot: null
             // ReplayDialog should be open
             var startMatcher = new ComponentMatcher(typeof(Button), "StartButton");
             var startResult = await s_finder.FindByMatcherAsync(startMatcher, interactable: true);
-            Assert.That(startResult.GameObject, Is.Not.Null, "ReplayDialog StartButton should be visible after SaveAndReplay");
+            Assert.That(startResult.GameObject, Is.Not.Null,
+                "ReplayDialog StartButton should be visible after SaveAndReplay");
 
             // Captured YAML should be selected in the YamlFile dropdown
             var dropdownMatcher = new ComponentMatcher(typeof(Dropdown), "YamlFile");
@@ -502,7 +522,8 @@ screenshot: null
 
             var editResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
-            Assert.That(editResult.GameObject, Is.Not.Null, "ManageDialog should be shown again after DownloadDialog closes");
+            Assert.That(editResult.GameObject, Is.Not.Null,
+                "ManageDialog should be shown again after DownloadDialog closes");
 
             // Cleanup
             await Click("CloseButton");
@@ -545,27 +566,13 @@ screenshot: null
 
             var shortFinder = new GameObjectFinder(0.5D);
 
-            TimeoutException? dialogCaughtEx = null;
-            try
-            {
-                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName"));
-            }
-            catch (TimeoutException ex)
-            {
-                dialogCaughtEx = ex;
-            }
-            Assert.That(dialogCaughtEx, Is.Not.Null, "DeviceNameDialog should disappear after it is dismissed");
-
-            TimeoutException? manageDialogCaughtEx = null;
-            try
-            {
-                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
-            }
-            catch (TimeoutException ex)
-            {
-                manageDialogCaughtEx = ex;
-            }
-            Assert.That(manageDialogCaughtEx, Is.Not.Null, "ManageDialog should not be shown after DeviceNameDialog is dismissed");
+            await AssertTimesOutAsync(
+                () => shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName")),
+                "DeviceNameDialog should disappear after it is dismissed");
+            await AssertTimesOutAsync(
+                () => shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "EditButton"),
+                    interactable: true),
+                "ManageDialog should not be shown after DeviceNameDialog is dismissed");
         }
 
         [Test]

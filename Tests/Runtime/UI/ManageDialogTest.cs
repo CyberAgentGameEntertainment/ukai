@@ -157,7 +157,8 @@ namespace Ukai.UI
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+            _config = new Config
+                { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
@@ -185,7 +186,8 @@ namespace Ukai.UI
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+            _config = new Config
+                { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
             await File.WriteAllTextAsync(metaPath, "title: test\n");
             _sut?.Dispose();
@@ -215,7 +217,8 @@ namespace Ukai.UI
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+            _config = new Config
+                { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
@@ -295,9 +298,12 @@ namespace Ukai.UI
 
             var bodyRect = UiLayoutUtils.GetLocalRect(bodyRt, bodyRt);
 
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(closeRt, bodyRt), bodyRect), Is.True, "CloseButton must fit within dialog width");
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(deleteRt, bodyRt), bodyRect), Is.True, "DeleteButton must fit within dialog width");
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(editRt, bodyRt), bodyRect), Is.True, "EditButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(closeRt, bodyRt), bodyRect), Is.True,
+                "CloseButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(deleteRt, bodyRt), bodyRect), Is.True,
+                "DeleteButton must fit within dialog width");
+            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(editRt, bodyRt), bodyRect), Is.True,
+                "EditButton must fit within dialog width");
         }
 
         [Test]
@@ -398,7 +404,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: dialog within screen bounds, no vertical overflow; bottom buttons ordered left→right Close, Delete, Edit Metadata; no overlap; text/background contrast")]
+        [Description(
+            "Verify the screenshots from the following perspectives: dialog within screen bounds, no vertical overflow; bottom buttons ordered left→right Close, Delete, Edit Metadata; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersDialogWithinScreenAndBottomButtonRow()
         {
@@ -438,11 +445,13 @@ uploaded: {(uploaded ? "true" : "false")}
 ";
         }
 
-        private async Task<(string YamlPath, string MetaPath)> CreateCaptureFile(string deviceUniqueIdentifier, bool uploaded)
+        private async Task<(string YamlPath, string MetaPath)> CreateCaptureFile(string deviceUniqueIdentifier,
+            bool uploaded)
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+            _config = new Config
+                { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
             await File.WriteAllTextAsync(metaPath, BuildMetaYaml(deviceUniqueIdentifier, uploaded));
             return (yamlPath, metaPath);
@@ -562,7 +571,8 @@ uploaded: {(uploaded ? "true" : "false")}
             var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
             var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
 
-            Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(3), "MyDevice source should list the 3 test entries");
+            Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(3),
+                "MyDevice source should list the 3 test entries");
 
             // teardown
             await Click("CloseButton");
@@ -579,7 +589,8 @@ uploaded: {(uploaded ? "true" : "false")}
                 var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
                     "base-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
-                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"), "---\n!NoteAction\n");
+                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"),
+                    "---\n!NoteAction\n");
                 Config.BaseDirectory = baseDirectory;
 
                 _sut?.Dispose();
@@ -597,7 +608,8 @@ uploaded: {(uploaded ? "true" : "false")}
                 var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
                 var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
 
-                Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(1), "Download source should list the downloaded entry");
+                Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(1),
+                    "Download source should list the downloaded entry");
 
                 // teardown
                 await Click("CloseButton");
@@ -628,7 +640,8 @@ uploaded: {(uploaded ? "true" : "false")}
             var messageResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Text), "Message"), reachable: false);
             var message = messageResult.GameObject.GetComponent<Text>().text;
-            Assert.That(message, Does.Contain("backend").IgnoreCase.Or.Contain("cloud").IgnoreCase.Or.Contain("upload").IgnoreCase,
+            Assert.That(message,
+                Does.Contain("backend").IgnoreCase.Or.Contain("cloud").IgnoreCase.Or.Contain("upload").IgnoreCase,
                 "Confirm message should mention backend deletion");
 
             // teardown
@@ -655,7 +668,8 @@ uploaded: {(uploaded ? "true" : "false")}
             await Click("ConfirmButton");
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.True, "DeleteAsync should be called for own-device uploaded data");
+            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.True,
+                "DeleteAsync should be called for own-device uploaded data");
             Assert.That(File.Exists(yamlPath), Is.False, "YAML should be deleted after backend deletion succeeds");
             Assert.That(File.Exists(metaPath), Is.False, "metadata should be deleted after backend deletion succeeds");
 
@@ -676,7 +690,8 @@ uploaded: {(uploaded ? "true" : "false")}
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("BackendException: delete failed"));
+            LogAssert.Expect(LogType.Exception,
+                new System.Text.RegularExpressions.Regex("BackendException: delete failed"));
 
             await Click("DeleteButton");
             await Awaitable.NextFrameAsync();
@@ -717,7 +732,8 @@ uploaded: {(uploaded ? "true" : "false")}
             await Click("ConfirmButton");
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.False, "DeleteAsync should not be called for other-device data");
+            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.False,
+                "DeleteAsync should not be called for other-device data");
             Assert.That(File.Exists(yamlPath), Is.False, "YAML should still be deleted locally");
             Assert.That(File.Exists(metaPath), Is.False, "metadata should still be deleted locally");
 
@@ -742,7 +758,8 @@ uploaded: {(uploaded ? "true" : "false")}
             await Click("ConfirmButton");
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.False, "DeleteAsync should not be called for not-yet-uploaded data");
+            Assert.That(spyBackend.WasDeleteAsyncCalled, Is.False,
+                "DeleteAsync should not be called for not-yet-uploaded data");
             Assert.That(File.Exists(yamlPath), Is.False, "YAML should still be deleted locally");
             Assert.That(File.Exists(metaPath), Is.False, "metadata should still be deleted locally");
 
@@ -784,7 +801,8 @@ uploaded: {(uploaded ? "true" : "false")}
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: no device-name button rendered in the bottom button row; remaining buttons rendered center-aligned and packed left→right in the order Close, Delete, Edit Metadata, Download; balanced spacing between buttons; label/background contrast; font size, style, and family consistent across buttons; no missing glyphs (tofu/blank); no sprite distortion, bleeding, or unintended clipping")]
+        [Description(
+            "Verify the screenshots from the following perspectives: no device-name button rendered in the bottom button row; remaining buttons rendered center-aligned and packed left→right in the order Close, Delete, Edit Metadata, Download; balanced spacing between buttons; label/background contrast; font size, style, and family consistent across buttons; no missing glyphs (tofu/blank); no sprite distortion, bleeding, or unintended clipping")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task BackendSet_RendersDownloadButton()
         {
