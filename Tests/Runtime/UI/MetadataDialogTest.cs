@@ -1291,6 +1291,31 @@ namespace Ukai.UI
             await Click("SaveButton");
         }
 
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task MetadataWithTags_EachTagCellRendersItsFullTagText()
+        {
+            _metadata.Tags = new List<string> { "regression", "ios", "crash-on-boot" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            foreach (var tag in _metadata.Tags)
+            {
+                var tagText = (await FindTagButtonAsync(tag, interactable: false)).GetComponent<Text>();
+                Assert.That(tagText.cachedTextGenerator.characterCountVisible, Is.EqualTo(tagText.text.Length),
+                    $"tag cell '{tag}' must render all of its characters");
+            }
+
+            // teardown
+            await Click("SaveButton");
+        }
+
         private static List<string> CreateManyTags(int count) =>
             Enumerable.Range(0, count).Select(i => $"generated-tag-number-{i:00}").ToList();
 
