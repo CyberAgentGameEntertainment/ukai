@@ -73,7 +73,7 @@ namespace Ukai.UI
         /// <summary>Invoked with the clicked tag's value.</summary>
         internal Action<string>? TagClicked { get; set; }
 
-        /// <summary>Invoked when the <c>[+ Add]</c> button is clicked.</summary>
+        /// <summary>Invoked when the <c>[+]</c> button is clicked.</summary>
         internal Action? AddRequested { get; set; }
 
         /// <summary>Invoked with the height delta (new - previous) when a render changes the flow's height.</summary>
@@ -179,7 +179,7 @@ namespace Ukai.UI
                 { HeightChanged = bodyResizer.Grow };
         }
 
-        /// <summary>Gates every tag <c>Button</c> and the <c>[+ Add]</c> <c>Button</c>.</summary>
+        /// <summary>Gates every tag <c>Button</c> and the <c>[+]</c> <c>Button</c>.</summary>
         internal void SetInteractable(bool interactable)
         {
             foreach (var button in _flowRoot.GetComponentsInChildren<Button>(true))

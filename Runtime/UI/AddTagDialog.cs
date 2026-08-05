@@ -205,7 +205,7 @@ namespace Ukai.UI
         /// <summary>
         /// Shows the dialog and, if a tag was added, appends it to <paramref name="tags"/> and re-renders
         /// <paramref name="tagFlow"/>. Shared by <c>MetadataDialog</c> and <c>DownloadDialog</c>'s
-        /// "+ Add" handlers, which are otherwise identical apart from which list they mutate.
+        /// "+" handlers, which are otherwise identical apart from which list they mutate.
         /// </summary>
         internal static async UniTaskVoid ShowAndApplyAsync(Config config, List<string> tags, TagFlow tagFlow,
             CancellationToken cancellationToken = default)
