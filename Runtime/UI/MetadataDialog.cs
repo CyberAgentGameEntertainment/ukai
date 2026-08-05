@@ -125,9 +125,9 @@ namespace Ukai.UI
             // Built after the four name-scan loops above: TagFlow instantiates its own "AddTagButton"
             // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
             // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
+            // Not rendered yet -- see ShowDialogAsync for why the first Render(_tags) call is deferred.
             _tags = metadata.Tags != null ? new List<string>(metadata.Tags) : new List<string>();
             _tagFlow = TagFlow.AttachTo(_dialogRoot);
-            _tagFlow.Render(_tags);
         }
 
         public void Dispose()
@@ -148,6 +148,16 @@ namespace Ukai.UI
             _tagFlow.TagClicked = tag => HandleTagClickedAsync(tag, cancellationToken).Forget();
             _tagFlow.AddRequested = () =>
                 AddTagDialog.ShowAndApplyAsync(_config, _tags, _tagFlow, cancellationToken).Forget();
+
+            // Deferred from the constructor: rendering right after UkaiCanvas.GetInstance() creates a
+            // brand-new CanvasScaler would measure cells before it has processed a single Update() tick --
+            // canvas.scaleFactor still reads its just-added default (1) instead of the real value derived
+            // from screen resolution, so cells measured via LayoutUtility.GetPreferredWidth come out
+            // narrower than TagLinkCell's Wrap+Truncate Text can safely fit, silently dropping the last
+            // character. Render once a frame has passed and the scale factor has settled, before the dialog
+            // becomes visible.
+            await Awaitable.NextFrameAsync(cancellationToken);
+            _tagFlow.Render(_tags);
 
             _saveButton.onClick.RemoveAllListeners();
             _saveButton.onClick.AddListener(() =>

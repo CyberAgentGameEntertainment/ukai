@@ -1394,6 +1394,34 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task MetadataWithTags_TheRenderedTextOfEachTagCellFitsWithinItsCell()
+        {
+            _metadata.Tags = new List<string> { "regression", "ios", "crash-on-boot" };
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            foreach (var tag in _metadata.Tags)
+            {
+                var tagText = (await FindTagButtonAsync(tag, interactable: false)).GetComponent<Text>();
+                // Guards against a future fix that switches TagLinkCell's Text to Overflow instead of
+                // correctly sizing the cell -- that would also stop dropping characters, but would let the
+                // rendered glyphs spill past the cell's own rect into whatever sits next to it.
+                Assert.That(tagText.preferredWidth, Is.LessThanOrEqualTo(((RectTransform)tagText.transform).rect.width),
+                    $"tag cell '{tag}' text must fit within its own cell width");
+            }
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task TagsWrapToMultipleRows_TheUploadToggleAndActionButtonsRemainWithinTheDialogBackground()
         {
             _config.Backend = new SpyBackend();
