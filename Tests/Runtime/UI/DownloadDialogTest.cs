@@ -133,19 +133,30 @@ namespace Ukai.UI
         private static List<string> CreateManyTags(int count) =>
             Enumerable.Range(0, count).Select(i => $"generated-tag-number-{i:00}").ToList();
 
-        // reachable: false, not the default: this asserts geometry only, so staying independent of
-        // each control's raycast settings lets plain Text labels share the same helper as the
+        // reachable: false, not the default: these assert geometry only, so staying independent of
+        // each control's raycast settings lets plain Text labels share the same helpers as the
         // buttons and dropdowns.
-        private static async UniTask AssertWithinDialogBackgroundAsync(Type componentType, string name,
-            RectTransform bgRt)
+        private static async UniTask<Rect> FindLocalRectAsync(Type componentType, string name,
+            RectTransform reference)
         {
             var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(componentType, name),
                 reachable: false);
-            var rt = result.GameObject.GetComponent<RectTransform>();
-            Assert.That(
-                UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(rt, bgRt), UiLayoutUtils.GetLocalRect(bgRt, bgRt)),
+            return UiLayoutUtils.GetLocalRect(result.GameObject.GetComponent<RectTransform>(), reference);
+        }
+
+        private static async UniTask AssertWithinDialogBackgroundAsync(Type componentType, string name,
+            RectTransform bgRt, Rect bgRect)
+        {
+            Assert.That(UiLayoutUtils.IsWithin(await FindLocalRectAsync(componentType, name, bgRt), bgRect),
                 Is.True, $"'{name}' must fit within the dialog background");
         }
+
+        // 6, not MetadataDialogTest's 20: DownloadDialog's tag flow is uncapped (no scroll viewport),
+        // so every flow row it gains grows the dialog, and what breaks first is not the 480-unit
+        // canvas height but CloseButton -- the dialog is centered, so the Buttons row stays fully on
+        // screen only while the background is at most 490 tall. At the ~165px cell width these tag
+        // names produce, 6 tags wrap to 3 rows plus the row holding the add button, measuring 447.
+        private const int WrappingTagCount = 6;
 
         [Test]
         [Category("Acceptance")]
@@ -572,17 +583,18 @@ namespace Ukai.UI
             var bgResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
             var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
 
-            await AssertWithinDialogBackgroundAsync(typeof(InputField), "Query", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Text), "DeviceLabel", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Dropdown), "Device", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Text), "TagLabel", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Button), "AddTagButton", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Button), "SearchButton", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Dropdown), "Results", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Text), "Metadata", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Button), "DownloadButton", bgRt);
-            await AssertWithinDialogBackgroundAsync(typeof(Button), "CloseButton", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(InputField), "Query", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Text), "DeviceLabel", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Dropdown), "Device", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Text), "TagLabel", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Button), "AddTagButton", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Button), "SearchButton", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Dropdown), "Results", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Text), "Metadata", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Button), "DownloadButton", bgRt, bgRect);
+            await AssertWithinDialogBackgroundAsync(typeof(Button), "CloseButton", bgRt, bgRect);
 
             // teardown
             await Click("CloseButton");
@@ -860,15 +872,7 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            // 6, not MetadataDialogTest's 20: DownloadDialog's tag flow is uncapped (no scroll
-            // viewport), so every flow row it gains grows the dialog. With the labelled rows this
-            // dialog now has, the background is 375 at one flow row and 375 + 24(n-1) at n rows; at
-            // the ~165px cell width 6 tags wrap to 3 tag rows plus the row holding the add button
-            // (n = 4), so 447. The ceiling is not the 480-unit canvas height: the dialog is
-            // centered, so what breaks first is CloseButton. The Buttons row is fully on screen up
-            // to a background height of 490, and its center -- what GameObjectFinder raycasts --
-            // up to 520; 447 therefore leaves a 43-unit margin.
-            var tags = CreateManyTags(6);
+            var tags = CreateManyTags(WrappingTagCount);
             foreach (var tag in tags)
             {
                 await AddTagViaDialogAsync(tag);
@@ -922,8 +926,7 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            // Same 6 as the containment test above -- see its comment for the row/height arithmetic.
-            var tags = CreateManyTags(6);
+            var tags = CreateManyTags(WrappingTagCount);
             foreach (var tag in tags)
             {
                 await AddTagViaDialogAsync(tag);
@@ -943,12 +946,8 @@ namespace Ukai.UI
                 flowRects.Add(($"tag cell '{tag}'", UiLayoutUtils.GetLocalRect(tagRt, bgRt)));
             }
 
-            var addButtonResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "AddTagButton"), reachable: false);
-            var addButtonRt = addButtonResult.GameObject.GetComponent<RectTransform>();
-            flowRects.Add(("add-tag button", UiLayoutUtils.GetLocalRect(addButtonRt, bgRt)));
+            flowRects.Add(("add-tag button", await FindLocalRectAsync(typeof(Button), "AddTagButton", bgRt)));
 
-            var belowRects = new List<(string Name, Rect Rect)>();
             foreach (var (componentType, name) in new[]
                      {
                          (typeof(Button), "SearchButton"), (typeof(Dropdown), "Results"),
@@ -956,18 +955,11 @@ namespace Ukai.UI
                          (typeof(Button), "CloseButton"),
                      })
             {
-                var belowResult = await s_finder.FindByMatcherAsync(
-                    new ComponentMatcher(componentType, name), reachable: false);
-                var belowRt = belowResult.GameObject.GetComponent<RectTransform>();
-                belowRects.Add((name, UiLayoutUtils.GetLocalRect(belowRt, bgRt)));
-            }
-
-            foreach (var flow in flowRects)
-            {
-                foreach (var below in belowRects)
+                var belowRect = await FindLocalRectAsync(componentType, name, bgRt);
+                foreach (var flow in flowRects)
                 {
-                    Assert.That(flow.Rect.Overlaps(below.Rect), Is.False,
-                        $"{flow.Name} must not overlap '{below.Name}'");
+                    Assert.That(flow.Rect.Overlaps(belowRect), Is.False,
+                        $"{flow.Name} must not overlap '{name}'");
                 }
             }
 
