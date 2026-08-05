@@ -229,6 +229,25 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheQueryLabelIsDisplayed()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var labelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "QueryLabel"), reachable: false);
+            Assert.That(labelResult.GameObject.GetComponent<Text>().text, Is.EqualTo("query:"));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task FetchDeviceNameMapFails_LogsErrorAndFallsBackToLocalTsv()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(DeviceNameMap.DefaultPath)!);
@@ -585,6 +604,7 @@ namespace Ukai.UI
             var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
             var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
 
+            await AssertWithinDialogBackgroundAsync(typeof(Text), "QueryLabel", bgRt, bgRect);
             await AssertWithinDialogBackgroundAsync(typeof(InputField), "Query", bgRt, bgRect);
             await AssertWithinDialogBackgroundAsync(typeof(Text), "DeviceLabel", bgRt, bgRect);
             await AssertWithinDialogBackgroundAsync(typeof(Dropdown), "Device", bgRt, bgRect);
@@ -603,7 +623,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "After running this test, verify the screenshots from the following perspectives: the query input field occupies the first body row on its own and spans the body width; the `device:` label sits at the left edge of the second row with the device dropdown immediately to its right; the `tag:` label sits at the left edge of the tag row with the tag flow to its right; the search button, results dropdown, and metadata area follow below; the bottom action buttons are ordered left-to-right Close, Download; label and control text is not clipped; text/background contrast; typography (font size, style, family) consistent between the two new row labels and the other dialog labels, with no missing glyphs")]
+            "After running this test, verify the screenshots from the following perspectives: the `query:` label sits at the left edge of the first body row with the query input field immediately to its right; the `device:` label sits at the left edge of the second row with the device dropdown immediately to its right; the `tag:` label sits at the left edge of the tag row with the tag flow to its right; the three row labels share one left edge and their controls share another; the search button, results dropdown, and metadata area follow below; the bottom action buttons are ordered left-to-right Close, Download; label and control text is not clipped; text/background contrast; typography (font size, style, family) consistent between the three row labels and the other dialog labels, with no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersSearchAndResultControls()
         {
@@ -970,7 +990,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "After running this test, verify the screenshots from the following perspectives: the tag flow sits to the right of the `tag:` label on the row below the `device:` row; search tags render as link-styled text distinguishable from the plain row labels; the `+` add-tag button renders at the end of the last tag row and its glyph is fully rendered and not clipped; the action buttons below stay ordered left-to-right Close, Download; tag text/background contrast; typography consistent with the other dialog controls")]
+            "After running this test, verify the screenshots from the following perspectives: the tag flow sits to the right of the `tag:` label on the row below the `device:` row; search tags render as link-styled text distinguishable from the plain row labels; the `+` add-tag button renders at the end of the last tag row as a compact button barely wider than its glyph, and that glyph is fully rendered, centered, and not clipped; the action buttons below stay ordered left-to-right Close, Download; tag text/background contrast; typography consistent with the other dialog controls")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task WithSearchTags_RendersTheTagFlow()
         {
