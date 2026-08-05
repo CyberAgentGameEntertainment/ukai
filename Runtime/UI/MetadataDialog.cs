@@ -128,6 +128,13 @@ namespace Ukai.UI
             // Not rendered yet -- see ShowDialogAsync for why the first Render(_tags) call is deferred.
             _tags = metadata.Tags != null ? new List<string>(metadata.Tags) : new List<string>();
             _tagFlow = TagFlow.AttachTo(_dialogRoot);
+
+            // The prefab's root is authored active, so without this, the dialog would already be
+            // visible (title, buttons, an empty tag area) for the frame ShowDialogAsync spends waiting
+            // on the deferred Render(_tags) above. Hidden here (after the name-scan loops, which is why
+            // the two scans above that omit includeInactive still work) and shown once ready by
+            // ShowDialogAsync's own _dialogRoot.SetActive(true).
+            _dialogRoot.SetActive(false);
         }
 
         public void Dispose()
@@ -154,9 +161,15 @@ namespace Ukai.UI
             // canvas.scaleFactor still reads its just-added default (1) instead of the real value derived
             // from screen resolution, so cells measured via LayoutUtility.GetPreferredWidth come out
             // narrower than TagLinkCell's Wrap+Truncate Text can safely fit, silently dropping the last
-            // character. Render once a frame has passed and the scale factor has settled, before the dialog
-            // becomes visible.
+            // character. Render once a frame has passed and the scale factor has settled.
             await Awaitable.NextFrameAsync(cancellationToken);
+
+            // Must run before Render(): a Graphic's canvas-scale caches are only populated by its own
+            // OnEnable(), which an inactive _dialogRoot never fires -- measuring tag cells while still
+            // inactive resolves an even more wrong width than the stale-scaleFactor bug above. Render()
+            // still executes before anything is actually drawn to screen this frame, so activating first
+            // does not reintroduce a visible empty-tags flash.
+            _dialogRoot.SetActive(true);
             _tagFlow.Render(_tags);
 
             _saveButton.onClick.RemoveAllListeners();
@@ -180,7 +193,6 @@ namespace Ukai.UI
             _cancelButton.onClick.AddListener(() =>
                 HandleCancelAsync(completionSource, cancellationToken).Forget());
 
-            _dialogRoot.SetActive(true);
             using (cancellationToken.Register(() =>
                        completionSource.TrySetCanceled(cancellationToken)))
             {
