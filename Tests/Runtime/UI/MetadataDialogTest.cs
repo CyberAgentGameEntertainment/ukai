@@ -919,6 +919,24 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheAddTagButtonLabelIsPlusSign()
+        {
+            _sut?.Dispose();
+            _sut = new MetadataDialog(_metadata, _config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var addButtonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
+            Assert.That(addButtonResult.GameObject.GetComponentInChildren<Text>().text, Is.EqualTo("+"));
+
+            // teardown
+            await Click("SaveButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task MetadataWithTags_EachAssignedTagIsDisplayedAsClickableText()
         {
             _metadata.Tags = new List<string> { "regression", "ios" };

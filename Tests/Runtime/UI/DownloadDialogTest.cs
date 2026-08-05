@@ -133,6 +133,20 @@ namespace Ukai.UI
         private static List<string> CreateManyTags(int count) =>
             Enumerable.Range(0, count).Select(i => $"generated-tag-number-{i:00}").ToList();
 
+        // reachable: false, not the default: this asserts geometry only, so staying independent of
+        // each control's raycast settings lets plain Text labels share the same helper as the
+        // buttons and dropdowns.
+        private static async UniTask AssertWithinDialogBackgroundAsync(Type componentType, string name,
+            RectTransform bgRt)
+        {
+            var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(componentType, name),
+                reachable: false);
+            var rt = result.GameObject.GetComponent<RectTransform>();
+            Assert.That(
+                UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(rt, bgRt), UiLayoutUtils.GetLocalRect(bgRt, bgRt)),
+                Is.True, $"'{name}' must fit within the dialog background");
+        }
+
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
@@ -177,6 +191,25 @@ namespace Ukai.UI
 
             Assert.That(deviceDropdown.options[0].text, Is.EqualTo("All"));
             Assert.That(deviceDropdown.options.Count, Is.EqualTo(3));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheDeviceLabelIsDisplayed()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var labelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "DeviceLabel"), reachable: false);
+            Assert.That(labelResult.GameObject.GetComponent<Text>().text, Is.EqualTo("device:"));
 
             // teardown
             await Click("CloseButton");
@@ -524,9 +557,41 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_AllDialogBodyControlsAreWithinTheDialogBackground()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+
+            await AssertWithinDialogBackgroundAsync(typeof(InputField), "Query", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Text), "DeviceLabel", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Dropdown), "Device", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Text), "TagLabel", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Button), "AddTagButton", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Button), "SearchButton", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Dropdown), "Results", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Text), "Metadata", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Button), "DownloadButton", bgRt);
+            await AssertWithinDialogBackgroundAsync(typeof(Button), "CloseButton", bgRt);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: device dropdown, query input, search button, results dropdown, and metadata area visible within the dialog, no overlap between elements, text / background contrast")]
+            "After running this test, verify the screenshots from the following perspectives: the query input field occupies the first body row on its own and spans the body width; the `device:` label sits at the left edge of the second row with the device dropdown immediately to its right; the `tag:` label sits at the left edge of the tag row with the tag flow to its right; the search button, results dropdown, and metadata area follow below; the bottom action buttons are ordered left-to-right Close, Download; label and control text is not clipped; text/background contrast; typography (font size, style, family) consistent between the two new row labels and the other dialog labels, with no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersSearchAndResultControls()
         {
@@ -559,6 +624,44 @@ namespace Ukai.UI
             var addButtonResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
             Assert.That(addButtonResult.GameObject, Is.Not.Null, "add-tag button should be displayed");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheTagLabelIsDisplayed()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var labelResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), "TagLabel"), reachable: false);
+            Assert.That(labelResult.GameObject.GetComponent<Text>().text, Is.EqualTo("tag:"));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheAddTagButtonLabelIsPlusSign()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var addButtonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
+            Assert.That(addButtonResult.GameObject.GetComponentInChildren<Text>().text, Is.EqualTo("+"));
 
             // teardown
             await Click("CloseButton");
@@ -757,11 +860,15 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            // 12, not MetadataDialogTest's 20: DownloadDialog's tag flow is uncapped (no scroll
-            // viewport), and at the correct (post-font-fix) ~165px cell width, 20 tags grow the
-            // dialog past the 480px Game View, making CloseButton unreachable below. 12 still wraps
-            // to 6 rows while leaving CloseButton on screen; 16 already fails.
-            var tags = CreateManyTags(12);
+            // 6, not MetadataDialogTest's 20: DownloadDialog's tag flow is uncapped (no scroll
+            // viewport), so every flow row it gains grows the dialog. With the labelled rows this
+            // dialog now has, the background is 375 at one flow row and 375 + 24(n-1) at n rows; at
+            // the ~165px cell width 6 tags wrap to 3 tag rows plus the row holding the add button
+            // (n = 4), so 447. The ceiling is not the 480-unit canvas height: the dialog is
+            // centered, so what breaks first is CloseButton. The Buttons row is fully on screen up
+            // to a background height of 490, and its center -- what GameObjectFinder raycasts --
+            // up to 520; 447 therefore leaves a 43-unit margin.
+            var tags = CreateManyTags(6);
             foreach (var tag in tags)
             {
                 await AddTagViaDialogAsync(tag);
@@ -806,9 +913,72 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TagsWrapToMultipleRows_NoTagCellOverlapsTheControlsBelowTheTagFlow()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            // Same 6 as the containment test above -- see its comment for the row/height arithmetic.
+            var tags = CreateManyTags(6);
+            foreach (var tag in tags)
+            {
+                await AddTagViaDialogAsync(tag);
+            }
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
+
+            var flowRects = new List<(string Name, Rect Rect)>();
+            foreach (var tag in tags)
+            {
+                var tagRt = (await FindTagButtonAsync(tag, interactable: false)).GetComponent<RectTransform>();
+                flowRects.Add(($"tag cell '{tag}'", UiLayoutUtils.GetLocalRect(tagRt, bgRt)));
+            }
+
+            var addButtonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddTagButton"), reachable: false);
+            var addButtonRt = addButtonResult.GameObject.GetComponent<RectTransform>();
+            flowRects.Add(("add-tag button", UiLayoutUtils.GetLocalRect(addButtonRt, bgRt)));
+
+            var belowRects = new List<(string Name, Rect Rect)>();
+            foreach (var (componentType, name) in new[]
+                     {
+                         (typeof(Button), "SearchButton"), (typeof(Dropdown), "Results"),
+                         (typeof(Text), "Metadata"), (typeof(Button), "DownloadButton"),
+                         (typeof(Button), "CloseButton"),
+                     })
+            {
+                var belowResult = await s_finder.FindByMatcherAsync(
+                    new ComponentMatcher(componentType, name), reachable: false);
+                var belowRt = belowResult.GameObject.GetComponent<RectTransform>();
+                belowRects.Add((name, UiLayoutUtils.GetLocalRect(belowRt, bgRt)));
+            }
+
+            foreach (var flow in flowRects)
+            {
+                foreach (var below in belowRects)
+                {
+                    Assert.That(flow.Rect.Overlaps(below.Rect), Is.False,
+                        $"{flow.Name} must not overlap '{below.Name}'");
+                }
+            }
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
         [Category("VisualVerification")]
         [Description(
-            "After running this test, verify the screenshots from the following perspectives: the tag flow sits below the Device/Query row; search tags render as link-styled text with the add-tag button at the end; no overlap with the results dropdown or action buttons; text/background contrast; typography consistent with the other dialog controls")]
+            "After running this test, verify the screenshots from the following perspectives: the tag flow sits to the right of the `tag:` label on the row below the `device:` row; search tags render as link-styled text distinguishable from the plain row labels; the `+` add-tag button renders at the end of the last tag row and its glyph is fully rendered and not clipped; the action buttons below stay ordered left-to-right Close, Download; tag text/background contrast; typography consistent with the other dialog controls")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task WithSearchTags_RendersTheTagFlow()
         {
