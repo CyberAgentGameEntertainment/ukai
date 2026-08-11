@@ -156,19 +156,12 @@ namespace Ukai.UI
             _tagFlow.AddRequested = () =>
                 AddTagDialog.ShowAndApplyAsync(_config, _tags, _tagFlow, cancellationToken).Forget();
 
-            // Deferred from the constructor: rendering right after UkaiCanvas.GetInstance() creates a
-            // brand-new CanvasScaler would measure cells before it has processed a single Update() tick --
-            // canvas.scaleFactor still reads its just-added default (1) instead of the real value derived
-            // from screen resolution, so cells measured via LayoutUtility.GetPreferredWidth come out
-            // narrower than TagLinkCell's Wrap+Truncate Text can safely fit, silently dropping the last
-            // character. Render once a frame has passed and the scale factor has settled.
-            await Awaitable.NextFrameAsync(cancellationToken);
-
-            // Must run before Render(): a Graphic's canvas-scale caches are only populated by its own
-            // OnEnable(), which an inactive _dialogRoot never fires -- measuring tag cells while still
-            // inactive resolves an even more wrong width than the stale-scaleFactor bug above. Render()
-            // still executes before anything is actually drawn to screen this frame, so activating first
-            // does not reintroduce a visible empty-tags flash.
+            // Deferred from the constructor so the dialog stays hidden (see the constructor's
+            // SetActive(false)) until tags are actually ready to show. Must run before Render(): a
+            // Graphic's canvas-scale caches are only populated by its own OnEnable(), which an inactive
+            // _dialogRoot never fires -- measuring tag cells while still inactive would resolve a wrong
+            // width. SetActive(true) and Render() both execute synchronously here, before anything is
+            // actually drawn to screen this frame, so this does not introduce a visible empty-tags flash.
             _dialogRoot.SetActive(true);
             _tagFlow.Render(_tags);
 
