@@ -27,10 +27,10 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [Category("IgnoreCI")]
         public void GetInstance_FreshInstance_CanvasScaleFactorIsDerivedFromScreenHeight()
         {
-            Assume.That(Screen.height, Is.Not.EqualTo(480));
-
             var canvas = UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponent<Canvas>();
 
             Assert.That(canvas.scaleFactor, Is.EqualTo(Screen.height / 480f));
