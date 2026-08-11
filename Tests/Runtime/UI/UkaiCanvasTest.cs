@@ -30,33 +30,36 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        [GameViewResolution(GameViewResolution.WQVGA)]
-        [Category("IgnoreCI")]
-        public async Task GetInstance_FreshInstance_CanvasScaleFactorIsDerivedFromScreenHeight()
+        public async Task GetInstance_FreshInstance_CanvasScaleFactorIsAlreadySettled()
         {
-            await Awaitable.NextFrameAsync();
-            await Awaitable.NextFrameAsync();
-            var screenHeight = Screen.height;
             var canvas = UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponent<Canvas>();
 
-            Assert.That(canvas.scaleFactor, Is.EqualTo(screenHeight / 480f));
+            await AssertScaleFactorAlreadySettledAsync(canvas);
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        [GameViewResolution(GameViewResolution.WQVGA)]
-        [Category("IgnoreCI")]
-        public async Task GetInstance_AfterDisposeInstance_CanvasScaleFactorIsDerivedFromScreenHeight()
+        public async Task GetInstance_AfterDisposeInstance_CanvasScaleFactorIsAlreadySettled()
         {
-            await Awaitable.NextFrameAsync();
-            await Awaitable.NextFrameAsync();
             UkaiCanvas.GetInstance(0);
             UkaiCanvas.DisposeInstance();
-
-            var screenHeight = Screen.height;
             var canvas = UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponent<Canvas>();
 
-            Assert.That(canvas.scaleFactor, Is.EqualTo(screenHeight / 480f));
+            await AssertScaleFactorAlreadySettledAsync(canvas);
+        }
+
+        private static async Task AssertScaleFactorAlreadySettledAsync(Canvas canvas)
+        {
+            var scaleFactorAtCreation = canvas.scaleFactor;
+
+            // The buggy scaleFactor and the settled one both happen to be 1 on an exactly-480px-tall
+            // screen (this class's reference height) -- guard against that one coincidental value so a
+            // degenerate environment reports Inconclusive rather than a false pass.
+            Assume.That(scaleFactorAtCreation, Is.Not.EqualTo(1f));
+
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(canvas.scaleFactor, Is.EqualTo(scaleFactorAtCreation));
         }
 
         [Test]
@@ -125,7 +128,7 @@ namespace Ukai.UI
         {
             UkaiCanvas.GetInstance(0);
 
-            var eventSystems = UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+            var eventSystems = Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
             Assert.That(eventSystems, Has.Length.EqualTo(1));
         }
 
@@ -137,7 +140,7 @@ namespace Ukai.UI
 
             UkaiCanvas.GetInstance(0);
 
-            var eventSystems = UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+            var eventSystems = Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
             Assert.That(eventSystems, Has.Length.EqualTo(1));
             Assert.That(eventSystems[0], Is.SameAs(existing));
         }
