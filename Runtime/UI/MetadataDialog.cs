@@ -125,16 +125,8 @@ namespace Ukai.UI
             // Built after the four name-scan loops above: TagFlow instantiates its own "AddTagButton"
             // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
             // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
-            // Not rendered yet -- see ShowDialogAsync for why the first Render(_tags) call is deferred.
             _tags = metadata.Tags != null ? new List<string>(metadata.Tags) : new List<string>();
             _tagFlow = TagFlow.AttachTo(_dialogRoot);
-
-            // The prefab's root is authored active, so without this, the dialog would already be
-            // visible (title, buttons, an empty tag area) for the frame ShowDialogAsync spends waiting
-            // on the deferred Render(_tags) above. Hidden here (after the name-scan loops, which is why
-            // the two scans above that omit includeInactive still work) and shown once ready by
-            // ShowDialogAsync's own _dialogRoot.SetActive(true).
-            _dialogRoot.SetActive(false);
         }
 
         public void Dispose()
@@ -156,13 +148,6 @@ namespace Ukai.UI
             _tagFlow.AddRequested = () =>
                 AddTagDialog.ShowAndApplyAsync(_config, _tags, _tagFlow, cancellationToken).Forget();
 
-            // Deferred from the constructor so the dialog stays hidden (see the constructor's
-            // SetActive(false)) until tags are actually ready to show. Must run before Render(): a
-            // Graphic's canvas-scale caches are only populated by its own OnEnable(), which an inactive
-            // _dialogRoot never fires -- measuring tag cells while still inactive would resolve a wrong
-            // width. SetActive(true) and Render() both execute synchronously here, before anything is
-            // actually drawn to screen this frame, so this does not introduce a visible empty-tags flash.
-            _dialogRoot.SetActive(true);
             _tagFlow.Render(_tags);
 
             _saveButton.onClick.RemoveAllListeners();
