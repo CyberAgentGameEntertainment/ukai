@@ -33,7 +33,6 @@ namespace Ukai.UI
         private readonly ScrollRect _yamlFileScroll;
         private readonly RectTransform _yamlFileContent;
         private readonly GameObject _yamlFileCellPrefab;
-        private readonly List<Image> _yamlFileRowImages = new();
         private readonly Button _editButton = null!;
         private readonly Button _deleteButton = null!;
         private readonly Button _closeButton = null!;
@@ -86,9 +85,9 @@ namespace Ukai.UI
                 }
             }
 
-            _descriptionText = _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "Description");
-            _captureDateTimeText =
-                _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "CaptureDateTime");
+            var dialogTexts = _dialogRoot.GetComponentsInChildren<Text>();
+            _descriptionText = dialogTexts.First(x => x.name == "Description");
+            _captureDateTimeText = dialogTexts.First(x => x.name == "CaptureDateTime");
             _yamlFileScroll = _dialogRoot.GetComponentsInChildren<ScrollRect>().First(x => x.name == "YamlFileScroll");
             _yamlFileContent =
                 _dialogRoot.GetComponentsInChildren<RectTransform>().First(x => x.name == "YamlFileContent");
@@ -223,7 +222,6 @@ namespace Ukai.UI
 
         private void RebuildYamlFileRows()
         {
-            _yamlFileRowImages.Clear();
             foreach (var child in _yamlFileContent.Cast<Transform>().ToArray())
             {
                 child.SetParent(null, false);
@@ -243,8 +241,12 @@ namespace Ukai.UI
                 cellTexts.First(x => x.name == "DeviceName").text =
                     entity.Metadata.CaptureConditions.DeviceName ?? string.Empty;
 
-                _yamlFileRowImages.Add(cellGo.GetComponent<Image>());
                 cellGo.GetComponent<Button>().onClick.AddListener(() => SelectEntry(index));
+            }
+
+            if (_yamlEntities.Count == 0)
+            {
+                return; // nothing to lay out or scroll
             }
 
             // VerticalLayoutGroup.preferredHeight is a value cached by CalculateLayoutInputVertical(),
@@ -266,9 +268,10 @@ namespace Ukai.UI
 
         private void RefreshRowHighlights()
         {
-            for (var i = 0; i < _yamlFileRowImages.Count; i++)
+            for (var i = 0; i < _yamlFileContent.childCount; i++)
             {
-                _yamlFileRowImages[i].color = i == _selectedEntryIndex ? SelectedRowColor : NormalRowColor;
+                _yamlFileContent.GetChild(i).GetComponent<Image>().color =
+                    i == _selectedEntryIndex ? SelectedRowColor : NormalRowColor;
             }
         }
 

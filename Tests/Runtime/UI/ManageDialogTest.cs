@@ -116,6 +116,22 @@ namespace Ukai.UI
                 texts.First(t => t.name == "DeviceName").text);
         }
 
+        // --- Detail text helpers ---
+
+        private static async UniTask<GameObject> FindDetailTextAsync(string name)
+        {
+            var finderResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Text), name), reachable: false);
+            return finderResult.GameObject;
+        }
+
+        private static async UniTask<(string Description, string CaptureDateTime)> GetDetailTextsAsync()
+        {
+            var descriptionGo = await FindDetailTextAsync("Description");
+            var captureDateTimeGo = await FindDetailTextAsync("CaptureDateTime");
+            return (descriptionGo.GetComponent<Text>().text, captureDateTimeGo.GetComponent<Text>().text);
+        }
+
         private static async UniTask<List<GameObject>> GetYamlFileRowsAsync()
         {
             var contentResult = await s_finder.FindByMatcherAsync(
@@ -130,39 +146,6 @@ namespace Ukai.UI
 
         // --- Metadata fixture helpers (real files on disk; YamlEntity.ReadMetadata always reads from disk) ---
 
-        private static string BuildDetailMetaYaml(string title, string deviceName, string? description,
-            DateTime captureDateTime, int actionCount)
-        {
-            // Offset-less captureDateTime (VYaml's DateTimeFormatter parses it with DateTimeStyles.RoundtripKind,
-            // so no timezone conversion applies -- keeps the expected formatted string independent of the
-            // test-runner's local timezone). Formatted with InvariantCulture so the fixture's own year digits
-            // do not shift under a non-Gregorian CurrentCulture.
-            var captureDateTimeText =
-                captureDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffffff", CultureInfo.InvariantCulture);
-            return $@"!Metadata
-captureConditions: !InitializeAction
-  schemaVersion: 6
-  captureDateTime: {captureDateTimeText}
-  deviceUniqueIdentifier: test-device-id
-  deviceName: {deviceName}
-  deviceModel: TestModel
-  operatingSystem: TestOS
-  screenWidth: 800
-  screenHeight: 480
-  applicationVersion: 0.1.0
-  unityVersion: 6000.0.35f1
-  activeSceneName: Playground
-  timeoutSeconds: 1
-  frameCount: 1
-  unscaledTime: 1
-  screenshot:
-actionCount: {actionCount}
-title: '{title}'
-description: '{description}'
-uploaded: false
-";
-        }
-
         private static async Task<YamlEntity> CreateEntryWithMetadataAsync(Config config, string title,
             string deviceName, string? description = null, DateTime captureDateTime = default, int actionCount = 0)
         {
@@ -170,7 +153,8 @@ uploaded: false
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             var metaPath = Config.GetMetadataPath(yamlPath);
             await File.WriteAllTextAsync(metaPath,
-                BuildDetailMetaYaml(title, deviceName, description, captureDateTime, actionCount));
+                BuildMetaYaml(title: title, deviceName: deviceName, description: description,
+                    captureDateTime: captureDateTime, actionCount: actionCount));
             return new YamlEntity(yamlPath, metaPath, config);
         }
 
@@ -511,10 +495,9 @@ uploaded: false
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var descriptionResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "Description"), reachable: false);
+            var descriptionGo = await FindDetailTextAsync("Description");
 
-            Assert.That(descriptionResult.GameObject.GetComponent<Text>().text,
+            Assert.That(descriptionGo.GetComponent<Text>().text,
                 Is.EqualTo("This capture reproduces the login crash"));
 
             // teardown
@@ -532,10 +515,9 @@ uploaded: false
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var descriptionResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "Description"), reachable: false);
+            var descriptionGo = await FindDetailTextAsync("Description");
 
-            Assert.That(descriptionResult.GameObject.GetComponent<Text>().text, Is.Empty);
+            Assert.That(descriptionGo.GetComponent<Text>().text, Is.Empty);
 
             // teardown
             await Click("CloseButton");
@@ -557,9 +539,8 @@ uploaded: false
             Canvas.ForceUpdateCanvases();
             await Awaitable.NextFrameAsync();
 
-            var descriptionResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "Description"), reachable: false);
-            var descriptionText = descriptionResult.GameObject.GetComponent<Text>();
+            var descriptionGo = await FindDetailTextAsync("Description");
+            var descriptionText = descriptionGo.GetComponent<Text>();
 
             Assert.That(descriptionText.cachedTextGenerator.lineCount, Is.EqualTo(3),
                 "exactly three lines of the description should be rendered");
@@ -584,10 +565,9 @@ uploaded: false
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var captureDateTimeResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "CaptureDateTime"), reachable: false);
+            var captureDateTimeGo = await FindDetailTextAsync("CaptureDateTime");
 
-            Assert.That(captureDateTimeResult.GameObject.GetComponent<Text>().text,
+            Assert.That(captureDateTimeGo.GetComponent<Text>().text,
                 Is.EqualTo(MetadataDisplayRules.FormatCaptureDateTime(captureDateTime)));
 
             // teardown
@@ -605,10 +585,9 @@ uploaded: false
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var captureDateTimeResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "CaptureDateTime"), reachable: false);
+            var captureDateTimeGo = await FindDetailTextAsync("CaptureDateTime");
 
-            Assert.That(captureDateTimeResult.GameObject.GetComponent<Text>().text, Is.Empty);
+            Assert.That(captureDateTimeGo.GetComponent<Text>().text, Is.Empty);
 
             // teardown
             await Click("CloseButton");
@@ -776,14 +755,10 @@ uploaded: false
             await ClickRowAsync(entryB);
             await Awaitable.NextFrameAsync();
 
-            var descriptionResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "Description"), reachable: false);
-            var captureDateTimeResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "CaptureDateTime"), reachable: false);
+            var (description, captureDateTimeText) = await GetDetailTextsAsync();
 
-            Assert.That(descriptionResult.GameObject.GetComponent<Text>().text,
-                Is.EqualTo("Second entry description"));
-            Assert.That(captureDateTimeResult.GameObject.GetComponent<Text>().text,
+            Assert.That(description, Is.EqualTo("Second entry description"));
+            Assert.That(captureDateTimeText,
                 Is.EqualTo(MetadataDisplayRules.FormatCaptureDateTime(new DateTime(2026, 2, 2, 12, 30, 0))));
 
             // teardown
@@ -1116,13 +1091,10 @@ uploaded: false
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var descriptionResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "Description"), reachable: false);
-            var captureDateTimeResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "CaptureDateTime"), reachable: false);
+            var (description, captureDateTimeText) = await GetDetailTextsAsync();
 
-            Assert.That(descriptionResult.GameObject.GetComponent<Text>().text, Is.Empty);
-            Assert.That(captureDateTimeResult.GameObject.GetComponent<Text>().text, Is.Empty);
+            Assert.That(description, Is.Empty);
+            Assert.That(captureDateTimeText, Is.Empty);
 
             // teardown
             await Click("CloseButton");
@@ -1182,13 +1154,10 @@ uploaded: false
             await Click("ConfirmButton");
             await Awaitable.NextFrameAsync();
 
-            var descriptionResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "Description"), reachable: false);
-            var captureDateTimeResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "CaptureDateTime"), reachable: false);
+            var (description, captureDateTimeText) = await GetDetailTextsAsync();
 
-            Assert.That(descriptionResult.GameObject.GetComponent<Text>().text, Is.Empty);
-            Assert.That(captureDateTimeResult.GameObject.GetComponent<Text>().text, Is.Empty);
+            Assert.That(description, Is.Empty);
+            Assert.That(captureDateTimeText, Is.Empty);
 
             // teardown
             await Click("CloseButton");
@@ -1217,13 +1186,8 @@ uploaded: false
                 new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
             var scrollRt = scrollResult.GameObject.GetComponent<RectTransform>();
 
-            var descriptionResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "Description"), reachable: false);
-            var descriptionRt = descriptionResult.GameObject.GetComponent<RectTransform>();
-
-            var captureDateTimeResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "CaptureDateTime"), reachable: false);
-            var captureDateTimeRt = captureDateTimeResult.GameObject.GetComponent<RectTransform>();
+            var descriptionRt = (await FindDetailTextAsync("Description")).GetComponent<RectTransform>();
+            var captureDateTimeRt = (await FindDetailTextAsync("CaptureDateTime")).GetComponent<RectTransform>();
 
             Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(scrollRt, bodyRt), bodyRect), Is.True,
                 "the yaml file list must fit within the dialog body");
@@ -1257,15 +1221,10 @@ uploaded: false
             var scrollRect = UiLayoutUtils.GetLocalRect(scrollResult.GameObject.GetComponent<RectTransform>(),
                 bodyRt);
 
-            var descriptionResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "Description"), reachable: false);
-            var descriptionRect = UiLayoutUtils.GetLocalRect(descriptionResult.GameObject.GetComponent<RectTransform>(),
-                bodyRt);
-
-            var captureDateTimeResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "CaptureDateTime"), reachable: false);
-            var captureDateTimeRect =
-                UiLayoutUtils.GetLocalRect(captureDateTimeResult.GameObject.GetComponent<RectTransform>(), bodyRt);
+            var descriptionRect = UiLayoutUtils.GetLocalRect(
+                (await FindDetailTextAsync("Description")).GetComponent<RectTransform>(), bodyRt);
+            var captureDateTimeRect = UiLayoutUtils.GetLocalRect(
+                (await FindDetailTextAsync("CaptureDateTime")).GetComponent<RectTransform>(), bodyRt);
 
             var buttonsResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(RectTransform), "Buttons"), reachable: false);
@@ -1318,14 +1277,23 @@ uploaded: false
 
         // --- Delete: backend integration helpers ---
 
-        private static string BuildMetaYaml(string deviceUniqueIdentifier, bool uploaded, string title = "Test Capture")
+        private static string BuildMetaYaml(string title = "Test Capture", string deviceName = "TestDevice",
+            string deviceUniqueIdentifier = "test-device-id", bool uploaded = false, string? description = null,
+            DateTime captureDateTime = default, int actionCount = 0)
         {
+            // Offset-less captureDateTime (VYaml's DateTimeFormatter parses it with DateTimeStyles.RoundtripKind,
+            // so no timezone conversion applies -- keeps the expected formatted string independent of the
+            // test-runner's local timezone). Formatted with InvariantCulture so the fixture's own year digits
+            // do not shift under a non-Gregorian CurrentCulture.
+            var captureDateTimeText =
+                captureDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffffff", CultureInfo.InvariantCulture);
+            var descriptionLine = description != null ? $"description: '{description}'\n" : "";
             return $@"!Metadata
 captureConditions: !InitializeAction
   schemaVersion: 6
-  captureDateTime: 2026-01-01T00:00:00.0000000+00:00
+  captureDateTime: {captureDateTimeText}
   deviceUniqueIdentifier: {deviceUniqueIdentifier}
-  deviceName: TestDevice
+  deviceName: {deviceName}
   deviceModel: TestModel
   operatingSystem: TestOS
   screenWidth: 800
@@ -1337,9 +1305,9 @@ captureConditions: !InitializeAction
   frameCount: 1
   unscaledTime: 1
   screenshot:
-actionCount: 0
+actionCount: {actionCount}
 title: '{title}'
-uploaded: {(uploaded ? "true" : "false")}
+{descriptionLine}uploaded: {(uploaded ? "true" : "false")}
 ";
         }
 
@@ -1351,7 +1319,8 @@ uploaded: {(uploaded ? "true" : "false")}
             _config = new Config
                 { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
-            await File.WriteAllTextAsync(metaPath, BuildMetaYaml(deviceUniqueIdentifier, uploaded));
+            await File.WriteAllTextAsync(metaPath,
+                BuildMetaYaml(deviceUniqueIdentifier: deviceUniqueIdentifier, uploaded: uploaded));
             return (yamlPath, metaPath);
         }
 
