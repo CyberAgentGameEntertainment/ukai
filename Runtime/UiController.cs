@@ -195,11 +195,7 @@ namespace Ukai
                         {
                             using var dialog = new ManageDialog(config);
                             var result = await dialog.ShowDialogAsync(cancellationToken);
-                            state = result switch
-                            {
-                                ManageDialogResult.Edit => UiState.MetadataFromManage,
-                                _ => UiState.Exit,
-                            };
+                            state = result == ManageDialogResult.Edit ? UiState.MetadataFromManage : UiState.Exit;
                             break;
                         }
 

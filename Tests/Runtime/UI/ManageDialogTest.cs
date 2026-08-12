@@ -738,6 +738,5 @@ uploaded: {(uploaded ? "true" : "false")}
             // teardown
             await Click("CloseButton");
         }
-
     }
 }
