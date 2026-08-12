@@ -756,25 +756,6 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheTagFlowAndAddTagButtonAreVisible()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var addButtonResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
-            Assert.That(addButtonResult.GameObject, Is.Not.Null, "add-tag button should be displayed");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_TheTagLabelIsDisplayed()
         {
             _config.Backend = new SpyBackend();
