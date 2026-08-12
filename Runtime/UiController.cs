@@ -82,7 +82,7 @@ namespace Ukai
         /// </summary>
         public UniTask OpenDownloadDialogAsync(Config config,
             CancellationToken cancellationToken = default)
-            => default;
+            => RunExclusiveAsync(RunDownloadFlowAsync, config, cancellationToken);
 
         private async UniTask RunExclusiveAsync(Func<Config, CancellationToken, UniTask> flow,
             Config config, CancellationToken cancellationToken)
@@ -282,8 +282,11 @@ namespace Ukai
             await dialog.ShowDialogAsync(cancellationToken);
         }
 
-        private static UniTask RunDownloadFlowAsync(Config config, CancellationToken cancellationToken)
-            => default;
+        private static async UniTask RunDownloadFlowAsync(Config config, CancellationToken cancellationToken)
+        {
+            using var dialog = new DownloadDialog(config);
+            await dialog.ShowDialogAsync(cancellationToken);
+        }
 
         private static async UniTask DoReplayAsync(Config config, CancellationToken cancellationToken)
         {

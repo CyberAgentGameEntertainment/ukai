@@ -37,6 +37,7 @@ namespace Ukai.UI
         private readonly Button _closeButton = null!;
 
         private readonly Config _config;
+        private readonly bool _hasBackend;
 
         private IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> _deviceNameMap =
             Array.Empty<(string, string)>();
@@ -49,6 +50,7 @@ namespace Ukai.UI
         public DownloadDialog(Config config)
         {
             _config = config;
+            _hasBackend = _config.Backend != null;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DownloadDialog");
@@ -112,6 +114,7 @@ namespace Ukai.UI
             _tagFlow.Render(_searchTags);
 
             DrawDeviceDropdown();
+            SetButtonsInteractable(true);
         }
 
         public void Dispose()
@@ -286,8 +289,11 @@ namespace Ukai.UI
 
         private void SetButtonsInteractable(bool interactable)
         {
-            _searchButton.interactable = interactable;
-            _downloadButton.interactable = interactable;
+            // Opened directly from a menu now, so Backend may be unset. Search would NRE via
+            // _config.Backend! in HandleSearchAsync, so keep it disabled in that case; Download is
+            // disabled alongside it because without a search there is nothing to download.
+            _searchButton.interactable = interactable && _hasBackend;
+            _downloadButton.interactable = interactable && _hasBackend;
             _closeButton.interactable = interactable;
             _tagFlow.SetInteractable(interactable);
         }
