@@ -23,6 +23,9 @@ namespace Ukai.UI
 {
     internal sealed class ManageDialog : IDisposable
     {
+        private static readonly Color SelectedRowColor = new(0.75f, 0.88f, 1f);
+        private static readonly Color NormalRowColor = Color.white;
+
         private readonly GameObject _dialogRoot;
         private readonly Dropdown? _sourceDropdown;
         private readonly Text _descriptionText;
@@ -200,26 +203,86 @@ namespace Ukai.UI
 
         private void DrawYamlFileList()
         {
+            _yamlEntities = YamlEntity.Resolve(_sourceDropdown, _testYamlEntities, _config);
+            RebuildYamlFileRows();
+
+            if (_yamlEntities.Count == 0)
+            {
+                _selectedEntryIndex = -1;
+                _editButton.interactable = false;
+                _deleteButton.interactable = false;
+                ClearDetails();
+                return;
+            }
+
+            // Preselect entry matching config.FilePath
+            var matchIndex = _yamlEntities.FindIndex(e => e.YamlFilePath == _config.FilePath);
+            var initialIndex = matchIndex >= 0 ? matchIndex : 0;
+            SelectEntry(initialIndex);
         }
 
         private void RebuildYamlFileRows()
         {
+            _yamlFileRowImages.Clear();
+            foreach (var child in _yamlFileContent.Cast<Transform>().ToArray())
+            {
+                child.SetParent(null, false);
+                Object.Destroy(child.gameObject);
+            }
+
+            for (var i = 0; i < _yamlEntities.Count; i++)
+            {
+                var entity = _yamlEntities[i];
+                var index = i; // captured per-row; do not reuse the loop variable in the closure below
+
+                var cellGo = Object.Instantiate(_yamlFileCellPrefab, _yamlFileContent, false);
+                cellGo.name = $"YamlFile:{Path.GetFileNameWithoutExtension(entity.YamlFilePath)}";
+
+                var cellTexts = cellGo.GetComponentsInChildren<Text>();
+                cellTexts.First(x => x.name == "Subject").text = entity.Metadata.Title ?? string.Empty;
+                cellTexts.First(x => x.name == "DeviceName").text =
+                    entity.Metadata.CaptureConditions.DeviceName ?? string.Empty;
+
+                _yamlFileRowImages.Add(cellGo.GetComponent<Image>());
+                cellGo.GetComponent<Button>().onClick.AddListener(() => SelectEntry(index));
+            }
+
+            // VerticalLayoutGroup.preferredHeight is a value cached by CalculateLayoutInputVertical(),
+            // which only runs during an actual layout rebuild pass -- reading LayoutUtility.GetPreferredHeight
+            // without forcing one first would see a stale (usually zero) value.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_yamlFileContent);
+            var contentHeight = LayoutUtility.GetPreferredHeight(_yamlFileContent);
+            _yamlFileContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, contentHeight);
+            _yamlFileScroll.verticalNormalizedPosition = 1f;
         }
 
         private void SelectEntry(int index)
         {
+            _selectedEntryIndex = index;
+            _config.FilePath = _yamlEntities[index].YamlFilePath;
+            RefreshRowHighlights();
+            DrawDetails(_yamlEntities[index]);
         }
 
         private void RefreshRowHighlights()
         {
+            for (var i = 0; i < _yamlFileRowImages.Count; i++)
+            {
+                _yamlFileRowImages[i].color = i == _selectedEntryIndex ? SelectedRowColor : NormalRowColor;
+            }
         }
 
         private void DrawDetails(YamlEntity entity)
         {
+            _descriptionText.text = entity.Metadata.Description ?? string.Empty;
+            _captureDateTimeText.text =
+                MetadataDisplayRules.FormatCaptureDateTime(entity.Metadata.CaptureConditions.CaptureDateTime);
         }
 
         private void ClearDetails()
         {
+            _descriptionText.text = string.Empty;
+            _captureDateTimeText.text = string.Empty;
         }
     }
 }
