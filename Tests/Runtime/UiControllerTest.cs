@@ -499,37 +499,6 @@ screenshot: null
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
 
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task OpenManageDialogAsync_DownloadThenClose_ReturnsToManageDialog()
-        {
-            var path = CreateTempYamlFile();
-            var config = new Config
-            {
-                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
-                FilePath = path,
-                Backend = new SpyBackend(),
-            };
-            UiController.Instance.OpenManageDialogAsync(config).Forget();
-            await Awaitable.NextFrameAsync();
-
-            await Click("DownloadButton");
-            await Awaitable.NextFrameAsync();
-
-            await Click("CloseButton"); // DownloadDialog's close
-            await Awaitable.NextFrameAsync();
-
-            var editResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "EditButton"), interactable: true);
-            Assert.That(editResult.GameObject, Is.Not.Null,
-                "ManageDialog should be shown again after DownloadDialog closes");
-
-            // Cleanup
-            await Click("CloseButton");
-            if (File.Exists(path)) File.Delete(path);
-        }
-
         // --- DeviceNameDialog: standalone flow ---
 
         [Test]

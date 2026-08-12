@@ -418,7 +418,7 @@ namespace Ukai.UI
             await ScreenshotHelper.TakeScreenshotAsync();
         }
 
-        // --- Backend integration: Download button ---
+        // --- Delete: backend integration helpers ---
 
         private static string BuildMetaYaml(string deviceUniqueIdentifier, bool uploaded, string title = "Test Capture")
         {
@@ -460,53 +460,6 @@ uploaded: {(uploaded ? "true" : "false")}
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendNotSet_DownloadButtonIsHidden()
-        {
-            _config.Backend = null;
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, TestYamlEntities());
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var shortFinder = new GameObjectFinder(0.5D);
-            Exception? downloadCaughtEx = null;
-            try
-            {
-                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "DownloadButton"));
-            }
-            catch (TimeoutException ex)
-            {
-                downloadCaughtEx = ex;
-            }
-
-            Assert.That(downloadCaughtEx, Is.Not.Null, "DownloadButton should not be active when Backend is not set");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendSet_DownloadButtonIsVisible()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, TestYamlEntities());
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var downloadResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "DownloadButton"), interactable: true);
-            Assert.That(downloadResult.GameObject, Is.Not.Null);
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
         public async Task BackendSet_DeviceNameButtonIsNotShown()
         {
             _config.Backend = new SpyBackend();
@@ -530,23 +483,6 @@ uploaded: {(uploaded ? "true" : "false")}
 
             // teardown
             await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickDownloadButton_ReturnsDownload()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, TestYamlEntities());
-            var resultTask = _sut.ShowDialogAsync();
-            await Awaitable.NextFrameAsync();
-
-            await Click("DownloadButton");
-            var result = await resultTask;
-
-            Assert.That(result, Is.EqualTo(ManageDialogResult.Download));
         }
 
         // --- Source dropdown ---
@@ -767,56 +703,5 @@ uploaded: {(uploaded ? "true" : "false")}
             await Click("CloseButton");
         }
 
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendSet_AllBottomButtonsFitWithinDialogWidth()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, TestYamlEntities());
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
-
-            var bodyResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Image), "DialogBody"), reachable: false);
-            var bodyRt = bodyResult.GameObject.GetComponent<RectTransform>();
-            var bodyRect = UiLayoutUtils.GetLocalRect(bodyRt, bodyRt);
-
-            foreach (var buttonName in new[] { "CloseButton", "DeleteButton", "EditButton", "DownloadButton" })
-            {
-                var buttonResult = await s_finder.FindByMatcherAsync(
-                    new ComponentMatcher(typeof(Button), buttonName), interactable: true);
-                var buttonRt = buttonResult.GameObject.GetComponent<RectTransform>();
-                Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(buttonRt, bodyRt), bodyRect), Is.True,
-                    $"{buttonName} must fit within dialog width");
-            }
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("VisualVerification")]
-        [Description(
-            "Verify the screenshots from the following perspectives: no device-name button rendered in the bottom button row; remaining buttons rendered center-aligned and packed left→right in the order Close, Delete, Edit Metadata, Download; balanced spacing between buttons; label/background contrast; font size, style, and family consistent across buttons; no missing glyphs (tofu/blank); no sprite distortion, bleeding, or unintended clipping")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendSet_RendersDownloadButton()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, TestYamlEntities());
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            Canvas.ForceUpdateCanvases();
-            await ScreenshotHelper.TakeScreenshotAsync();
-
-            // teardown
-            await Click("CloseButton");
-        }
     }
 }

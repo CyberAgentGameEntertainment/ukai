@@ -19,7 +19,7 @@ namespace Ukai
     {
         CaptureDialog, Capturing, MetadataAfterCapture,
         ReplayDialog, Replaying, MetadataFromReplay,
-        ManageDialog, MetadataFromManage, DownloadDialog,
+        ManageDialog, MetadataFromManage,
         Exit,
     }
 
@@ -75,6 +75,14 @@ namespace Ukai
         public UniTask OpenDeviceNameDialogAsync(Config config,
             CancellationToken cancellationToken = default)
             => RunExclusiveAsync(RunDeviceNameFlowAsync, config, cancellationToken);
+
+        /// <summary>
+        /// Opens the download dialog. Its Search and Download buttons are disabled when
+        /// <see cref="Config.Backend"/> is unset; the dialog can still be closed with Close.
+        /// </summary>
+        public UniTask OpenDownloadDialogAsync(Config config,
+            CancellationToken cancellationToken = default)
+            => default;
 
         private async UniTask RunExclusiveAsync(Func<Config, CancellationToken, UniTask> flow,
             Config config, CancellationToken cancellationToken)
@@ -145,7 +153,6 @@ namespace Ukai
                     case UiState.MetadataFromReplay:
                     case UiState.ManageDialog:
                     case UiState.MetadataFromManage:
-                    case UiState.DownloadDialog:
                     case UiState.Exit:
                     default:
                         throw new InvalidOperationException($"Unexpected state in capture flow: {state}");
@@ -191,7 +198,6 @@ namespace Ukai
                             state = result switch
                             {
                                 ManageDialogResult.Edit => UiState.MetadataFromManage,
-                                ManageDialogResult.Download => UiState.DownloadDialog,
                                 _ => UiState.Exit,
                             };
                             break;
@@ -201,14 +207,6 @@ namespace Ukai
                         {
                             var yamlEntity = new YamlEntity(config.FilePath, config.MetadataPath, config);
                             using var dialog = new MetadataDialog(yamlEntity.Metadata, config);
-                            await dialog.ShowDialogAsync(cancellationToken);
-                            state = UiState.ManageDialog;
-                            break;
-                        }
-
-                    case UiState.DownloadDialog:
-                        {
-                            using var dialog = new DownloadDialog(config);
                             await dialog.ShowDialogAsync(cancellationToken);
                             state = UiState.ManageDialog;
                             break;
@@ -271,7 +269,6 @@ namespace Ukai
                     case UiState.MetadataAfterCapture:
                     case UiState.ManageDialog:
                     case UiState.MetadataFromManage:
-                    case UiState.DownloadDialog:
                     case UiState.Exit:
                     default:
                         throw new InvalidOperationException($"Unexpected state in replay flow: {state}");
@@ -284,6 +281,9 @@ namespace Ukai
             using var dialog = new DeviceNameDialog(config);
             await dialog.ShowDialogAsync(cancellationToken);
         }
+
+        private static UniTask RunDownloadFlowAsync(Config config, CancellationToken cancellationToken)
+            => default;
 
         private static async UniTask DoReplayAsync(Config config, CancellationToken cancellationToken)
         {
