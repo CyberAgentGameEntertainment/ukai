@@ -586,6 +586,117 @@ namespace Ukai.UI
             Assert.That(result, Is.EqualTo(DownloadDialogResult.Close));
         }
 
+        // --- Backend gating: Search/Download buttons ---
+
+        [TestCase("SearchButton")]
+        [TestCase("DownloadButton")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task BackendSet_ActionButtonIsInteractable(string buttonName)
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var buttonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), buttonName), interactable: true);
+            Assert.That(buttonResult.GameObject, Is.Not.Null, $"'{buttonName}' should be interactable");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [TestCase("SearchButton")]
+        [TestCase("DownloadButton")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task BackendNotSet_ActionButtonIsNotInteractable(string buttonName)
+        {
+            // _config.Backend is left unset (SetUp default).
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var buttonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), buttonName), reachable: false);
+            Assert.That(buttonResult.GameObject.GetComponent<Button>().interactable, Is.False,
+                $"'{buttonName}' should not be interactable when Config.Backend is unset");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheCloseButtonIsInteractable(bool hasBackend)
+        {
+            if (hasBackend)
+            {
+                _config.Backend = new SpyBackend();
+            }
+
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var closeResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CloseButton"), interactable: true);
+            Assert.That(closeResult.GameObject, Is.Not.Null, "CloseButton should be interactable");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheAddTagButtonIsInteractable(bool hasBackend)
+        {
+            if (hasBackend)
+            {
+                _config.Backend = new SpyBackend();
+            }
+
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var addButtonResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
+            Assert.That(addButtonResult.GameObject, Is.Not.Null, "add-tag button should be interactable");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description(
+            "After running this test, verify the screenshots from the following perspectives: search and download buttons rendered in a disabled (grayed-out) state; close button and add-tag button rendered in an enabled state; all buttons within the dialog background with no overlap; label/background contrast; font size, style, and family consistent across buttons; no missing glyphs (tofu/blank); no sprite distortion, bleeding, or unintended clipping")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task BackendNotSet_RendersSearchAndDownloadButtonsAsDisabled()
+        {
+            // _config.Backend is left unset (SetUp default).
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await ScreenshotHelper.TakeScreenshotAsync();
+
+            // teardown
+            await Click("CloseButton");
+        }
+
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_AllDialogBodyControlsAreWithinTheDialogBackground()
@@ -699,12 +810,17 @@ namespace Ukai.UI
             await Click("CloseButton");
         }
 
-        [Test]
+        [TestCase(true)]
+        [TestCase(false)]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickAddTagButton_ShowsTheAddTagDialog()
+        public async Task ClickAddTagButton_ShowsTheAddTagDialog(bool hasBackend)
         {
-            _config.Backend = new SpyBackend();
+            if (hasBackend)
+            {
+                _config.Backend = new SpyBackend();
+            }
+
             _sut?.Dispose();
             _sut = new DownloadDialog(_config);
             _sut.ShowDialogAsync().Forget();

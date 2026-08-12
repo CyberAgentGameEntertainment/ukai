@@ -485,6 +485,42 @@ uploaded: {(uploaded ? "true" : "false")}
             await Click("CloseButton");
         }
 
+        // --- Download button ---
+
+        [Test]
+        [Category("Acceptance")]
+        [TestCase(true)]
+        [TestCase(false)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_DownloadButtonIsNotInTheDialog(bool hasBackend)
+        {
+            if (hasBackend)
+            {
+                _config.Backend = new SpyBackend();
+            }
+
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities());
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var shortFinder = new GameObjectFinder(0.5D);
+            Exception? downloadCaughtEx = null;
+            try
+            {
+                await shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "DownloadButton"));
+            }
+            catch (TimeoutException ex)
+            {
+                downloadCaughtEx = ex;
+            }
+
+            Assert.That(downloadCaughtEx, Is.Not.Null, "DownloadButton should not exist in ManageDialog");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
         // --- Source dropdown ---
 
         [Test]

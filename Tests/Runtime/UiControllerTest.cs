@@ -562,5 +562,67 @@ screenshot: null
                 // expected
             }
         }
+
+        // --- DownloadDialog: standalone flow ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DownloadDialogOpenedWithoutBackend_SearchQueryInputIsShown()
+        {
+            var config = new Config();
+            UiController.Instance.OpenDownloadDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "Query"));
+            Assert.That(inputResult.GameObject, Is.Not.Null, "search query input field should be visible");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DownloadDialogDismissed_FlowEndsWithoutShowingManageDialog()
+        {
+            var config = new Config { Backend = new SpyBackend() };
+            var uiTask = UiController.Instance.OpenDownloadDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await Click("CloseButton");
+            await uiTask;
+
+            Assert.That(UiController.Instance.IsRunning, Is.False);
+
+            var shortFinder = new GameObjectFinder(0.5D);
+
+            await AssertTimesOutAsync(
+                () => shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "Query")),
+                "DownloadDialog should disappear after it is dismissed");
+            await AssertTimesOutAsync(
+                () => shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "EditButton"),
+                    interactable: true),
+                "ManageDialog should not be shown after DownloadDialog is dismissed");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DownloadDialogRequestedWhileRunning_ThrowsInvalidOperationException()
+        {
+            var config = new Config { Backend = new SpyBackend() };
+            UiController.Instance.OpenDownloadDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            try
+            {
+                await UiController.Instance.OpenDownloadDialogAsync(config);
+                Assert.Fail("Expected InvalidOperationException to be thrown");
+            }
+            catch (InvalidOperationException)
+            {
+                // expected
+            }
+        }
     }
 }
