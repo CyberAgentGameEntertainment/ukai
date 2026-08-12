@@ -1259,7 +1259,8 @@ namespace Ukai.UI
                 description: "This capture reproduces the login crash on first launch",
                 captureDateTime: new DateTime(2026, 1, 2, 3, 4, 5));
             var entryB = await CreateEntryWithMetadataAsync(_config, "Beta Capture", "DeviceBeta",
-                description: "Regression run for the checkout flow", captureDateTime: new DateTime(2026, 2, 3, 4, 5, 6));
+                description: "Regression run for the checkout flow",
+                captureDateTime: new DateTime(2026, 2, 3, 4, 5, 6));
             _sut?.Dispose();
             _sut = new ManageDialog(_config, new List<YamlEntity> { entryA, entryB });
             _sut.ShowDialogAsync().Forget();
