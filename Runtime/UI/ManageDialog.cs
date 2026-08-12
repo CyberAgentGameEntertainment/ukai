@@ -23,14 +23,14 @@ namespace Ukai.UI
 {
     internal sealed class ManageDialog : IDisposable
     {
-        private const float ScreenshotMaxWidth = 320f - 20f;
-
         private readonly GameObject _dialogRoot;
         private readonly Dropdown? _sourceDropdown;
-        private readonly Dropdown _yamlFileDropdown = null!;
-        private readonly RectTransform _detailContent;
-        private readonly Text _metadataText;
-        private readonly RawImage _screenshotImage;
+        private readonly Text _descriptionText;
+        private readonly Text _captureDateTimeText;
+        private readonly ScrollRect _yamlFileScroll;
+        private readonly RectTransform _yamlFileContent;
+        private readonly GameObject _yamlFileCellPrefab;
+        private readonly List<Image> _yamlFileRowImages = new();
         private readonly Button _editButton = null!;
         private readonly Button _deleteButton = null!;
         private readonly Button _closeButton = null!;
@@ -38,6 +38,7 @@ namespace Ukai.UI
         private readonly Config _config;
         private readonly List<YamlEntity>? _testYamlEntities;
         private List<YamlEntity> _yamlEntities = null!;
+        private int _selectedEntryIndex = -1;
 
         public ManageDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
@@ -47,18 +48,15 @@ namespace Ukai.UI
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ManageDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
+            _yamlFileCellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/YamlFileCell");
 
             foreach (var dropdown in _dialogRoot.GetComponentsInChildren<Dropdown>())
             {
                 switch (dropdown.name)
                 {
-                    case "YamlFile":
-                        _yamlFileDropdown = dropdown;
-                        _yamlFileDropdown.onValueChanged.AddListener(DrawMetadata);
-                        break;
                     case "Source":
                         _sourceDropdown = dropdown;
-                        _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileDropdown());
+                        _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileList());
                         break;
                     default:
                         Debug.LogError($"Unknown Dropdown: {dropdown.name}");
@@ -85,12 +83,14 @@ namespace Ukai.UI
                 }
             }
 
-            _metadataText = _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "Metadata");
-            _screenshotImage = _dialogRoot.GetComponentsInChildren<RawImage>().First(x => x.name == "Screenshot");
-            _screenshotImage.texture = new Texture2D(0, 0);
-            _detailContent = _metadataText.transform.parent.GetComponent<RectTransform>();
+            _descriptionText = _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "Description");
+            _captureDateTimeText =
+                _dialogRoot.GetComponentsInChildren<Text>().First(x => x.name == "CaptureDateTime");
+            _yamlFileScroll = _dialogRoot.GetComponentsInChildren<ScrollRect>().First(x => x.name == "YamlFileScroll");
+            _yamlFileContent =
+                _dialogRoot.GetComponentsInChildren<RectTransform>().First(x => x.name == "YamlFileContent");
 
-            DrawYamlFileDropdown();
+            DrawYamlFileList();
         }
 
         public void Dispose()
@@ -107,7 +107,7 @@ namespace Ukai.UI
             _editButton.onClick.AddListener(() =>
             {
                 if (_yamlEntities.Count == 0) return;
-                _config.FilePath = _yamlEntities[_yamlFileDropdown.value].YamlFilePath;
+                _config.FilePath = _yamlEntities[_selectedEntryIndex].YamlFilePath;
                 completionSource.TrySetResult(ManageDialogResult.Edit);
             });
 
@@ -140,7 +140,7 @@ namespace Ukai.UI
             {
                 _deleteButton.interactable = false;
 
-                var metadata = _yamlEntities[_yamlFileDropdown.value].Metadata;
+                var metadata = _yamlEntities[_selectedEntryIndex].Metadata;
                 var shouldDeleteFromBackend =
                     BackendRules.ShouldDeleteFromBackend(_config.Backend, metadata, SystemInfo.deviceUniqueIdentifier);
                 var message = shouldDeleteFromBackend
@@ -158,7 +158,7 @@ namespace Ukai.UI
                     }
 
                     CapturedDataStore.Delete(_config);
-                    DrawYamlFileDropdown();
+                    DrawYamlFileList();
                 }
             }
             catch (OperationCanceledException)
@@ -198,77 +198,28 @@ namespace Ukai.UI
             }
         }
 
-        private void DrawYamlFileDropdown()
+        private void DrawYamlFileList()
         {
-            _yamlEntities = YamlEntity.Resolve(_sourceDropdown, _testYamlEntities, _config);
-
-            if (_yamlEntities.Count == 0)
-            {
-                _yamlFileDropdown.ClearOptions();
-                _yamlFileDropdown.RefreshShownValue();
-                _editButton.interactable = false;
-                _deleteButton.interactable = false;
-                _metadataText.text = string.Empty;
-                return;
-            }
-
-            _yamlFileDropdown.ClearOptions();
-            _yamlFileDropdown.AddOptions(_yamlEntities.Select(x => x.DisplayName).ToList());
-            _yamlFileDropdown.RefreshShownValue();
-
-            // Preselect entry matching config.FilePath
-            var matchIndex = _yamlEntities.FindIndex(e => e.YamlFilePath == _config.FilePath);
-            var initialIndex = matchIndex >= 0 ? matchIndex : 0;
-            _yamlFileDropdown.value = initialIndex;
-            _yamlFileDropdown.onValueChanged.Invoke(initialIndex);
         }
 
-
-        private void DrawMetadata(int index)
+        private void RebuildYamlFileRows()
         {
-            if (_yamlEntities.Count == 0) return;
+        }
 
-            var yamlEntity = _yamlEntities[_yamlFileDropdown.value];
-            _config.FilePath = yamlEntity.YamlFilePath;
+        private void SelectEntry(int index)
+        {
+        }
 
-            _metadataText.text = yamlEntity.RawMetadata;
-            _metadataText.rectTransform.sizeDelta =
-                new Vector2(_metadataText.preferredWidth, _metadataText.preferredHeight);
+        private void RefreshRowHighlights()
+        {
+        }
 
-            var screenshot = yamlEntity.Metadata.LastScreenshot;
-            if (string.IsNullOrEmpty(screenshot))
-            {
-                _screenshotImage.enabled = false;
-            }
-            else
-            {
-                var path = Path.Combine(_config.ScreenshotDirectory, screenshot);
-                if (File.Exists(path))
-                {
-                    var bytes = File.ReadAllBytes(path);
-                    var texture = _screenshotImage.texture as Texture2D;
-                    texture.LoadImage(bytes);
+        private void DrawDetails(YamlEntity entity)
+        {
+        }
 
-                    var width = Math.Min(ScreenshotMaxWidth, texture!.width);
-                    var height = (texture.height / (float)texture.width) * width;
-                    _screenshotImage.rectTransform.sizeDelta = new Vector2(width, height);
-                    _screenshotImage.enabled = true;
-                }
-                else
-                {
-                    _screenshotImage.enabled = false;
-                }
-            }
-
-            _detailContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                _metadataText.preferredHeight +
-                (_screenshotImage.isActiveAndEnabled ? _screenshotImage.rectTransform.sizeDelta.y : 0));
-
-            var scrollRect = _detailContent.GetComponentInParent<ScrollRect>();
-            if (scrollRect != null)
-            {
-                scrollRect.verticalNormalizedPosition = 1.0f;
-            }
+        private void ClearDetails()
+        {
         }
     }
 }
