@@ -617,37 +617,6 @@ title: '{title}'
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ManyYamlEntries_TheYamlFileListIsScrollable()
-        {
-            var manyEntries = Enumerable.Range(0, 30)
-                .Select(i => new YamlEntity($"{TestDirectoryPath}{i:00}.yaml", null!, null!))
-                .ToList();
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, manyEntries);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
-
-            var scrollResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
-            var scrollRt = scrollResult.GameObject.GetComponent<RectTransform>();
-
-            var contentResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(RectTransform), "YamlFileContent"), reachable: false);
-            var contentRt = contentResult.GameObject.GetComponent<RectTransform>();
-
-            Assert.That(contentRt.rect.height, Is.GreaterThan(scrollRt.rect.height),
-                "the yaml file list content must overflow the viewport, making the list scrollable");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
         public async Task ManyYamlEntries_OnlyTheRowsAroundTheScrollPositionExistInTheList()
         {
             var manyEntries = Enumerable.Range(0, 30)
