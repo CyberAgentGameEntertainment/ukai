@@ -18,6 +18,7 @@ namespace Ukai.Editor
             CaptureController.DisposeInstance();
             ReplayController.DisposeInstance();
             UkaiCanvas.DisposeInstance();
+            UiController.DisposeInstance();
             TagCandidateCache.DisposeInstance();
         }
     }
