@@ -18,6 +18,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using TestHelper.UI.Paginators;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using UnityEngine;
@@ -97,8 +98,15 @@ namespace Ukai.UI
 
         private static async UniTask ToggleRowAsync(string rowName)
         {
+            // Paginator: tests that list a real directory (temporaryCachePath) share it with other
+            // tests' leftover files, so the target row can start below the scroll fold -- the
+            // finder must scroll it into view before the reachability check.
+            var scrollResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
+            var paginator = new UguiScrollRectPaginator(scrollResult.GameObject.GetComponent<ScrollRect>());
+
             var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: rowName);
-            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator);
 
             var toggleOperator = new UguiToggleOperator();
             await toggleOperator.OperateAsync(finderResult.GameObject, finderResult.RaycastResult,

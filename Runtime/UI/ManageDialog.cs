@@ -23,16 +23,11 @@ namespace Ukai.UI
 {
     internal sealed class ManageDialog : IDisposable
     {
-        private static readonly Color SelectedRowColor = new(0.75f, 0.88f, 1f);
-        private static readonly Color NormalRowColor = Color.white;
-
         private readonly GameObject _dialogRoot;
         private readonly Dropdown? _sourceDropdown;
-        private readonly Text _descriptionText;
-        private readonly Text _captureDateTimeText;
-        private readonly ScrollRect _yamlFileScroll;
-        private readonly RectTransform _yamlFileContent;
-        private readonly GameObject _yamlFileCellPrefab;
+        private readonly ListView _yamlFileListView;
+        private readonly Button _selectAllButton = null!;
+        private readonly Button _deselectAllButton = null!;
         private readonly Button _editButton = null!;
         private readonly Button _deleteButton = null!;
         private readonly Button _closeButton = null!;
@@ -40,7 +35,6 @@ namespace Ukai.UI
         private readonly Config _config;
         private readonly List<YamlEntity>? _testYamlEntities;
         private List<YamlEntity> _yamlEntities = null!;
-        private int _selectedEntryIndex = -1;
 
         public ManageDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
@@ -50,7 +44,6 @@ namespace Ukai.UI
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ManageDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
-            _yamlFileCellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/YamlFileCell");
 
             foreach (var dropdown in _dialogRoot.GetComponentsInChildren<Dropdown>())
             {
@@ -70,6 +63,12 @@ namespace Ukai.UI
             {
                 switch (button.name)
                 {
+                    case "SelectAllButton":
+                        _selectAllButton = button;
+                        break;
+                    case "DeselectAllButton":
+                        _deselectAllButton = button;
+                        break;
                     case "EditButton":
                         _editButton = button;
                         break;
@@ -85,12 +84,10 @@ namespace Ukai.UI
                 }
             }
 
-            var dialogTexts = _dialogRoot.GetComponentsInChildren<Text>();
-            _descriptionText = dialogTexts.First(x => x.name == "Description");
-            _captureDateTimeText = dialogTexts.First(x => x.name == "CaptureDateTime");
-            _yamlFileScroll = _dialogRoot.GetComponentsInChildren<ScrollRect>().First(x => x.name == "YamlFileScroll");
-            _yamlFileContent =
-                _dialogRoot.GetComponentsInChildren<RectTransform>().First(x => x.name == "YamlFileContent");
+            _yamlFileListView = ListView.AttachTo(_dialogRoot, "YamlFileScroll");
+            _yamlFileListView.CheckedChanged = RefreshActionButtons;
+            _selectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(true));
+            _deselectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(false));
 
             DrawYamlFileList();
         }
@@ -108,8 +105,9 @@ namespace Ukai.UI
             _editButton.onClick.RemoveAllListeners();
             _editButton.onClick.AddListener(() =>
             {
-                if (_yamlEntities.Count == 0) return;
-                _config.FilePath = _yamlEntities[_selectedEntryIndex].YamlFilePath;
+                var checkedIndices = _yamlFileListView.CheckedIndices.ToList();
+                if (checkedIndices.Count != 1) return; // the button is only interactable with exactly one checked
+                _config.FilePath = _yamlEntities[checkedIndices[0]].YamlFilePath;
                 completionSource.TrySetResult(ManageDialogResult.Edit);
             });
 
@@ -142,24 +140,32 @@ namespace Ukai.UI
             {
                 _deleteButton.interactable = false;
 
-                var metadata = _yamlEntities[_selectedEntryIndex].Metadata;
-                var shouldDeleteFromBackend =
-                    BackendRules.ShouldDeleteFromBackend(_config.Backend, metadata, SystemInfo.deviceUniqueIdentifier);
-                var message = shouldDeleteFromBackend
-                    ? "Delete this captured data from the backend and this device?"
-                    : "Delete this captured data?";
+                var targets = _yamlFileListView.CheckedIndices.Select(i => _yamlEntities[i]).ToList();
+                var ownDeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier;
+                var anyFromBackend = targets.Any(t =>
+                    BackendRules.ShouldDeleteFromBackend(_config.Backend, t.Metadata, ownDeviceUniqueIdentifier));
+                var message = anyFromBackend
+                    ? "Delete the selected captured data from the backend and this device?"
+                    : "Delete the selected captured data?";
 
                 using var confirmDialog = new ConfirmDialog(_config);
                 var confirmed = await confirmDialog.ShowDialogAsync(message, cancellationToken);
 
                 if (confirmed)
                 {
-                    if (shouldDeleteFromBackend && !await TryDeleteFromBackendAsync(metadata, cancellationToken))
+                    foreach (var target in targets)
                     {
-                        return; // keep local files when backend deletion fails
+                        var fromBackend = BackendRules.ShouldDeleteFromBackend(_config.Backend, target.Metadata,
+                            ownDeviceUniqueIdentifier);
+                        if (fromBackend && !await TryDeleteFromBackendAsync(target.Metadata, cancellationToken))
+                        {
+                            continue; // keep this entry's local files when backend deletion fails
+                        }
+
+                        _config.FilePath = target.YamlFilePath;
+                        CapturedDataStore.Delete(_config);
                     }
 
-                    CapturedDataStore.Delete(_config);
                     DrawYamlFileList();
                 }
             }
@@ -173,10 +179,10 @@ namespace Ukai.UI
             }
             finally
             {
-                if (_yamlEntities.Count > 0)
-                {
-                    _deleteButton.interactable = true;
-                }
+                // Re-derive both buttons from the checked state: after a confirmed delete the list
+                // was re-rendered with every toggle off (both disabled); after a dismiss the
+                // toggles are unchanged (both restored).
+                RefreshActionButtons();
             }
         }
 
@@ -203,89 +209,19 @@ namespace Ukai.UI
         private void DrawYamlFileList()
         {
             _yamlEntities = YamlEntity.Resolve(_sourceDropdown, _testYamlEntities, _config);
-            RebuildYamlFileRows();
-
-            if (_yamlEntities.Count == 0)
-            {
-                _selectedEntryIndex = -1;
-                _editButton.interactable = false;
-                _deleteButton.interactable = false;
-                ClearDetails();
-                return;
-            }
-
-            // Preselect entry matching config.FilePath
-            var matchIndex = _yamlEntities.FindIndex(e => e.YamlFilePath == _config.FilePath);
-            var initialIndex = matchIndex >= 0 ? matchIndex : 0;
-            SelectEntry(initialIndex);
+            _yamlFileListView.Render(_yamlEntities
+                .Select(e => new ListViewItem(
+                    $"YamlFile:{Path.GetFileNameWithoutExtension(e.YamlFilePath)}",
+                    e.Metadata.Title ?? string.Empty,
+                    e.Metadata.CaptureConditions.DeviceName ?? string.Empty))
+                .ToList());
         }
 
-        private void RebuildYamlFileRows()
+        private void RefreshActionButtons()
         {
-            foreach (var child in _yamlFileContent.Cast<Transform>().ToArray())
-            {
-                child.SetParent(null, false);
-                Object.Destroy(child.gameObject);
-            }
-
-            for (var i = 0; i < _yamlEntities.Count; i++)
-            {
-                var entity = _yamlEntities[i];
-                var index = i; // captured per-row; do not reuse the loop variable in the closure below
-
-                var cellGo = Object.Instantiate(_yamlFileCellPrefab, _yamlFileContent, false);
-                cellGo.name = $"YamlFile:{Path.GetFileNameWithoutExtension(entity.YamlFilePath)}";
-
-                var cellTexts = cellGo.GetComponentsInChildren<Text>();
-                cellTexts.First(x => x.name == "Subject").text = entity.Metadata.Title ?? string.Empty;
-                cellTexts.First(x => x.name == "DeviceName").text =
-                    entity.Metadata.CaptureConditions.DeviceName ?? string.Empty;
-
-                cellGo.GetComponent<Button>().onClick.AddListener(() => SelectEntry(index));
-            }
-
-            if (_yamlEntities.Count == 0)
-            {
-                return; // nothing to lay out or scroll
-            }
-
-            // VerticalLayoutGroup.preferredHeight is a value cached by CalculateLayoutInputVertical(),
-            // which only runs during an actual layout rebuild pass -- reading LayoutUtility.GetPreferredHeight
-            // without forcing one first would see a stale (usually zero) value.
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_yamlFileContent);
-            var contentHeight = LayoutUtility.GetPreferredHeight(_yamlFileContent);
-            _yamlFileContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, contentHeight);
-            _yamlFileScroll.verticalNormalizedPosition = 1f;
-        }
-
-        private void SelectEntry(int index)
-        {
-            _selectedEntryIndex = index;
-            _config.FilePath = _yamlEntities[index].YamlFilePath;
-            RefreshRowHighlights();
-            DrawDetails(_yamlEntities[index]);
-        }
-
-        private void RefreshRowHighlights()
-        {
-            for (var i = 0; i < _yamlFileContent.childCount; i++)
-            {
-                _yamlFileContent.GetChild(i).GetComponent<Image>().color =
-                    i == _selectedEntryIndex ? SelectedRowColor : NormalRowColor;
-            }
-        }
-
-        private void DrawDetails(YamlEntity entity)
-        {
-            _descriptionText.text = entity.Metadata.Description ?? string.Empty;
-            _captureDateTimeText.text =
-                MetadataDisplayRules.FormatCaptureDateTime(entity.Metadata.CaptureConditions.CaptureDateTime);
-        }
-
-        private void ClearDetails()
-        {
-            _descriptionText.text = string.Empty;
-            _captureDateTimeText.text = string.Empty;
+            var checkedCount = _yamlFileListView.CheckedCount;
+            _editButton.interactable = checkedCount == 1;
+            _deleteButton.interactable = checkedCount >= 1;
         }
     }
 }
