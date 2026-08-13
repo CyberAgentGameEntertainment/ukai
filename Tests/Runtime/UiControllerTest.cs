@@ -15,6 +15,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using TestHelper.UI.Paginators;
 using Ukai.TestDoubles;
 using UnityEngine;
 using UnityEngine.UI;
@@ -67,6 +68,23 @@ screenshot: null
 
             var clickOperator = new UguiClickOperator();
             await clickOperator.OperateAsync(finderResult.GameObject, finderResult.RaycastResult,
+                CancellationToken.None);
+        }
+
+        private static async UniTask ToggleYamlFileRowAsync(string yamlPath)
+        {
+            // Paginator: the shared temporaryCachePath directory can hold other tests' leftover
+            // files, so the target row can start below the ManageDialog list's scroll fold.
+            var scrollResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
+            var paginator = new UguiScrollRectPaginator(scrollResult.GameObject.GetComponent<ScrollRect>());
+
+            var rowName = $"YamlFile:{Path.GetFileNameWithoutExtension(yamlPath)}";
+            var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: rowName);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator);
+
+            var toggleOperator = new UguiToggleOperator();
+            await toggleOperator.OperateAsync(finderResult.GameObject, finderResult.RaycastResult,
                 CancellationToken.None);
         }
 
@@ -209,7 +227,9 @@ screenshot: null
             UiController.Instance.OpenManageDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
-            // Click Edit in ManageDialog → enters MetadataFromManage state
+            // Toggle the captured file's row on (Edit is disabled until exactly one row is checked),
+            // then click Edit in ManageDialog → enters MetadataFromManage state
+            await ToggleYamlFileRowAsync(path);
             await Click("EditButton");
             await Awaitable.NextFrameAsync();
 
