@@ -21,6 +21,7 @@ using TestHelper.UI.Operators;
 using TestHelper.UI.Paginators;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
+using Ukai.UI.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -123,6 +124,8 @@ namespace Ukai.UI
                 texts.First(t => t.name == "SecondaryLabel").text);
         }
 
+        // Returns the rows currently bound under the content. The list view recycles rows, so these
+        // are only the rows intersecting the viewport -- callers must not assume one row per entry.
         private static async UniTask<List<GameObject>> GetYamlFileRowsAsync()
         {
             var contentResult = await s_finder.FindByMatcherAsync(
@@ -203,6 +206,17 @@ title: '{title}'
             var metaPath = Config.GetMetadataPath(yamlPath); // deliberately never written
             return new YamlEntity(yamlPath, metaPath, config);
         }
+
+        private static async Task<List<YamlEntity>> CreateEntriesWithMetadataAsync(Config config, int count)
+        {
+            var entries = new List<YamlEntity>();
+            for (var i = 0; i < count; i++)
+                entries.Add(await CreateEntryWithMetadataAsync(config, $"Capture {i:00}", $"Device{i:00}"));
+            return entries;
+        }
+
+        private static RectTransform GetLabelRect(GameObject row, string labelName) =>
+            (RectTransform)row.GetComponentsInChildren<Text>(true).First(t => t.name == labelName).transform;
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
@@ -631,6 +645,38 @@ title: '{title}'
             await Click("CloseButton");
         }
 
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ManyYamlEntries_OnlyTheRowsAroundTheScrollPositionExistInTheList()
+        {
+            var manyEntries = Enumerable.Range(0, 30)
+                .Select(i => new YamlEntity($"{TestDirectoryPath}{i:00}.yaml", null!, null!))
+                .ToList();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, manyEntries);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var scrollResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
+            var scrollRt = scrollResult.GameObject.GetComponent<RectTransform>();
+            var contentResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(RectTransform), "YamlFileContent"), reachable: false);
+            var contentRt = contentResult.GameObject.GetComponent<RectTransform>();
+            var rows = await GetYamlFileRowsAsync();
+
+            Assert.That(rows, Has.Count.LessThan(manyEntries.Count), "bound row count");
+            Assert.That(contentRt.rect.height, Is.GreaterThan(scrollRt.rect.height),
+                "the content height still exceeds the viewport height");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
         // --- Row toggles ---
 
         [Test]
@@ -836,6 +882,28 @@ title: '{title}'
 
             Assert.That(result, Is.EqualTo(ManageDialogResult.Edit), "dialog result");
             Assert.That(_config.FilePath, Is.EqualTo(entries[1].YamlFilePath), "configured file path");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ToggleARowBelowTheScrollFoldThenClickEditButton_TheToggledEntryIsEdited()
+        {
+            var manyEntries = Enumerable.Range(0, 30)
+                .Select(i => new YamlEntity($"{TestDirectoryPath}{i:00}.yaml", null!, null!))
+                .ToList();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, manyEntries);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await ToggleRowAsync(manyEntries[25]); // ToggleRowAsync scrolls the row into view first
+            await Awaitable.NextFrameAsync();
+            await Click("EditButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(ManageDialogResult.Edit), "dialog result");
+            Assert.That(_config.FilePath, Is.EqualTo(manyEntries[25].YamlFilePath), "configured file path");
         }
 
         // --- Delete via row toggles ---
@@ -1158,24 +1226,118 @@ title: '{title}'
             await Click("CloseButton");
         }
 
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EntryWithoutADeviceName_ThatRowsSubjectLabelExtendsToTheRowsRightMargin()
+        {
+            var entry = await CreateEntryWithoutMetadataAsync(_config);
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, new List<YamlEntity> { entry });
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var row = (await FindRowAsync(entry)).GetComponent<RectTransform>();
+            var subject = GetLabelRect(row.gameObject, "PrimaryLabel");
+
+            // The subject label is a direct child of the row, so the row's local space can measure the
+            // distance from the row's right edge to the label's right edge.
+            var actualRightInset = row.rect.xMax - (subject.localPosition.x + subject.rect.xMax);
+            Assert.That(actualRightInset, Is.EqualTo(ListViewMetrics.Default.LabelRightMargin).Within(0.5f));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EntriesWithAndWithoutADeviceName_TheYamlFileRowLayoutIsCorrect()
+        {
+            var entryWithDevice = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "DeviceAlpha");
+            var entryWithoutDevice = await CreateEntryWithoutMetadataAsync(_config);
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, new List<YamlEntity> { entryWithDevice, entryWithoutDevice });
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var rowA = (await FindRowAsync(entryWithDevice)).GetComponent<RectTransform>();
+            var subjectARect = UiLayoutUtils.GetLocalRect(GetLabelRect(rowA.gameObject, "PrimaryLabel"), rowA);
+            var deviceARect = UiLayoutUtils.GetLocalRect(GetLabelRect(rowA.gameObject, "SecondaryLabel"), rowA);
+            var rowARect = UiLayoutUtils.GetLocalRect(rowA, rowA);
+
+            var rowB = (await FindRowAsync(entryWithoutDevice)).GetComponent<RectTransform>();
+            var subjectBRect = UiLayoutUtils.GetLocalRect(GetLabelRect(rowB.gameObject, "PrimaryLabel"), rowB);
+            var deviceBRect = UiLayoutUtils.GetLocalRect(GetLabelRect(rowB.gameObject, "SecondaryLabel"), rowB);
+            var rowBRect = UiLayoutUtils.GetLocalRect(rowB, rowB);
+
+            Assert.That(subjectARect.Overlaps(deviceARect), Is.False,
+                "row with a device name: the labels must not overlap");
+            Assert.That(UiLayoutUtils.IsWithin(subjectARect, rowARect), Is.True,
+                "row with a device name: the subject label must be within the row");
+            Assert.That(UiLayoutUtils.IsWithin(deviceARect, rowARect), Is.True,
+                "row with a device name: the device name label must be within the row");
+            Assert.That(subjectBRect.Overlaps(deviceBRect), Is.False,
+                "row without a device name: the labels must not overlap");
+            Assert.That(UiLayoutUtils.IsWithin(subjectBRect, rowBRect), Is.True,
+                "row without a device name: the subject label must be within the row");
+            Assert.That(UiLayoutUtils.IsWithin(deviceBRect, rowBRect), Is.True,
+                "row without a device name: the device name label must be within the row");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
         // --- Visual verification ---
 
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: the toggled row's checkmark is clearly visible and the untoggled rows' are not; each row is a single line with the subject at the left (after the toggle) and the device name right-aligned at the right edge, both legible and not clipped; the list background is white; the Select all and Deselect all buttons sit above the list aligned left and are legible; bottom buttons ordered left→right Close, Edit, Delete; no overlap between the select buttons, the list, and the bottom button row; text/background contrast; font size, style and family consistent with the other dialogs and no missing glyphs")]
+            "Verify the screenshots from the following perspectives: the toggled row's checkmark is clearly visible and the untoggled rows' are not; each row is a single line with the subject at the left after the toggle and the device name right-aligned at the right edge, both legible and not clipped; the device name occupies only the width its text needs, and a row without a device name shows its subject spanning to the right edge with no empty gap; the list background is white; the Select all and Deselect all buttons sit above the list aligned left and are legible; bottom buttons ordered left to right Close, Edit, Delete; no overlap between the select buttons, the list, and the bottom button row; text/background contrast; font size, style and family consistent with the other dialogs and no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersTheYamlFileListWithToggles()
         {
             var entryA = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "DeviceAlpha");
             var entryB = await CreateEntryWithMetadataAsync(_config, "Beta Capture", "DeviceBeta");
+            var entryWithoutDevice = await CreateEntryWithoutMetadataAsync(_config);
             _sut?.Dispose();
-            _sut = new ManageDialog(_config, new List<YamlEntity> { entryA, entryB });
+            _sut = new ManageDialog(_config, new List<YamlEntity> { entryA, entryB, entryWithoutDevice });
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
             await ToggleRowAsync(entryB);
             await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await ScreenshotHelper.TakeScreenshotAsync();
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description(
+            "Verify the screenshots from the following perspectives: every fully visible row shows a subject and a device name, legible and not clipped, with no blank rows and no row showing another row's text; rows at the viewport edges are cut off at the list boundary with nothing drawn outside the list area; text/background contrast; font size, style and family consistent across all rows and no missing glyphs")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ManyYamlEntriesScrolledDown_RendersTheRecycledRows()
+        {
+            var entries = await CreateEntriesWithMetadataAsync(_config, 30);
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, entries);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var scrollResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
+            var scroll = scrollResult.GameObject.GetComponent<ScrollRect>();
+            scroll.verticalNormalizedPosition = 0.5f;
+            await Awaitable.NextFrameAsync(); // the recycled rows rebind on the scroll change
 
             Canvas.ForceUpdateCanvases();
             await ScreenshotHelper.TakeScreenshotAsync();
