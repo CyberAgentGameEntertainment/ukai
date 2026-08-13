@@ -646,6 +646,58 @@ title: '{title}'
             await Click("CloseButton");
         }
 
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ManyYamlEntries_TheVerticalScrollbarIsShown()
+        {
+            var manyEntries = Enumerable.Range(0, 30)
+                .Select(i => new YamlEntity($"{TestDirectoryPath}{i:00}.yaml", null!, null!))
+                .ToList();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, manyEntries);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync(); // the ScrollRect settles the scrollbar visibility in its LateUpdate
+
+            var scrollResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
+            var scrollbar = scrollResult.GameObject.GetComponent<ScrollRect>().verticalScrollbar;
+
+            Assert.That(scrollbar, Is.Not.Null, "vertical scrollbar wired to the ScrollRect");
+            Assert.That(scrollbar.gameObject.activeInHierarchy, Is.True, "vertical scrollbar shown");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Integration")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task FewYamlEntries_TheVerticalScrollbarIsHidden()
+        {
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, TestYamlEntities()); // three entries fit the viewport
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync(); // the ScrollRect settles the scrollbar visibility in its LateUpdate
+
+            var scrollResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
+            var scrollbar = scrollResult.GameObject.GetComponent<ScrollRect>().verticalScrollbar;
+
+            Assert.That(scrollbar, Is.Not.Null, "vertical scrollbar wired to the ScrollRect");
+            Assert.That(scrollbar.gameObject.activeInHierarchy, Is.False, "vertical scrollbar hidden");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
         // --- Row toggles ---
 
         [Test]
@@ -1290,7 +1342,7 @@ title: '{title}'
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: every fully visible row shows a subject and a device name, legible and not clipped, with no blank rows and no row showing another row's text; rows at the viewport edges are cut off at the list boundary with nothing drawn outside the list area; text/background contrast; font size, style and family consistent across all rows and no missing glyphs")]
+            "Verify the screenshots from the following perspectives: every fully visible row shows a subject and a device name, legible and not clipped, with no blank rows and no row showing another row's text; rows at the viewport edges are cut off at the list boundary with nothing drawn outside the list area; a vertical scrollbar runs along the list's right edge without overlapping the row content, and its handle sits around the middle of the track reflecting the mid-list scroll position; text/background contrast; font size, style and family consistent across all rows and no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ManyYamlEntriesScrolledDown_RendersTheRecycledRows()
         {
