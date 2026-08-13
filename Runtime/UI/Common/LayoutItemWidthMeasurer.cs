@@ -7,13 +7,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     /// <summary>
-    /// Default <see cref="ITagFlowItemMeasurer"/> using <see cref="LayoutUtility.GetPreferredWidth"/>,
+    /// Default <see cref="IItemWidthMeasurer"/> using <see cref="LayoutUtility.GetPreferredWidth"/>,
     /// falling back to the item's <see cref="RectTransform.rect"/> width.
     /// </summary>
-    internal sealed class LayoutTagFlowItemMeasurer : ITagFlowItemMeasurer
+    internal sealed class LayoutItemWidthMeasurer : IItemWidthMeasurer
     {
         public float MeasureWidth(RectTransform item)
         {

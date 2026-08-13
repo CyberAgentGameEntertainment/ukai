@@ -9,10 +9,10 @@ using TestHelper.Attributes;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     [TestFixture]
-    public class LayoutTagFlowItemMeasurerTest
+    public class LayoutItemWidthMeasurerTest
     {
         [Test]
         [CreateScene]
@@ -22,7 +22,7 @@ namespace Ukai.UI
             item.sizeDelta = new Vector2(50f, 22f);
             var layoutElement = item.gameObject.AddComponent<LayoutElement>();
             layoutElement.preferredWidth = 123f;
-            var sut = new LayoutTagFlowItemMeasurer();
+            var sut = new LayoutItemWidthMeasurer();
 
             var actual = sut.MeasureWidth(item);
 
@@ -35,7 +35,7 @@ namespace Ukai.UI
         {
             var item = (RectTransform)new GameObject("Item", typeof(RectTransform)).transform;
             item.sizeDelta = new Vector2(77f, 22f);
-            var sut = new LayoutTagFlowItemMeasurer();
+            var sut = new LayoutItemWidthMeasurer();
 
             var actual = sut.MeasureWidth(item);
 

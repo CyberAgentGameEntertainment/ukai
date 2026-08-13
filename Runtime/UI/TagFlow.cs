@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ukai.Internals;
+using Ukai.UI.Common;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -30,7 +31,7 @@ namespace Ukai.UI
 
         private readonly RectTransform _flowRoot;
         private readonly TagFlowMetrics _metrics;
-        private readonly ITagFlowItemMeasurer _measurer;
+        private readonly IItemWidthMeasurer _measurer;
         private readonly ScrollRect? _scrollHost;
         private readonly RectTransform? _scrollHostRect;
         private readonly GameObject _rowPrefab;
@@ -39,7 +40,7 @@ namespace Ukai.UI
 
         /// <param name="flowRoot">The "TagFlow" RectTransform authored in the host prefab (a VerticalLayoutGroup).</param>
         /// <param name="metrics">Row-wrapping metrics matching the host prefab's authoring.</param>
-        /// <param name="measurer">Null uses <see cref="LayoutTagFlowItemMeasurer"/>.</param>
+        /// <param name="measurer">Null uses <see cref="LayoutItemWidthMeasurer"/>.</param>
         /// <param name="scrollHost">
         /// Null keeps the pre-viewport behavior: <paramref name="flowRoot"/> grows to the full content
         /// height and <see cref="HeightChanged"/> reports that height's delta. Non-null caps the visible
@@ -49,12 +50,12 @@ namespace Ukai.UI
         /// the capped viewport height's delta, and this class scrolls the host to the bottom on every
         /// render so the last row (which always holds the add button) stays in view.
         /// </param>
-        internal TagFlow(RectTransform flowRoot, TagFlowMetrics metrics, ITagFlowItemMeasurer? measurer = null,
+        internal TagFlow(RectTransform flowRoot, TagFlowMetrics metrics, IItemWidthMeasurer? measurer = null,
             ScrollRect? scrollHost = null)
         {
             _flowRoot = flowRoot;
             _metrics = metrics;
-            _measurer = measurer ?? new LayoutTagFlowItemMeasurer();
+            _measurer = measurer ?? new LayoutItemWidthMeasurer();
             _scrollHost = scrollHost;
             _scrollHostRect = scrollHost != null ? (RectTransform)scrollHost.transform : null;
 

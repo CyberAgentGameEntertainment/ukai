@@ -4,7 +4,7 @@
 
 #nullable enable
 
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     /// <summary>
     /// One row of a <see cref="ListView"/>.

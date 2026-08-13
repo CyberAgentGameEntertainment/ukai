@@ -14,14 +14,14 @@ using Object = UnityEngine.Object;
 // ReSharper disable Unity.UnknownResource
 // Rider's Unity resource-path inspection does not recognize this package's Resources/ folder because it
 // is embedded as a git submodule, so paths that resolve correctly at runtime are misreported as missing.
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     /// <summary>
     /// Scrollable list of single-line rows, each with a leading checkbox Toggle, a primary label,
     /// and a right-aligned secondary label. Rows are not selectable; the checked state of the
     /// Toggles is the only selection model. Reusable by any dialog that hosts a ScrollRect.
     /// </summary>
-    internal sealed class ListView
+    internal sealed class ListView : IDisposable
     {
         /// <summary>
         /// Raised whenever the set of checked rows may have changed: an individual row Toggle,
@@ -33,7 +33,7 @@ namespace Ukai.UI
         private readonly RectTransform _content;
         private readonly GameObject _cellPrefab;
 
-        private ListView(ScrollRect scroll)
+        internal ListView(ScrollRect scroll, ListViewMetrics metrics, IItemWidthMeasurer? measurer = null)
         {
             _scroll = scroll;
             _content = scroll.content;
@@ -46,7 +46,8 @@ namespace Ukai.UI
         /// dialog can have more than one ScrollRect (e.g. a Dropdown's popup template).
         /// </summary>
         public static ListView AttachTo(GameObject dialogRoot, string scrollRectName) =>
-            new(dialogRoot.GetComponentsInChildren<ScrollRect>().First(x => x.name == scrollRectName));
+            new(dialogRoot.GetComponentsInChildren<ScrollRect>().First(x => x.name == scrollRectName),
+                ListViewMetrics.Default);
 
         public int CheckedCount => Toggles.Count(x => x.isOn);
 
@@ -108,6 +109,10 @@ namespace Ukai.UI
             }
 
             CheckedChanged?.Invoke();
+        }
+
+        public void Dispose()
+        {
         }
     }
 }
