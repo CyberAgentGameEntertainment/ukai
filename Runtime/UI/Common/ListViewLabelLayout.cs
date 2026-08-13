@@ -15,8 +15,10 @@ namespace Ukai.UI.Common
         internal float SecondaryWidth { get; }
         internal float PrimaryRightInset { get; }
 
-        internal ListViewLabelLayout(float secondaryWidth, float primaryRightInset) : this()
+        internal ListViewLabelLayout(float secondaryWidth, float primaryRightInset)
         {
+            SecondaryWidth = secondaryWidth;
+            PrimaryRightInset = primaryRightInset;
         }
     }
 }

@@ -18,13 +18,16 @@ namespace Ukai.UI.Common
         internal int FirstIndex { get; }
         internal int Count { get; }
 
-        internal ListViewVisibleRange(int firstIndex, int count) : this()
+        internal ListViewVisibleRange(int firstIndex, int count)
         {
+            FirstIndex = firstIndex;
+            Count = count;
         }
 
-        public bool Equals(ListViewVisibleRange other)
-        {
-            return false;
-        }
+        public bool Equals(ListViewVisibleRange other) => FirstIndex == other.FirstIndex && Count == other.Count;
+
+        public override bool Equals(object? obj) => obj is ListViewVisibleRange other && Equals(other);
+
+        public override int GetHashCode() => HashCode.Combine(FirstIndex, Count);
     }
 }

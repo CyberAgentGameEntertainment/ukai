@@ -26,11 +26,23 @@ namespace Ukai.UI.Common
 
         internal ListViewMetrics(float paddingLeft, float paddingRight, float paddingTop, float paddingBottom,
             float rowHeight, float rowSpacing, float primaryLeftInset, float labelGap, float labelRightMargin,
-            float maxSecondaryWidth) : this()
+            float maxSecondaryWidth)
         {
+            PaddingLeft = paddingLeft;
+            PaddingRight = paddingRight;
+            PaddingTop = paddingTop;
+            PaddingBottom = paddingBottom;
+            RowHeight = rowHeight;
+            RowSpacing = rowSpacing;
+            PrimaryLeftInset = primaryLeftInset;
+            LabelGap = labelGap;
+            LabelRightMargin = labelRightMargin;
+            MaxSecondaryWidth = maxSecondaryWidth;
         }
 
         /// <summary>The metrics authored into ManageDialog.prefab's YamlFileContent and ListViewCell.prefab.</summary>
-        internal static ListViewMetrics Default => default;
+        internal static ListViewMetrics Default { get; } = new(paddingLeft: 5f, paddingRight: 5f, paddingTop: 5f,
+            paddingBottom: 5f, rowHeight: 24f, rowSpacing: 5f, primaryLeftInset: 24f, labelGap: 4f,
+            labelRightMargin: 4f, maxSecondaryWidth: 104f);
     }
 }

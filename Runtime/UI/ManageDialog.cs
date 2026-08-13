@@ -95,6 +95,7 @@ namespace Ukai.UI
 
         public void Dispose()
         {
+            _yamlFileListView.Dispose(); // unsubscribes ScrollRect.onValueChanged before the hierarchy goes away
             if (_dialogRoot == null) return;
             Object.Destroy(_dialogRoot);
         }
