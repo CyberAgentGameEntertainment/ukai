@@ -40,7 +40,11 @@ namespace Ukai.UI.Common
             MaxSecondaryWidth = maxSecondaryWidth;
         }
 
-        /// <summary>The metrics authored into ManageDialog.prefab's YamlFileContent and ListViewCell.prefab.</summary>
+        /// <summary>
+        /// The metrics matching ListViewCell.prefab's authored geometry. The padding and spacing were
+        /// formerly authored in ManageDialog.prefab's layout group; since rows became code-positioned,
+        /// they exist only here.
+        /// </summary>
         internal static ListViewMetrics Default { get; } = new(paddingLeft: 5f, paddingRight: 5f, paddingTop: 5f,
             paddingBottom: 5f, rowHeight: 24f, rowSpacing: 5f, primaryLeftInset: 24f, labelGap: 4f,
             labelRightMargin: 4f, maxSecondaryWidth: 104f);

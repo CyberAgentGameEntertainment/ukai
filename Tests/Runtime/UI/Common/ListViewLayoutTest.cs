@@ -156,8 +156,9 @@ namespace Ukai.UI.Common
 
         [TestCase(1f)]
         [TestCase(104f)]
-        public void LayoutLabels_MeasuredWidthWithinTheMaximum_ReturnsTheMeasuredSecondaryWidthAndReservesItInThePrimaryRightInset(
-            float measuredSecondaryWidth)
+        public void
+            LayoutLabels_MeasuredWidthWithinTheMaximum_ReturnsTheMeasuredSecondaryWidthAndReservesItInThePrimaryRightInset(
+                float measuredSecondaryWidth)
         {
             var actual = ListViewLayout.LayoutLabels(measuredSecondaryWidth, Metrics);
 
@@ -169,8 +170,9 @@ namespace Ukai.UI.Common
 
         [TestCase(105f)]
         [TestCase(500f)]
-        public void LayoutLabels_MeasuredWidthAboveTheMaximum_ReturnsTheMaximumSecondaryWidthAndReservesItInThePrimaryRightInset(
-            float measuredSecondaryWidth)
+        public void
+            LayoutLabels_MeasuredWidthAboveTheMaximum_ReturnsTheMaximumSecondaryWidthAndReservesItInThePrimaryRightInset(
+                float measuredSecondaryWidth)
         {
             var actual = ListViewLayout.LayoutLabels(measuredSecondaryWidth, Metrics);
 

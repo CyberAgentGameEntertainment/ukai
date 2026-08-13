@@ -6,10 +6,11 @@
 
 using System.Linq;
 using NUnit.Framework;
+using Ukai.UI.Common;
 using UnityEditor;
 using UnityEngine;
 
-namespace Ukai.UI.Common
+namespace Ukai.Editor.UI.Common
 {
     [TestFixture]
     public class ListViewPrefabConsistencyTest

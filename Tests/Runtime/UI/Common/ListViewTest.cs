@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
 using Ukai.TestDoubles;
+using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -62,7 +63,7 @@ namespace Ukai.UI.Common
         }
 
         private static ListView CreateListView(ScrollRect scroll, IItemWidthMeasurer? measurer = null) =>
-            new(scroll, Metrics, measurer ?? new StubTagFlowItemMeasurer { DefaultWidth = 0f });
+            new(scroll, Metrics, measurer ?? new StubItemWidthMeasurer { DefaultWidth = 0f });
 
         private static List<ListViewItem> CreateItems(int count, string secondaryText = "") =>
             Enumerable.Range(0, count)
@@ -81,17 +82,14 @@ namespace Ukai.UI.Common
         private static RectTransform FindLabel(Transform row, string labelName) =>
             (RectTransform)row.GetComponentsInChildren<Text>(true).First(t => t.name == labelName).transform;
 
-        // The content's pivot is authored at its top edge (pivot.y = 1), so a direct child's top-edge
-        // offset from the content top can be read in the content's local space.
-        private static float RowTopOffsetOf(Transform row)
-        {
-            var rowRt = (RectTransform)row;
-            return -(rowRt.localPosition.y + rowRt.rect.yMax);
-        }
+        // The content's pivot is authored at its top edge (pivot.y = 1), so a row's content-local
+        // yMax is the negated offset of its top edge from the content top.
+        private static float RowTopOffsetOf(Transform row) =>
+            -UiLayoutUtils.GetLocalRect((RectTransform)row, (RectTransform)row.parent).yMax;
 
         // Distance from the row's right edge to the label's right edge, in the row's local space.
         private static float RightInsetOf(RectTransform label, RectTransform row) =>
-            row.rect.xMax - (label.localPosition.x + label.rect.xMax);
+            row.rect.xMax - UiLayoutUtils.GetLocalRect(label, row).xMax;
 
         private static async Task ScrollToAsync(ScrollRect scroll, float offsetFromTop)
         {
@@ -255,7 +253,7 @@ namespace Ukai.UI.Common
         public void Render_ItemWithASecondaryTextNarrowerThanTheMaximum_TheSecondaryLabelWidthMatchesTheMeasuredWidth()
         {
             var scroll = CreateScrollRect();
-            var stubMeasurer = new StubTagFlowItemMeasurer { DefaultWidth = 50f }; // below maxSecondaryWidth 80
+            var stubMeasurer = new StubItemWidthMeasurer { DefaultWidth = 50f }; // below maxSecondaryWidth 80
             using var sut = CreateListView(scroll, stubMeasurer);
 
             sut.Render(new List<ListViewItem> { new("Row00", "Primary00", "DeviceAlpha") });
@@ -270,7 +268,7 @@ namespace Ukai.UI.Common
         public void Render_ItemWithASecondaryTextWiderThanTheMaximum_TheSecondaryLabelWidthIsCappedAtTheMaximum()
         {
             var scroll = CreateScrollRect();
-            var stubMeasurer = new StubTagFlowItemMeasurer { DefaultWidth = 500f }; // above maxSecondaryWidth 80
+            var stubMeasurer = new StubItemWidthMeasurer { DefaultWidth = 500f }; // above maxSecondaryWidth 80
             using var sut = CreateListView(scroll, stubMeasurer);
 
             sut.Render(new List<ListViewItem> { new("Row00", "Primary00", "DeviceWithAVeryLongName") });
@@ -525,7 +523,7 @@ namespace Ukai.UI.Common
             RowToggle(scroll, "Row01").isOn = true;
 
             await ScrollToAsync(scroll, 490f); // Row01 leaves the viewport
-            await ScrollToAsync(scroll, 0f); // and re-enters
+            await ScrollToAsync(scroll, 0f);   // and re-enters
 
             Assert.That(RowToggle(scroll, "Row01").isOn, Is.True, "toggle");
             Assert.That(sut.CheckedIndices, Does.Contain(1), "checked indices");

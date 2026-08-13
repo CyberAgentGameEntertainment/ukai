@@ -1212,9 +1212,7 @@ title: '{title}'
             var row = (await FindRowAsync(entry)).GetComponent<RectTransform>();
             var subject = GetLabelRect(row.gameObject, "PrimaryLabel");
 
-            // The subject label is a direct child of the row, so the row's local space can measure the
-            // distance from the row's right edge to the label's right edge.
-            var actualRightInset = row.rect.xMax - (subject.localPosition.x + subject.rect.xMax);
+            var actualRightInset = row.rect.xMax - UiLayoutUtils.GetLocalRect(subject, row).xMax;
             Assert.That(actualRightInset, Is.EqualTo(ListViewMetrics.Default.LabelRightMargin).Within(0.5f));
 
             // teardown

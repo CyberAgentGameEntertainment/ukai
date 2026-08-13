@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -42,13 +41,15 @@ namespace Ukai.UI.Common
         private readonly IItemWidthMeasurer _measurer;
         private readonly GameObject _cellPrefab;
         private readonly Transform _poolRoot;
-        // Stored so Dispose can remove exactly this listener from the ScrollRect.
-        private readonly UnityAction<Vector2> _onScrollChanged;
 
         private IReadOnlyList<ListViewItem> _items = Array.Empty<ListViewItem>();
         private readonly HashSet<int> _checked = new();
         private readonly Dictionary<int, Cell> _bound = new();
+
         private readonly Stack<Cell> _pool = new();
+
+        // Reused so the eviction sweep in UpdateWindow allocates nothing per window shift.
+        private readonly List<int> _evictScratch = new();
         private ListViewVisibleRange _window;
         private bool _disposed;
 
@@ -67,8 +68,7 @@ namespace Ukai.UI.Common
             _poolRoot.SetParent(_scroll.transform, false);
             _poolRoot.gameObject.SetActive(false);
 
-            _onScrollChanged = _ => UpdateWindow();
-            _scroll.onValueChanged.AddListener(_onScrollChanged);
+            _scroll.onValueChanged.AddListener(OnScrollChanged);
             // A freshly enabled ScrollRect swallows the first scroll: its LateUpdate runs the pending
             // initial Rebuild(PostLayout), which syncs the "previous position" to the already-moved
             // content, so onValueChanged never fires for that movement. Flushing the pending rebuild
@@ -150,7 +150,7 @@ namespace Ukai.UI.Common
             // Unity-null-guarded: the host may destroy the ScrollRect hierarchy before disposing us.
             if (_scroll != null)
             {
-                _scroll.onValueChanged.RemoveListener(_onScrollChanged);
+                _scroll.onValueChanged.RemoveListener(OnScrollChanged);
             }
 
             foreach (var cell in _bound.Values.Where(cell => cell.Root != null))
@@ -167,6 +167,8 @@ namespace Ukai.UI.Common
                 Object.Destroy(_poolRoot.gameObject);
             }
         }
+
+        private void OnScrollChanged(Vector2 _) => UpdateWindow();
 
         private float ScrollOffset => Mathf.Max(0f, _content.anchoredPosition.y);
 
@@ -191,10 +193,20 @@ namespace Ukai.UI.Common
 
             _window = window;
 
-            foreach (var index in _bound.Keys
-                         .Where(i => i < window.FirstIndex || i >= window.FirstIndex + window.Count).ToList())
+            // Return does not touch _bound, so cells can be returned during the enumeration; only the
+            // key removal is deferred to the scratch list.
+            _evictScratch.Clear();
+            foreach (var pair in _bound)
             {
-                Return(_bound[index]);
+                if (pair.Key < window.FirstIndex || pair.Key >= window.FirstIndex + window.Count)
+                {
+                    _evictScratch.Add(pair.Key);
+                    Return(pair.Value);
+                }
+            }
+
+            foreach (var index in _evictScratch)
+            {
                 _bound.Remove(index);
             }
 
