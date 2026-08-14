@@ -56,26 +56,46 @@ namespace Ukai.Internals
             Assert.That(actual, Is.False);
         }
 
-        [TestCase("", "2026/01/02")]
-        [TestCase("2026/01/02", "2026-01-03")]
         [TestCase("", "")]
-        public void IsValidRange_EitherDateIsInvalid_ReturnsFalse(string fromText, string toText)
+        [TestCase("", "2026/01/02")]
+        [TestCase("2026/01/02", "")]
+        public void IsValidRange_BlankBound_ReturnsTrue(string fromText, string toText)
+        {
+            var actual = DateRangeRules.IsValidRange(fromText, toText);
+
+            Assert.That(actual, Is.True);
+        }
+
+        [TestCase("abc", "2026/01/02")]
+        [TestCase("2026/01/02", "2026-01-03")]
+        [TestCase("   ", "2026/01/02")]
+        public void IsValidRange_EitherDateIsNonBlankAndUnparseable_ReturnsFalse(string fromText, string toText)
         {
             var actual = DateRangeRules.IsValidRange(fromText, toText);
 
             Assert.That(actual, Is.False);
         }
 
-        // --- FormatDate ---
+        // --- IsBlankOrValidDate ---
 
-        [TestCase(2026, 1, 2, "2026/01/02")]
-        [TestCase(2026, 12, 31, "2026/12/31")]
-        public void FormatDate_AnyDate_ReturnsZeroPaddedSlashSeparatedDate(int year, int month, int day,
-            string expected)
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("2026/01/02")]
+        public void IsBlankOrValidDate_BlankOrParseableText_ReturnsTrue(string? text)
         {
-            var actual = DateRangeRules.FormatDate(new DateTime(year, month, day));
+            var actual = DateRangeRules.IsBlankOrValidDate(text);
 
-            Assert.That(actual, Is.EqualTo(expected));
+            Assert.That(actual, Is.True);
+        }
+
+        [TestCase("   ")]
+        [TestCase("2026-01-02")]
+        [TestCase("abc")]
+        public void IsBlankOrValidDate_NonBlankUnparseableText_ReturnsFalse(string text)
+        {
+            var actual = DateRangeRules.IsBlankOrValidDate(text);
+
+            Assert.That(actual, Is.False);
         }
     }
 }

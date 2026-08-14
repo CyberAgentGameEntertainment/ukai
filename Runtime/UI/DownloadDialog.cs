@@ -58,11 +58,10 @@ namespace Ukai.UI
         private readonly List<string> _searchTags = new();
         private readonly TagFlow _tagFlow;
 
-        public DownloadDialog(Config config, Func<DateTime>? today = null)
+        public DownloadDialog(Config config)
         {
             _config = config;
             _hasBackend = _config.Backend != null;
-            today ??= () => DateTime.Today;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DownloadDialog");
@@ -127,9 +126,8 @@ namespace Ukai.UI
 
             // Captured once from the prefab so OnDateTextChanged can restore it as a single stored color.
             _dateFieldNormalColor = _fromDateInputField.image!.color;
-            var todayText = DateRangeRules.FormatDate(today());
-            InitializeDateField(_fromDateInputField, todayText);
-            InitializeDateField(_toDateInputField, todayText);
+            _fromDateInputField.onValueChanged.AddListener(_ => OnDateTextChanged(_fromDateInputField));
+            _toDateInputField.onValueChanged.AddListener(_ => OnDateTextChanged(_toDateInputField));
 
             _resultsListView = ListView.AttachTo(_dialogRoot, "ResultsScroll");
             _resultsListView.CheckedChanged = RefreshButtons;
@@ -144,13 +142,6 @@ namespace Ukai.UI
 
             DrawDeviceDropdown();
             SetButtonsInteractable(true);
-        }
-
-        private void InitializeDateField(InputField field, string todayText)
-        {
-            // Text is set before the listener is wired, so the initial assignment does not repaint.
-            field.text = todayText;
-            field.onValueChanged.AddListener(_ => OnDateTextChanged(field));
         }
 
         public void Dispose()
@@ -252,13 +243,12 @@ namespace Ukai.UI
                     ? null
                     : _deviceNameMap[_deviceDropdown.value - 1].DeviceUniqueIdentifier;
 
-                // No invalid-text fallback here: the Search button is only clickable while
-                // DateRangeRules.IsValidRange holds (see RefreshButtons), so both fields parse.
-                DateRangeRules.TryParseDate(_fromDateInputField.text, out var from);
-                DateRangeRules.TryParseDate(_toDateInputField.text, out var to);
-
+                // A blank date field means "no bound": the Search gate (RefreshButtons) guarantees a
+                // non-blank field parses, so a failed parse here can only be a blank field.
                 _searchResults = await _config.Backend!.SearchAsync(
-                    new SearchQuery(_queryInputField.text, deviceUniqueIdentifier, _searchTags, from, to),
+                    new SearchQuery(_queryInputField.text, deviceUniqueIdentifier, _searchTags,
+                        DateRangeRules.TryParseDate(_fromDateInputField.text, out var from) ? from : null,
+                        DateRangeRules.TryParseDate(_toDateInputField.text, out var to) ? to : null),
                     cancellationToken);
 
                 // (DeviceUniqueIdentifier, CaptureDateTime) is the backend's row identity, so the row
@@ -320,7 +310,7 @@ namespace Ukai.UI
 
         private void OnDateTextChanged(InputField field)
         {
-            field.image!.color = DateRangeRules.TryParseDate(field.text, out _)
+            field.image!.color = DateRangeRules.IsBlankOrValidDate(field.text)
                 ? _dateFieldNormalColor
                 : InvalidDateColor;
             RefreshButtons();

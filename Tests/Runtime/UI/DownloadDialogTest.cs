@@ -319,20 +319,37 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_BothDateFieldsShowTodaysDate()
+        public async Task Shown_BothDateFieldsAreEmpty()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
-            // Fixed clock seam: a real DateTime.Today would make this test flaky across midnight.
-            _sut = new DownloadDialog(_config, today: () => new DateTime(2026, 1, 2));
+            _sut = new DownloadDialog(_config);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
             var fromField = await FindInputFieldAsync("FromDate");
             var toField = await FindInputFieldAsync("ToDate");
 
-            Assert.That(fromField.text, Is.EqualTo("2026/01/02"), "from-date field");
-            Assert.That(toField.text, Is.EqualTo("2026/01/02"), "to-date field");
+            Assert.That(fromField.text, Is.Empty, "from-date field");
+            Assert.That(toField.text, Is.Empty, "to-date field");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_WithEmptyDateFields_TheSearchButtonIsInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var searchButton = await FindButtonAsync("SearchButton");
+            Assert.That(searchButton.interactable, Is.True);
 
             // teardown
             await Click("CloseButton");
@@ -343,7 +360,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task EnterInvalidDateText_TheSearchButtonIsNotInteractable(
             [Values("FromDate", "ToDate")] string fieldName,
-            [Values("", "2026/13/45", "2026-01-02")]
+            [Values("   ", "2026/13/45", "2026-01-02")]
             string text)
         {
             _config.Backend = new SpyBackend();
@@ -441,6 +458,55 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClearDateTextAfterInvalidDateText_TheSearchButtonIsInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FromDate", "not-a-date");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "");
+            await Awaitable.NextFrameAsync();
+
+            var searchResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
+            Assert.That(searchResult.GameObject, Is.Not.Null, "SearchButton should be interactable again");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClearDateTextAfterInvalidDateText_ThatDateFieldsBackgroundReturnsToItsOriginalColor()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var fromField = await FindInputFieldAsync("FromDate");
+            var originalColor = fromField.image.color;
+
+            await TextInput("FromDate", "not-a-date");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(fromField.image.color, Is.EqualTo(originalColor));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task EnterFromDateLaterThanToDate_TheSearchButtonIsNotInteractable()
         {
             _config.Backend = new SpyBackend();
@@ -512,22 +578,46 @@ namespace Ukai.UI
         }
 
         [Test]
+        [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithoutEditingTheDateFields_PassesTodaysDateAsBothBounds()
+        public async Task ClickSearchWithEmptyDateFields_PassesNullAsBothBounds()
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
             _sut?.Dispose();
-            // Fixed clock seam: a real DateTime.Today would make this test flaky across midnight.
-            _sut = new DownloadDialog(_config, today: () => new DateTime(2026, 1, 2));
+            _sut = new DownloadDialog(_config);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
 
+            Assert.That(spyBackend.CapturedSearchQuery, Is.Not.Null, "search query");
+            Assert.That(spyBackend.CapturedSearchQuery!.From, Is.Null, "From");
+            Assert.That(spyBackend.CapturedSearchQuery!.To, Is.Null, "To");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearchWithOnlyFromDate_PassesNullAsTheToBound()
+        {
+            var spyBackend = new SpyBackend();
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FromDate", "2026/01/02");
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
             Assert.That(spyBackend.CapturedSearchQuery?.From, Is.EqualTo(new DateTime(2026, 1, 2)), "From");
-            Assert.That(spyBackend.CapturedSearchQuery?.To, Is.EqualTo(new DateTime(2026, 1, 2)), "To");
+            Assert.That(spyBackend.CapturedSearchQuery?.To, Is.Null, "To");
 
             // teardown
             await Click("CloseButton");
@@ -1397,7 +1487,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "After running this test, verify the screenshots from the following perspectives: the query row, the date row with the from-date and to-date fields side by side separated by the \"-\" separator, the device row, the tag row, the search row carrying the select-all and deselect-all buttons, the results list area, and the bottom close/download buttons are drawn in that order; no metadata area is drawn; the disabled download button renders grayed out; text/background contrast; font size, style and family consistent across the row labels and the buttons; no missing glyphs; no sprite distortion or unintended clipping")]
+            "After running this test, verify the screenshots from the following perspectives: the query row, the date row with the empty from-date and to-date fields side by side separated by the \"-\" separator, the device row, the tag row, the search button row, the select-all/deselect-all button row, the results list area, and the bottom close/download buttons are drawn in that order; no metadata area is drawn; the disabled download button renders grayed out; text/background contrast; font size, style and family consistent across the row labels and the buttons; no missing glyphs; no sprite distortion or unintended clipping")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersTheSearchAndResultControls()
         {

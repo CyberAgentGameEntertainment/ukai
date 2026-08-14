@@ -26,19 +26,26 @@ namespace Ukai.Internals
         }
 
         /// <summary>
-        /// True when both texts parse as <see cref="Format"/> dates and from is not after to.
+        /// True when <paramref name="text"/> is blank (meaning "no bound") or parses as a
+        /// <see cref="Format"/> date.
         /// </summary>
-        internal static bool IsValidRange(string? fromText, string? toText)
+        internal static bool IsBlankOrValidDate(string? text)
         {
-            return TryParseDate(fromText, out var from) && TryParseDate(toText, out var to) && from <= to;
+            return string.IsNullOrEmpty(text) || TryParseDate(text, out _);
         }
 
         /// <summary>
-        /// Formats <paramref name="date"/> as <see cref="Format"/> (invariant culture).
+        /// True when both texts are blank or parseable (<see cref="IsBlankOrValidDate"/>) and, when
+        /// both actually parse, from is not after to. A blank text leaves that bound absent.
         /// </summary>
-        internal static string FormatDate(DateTime date)
+        internal static bool IsValidRange(string? fromText, string? toText)
         {
-            return date.ToString(Format, CultureInfo.InvariantCulture);
+            if (!IsBlankOrValidDate(fromText) || !IsBlankOrValidDate(toText))
+            {
+                return false;
+            }
+
+            return !TryParseDate(fromText, out var from) || !TryParseDate(toText, out var to) || from <= to;
         }
     }
 }
