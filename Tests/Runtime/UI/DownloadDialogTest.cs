@@ -381,7 +381,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task EnterInvalidDateText_TheSearchButtonIsNotInteractable(
             [Values("FromDate", "ToDate")] string fieldName,
-            [Values("", "2026/13/45", "2026-01-02")] string text)
+            [Values("", "2026/13/45", "2026-01-02")]
+            string text)
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1733,7 +1734,7 @@ namespace Ukai.UI
                     $"{flow.Name} must fit within the dialog background");
             }
 
-            foreach (var (componentType, name) in new (Type, string)[]
+            foreach (var (componentType, name) in new[]
                      {
                          (typeof(Button), "SearchButton"), (typeof(Button), "SelectAllButton"),
                          (typeof(Button), "DeselectAllButton"), (typeof(ScrollRect), "ResultsScroll"),

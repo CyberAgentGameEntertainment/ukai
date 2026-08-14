@@ -252,12 +252,13 @@ namespace Ukai.UI
                     ? null
                     : _deviceNameMap[_deviceDropdown.value - 1].DeviceUniqueIdentifier;
 
+                // No invalid-text fallback here: the Search button is only clickable while
+                // DateRangeRules.IsValidRange holds (see RefreshButtons), so both fields parse.
+                DateRangeRules.TryParseDate(_fromDateInputField.text, out var from);
+                DateRangeRules.TryParseDate(_toDateInputField.text, out var to);
+
                 _searchResults = await _config.Backend!.SearchAsync(
-                    new SearchQuery(_queryInputField.text, deviceUniqueIdentifier, _searchTags,
-                        DateRangeRules.TryParseDate(_fromDateInputField.text, out var from)
-                            ? from
-                            : (DateTime?)null,
-                        DateRangeRules.TryParseDate(_toDateInputField.text, out var to) ? to : (DateTime?)null),
+                    new SearchQuery(_queryInputField.text, deviceUniqueIdentifier, _searchTags, from, to),
                     cancellationToken);
 
                 // (DeviceUniqueIdentifier, CaptureDateTime) is the backend's row identity, so the row
