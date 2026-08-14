@@ -5,6 +5,7 @@
 #nullable enable
 
 using System;
+using System.Globalization;
 
 namespace Ukai.Internals
 {
@@ -21,8 +22,7 @@ namespace Ukai.Internals
         /// </summary>
         internal static bool TryParseDate(string? text, out DateTime date)
         {
-            date = default;
-            return false;
+            return DateTime.TryParseExact(text, Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
         }
 
         /// <summary>
@@ -30,7 +30,7 @@ namespace Ukai.Internals
         /// </summary>
         internal static bool IsValidRange(string? fromText, string? toText)
         {
-            return false;
+            return TryParseDate(fromText, out var from) && TryParseDate(toText, out var to) && from <= to;
         }
 
         /// <summary>
@@ -38,7 +38,7 @@ namespace Ukai.Internals
         /// </summary>
         internal static string FormatDate(DateTime date)
         {
-            return null!;
+            return date.ToString(Format, CultureInfo.InvariantCulture);
         }
     }
 }

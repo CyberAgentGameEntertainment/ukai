@@ -45,6 +45,8 @@ namespace Ukai.Backends
             Text = text ?? string.Empty;
             DeviceUniqueIdentifier = string.IsNullOrEmpty(deviceUniqueIdentifier) ? null : deviceUniqueIdentifier;
             Tags = TagRules.Normalize(tags);
+            From = from?.Date;
+            To = to?.Date;
         }
     }
 }

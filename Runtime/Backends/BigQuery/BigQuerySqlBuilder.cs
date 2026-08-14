@@ -75,7 +75,9 @@ VALUES
         /// on title/description via CONTAINS_SUBSTR, AND-matching on <see cref="SearchQuery.Tags"/>. An
         /// empty query text short-circuits to "@query = ''". A null <see cref="SearchQuery.DeviceUniqueIdentifier"/>
         /// omits the device predicate; an empty <see cref="SearchQuery.Tags"/> omits the tags predicate.
-        /// Orders by capture_date_time descending.
+        /// A null <see cref="SearchQuery.From"/>/<see cref="SearchQuery.To"/> omits that date bound; To is
+        /// inclusive of its whole day (capture_date_time &lt; To+1day, a half-open upper bound with no
+        /// 23:59:59.999 edge). Orders by capture_date_time descending.
         /// Projects only the columns this query needs (not SELECT *): capture_raw_yaml is deliberately
         /// excluded so a search does not scan the capture-body column of every row (see "Backend_ja.md").
         /// </summary>
@@ -107,6 +109,22 @@ VALUES
                 parameters.Add(BuildTagsParameter("tags", query.Tags));
             }
 
+            var fromPredicate = string.Empty;
+            if (query.From != null)
+            {
+                fromPredicate = "\n  AND capture_date_time >= @from_date_time";
+                parameters.Add(new BigQueryParameter("from_date_time", BigQueryDbType.Timestamp,
+                    BigQueryTimestamp.ToUtcMicroseconds(query.From.Value)));
+            }
+
+            var toPredicate = string.Empty;
+            if (query.To != null)
+            {
+                toPredicate = "\n  AND capture_date_time < @to_date_time_exclusive";
+                parameters.Add(new BigQueryParameter("to_date_time_exclusive", BigQueryDbType.Timestamp,
+                    BigQueryTimestamp.ToUtcMicroseconds(query.To.Value.AddDays(1))));
+            }
+
             var sql = $@"WITH latest AS (
   SELECT device_unique_identifier, capture_date_time, title, description, tags, metadata_raw_yaml,
     ROW_NUMBER() OVER (PARTITION BY device_unique_identifier, capture_date_time ORDER BY uploaded_at DESC) AS row_number
@@ -114,7 +132,7 @@ VALUES
 )
 SELECT metadata_raw_yaml
 FROM latest
-WHERE row_number = 1{devicePredicate}
+WHERE row_number = 1{devicePredicate}{fromPredicate}{toPredicate}
   AND (@query = '' OR CONTAINS_SUBSTR(COALESCE(title, ''), @query) OR CONTAINS_SUBSTR(COALESCE(description, ''), @query)){tagsPredicate}
 ORDER BY capture_date_time DESC";
 
