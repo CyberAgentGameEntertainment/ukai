@@ -4,7 +4,7 @@
 
 #nullable enable
 
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     /// <summary>
     /// Result of <see cref="AddTagDialog.ShowDialogAsync"/>.

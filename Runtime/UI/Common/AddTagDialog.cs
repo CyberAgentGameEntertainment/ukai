@@ -17,7 +17,7 @@ using Object = UnityEngine.Object;
 // ReSharper disable Unity.UnknownResource
 // Rider's Unity resource-path inspection does not recognize this package's Resources/ folder because it
 // is embedded as a git submodule, so paths that resolve correctly at runtime are misreported as missing.
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     /// <summary>
     /// Modal for adding a tag: free text entry or picking from the shared candidate vocabulary,

@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ukai.Internals;
-using Ukai.UI.Common;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -16,7 +15,7 @@ using Object = UnityEngine.Object;
 // ReSharper disable Unity.UnknownResource
 // Rider's Unity resource-path inspection does not recognize this package's Resources/ folder because it
 // is embedded as a git submodule, so paths that resolve correctly at runtime are misreported as missing.
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     /// <summary>
     /// View-only tag row-flow widget shared by <c>MetadataDialog</c> and <c>DownloadDialog</c>. Renders

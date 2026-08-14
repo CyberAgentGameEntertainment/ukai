@@ -11,7 +11,7 @@ using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     [TestFixture]
     public class DoubleClickHandlerTest

@@ -14,7 +14,7 @@ using Ukai.TestDoubles;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     [TestFixture]
     public class TagFlowTest

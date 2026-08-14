@@ -24,7 +24,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     [TestFixture]
     [Category("Integration")]

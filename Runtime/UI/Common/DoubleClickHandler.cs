@@ -8,7 +8,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace Ukai.UI
+namespace Ukai.UI.Common
 {
     /// <summary>
     /// Reports a double click. <c>AddComponent</c>ed at runtime alongside an existing
