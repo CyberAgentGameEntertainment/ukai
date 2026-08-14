@@ -414,6 +414,10 @@ namespace Ukai.UI.Common
 
         [Test]
         [CreateScene]
+        // Use-after-dispose is this test's subject (double-Dispose idempotency), not a defect.
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("IDisposableAnalyzers.Correctness",
+            "IDISP016:Don't use disposed instance",
+            Justification = "Double-Dispose idempotency is this test's subject")]
         public void Dispose_CalledTwice_CompletesWithoutAnError()
         {
             var scroll = CreateScrollRect();
