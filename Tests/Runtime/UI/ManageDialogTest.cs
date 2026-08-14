@@ -23,6 +23,7 @@ using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using Ukai.UI.Common;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -115,6 +116,15 @@ namespace Ukai.UI
         }
 
         private static UniTask ToggleRowAsync(YamlEntity entity) => ToggleRowAsync(RowName(entity));
+
+        private static void SimulateDoubleClick(GameObject target)
+        {
+            // ExecuteEvents with a pre-set clickCount, not UguiDoubleClickOperator: the standalone
+            // input module counts clicks against a 0.3-second threshold that emulated pointer events
+            // never satisfy, so an operator-driven double click cannot reach clickCount 2 in tests.
+            var pointerEventData = new PointerEventData(EventSystem.current) { clickCount = 2 };
+            ExecuteEvents.Execute(target, pointerEventData, ExecuteEvents.pointerClickHandler);
+        }
 
         private static (string Subject, string DeviceName) GetRowTexts(GameObject row)
         {
@@ -925,6 +935,46 @@ title: '{title}'
 
             Assert.That(result, Is.EqualTo(ManageDialogResult.Edit), "dialog result");
             Assert.That(_config.FilePath, Is.EqualTo(manyEntries[25].YamlFilePath), "configured file path");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [Timeout(5000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DoubleClickTheSecondYamlFileRowWithNoRowChecked_TheDoubleClickedEntryIsEdited()
+        {
+            var entries = TestYamlEntities();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, entries);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            SimulateDoubleClick(await FindRowAsync(entries[1]));
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(ManageDialogResult.Edit), "dialog result");
+            Assert.That(_config.FilePath, Is.EqualTo(entries[1].YamlFilePath), "configured file path");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [Timeout(5000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DoubleClickAYamlFileRowWhileADifferentRowIsChecked_TheDoubleClickedEntryIsEdited()
+        {
+            var entries = TestYamlEntities();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, entries);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await ToggleRowAsync(entries[0]);
+            await Awaitable.NextFrameAsync();
+            SimulateDoubleClick(await FindRowAsync(entries[2]));
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(ManageDialogResult.Edit), "dialog result");
+            Assert.That(_config.FilePath, Is.EqualTo(entries[2].YamlFilePath), "configured file path");
         }
 
         // --- Delete via row toggles ---
