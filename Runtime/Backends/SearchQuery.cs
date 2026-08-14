@@ -27,8 +27,20 @@ namespace Ukai.Backends
         /// </summary>
         public IReadOnlyList<string> Tags { get; }
 
+        /// <summary>
+        /// Inclusive first day of the capture date-time range (date component only). Null means no
+        /// lower bound.
+        /// </summary>
+        public DateTime? From { get; }
+
+        /// <summary>
+        /// Inclusive last day of the capture date-time range (date component only); the whole day is
+        /// included. Null means no upper bound.
+        /// </summary>
+        public DateTime? To { get; }
+
         public SearchQuery(string? text = null, string? deviceUniqueIdentifier = null,
-            IEnumerable<string?>? tags = null)
+            IEnumerable<string?>? tags = null, DateTime? from = null, DateTime? to = null)
         {
             Text = text ?? string.Empty;
             DeviceUniqueIdentifier = string.IsNullOrEmpty(deviceUniqueIdentifier) ? null : deviceUniqueIdentifier;

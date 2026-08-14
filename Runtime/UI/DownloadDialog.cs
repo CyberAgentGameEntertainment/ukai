@@ -48,7 +48,7 @@ namespace Ukai.UI
         private readonly List<string> _searchTags = new();
         private readonly TagFlow _tagFlow;
 
-        public DownloadDialog(Config config)
+        public DownloadDialog(Config config, Func<DateTime>? today = null)
         {
             _config = config;
             _hasBackend = _config.Backend != null;
