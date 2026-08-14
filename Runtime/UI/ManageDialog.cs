@@ -104,23 +104,24 @@ namespace Ukai.UI
         {
             var completionSource = new UniTaskCompletionSource<ManageDialogResult>();
 
+            void ResolveEdit(int index)
+            {
+                _config.FilePath = _yamlEntities[index].YamlFilePath;
+                completionSource.TrySetResult(ManageDialogResult.Edit);
+            }
+
             _editButton.onClick.RemoveAllListeners();
             _editButton.onClick.AddListener(() =>
             {
                 var checkedIndices = _yamlFileListView.CheckedIndices.ToList();
                 if (checkedIndices.Count != 1) return; // the button is only interactable with exactly one checked
-                _config.FilePath = _yamlEntities[checkedIndices[0]].YamlFilePath;
-                completionSource.TrySetResult(ManageDialogResult.Edit);
+                ResolveEdit(checkedIndices[0]);
             });
 
             // Deliberately not CheckedIndices: a double click flips the row's Toggle twice (net
             // unchanged), so the checked set is unreliable at that moment. The index comes from the
             // double-clicked cell itself.
-            _yamlFileListView.ItemDoubleClicked = index =>
-            {
-                _config.FilePath = _yamlEntities[index].YamlFilePath;
-                completionSource.TrySetResult(ManageDialogResult.Edit);
-            };
+            _yamlFileListView.ItemDoubleClicked = ResolveEdit;
 
             _closeButton.onClick.RemoveAllListeners();
             _closeButton.onClick.AddListener(() =>

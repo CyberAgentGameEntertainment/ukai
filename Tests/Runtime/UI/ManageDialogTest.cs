@@ -23,7 +23,6 @@ using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using Ukai.UI.Common;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -116,15 +115,6 @@ namespace Ukai.UI
         }
 
         private static UniTask ToggleRowAsync(YamlEntity entity) => ToggleRowAsync(RowName(entity));
-
-        private static void SimulateDoubleClick(GameObject target)
-        {
-            // ExecuteEvents with a pre-set clickCount, not UguiDoubleClickOperator: the standalone
-            // input module counts clicks against a 0.3-second threshold that emulated pointer events
-            // never satisfy, so an operator-driven double click cannot reach clickCount 2 in tests.
-            var pointerEventData = new PointerEventData(EventSystem.current) { clickCount = 2 };
-            ExecuteEvents.Execute(target, pointerEventData, ExecuteEvents.pointerClickHandler);
-        }
 
         private static (string Subject, string DeviceName) GetRowTexts(GameObject row)
         {
@@ -949,7 +939,7 @@ title: '{title}'
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
-            SimulateDoubleClick(await FindRowAsync(entries[1]));
+            PointerUtils.Click(await FindRowAsync(entries[1]), clickCount: 2);
             var result = await resultTask;
 
             Assert.That(result, Is.EqualTo(ManageDialogResult.Edit), "dialog result");
@@ -970,7 +960,7 @@ title: '{title}'
 
             await ToggleRowAsync(entries[0]);
             await Awaitable.NextFrameAsync();
-            SimulateDoubleClick(await FindRowAsync(entries[2]));
+            PointerUtils.Click(await FindRowAsync(entries[2]), clickCount: 2);
             var result = await resultTask;
 
             Assert.That(result, Is.EqualTo(ManageDialogResult.Edit), "dialog result");

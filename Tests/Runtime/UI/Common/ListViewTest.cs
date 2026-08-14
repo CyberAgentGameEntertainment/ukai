@@ -12,7 +12,6 @@ using TestHelper.Attributes;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -98,15 +97,6 @@ namespace Ukai.UI.Common
             // ScrollRect fires onValueChanged from its next LateUpdate when the content has moved.
             scroll.content.anchoredPosition = new Vector2(0f, offsetFromTop);
             await Awaitable.NextFrameAsync();
-        }
-
-        private static void SimulateClick(GameObject target, int clickCount)
-        {
-            // ExecuteEvents with a pre-set clickCount, not UguiDoubleClickOperator: the standalone
-            // input module counts clicks against a 0.3-second threshold that emulated pointer events
-            // never satisfy, so an operator-driven double click cannot reach clickCount 2 in tests.
-            var pointerEventData = new PointerEventData(EventSystem.current) { clickCount = clickCount };
-            ExecuteEvents.Execute(target, pointerEventData, ExecuteEvents.pointerClickHandler);
         }
 
         // --- AttachTo ---
@@ -621,7 +611,7 @@ namespace Ukai.UI.Common
             var doubleClickedIndices = new List<int>();
             sut.ItemDoubleClicked = index => doubleClickedIndices.Add(index);
 
-            SimulateClick(RowToggle(scroll, "Row01").gameObject, clickCount: 2);
+            PointerUtils.Click(RowToggle(scroll, "Row01").gameObject, clickCount: 2);
 
             Assert.That(doubleClickedIndices, Is.EqualTo(new[] { 1 }));
         }
@@ -638,7 +628,7 @@ namespace Ukai.UI.Common
             sut.ItemDoubleClicked = index => doubleClickedIndices.Add(index);
             await ScrollToAsync(scroll, 490f); // rows 19-23 are bound
 
-            SimulateClick(RowToggle(scroll, "Row20").gameObject, clickCount: 2);
+            PointerUtils.Click(RowToggle(scroll, "Row20").gameObject, clickCount: 2);
 
             // The item index 20, not Row20's position among the bound rows (which is 1).
             Assert.That(doubleClickedIndices, Is.EqualTo(new[] { 20 }));
@@ -655,7 +645,7 @@ namespace Ukai.UI.Common
             var doubleClickedIndices = new List<int>();
             sut.ItemDoubleClicked = index => doubleClickedIndices.Add(index);
 
-            SimulateClick(RowToggle(scroll, "Row01").gameObject, clickCount: 1);
+            PointerUtils.Click(RowToggle(scroll, "Row01").gameObject, clickCount: 1);
 
             Assert.That(doubleClickedIndices, Is.Empty);
         }

@@ -21,7 +21,6 @@ using Ukai.Internals;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -104,12 +103,6 @@ namespace Ukai.UI
             }
 
             return labels;
-        }
-
-        private static void SimulateDoubleClick(GameObject target)
-        {
-            var pointerEventData = new PointerEventData(EventSystem.current) { clickCount = 2 };
-            ExecuteEvents.Execute(target, pointerEventData, ExecuteEvents.pointerClickHandler);
         }
 
         // --- Candidate list: sourcing ---
@@ -387,7 +380,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             var candidate = await FindCandidateAsync("regression");
-            SimulateDoubleClick(candidate);
+            PointerUtils.Click(candidate, clickCount: 2);
             var result = await resultTask;
 
             Assert.That(result.IsAdded, Is.True);
