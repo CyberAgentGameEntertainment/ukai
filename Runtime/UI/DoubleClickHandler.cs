@@ -11,9 +11,10 @@ using UnityEngine.EventSystems;
 namespace Ukai.UI
 {
     /// <summary>
-    /// Reports a double click. <c>AddComponent</c>ed at runtime alongside an existing <c>Button</c>
-    /// (uGUI has no built-in double-click); the cell's <c>Button.onClick</c> handles the single-click
-    /// behavior (setting the tag-name input text), this component handles the second click (confirming).
+    /// Reports a double click. <c>AddComponent</c>ed at runtime alongside an existing
+    /// <c>Selectable</c> (<c>Button</c>, <c>Toggle</c>, ...) because uGUI has no built-in
+    /// double-click; the host's own click handling still fires on each click, this component
+    /// additionally fires on the second one.
     /// </summary>
     [AddComponentMenu("/")] // Hide from "Add Component" picker
     internal sealed class DoubleClickHandler : MonoBehaviour, IPointerClickHandler

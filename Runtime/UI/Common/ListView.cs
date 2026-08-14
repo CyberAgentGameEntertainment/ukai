@@ -311,6 +311,16 @@ namespace Ukai.UI.Common
             // One listener per cell for its whole life; rebinding only mutates BoundIndex, so
             // listeners never accumulate across rebinds.
             cell.Toggle.onValueChanged.AddListener(isOn => OnToggleChanged(cell, isOn));
+            var doubleClickHandler = cellGo.AddComponent<DoubleClickHandler>();
+            doubleClickHandler.DoubleClicked = () =>
+            {
+                if (cell.BoundIndex == Cell.UnboundIndex)
+                {
+                    return;
+                }
+
+                ItemDoubleClicked?.Invoke(cell.BoundIndex);
+            };
             return cell;
         }
 

@@ -113,6 +113,15 @@ namespace Ukai.UI
                 completionSource.TrySetResult(ManageDialogResult.Edit);
             });
 
+            // Deliberately not CheckedIndices: a double click flips the row's Toggle twice (net
+            // unchanged), so the checked set is unreliable at that moment. The index comes from the
+            // double-clicked cell itself.
+            _yamlFileListView.ItemDoubleClicked = index =>
+            {
+                _config.FilePath = _yamlEntities[index].YamlFilePath;
+                completionSource.TrySetResult(ManageDialogResult.Edit);
+            };
+
             _closeButton.onClick.RemoveAllListeners();
             _closeButton.onClick.AddListener(() =>
             {
