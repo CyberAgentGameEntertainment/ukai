@@ -7,6 +7,7 @@
 using NUnit.Framework;
 using TestHelper.Attributes;
 using Ukai.TestDoubles;
+using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -56,8 +57,7 @@ namespace Ukai.UI
             child.transform.SetParent(ancestor.transform);
             child.AddComponent<DoubleClickHandler>();
 
-            ExecuteEvents.ExecuteHierarchy(child, CreatePointerEventData(clickCount: 0),
-                ExecuteEvents.pointerDownHandler);
+            PointerUtils.PointerDownThroughHierarchy(child);
 
             Assert.That(spy.WasPointerDown, Is.False);
         }

@@ -44,10 +44,12 @@ namespace Ukai.UI.Common
             }
 
             // Screen Space - Overlay with no CanvasScaler keeps scaleFactor at 1, so the hand-computed
-            // geometry assertions throughout this file (RowTopOffsetOf, RightInsetOf, etc.) stay valid;
-            // the GraphicRaycaster puts the row hierarchy through the same raycast pipeline row clicks
-            // are dispatched through in the click-position tests below.
-            var canvasGo = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            // geometry assertions throughout this file (RowTopOffsetOf, RightInsetOf, etc.) stay valid.
+            // No GraphicRaycaster: the click-position tests below dispatch straight to a named child
+            // via ExecuteHierarchy (see RowClickTarget), so they prove event-bubbling/handler-claiming
+            // behavior, not real screen-point hit-testing -- ARowsClickAreaChild_IsTheRowsFirstSibling
+            // covers the layering invariant that real hit-testing would otherwise depend on.
+            var canvasGo = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas));
             canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
 
             var scrollGo = new GameObject(name, typeof(RectTransform), typeof(ScrollRect));
@@ -702,6 +704,26 @@ namespace Ukai.UI.Common
                 "selected GameObject");
             Assert.That(toggle.targetGraphic.canvasRenderer.GetColor(), Is.EqualTo(toggle.colors.normalColor),
                 "checkbox color");
+        }
+
+        [Test]
+        [Category("Integration")]
+        [CreateScene]
+        public void ARowsClickAreaChild_IsTheRowsFirstSibling()
+        {
+            // The click-position tests above dispatch straight to "ClickArea" or "Background" by
+            // name, so they only prove event routing once a click has already resolved to one of
+            // them. Which one a real click resolves to depends on this sibling order (later siblings
+            // draw and raycast on top) -- pin it so reordering the prefab's children fails loudly
+            // instead of silently reverting every row click to toggle-anywhere.
+            var scroll = CreateScrollRect();
+            using var sut = CreateListView(scroll);
+            sut.Render(CreateItems(1));
+
+            var clickArea = RowClickTarget(scroll, "Row00", RowClickPosition.RowBody);
+            var checkbox = RowClickTarget(scroll, "Row00", RowClickPosition.Checkbox);
+
+            Assert.That(clickArea.transform.GetSiblingIndex(), Is.LessThan(checkbox.transform.GetSiblingIndex()));
         }
 
         // --- Row double-clicks (integration) ---
