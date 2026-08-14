@@ -27,6 +27,7 @@ namespace Ukai.UI.Common
     {
         private const string PooledCellName = "ListViewCell";
         private const string PoolRootName = "ListViewCellPool";
+        private const string ClickAreaName = "ClickArea";
 
         /// <summary>
         /// Raised whenever the set of checked rows may have changed: an individual row Toggle,
