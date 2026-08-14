@@ -721,6 +721,33 @@ title: '{title}'
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SingleClickTheBodyOfAYamlFileRow_NoRowIsChecked()
+        {
+            var entries = TestYamlEntities();
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, entries);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var rowBody = (await FindRowAsync(entries[1])).transform.Find("ClickArea").gameObject;
+            PointerUtils.ClickThroughHierarchy(rowBody, clickCount: 1);
+            await Awaitable.NextFrameAsync();
+
+            var toggles = await GetRowTogglesAsync();
+            var editButton = await FindButtonAsync("EditButton");
+            var deleteButton = await FindButtonAsync("DeleteButton");
+
+            Assert.That(toggles, Has.All.Matches<Toggle>(t => !t.isOn), "row toggles");
+            Assert.That(editButton.interactable, Is.False, "EditButton");
+            Assert.That(deleteButton.interactable, Is.False, "DeleteButton");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_TheEditAndDeleteButtonsAreNotInteractable()
         {
             _sut?.Dispose();
@@ -931,7 +958,7 @@ title: '{title}'
         [Category("Acceptance")]
         [Timeout(5000)]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task DoubleClickTheSecondYamlFileRowWithNoRowChecked_TheDoubleClickedEntryIsEdited()
+        public async Task DoubleClickTheBodyOfTheSecondYamlFileRow_TheDoubleClickedEntryIsEdited()
         {
             var entries = TestYamlEntities();
             _sut?.Dispose();
@@ -939,7 +966,9 @@ title: '{title}'
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
-            PointerUtils.Click(await FindRowAsync(entries[1]), clickCount: 2);
+            var rowBody = (await FindRowAsync(entries[1])).transform.Find("ClickArea").gameObject;
+            PointerUtils.ClickThroughHierarchy(rowBody, clickCount: 1);
+            PointerUtils.ClickThroughHierarchy(rowBody, clickCount: 2);
             var result = await resultTask;
 
             Assert.That(result, Is.EqualTo(ManageDialogResult.Edit), "dialog result");

@@ -12,6 +12,7 @@ using TestHelper.Attributes;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -34,7 +35,23 @@ namespace Ukai.UI.Common
 
         private static ScrollRect CreateScrollRect(string name = "ListScroll")
         {
+            // Lazy-if-absent: a test can call this more than once (e.g. two ScrollRects in one
+            // dialog), and [CreateScene] guarantees a fresh scene has none yet, so this never
+            // duplicates the EventSystem within a test.
+            if (Object.FindAnyObjectByType<EventSystem>() == null)
+            {
+                new GameObject("EventSystem").AddComponent<EventSystem>();
+            }
+
+            // Screen Space - Overlay with no CanvasScaler keeps scaleFactor at 1, so the hand-computed
+            // geometry assertions throughout this file (RowTopOffsetOf, RightInsetOf, etc.) stay valid;
+            // the GraphicRaycaster puts the row hierarchy through the same raycast pipeline row clicks
+            // are dispatched through in the click-position tests below.
+            var canvasGo = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+
             var scrollGo = new GameObject(name, typeof(RectTransform), typeof(ScrollRect));
+            scrollGo.transform.SetParent(canvasGo.transform, false);
             var scrollRt = (RectTransform)scrollGo.transform;
             scrollRt.sizeDelta = new Vector2(ViewportWidth, ViewportHeight);
 
@@ -78,6 +95,24 @@ namespace Ukai.UI.Common
 
         private static IEnumerable<Toggle> AllRowToggles(ScrollRect scroll) =>
             scroll.content.Cast<Transform>().Select(t => t.GetComponent<Toggle>());
+
+        public enum RowClickPosition
+        {
+            RowBody,
+            Checkbox,
+        }
+
+        // ClickArea is the row-body raycast layer authored as the row's first child; Background is
+        // the checkbox's raycast layer, a later sibling so it draws (and is hit) on top of ClickArea.
+        private static readonly Dictionary<RowClickPosition, string> RowClickTargetNames = new()
+        {
+            [RowClickPosition.RowBody] = "ClickArea",
+            [RowClickPosition.Checkbox] = "Background",
+        };
+
+        private static GameObject RowClickTarget(ScrollRect scroll, string rowName, RowClickPosition clickPosition) =>
+            scroll.content.Cast<Transform>().First(t => t.name == rowName)
+                .Find(RowClickTargetNames[clickPosition]).gameObject;
 
         private static RectTransform FindLabel(Transform row, string labelName) =>
             (RectTransform)row.GetComponentsInChildren<Text>(true).First(t => t.name == labelName).transform;
@@ -602,22 +637,95 @@ namespace Ukai.UI.Common
             Assert.That(sut.CheckedIndices, Is.EqualTo(new[] { 0, 2 }));
         }
 
-        // --- Row double-clicks (integration) ---
+        // --- Row body vs checkbox clicks (integration) ---
 
         [Test]
         [Category("Integration")]
+        [Category("Acceptance")]
         [CreateScene]
-        public void ARowDoubleClicked_ItemDoubleClickedIsRaisedWithThatItemsIndex()
+        public void ARowsCheckboxSingleClicked_ThatRowsToggleTurnsOn()
+        {
+            var scroll = CreateScrollRect();
+            using var sut = CreateListView(scroll);
+            sut.Render(CreateItems(3));
+            var checkedChangedCount = 0;
+            sut.CheckedChanged = () => checkedChangedCount++;
+
+            PointerUtils.ClickThroughHierarchy(RowClickTarget(scroll, "Row01", RowClickPosition.Checkbox),
+                clickCount: 1);
+
+            Assert.That(RowToggle(scroll, "Row01").isOn, Is.True, "toggle");
+            Assert.That(sut.CheckedIndices, Does.Contain(1), "checked indices");
+            Assert.That(checkedChangedCount, Is.GreaterThanOrEqualTo(1), "CheckedChanged count");
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene]
+        public void ARowBodySingleClicked_ThatRowsToggleStaysOff()
+        {
+            var scroll = CreateScrollRect();
+            using var sut = CreateListView(scroll);
+            sut.Render(CreateItems(3));
+            var checkedChangedCount = 0;
+            sut.CheckedChanged = () => checkedChangedCount++;
+            var doubleClickedIndices = new List<int>();
+            sut.ItemDoubleClicked = index => doubleClickedIndices.Add(index);
+
+            PointerUtils.ClickThroughHierarchy(RowClickTarget(scroll, "Row01", RowClickPosition.RowBody),
+                clickCount: 1);
+
+            Assert.That(RowToggle(scroll, "Row01").isOn, Is.False, "toggle");
+            Assert.That(sut.CheckedIndices, Is.Empty, "checked indices");
+            Assert.That(checkedChangedCount, Is.EqualTo(0), "CheckedChanged count");
+            Assert.That(doubleClickedIndices, Is.Empty, "double-clicked indices");
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene]
+        public void ARowBodyPressed_TheToggleIsNeitherSelectedNorShownAsPressed()
+        {
+            var scroll = CreateScrollRect();
+            using var sut = CreateListView(scroll);
+            sut.Render(CreateItems(3));
+            var toggle = RowToggle(scroll, "Row01");
+
+            PointerUtils.PointerDownThroughHierarchy(RowClickTarget(scroll, "Row01", RowClickPosition.RowBody));
+
+            // Selectable.OnPointerDown synchronously (a) selects gameObject in the EventSystem and
+            // (b) starts the pressed-color tween, whose first tick runs before StartCoroutine returns
+            // -- so both checks are valid immediately, with no frame wait needed.
+            Assert.That(EventSystem.current!.currentSelectedGameObject, Is.Not.EqualTo(toggle.gameObject),
+                "selected GameObject");
+            Assert.That(toggle.targetGraphic.canvasRenderer.GetColor(), Is.EqualTo(toggle.colors.normalColor),
+                "checkbox color");
+        }
+
+        // --- Row double-clicks (integration) ---
+
+        [TestCase(RowClickPosition.RowBody)]
+        [TestCase(RowClickPosition.Checkbox)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene]
+        public void ARowDoubleClicked_ItemDoubleClickedIsRaisedWithThatItemsIndex(RowClickPosition clickPosition)
         {
             var scroll = CreateScrollRect();
             using var sut = CreateListView(scroll);
             sut.Render(CreateItems(3));
             var doubleClickedIndices = new List<int>();
             sut.ItemDoubleClicked = index => doubleClickedIndices.Add(index);
+            var target = RowClickTarget(scroll, "Row01", clickPosition);
 
-            PointerUtils.Click(RowToggle(scroll, "Row01").gameObject, clickCount: 2);
+            PointerUtils.ClickThroughHierarchy(target, clickCount: 1);
+            PointerUtils.ClickThroughHierarchy(target, clickCount: 2);
 
-            Assert.That(doubleClickedIndices, Is.EqualTo(new[] { 1 }));
+            Assert.That(doubleClickedIndices, Is.EqualTo(new[] { 1 }), "double-clicked indices");
+            Assert.That(RowToggle(scroll, "Row01").isOn, Is.False, "toggle");
+            Assert.That(sut.CheckedIndices, Is.Empty, "checked indices");
         }
 
         [Test]
