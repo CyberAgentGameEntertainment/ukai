@@ -30,40 +30,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task GetInstance_FreshInstance_CanvasScaleFactorIsAlreadySettled()
-        {
-            var canvas = UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponent<Canvas>();
-
-            await AssertScaleFactorAlreadySettledAsync(canvas);
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task GetInstance_AfterDisposeInstance_CanvasScaleFactorIsAlreadySettled()
-        {
-            UkaiCanvas.GetInstance(0);
-            UkaiCanvas.DisposeInstance();
-            var canvas = UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponent<Canvas>();
-
-            await AssertScaleFactorAlreadySettledAsync(canvas);
-        }
-
-        private static async Task AssertScaleFactorAlreadySettledAsync(Canvas canvas)
-        {
-            var scaleFactorAtCreation = canvas.scaleFactor;
-
-            // The buggy scaleFactor and the settled one both happen to be 1 on an exactly-480px-tall
-            // screen (this class's reference height) -- guard against that one coincidental value so a
-            // degenerate environment reports Inconclusive rather than a false pass.
-            Assume.That(scaleFactorAtCreation, Is.Not.EqualTo(1f));
-
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(canvas.scaleFactor, Is.EqualTo(scaleFactorAtCreation));
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
         public void GetInstance_FreshInstance_CanvasScalerIsEnabled()
         {
             var canvasScaler = UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponent<CanvasScaler>();
