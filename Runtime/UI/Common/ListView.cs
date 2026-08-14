@@ -35,6 +35,14 @@ namespace Ukai.UI.Common
         /// </summary>
         public Action? CheckedChanged { get; set; }
 
+        /// <summary>
+        /// Raised when a row is double-clicked, with the index of the bound item
+        /// (index into the last rendered list). Independent of the checked state:
+        /// a double click flips the row's Toggle twice, so it also raises
+        /// <see cref="CheckedChanged"/> twice with no net change.
+        /// </summary>
+        public Action<int>? ItemDoubleClicked { get; set; }
+
         private readonly ScrollRect _scroll;
         private readonly RectTransform _content;
         private readonly ListViewMetrics _metrics;
