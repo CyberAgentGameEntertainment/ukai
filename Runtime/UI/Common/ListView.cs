@@ -37,10 +37,11 @@ namespace Ukai.UI.Common
         public Action? CheckedChanged { get; set; }
 
         /// <summary>
-        /// Raised when a row is double-clicked, with the index of the bound item
-        /// (index into the last rendered list). Independent of the checked state:
-        /// a double click flips the row's Toggle twice, so it also raises
-        /// <see cref="CheckedChanged"/> twice with no net change.
+        /// Raised when a row is double-clicked anywhere in its body, with the index of the bound
+        /// item (index into the last rendered list). Independent of the checked state: a
+        /// double-click on the checkbox area also flips the row's Toggle twice, raising
+        /// <see cref="CheckedChanged"/> twice with no net change; a double-click elsewhere in the
+        /// row never touches the checked state at all.
         /// </summary>
         public Action<int>? ItemDoubleClicked { get; set; }
 
@@ -312,8 +313,8 @@ namespace Ukai.UI.Common
             // One listener per cell for its whole life; rebinding only mutates BoundIndex, so
             // listeners never accumulate across rebinds.
             cell.Toggle.onValueChanged.AddListener(isOn => OnToggleChanged(cell, isOn));
-            var doubleClickHandler = cellGo.AddComponent<DoubleClickHandler>();
-            doubleClickHandler.DoubleClicked = () =>
+
+            void OnDoubleClicked()
             {
                 if (cell.BoundIndex == Cell.UnboundIndex)
                 {
@@ -321,7 +322,13 @@ namespace Ukai.UI.Common
                 }
 
                 ItemDoubleClicked?.Invoke(cell.BoundIndex);
-            };
+            }
+
+            // Two handlers, not one: ClickArea (the row-body raycast surface) has no Selectable of
+            // its own, so a double-click there never reaches the root. The root's own handler still
+            // covers double-clicks on the checkbox, which bubble there as before.
+            cellGo.AddComponent<DoubleClickHandler>().DoubleClicked = OnDoubleClicked;
+            root.Find(ClickAreaName).gameObject.AddComponent<DoubleClickHandler>().DoubleClicked = OnDoubleClicked;
             return cell;
         }
 

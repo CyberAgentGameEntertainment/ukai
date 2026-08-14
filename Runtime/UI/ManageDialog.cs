@@ -118,8 +118,9 @@ namespace Ukai.UI
                 ResolveEdit(checkedIndices[0]);
             });
 
-            // Deliberately not CheckedIndices: a double click flips the row's Toggle twice (net
-            // unchanged), so the checked set is unreliable at that moment. The index comes from the
+            // Deliberately not CheckedIndices: a body double-click never checks the row at all, and
+            // a checkbox double-click flips the row's Toggle twice (net unchanged) -- either way the
+            // checked set can't identify which row was double-clicked. The index comes from the
             // double-clicked cell itself.
             _yamlFileListView.ItemDoubleClicked = ResolveEdit;
 
