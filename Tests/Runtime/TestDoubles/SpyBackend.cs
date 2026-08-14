@@ -44,8 +44,10 @@ namespace Ukai.TestDoubles
         public IReadOnlyList<string>? RegisteredTagCandidates { get; private set; }
         public Exception? RegisterTagCandidatesAsyncException { get; set; }
 
-        public bool WasDownloadAsyncCalled { get; private set; }
-        public string? DownloadDestinationDirectory { get; private set; }
+        // Every call is recorded (not just the last one) because DownloadDialog downloads all
+        // checked rows in one click; multi-download tests assert the full call sequence.
+        public List<(Metadata Metadata, string DestinationDirectory)> DownloadCalls { get; } = new();
+        public UniTaskCompletionSource? DownloadGate { get; set; }
         public Exception? DownloadAsyncException { get; set; }
 
         public bool WasDeleteAsyncCalled { get; private set; }
@@ -132,18 +134,22 @@ namespace Ukai.TestDoubles
             return UniTask.CompletedTask;
         }
 
-        public UniTask DownloadAsync(Metadata metadata, string destinationDirectory,
+        public async UniTask DownloadAsync(Metadata metadata, string destinationDirectory,
             CancellationToken cancellationToken = default)
         {
-            WasDownloadAsyncCalled = true;
-            DownloadDestinationDirectory = destinationDirectory;
+            // Recorded before the gate: an in-progress (gated) download must still be observable as
+            // "started", so tests can distinguish it from items never dispatched at all.
+            DownloadCalls.Add((metadata, destinationDirectory));
+
+            if (DownloadGate != null)
+            {
+                await DownloadGate.Task;
+            }
 
             if (DownloadAsyncException != null)
             {
                 throw DownloadAsyncException;
             }
-
-            return UniTask.CompletedTask;
         }
 
         public UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default)

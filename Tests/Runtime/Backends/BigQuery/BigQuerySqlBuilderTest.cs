@@ -311,6 +311,58 @@ namespace Ukai.Backends.BigQuery
                 "the tag predicate must be in the outer query, after the latest-row CTE closes");
         }
 
+        [Test]
+        public void BuildSearchCaptureData_NoDateRangeFilter_OmitsTheDateRangePredicates()
+        {
+            // Checks the absence of range *comparisons* rather than the column name: capture_date_time
+            // legitimately appears without a date filter (CTE projection, ROW_NUMBER partition, ORDER BY).
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath, new SearchQuery("keyword"));
+
+            Assert.That(spec.Parameters.Any(p => p.Name == "from_date_time"), Is.False, "from parameter");
+            Assert.That(spec.Parameters.Any(p => p.Name == "to_date_time_exclusive"), Is.False, "to parameter");
+            Assert.That(spec.Sql, Does.Not.Contain("capture_date_time >="), "lower-bound comparison");
+            Assert.That(spec.Sql, Does.Not.Contain("capture_date_time <"), "upper-bound comparison");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void BuildSearchCaptureData_WithFromDate_FiltersFromTheStartOfThatDay()
+        {
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath,
+                new SearchQuery("keyword", from: new DateTime(2026, 1, 2)));
+
+            Assert.That(spec.Sql, Does.Contain("capture_date_time >= @from_date_time"), "SQL predicate");
+            var cteEndIndex = spec.Sql.IndexOf("SELECT metadata_raw_yaml", StringComparison.Ordinal);
+            var predicateIndex = spec.Sql.IndexOf("capture_date_time >= @from_date_time", StringComparison.Ordinal);
+            Assert.That(predicateIndex, Is.GreaterThan(cteEndIndex),
+                "the from predicate must be in the outer WHERE, after the latest-row CTE closes");
+            var parameter = spec.Parameters.Single(p => p.Name == "from_date_time");
+            Assert.That(parameter.Type, Is.EqualTo(BigQueryDbType.Timestamp), "parameter type");
+            Assert.That(parameter.Value, Is.EqualTo(BigQueryTimestamp.ToUtcMicroseconds(new DateTime(2026, 1, 2))),
+                "parameter value must be the start of that (local) day");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void BuildSearchCaptureData_WithToDate_FiltersUpToTheEndOfThatDay()
+        {
+            var spec = BigQuerySqlBuilder.BuildSearchCaptureData(TablePath,
+                new SearchQuery("keyword", to: new DateTime(2026, 1, 2)));
+
+            // The exclusive upper bound is the start of the *next* day, so the whole to-day is included
+            // without a 23:59:59.999 edge.
+            Assert.That(spec.Sql, Does.Contain("capture_date_time < @to_date_time_exclusive"), "SQL predicate");
+            var cteEndIndex = spec.Sql.IndexOf("SELECT metadata_raw_yaml", StringComparison.Ordinal);
+            var predicateIndex = spec.Sql.IndexOf("capture_date_time < @to_date_time_exclusive",
+                StringComparison.Ordinal);
+            Assert.That(predicateIndex, Is.GreaterThan(cteEndIndex),
+                "the to predicate must be in the outer WHERE, after the latest-row CTE closes");
+            var parameter = spec.Parameters.Single(p => p.Name == "to_date_time_exclusive");
+            Assert.That(parameter.Type, Is.EqualTo(BigQueryDbType.Timestamp), "parameter type");
+            Assert.That(parameter.Value, Is.EqualTo(BigQueryTimestamp.ToUtcMicroseconds(new DateTime(2026, 1, 3))),
+                "parameter value must be the start of the day after the to-date");
+        }
+
         // --- BuildFetchCaptureData ---
 
         [Test]

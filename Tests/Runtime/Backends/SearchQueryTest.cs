@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System;
 using NUnit.Framework;
 
 namespace Ukai.Backends
@@ -85,6 +86,27 @@ namespace Ukai.Backends
 
             Assert.That(sut.Tags, Does.Contain("Regression"));
             Assert.That(sut.Tags, Does.Contain("regression"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void Constructor_NoDateRange_FromAndToAreNull()
+        {
+            var sut = new SearchQuery();
+
+            Assert.That(sut.From, Is.Null, "From");
+            Assert.That(sut.To, Is.Null, "To");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void Constructor_DateRangeWithTimeOfDay_FromAndToAreTruncatedToTheirDates()
+        {
+            var sut = new SearchQuery(from: new DateTime(2026, 1, 2, 3, 4, 5),
+                to: new DateTime(2026, 1, 3, 23, 59, 59));
+
+            Assert.That(sut.From, Is.EqualTo(new DateTime(2026, 1, 2)), "From");
+            Assert.That(sut.To, Is.EqualTo(new DateTime(2026, 1, 3)), "To");
         }
     }
 }
