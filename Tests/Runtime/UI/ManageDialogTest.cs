@@ -18,7 +18,6 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
-using TestHelper.UI.Paginators;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using Ukai.UI.Common;
@@ -90,66 +89,26 @@ namespace Ukai.UI
 
         private static string RowName(YamlEntity entity) => RowNameOf(entity.YamlFilePath);
 
-        private static async UniTask<GameObject> FindRowAsync(YamlEntity entity)
-        {
-            var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: RowName(entity));
-            var finderResult = await s_finder.FindByMatcherAsync(matcher, reachable: false);
-            return finderResult.GameObject;
-        }
+        // Thin adapters over ListViewTestUtils: they bind this dialog's scroll/content names and the
+        // YamlEntity-to-row-name mapping once, so test bodies keep the domain vocabulary.
+        private static UniTask<GameObject> FindRowAsync(YamlEntity entity) =>
+            ListViewTestUtils.FindRowAsync(RowName(entity));
 
-        private static async UniTask ToggleRowAsync(string rowName)
-        {
-            // Paginator: tests that list a real directory (temporaryCachePath) share it with other
-            // tests' leftover files, so the target row can start below the scroll fold -- the
-            // finder must scroll it into view before the reachability check.
-            var scrollResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
-            var paginator = new UguiScrollRectPaginator(scrollResult.GameObject.GetComponent<ScrollRect>());
-
-            var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: rowName);
-            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator);
-
-            var toggleOperator = new UguiToggleOperator();
-            await toggleOperator.OperateAsync(finderResult.GameObject, finderResult.RaycastResult,
-                CancellationToken.None);
-        }
+        private static UniTask ToggleRowAsync(string rowName) =>
+            ListViewTestUtils.ToggleRowAsync("YamlFileScroll", rowName);
 
         private static UniTask ToggleRowAsync(YamlEntity entity) => ToggleRowAsync(RowName(entity));
 
-        private static (string Subject, string DeviceName) GetRowTexts(GameObject row)
-        {
-            var texts = row.GetComponentsInChildren<Text>(true);
-            return (
-                texts.First(t => t.name == "PrimaryLabel").text,
-                texts.First(t => t.name == "SecondaryLabel").text);
-        }
+        private static (string Subject, string DeviceName) GetRowTexts(GameObject row) =>
+            ListViewTestUtils.GetRowTexts(row);
 
-        // Returns the rows currently bound under the content. The list view recycles rows, so these
-        // are only the rows intersecting the viewport -- callers must not assume one row per entry.
-        private static async UniTask<List<GameObject>> GetYamlFileRowsAsync()
-        {
-            var contentResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(RectTransform), "YamlFileContent"), reachable: false);
-            var content = contentResult.GameObject.GetComponent<RectTransform>();
+        private static UniTask<List<GameObject>> GetYamlFileRowsAsync() =>
+            ListViewTestUtils.GetRowsAsync("YamlFileContent");
 
-            var rows = new List<GameObject>();
-            for (var i = 0; i < content.childCount; i++)
-                rows.Add(content.GetChild(i).gameObject);
-            return rows;
-        }
+        private static UniTask<List<Toggle>> GetRowTogglesAsync() =>
+            ListViewTestUtils.GetRowTogglesAsync("YamlFileContent");
 
-        private static async UniTask<List<Toggle>> GetRowTogglesAsync()
-        {
-            var rows = await GetYamlFileRowsAsync();
-            return rows.Select(row => row.GetComponent<Toggle>()).ToList();
-        }
-
-        private static async UniTask<Button> FindButtonAsync(string name)
-        {
-            var result = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), name), reachable: false);
-            return result.GameObject.GetComponent<Button>();
-        }
+        private static UniTask<Button> FindButtonAsync(string name) => ListViewTestUtils.FindButtonAsync(name);
 
         // --- Metadata fixture helpers (real files on disk; YamlEntity.ReadMetadata always reads from disk) ---
 

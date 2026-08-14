@@ -259,11 +259,9 @@ namespace Ukai.UI.Common
             sut.Render(new List<ListViewItem> { new("Row00", "Alpha Capture", "DeviceAlpha") });
 
             var row = scroll.content.GetChild(0);
-            var labels = row.GetComponentsInChildren<Text>(true);
-            Assert.That(labels.First(t => t.name == "PrimaryLabel").text, Is.EqualTo("Alpha Capture"),
-                "primary label");
-            Assert.That(labels.First(t => t.name == "SecondaryLabel").text, Is.EqualTo("DeviceAlpha"),
-                "secondary label");
+            var (primaryText, secondaryText) = ListViewTestUtils.GetRowTexts(row.gameObject);
+            Assert.That(primaryText, Is.EqualTo("Alpha Capture"), "primary label");
+            Assert.That(secondaryText, Is.EqualTo("DeviceAlpha"), "secondary label");
         }
 
         [Test]

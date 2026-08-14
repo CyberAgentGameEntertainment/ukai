@@ -18,7 +18,6 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
-using TestHelper.UI.Paginators;
 using Ukai.Datastore;
 using Ukai.Internals;
 using Ukai.ReplayableActions;
@@ -150,12 +149,7 @@ namespace Ukai.UI
             return UiLayoutUtils.GetLocalRect(result.GameObject.GetComponent<RectTransform>(), reference);
         }
 
-        private static async UniTask<Button> FindButtonAsync(string name)
-        {
-            var result = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), name), reachable: false);
-            return result.GameObject.GetComponent<Button>();
-        }
+        private static UniTask<Button> FindButtonAsync(string name) => ListViewTestUtils.FindButtonAsync(name);
 
         private static async UniTask<InputField> FindInputFieldAsync(string name)
         {
@@ -172,51 +166,19 @@ namespace Ukai.UI
             $"Result:{metadata.CaptureConditions.DeviceUniqueIdentifier}:" +
             metadata.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat);
 
-        private static async UniTask<GameObject> FindResultRowAsync(Metadata metadata)
-        {
-            var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: ResultRowName(metadata));
-            var finderResult = await s_finder.FindByMatcherAsync(matcher, reachable: false);
-            return finderResult.GameObject;
-        }
+        // Thin adapters over ListViewTestUtils: they bind this dialog's scroll/content names and the
+        // Metadata-to-row-name mapping once, so test bodies keep the domain vocabulary.
+        private static UniTask<GameObject> FindResultRowAsync(Metadata metadata) =>
+            ListViewTestUtils.FindRowAsync(ResultRowName(metadata));
 
-        private static async UniTask ToggleResultRowAsync(Metadata metadata)
-        {
-            // Paginator: the results list is virtualized, so the target row can start below the
-            // scroll fold -- the finder must scroll it into view before the reachability check.
-            var scrollResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(ScrollRect), "ResultsScroll"), reachable: false);
-            var paginator = new UguiScrollRectPaginator(scrollResult.GameObject.GetComponent<ScrollRect>());
+        private static UniTask ToggleResultRowAsync(Metadata metadata) =>
+            ListViewTestUtils.ToggleRowAsync("ResultsScroll", ResultRowName(metadata));
 
-            var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: ResultRowName(metadata));
-            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator);
+        private static (string Title, string DeviceName) GetRowTexts(GameObject row) =>
+            ListViewTestUtils.GetRowTexts(row);
 
-            var toggleOperator = new UguiToggleOperator();
-            await toggleOperator.OperateAsync(finderResult.GameObject, finderResult.RaycastResult,
-                CancellationToken.None);
-        }
-
-        private static (string Title, string DeviceName) GetRowTexts(GameObject row)
-        {
-            var texts = row.GetComponentsInChildren<Text>(true);
-            return (
-                texts.First(t => t.name == "PrimaryLabel").text,
-                texts.First(t => t.name == "SecondaryLabel").text);
-        }
-
-        // Returns the toggles of the rows currently bound under the content. The list view recycles
-        // rows, so these are only the rows intersecting the viewport -- callers must not assume one
-        // row per result.
-        private static async UniTask<List<Toggle>> GetResultRowTogglesAsync()
-        {
-            var contentResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(RectTransform), "ResultsContent"), reachable: false);
-            var content = contentResult.GameObject.GetComponent<RectTransform>();
-
-            var toggles = new List<Toggle>();
-            for (var i = 0; i < content.childCount; i++)
-                toggles.Add(content.GetChild(i).GetComponent<Toggle>());
-            return toggles;
-        }
+        private static UniTask<List<Toggle>> GetResultRowTogglesAsync() =>
+            ListViewTestUtils.GetRowTogglesAsync("ResultsContent");
 
         [Test]
         [Category("Acceptance")]
