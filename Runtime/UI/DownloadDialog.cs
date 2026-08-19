@@ -47,10 +47,6 @@ namespace Ukai.UI
 
         private IReadOnlyList<Metadata> _searchResults = Array.Empty<Metadata>();
 
-        // Remembers the last OK'd ConditionsDialog conditions so reopening it pre-populates from there
-        // rather than always starting blank.
-        private SearchQuery _lastConditions = new();
-
         public DownloadDialog(Config config)
         {
             _config = config;
@@ -186,12 +182,14 @@ namespace Ukai.UI
             SetButtonsInteractable(false);
             try
             {
+                // Parsed fresh from the query text (rather than a remembered field) so a hand-edit made
+                // to the query between two Conditions openings is not silently discarded.
+                var currentConditions = SearchQuery.Parse(_queryInputField.text);
                 using var dialog = new ConditionsDialog(_config);
-                var result = await dialog.ShowDialogAsync(_lastConditions, _deviceNameMap, cancellationToken);
+                var result = await dialog.ShowDialogAsync(currentConditions, _deviceNameMap, cancellationToken);
                 if (result.IsApplied)
                 {
-                    _lastConditions = result.Conditions!;
-                    _queryInputField.text = _lastConditions.ToQueryString();
+                    _queryInputField.text = result.Conditions!.ToQueryString();
                 }
             }
             catch (OperationCanceledException)

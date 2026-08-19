@@ -157,7 +157,7 @@ namespace Ukai.Backends
         /// contain whitespace (the quote characters themselves are stripped from the returned value).
         /// An unterminated quote runs leniently to the end of the input rather than erroring.
         /// </summary>
-        private static IEnumerable<(string Value, bool StartedQuoted)> Tokenize(string query)
+        private static List<(string Value, bool StartedQuoted)> Tokenize(string query)
         {
             var tokens = new List<(string, bool)>();
             var i = 0;

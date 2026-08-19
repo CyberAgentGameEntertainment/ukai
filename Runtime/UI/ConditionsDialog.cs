@@ -44,9 +44,6 @@ namespace Ukai.UI
         private readonly Config _config;
         private readonly List<string> _tags = new();
 
-        private IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> _deviceNameMap =
-            Array.Empty<(string, string)>();
-
         public ConditionsDialog(Config config)
         {
             _config = config;
@@ -131,8 +128,7 @@ namespace Ukai.UI
             IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> deviceNameMap,
             CancellationToken cancellationToken = default)
         {
-            _deviceNameMap = deviceNameMap;
-            DrawDeviceDropdown(initial.DeviceUniqueIdentifier);
+            DrawDeviceDropdown(deviceNameMap, initial.DeviceUniqueIdentifier);
 
             _fromDateInputField.SetTextWithoutNotify(FormatDate(initial.From));
             _toDateInputField.SetTextWithoutNotify(FormatDate(initial.To));
@@ -155,7 +151,7 @@ namespace Ukai.UI
 
             _okButton.onClick.RemoveAllListeners();
             _okButton.onClick.AddListener(() =>
-                completionSource.TrySetResult(ConditionsDialogResult.Applied(BuildConditions())));
+                completionSource.TrySetResult(ConditionsDialogResult.Applied(BuildConditions(deviceNameMap))));
 
             _cancelButton.onClick.RemoveAllListeners();
             _cancelButton.onClick.AddListener(() =>
@@ -179,28 +175,30 @@ namespace Ukai.UI
             }
         }
 
-        private SearchQuery BuildConditions()
+        private SearchQuery BuildConditions(
+            IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> deviceNameMap)
         {
             var deviceUniqueIdentifier = _deviceDropdown.value == 0
                 ? null
-                : _deviceNameMap[_deviceDropdown.value - 1].DeviceUniqueIdentifier;
+                : deviceNameMap[_deviceDropdown.value - 1].DeviceUniqueIdentifier;
 
             return new SearchQuery(null, deviceUniqueIdentifier, _tags,
                 DateRangeRules.TryParseDate(_fromDateInputField.text, out var from) ? from : null,
                 DateRangeRules.TryParseDate(_toDateInputField.text, out var to) ? to : null);
         }
 
-        private void DrawDeviceDropdown(string? selectedDeviceUniqueIdentifier)
+        private void DrawDeviceDropdown(IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> deviceNameMap,
+            string? selectedDeviceUniqueIdentifier)
         {
             _deviceDropdown.ClearOptions();
             var options = new List<string> { AllDevicesLabel };
-            options.AddRange(_deviceNameMap.Select(entry => entry.DeviceName));
+            options.AddRange(deviceNameMap.Select(entry => entry.DeviceName));
             _deviceDropdown.AddOptions(options);
 
             var deviceIndex = -1;
-            for (var i = 0; i < _deviceNameMap.Count; i++)
+            for (var i = 0; i < deviceNameMap.Count; i++)
             {
-                if (_deviceNameMap[i].DeviceUniqueIdentifier == selectedDeviceUniqueIdentifier)
+                if (deviceNameMap[i].DeviceUniqueIdentifier == selectedDeviceUniqueIdentifier)
                 {
                     deviceIndex = i;
                     break;
