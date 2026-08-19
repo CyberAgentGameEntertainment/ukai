@@ -34,7 +34,6 @@ namespace Ukai.Backends.BigQuery
         }
 
         [Test]
-        [Category("Acceptance")]
         public async Task SearchAsync_ExecutorReturnsRows_ReturnsMetadataList()
         {
             var executor = new FakeQueryExecutor
@@ -47,10 +46,40 @@ namespace Ukai.Backends.BigQuery
             };
             var sut = CreateSystemUnderTest(executor);
 
-            var result = await sut.SearchAsync(new SearchQuery("keyword"));
+            var result = await sut.SearchAsync("keyword");
 
             Assert.That(result.Count, Is.EqualTo(1));
             Assert.That(result[0].Title, Is.EqualTo("Found Capture"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task SearchAsync_QueryWithEverySearchKey_BindsTheParsedCriteriaAsQueryParameters()
+        {
+            var executor = new FakeQueryExecutor();
+            var sut = CreateSystemUnderTest(executor);
+
+            await sut.SearchAsync("from:2026/01/02 to:2026/01/03 device:device-1 tag:regression tag:ios");
+
+            var parameters = executor.CapturedQuery.Parameters;
+            Assert.That(parameters.Single(p => p.Name == "from_date_time").Value,
+                Is.EqualTo(BigQueryTimestamp.ToUtcMicroseconds(new DateTime(2026, 1, 2))), "from");
+            Assert.That(parameters.Single(p => p.Name == "to_date_time_exclusive").Value,
+                Is.EqualTo(BigQueryTimestamp.ToUtcMicroseconds(new DateTime(2026, 1, 4))), "to");
+            Assert.That(parameters.Single(p => p.Name == "device_unique_identifier").Value, Is.EqualTo("device-1"),
+                "device");
+            Assert.That(parameters.Single(p => p.Name == "tags").Value, Is.EqualTo(new[] { "regression", "ios" }),
+                "tags");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public void SearchAsync_QueryWithAnUnparseableDateValue_ThrowsArgumentException()
+        {
+            var executor = new FakeQueryExecutor();
+            var sut = CreateSystemUnderTest(executor);
+
+            Assert.ThrowsAsync<ArgumentException>(async () => await sut.SearchAsync("from:2026-01-02"));
         }
 
         [Test]
@@ -203,7 +232,7 @@ namespace Ukai.Backends.BigQuery
             var executor = new FakeQueryExecutor();
             var sut = CreateSystemUnderTest(executor);
 
-            await sut.SearchAsync(new SearchQuery(tags: new[] { "regression" }));
+            await sut.SearchAsync("tag:regression");
 
             var parameter = executor.CapturedQuery.Parameters.Single(p => p.Name == "tags");
             Assert.That(parameter.Value, Is.EqualTo(new[] { "regression" }));

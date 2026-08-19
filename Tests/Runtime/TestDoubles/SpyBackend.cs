@@ -25,8 +25,7 @@ namespace Ukai.TestDoubles
         public UniTaskCompletionSource? UploadGate { get; set; }
 
         public bool WasSearchAsyncCalled { get; private set; }
-        public SearchQuery? CapturedSearchQuery { get; private set; }
-        public string? SearchedDeviceUniqueIdentifier { get; private set; }
+        public string? CapturedSearchQuery { get; private set; }
         public IReadOnlyList<Metadata> SearchResult { get; set; } = Array.Empty<Metadata>();
         public UniTaskCompletionSource? SearchGate { get; set; }
         public Exception? SearchAsyncException { get; set; }
@@ -81,12 +80,11 @@ namespace Ukai.TestDoubles
             }
         }
 
-        public async UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+        public async UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
             CancellationToken cancellationToken = default)
         {
             WasSearchAsyncCalled = true;
             CapturedSearchQuery = query;
-            SearchedDeviceUniqueIdentifier = query.DeviceUniqueIdentifier;
 
             if (SearchGate != null)
             {

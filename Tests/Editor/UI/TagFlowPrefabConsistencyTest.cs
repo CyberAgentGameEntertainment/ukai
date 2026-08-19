@@ -24,7 +24,7 @@ namespace Ukai.Editor.UI
             hostPrefab.GetComponentsInChildren<Transform>(true).First(t => t.name == "TagFlow");
 
         [TestCase("MetadataDialog")]
-        [TestCase("DownloadDialog")]
+        [TestCase("ConditionsDialog")]
         public void TagFlowInHostPrefab_UsableRowWidthEqualsDefaultMetricsRowWidth(string hostPrefabName)
         {
             var tagFlow = FindTagFlow(LoadPrefab(hostPrefabName));
@@ -37,7 +37,7 @@ namespace Ukai.Editor.UI
         }
 
         [TestCase("MetadataDialog")]
-        [TestCase("DownloadDialog")]
+        [TestCase("ConditionsDialog")]
         public void TagFlowInHostPrefab_RowSpacingEqualsDefaultMetricsRowSpacing(string hostPrefabName)
         {
             var tagFlow = FindTagFlow(LoadPrefab(hostPrefabName));

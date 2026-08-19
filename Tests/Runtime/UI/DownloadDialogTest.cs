@@ -36,9 +36,6 @@ namespace Ukai.UI
     {
         private static readonly GameObjectFinder s_finder = new(0.5D);
 
-        // The expected literal from the design spec: a light red that keeps the black field text legible.
-        private static readonly Color InvalidDateColor = new(1f, 0.75f, 0.75f);
-
         private Config _config;
         private DownloadDialog? _sut;
         private string _originalBaseDirectory;
@@ -135,9 +132,6 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
         }
 
-        private static List<string> CreateManyTags(int count) =>
-            Enumerable.Range(0, count).Select(i => $"generated-tag-number-{i:00}").ToList();
-
         // reachable: false, not the default: these assert geometry only, so staying independent of
         // each control's raycast settings lets plain Text labels share the same helpers as the
         // buttons and dropdowns.
@@ -207,69 +201,6 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_DeviceDropdownShowsAllPlusDeviceNames()
-        {
-            var spyBackend = new SpyBackend
-            {
-                DeviceNameMapResult = new[] { ("device-1", "Alice"), ("device-2", "Bob") },
-            };
-            _config.Backend = spyBackend;
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var deviceResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Dropdown), "Device"));
-            var deviceDropdown = deviceResult.GameObject.GetComponent<Dropdown>();
-
-            Assert.That(deviceDropdown.options[0].text, Is.EqualTo("All"));
-            Assert.That(deviceDropdown.options.Count, Is.EqualTo(3));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheDeviceLabelIsDisplayed()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var labelResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "DeviceLabel"), reachable: false);
-            Assert.That(labelResult.GameObject.GetComponent<Text>().text, Is.EqualTo("device:"));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheQueryLabelIsDisplayed()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var labelResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "QueryLabel"), reachable: false);
-            Assert.That(labelResult.GameObject.GetComponent<Text>().text, Is.EqualTo("query:"));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
         public async Task FetchDeviceNameMapFails_LogsErrorAndFallsBackToLocalTsv()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(DeviceNameMap.DefaultPath)!);
@@ -286,361 +217,13 @@ namespace Ukai.UI
 
             await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when fetching device names fails");
 
-            var deviceResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Dropdown), "Device"));
-            var deviceDropdown = deviceResult.GameObject.GetComponent<Dropdown>();
-            Assert.That(deviceDropdown.options.Select(o => o.text), Does.Contain("Existing Name"),
-                "device dropdown should fall back to the local TSV cache after the error dialog is dismissed");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        // --- Date range inputs ---
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheDateLabelIsDisplayed()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var labelResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "DateLabel"), reachable: false);
-            Assert.That(labelResult.GameObject.GetComponent<Text>().text, Is.EqualTo("date:"));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_BothDateFieldsAreEmpty()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var fromField = await FindInputFieldAsync("FromDate");
-            var toField = await FindInputFieldAsync("ToDate");
-
-            Assert.That(fromField.text, Is.Empty, "from-date field");
-            Assert.That(toField.text, Is.Empty, "to-date field");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_WithEmptyDateFields_TheSearchButtonIsInteractable()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var searchButton = await FindButtonAsync("SearchButton");
-            Assert.That(searchButton.interactable, Is.True);
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterInvalidDateText_TheSearchButtonIsNotInteractable(
-            [Values("FromDate", "ToDate")] string fieldName,
-            [Values("   ", "2026/13/45", "2026-01-02")]
-            string text)
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput(fieldName, text);
-            await Awaitable.NextFrameAsync();
-
-            var searchButton = await FindButtonAsync("SearchButton");
-            Assert.That(searchButton.interactable, Is.False);
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [TestCase("FromDate", "ToDate")]
-        [TestCase("ToDate", "FromDate")]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterInvalidDateText_ThatDateFieldsBackgroundIsTheInvalidDateColor(
-            string editedFieldName, string otherFieldName)
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var editedField = await FindInputFieldAsync(editedFieldName);
-            var otherField = await FindInputFieldAsync(otherFieldName);
-            var otherOriginalColor = otherField.image.color;
-
-            await TextInput(editedFieldName, "2026/13/45");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(editedField.image.color, Is.EqualTo(InvalidDateColor), "edited field background");
-            Assert.That(otherField.image.color, Is.EqualTo(otherOriginalColor), "other field background");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterValidDateTextAfterInvalidDateText_ThatDateFieldsBackgroundReturnsToItsOriginalColor()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var fromField = await FindInputFieldAsync("FromDate");
-            var originalColor = fromField.image.color;
-
-            await TextInput("FromDate", "not-a-date");
-            await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "2026/01/02");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(fromField.image.color, Is.EqualTo(originalColor));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterValidDateTextAfterInvalidDateText_TheSearchButtonIsInteractable()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("FromDate", "not-a-date");
-            await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "2026/01/02");
-            await Awaitable.NextFrameAsync();
-
-            var searchResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
-            Assert.That(searchResult.GameObject, Is.Not.Null, "SearchButton should be interactable again");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClearDateTextAfterInvalidDateText_TheSearchButtonIsInteractable()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("FromDate", "not-a-date");
-            await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "");
-            await Awaitable.NextFrameAsync();
-
-            var searchResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
-            Assert.That(searchResult.GameObject, Is.Not.Null, "SearchButton should be interactable again");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClearDateTextAfterInvalidDateText_ThatDateFieldsBackgroundReturnsToItsOriginalColor()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var fromField = await FindInputFieldAsync("FromDate");
-            var originalColor = fromField.image.color;
-
-            await TextInput("FromDate", "not-a-date");
-            await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(fromField.image.color, Is.EqualTo(originalColor));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterFromDateLaterThanToDate_TheSearchButtonIsNotInteractable()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("FromDate", "2026/01/03");
-            await TextInput("ToDate", "2026/01/02");
-            await Awaitable.NextFrameAsync();
-
-            var searchButton = await FindButtonAsync("SearchButton");
-            Assert.That(searchButton.interactable, Is.False);
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterFromDateLaterThanToDate_BothDateFieldsKeepTheirOriginalBackgroundColor()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var fromField = await FindInputFieldAsync("FromDate");
-            var toField = await FindInputFieldAsync("ToDate");
-            var fromOriginalColor = fromField.image.color;
-            var toOriginalColor = toField.image.color;
-
-            await TextInput("FromDate", "2026/01/03");
-            await TextInput("ToDate", "2026/01/02");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(fromField.image.color, Is.EqualTo(fromOriginalColor), "from-date field background");
-            Assert.That(toField.image.color, Is.EqualTo(toOriginalColor), "to-date field background");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithADateRange_PassesThatDateRangeToTheBackendSearch()
-        {
-            var spyBackend = new SpyBackend();
-            _config.Backend = spyBackend;
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("FromDate", "2026/01/02");
-            await TextInput("ToDate", "2026/01/03");
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(spyBackend.CapturedSearchQuery?.From, Is.EqualTo(new DateTime(2026, 1, 2)), "From");
-            Assert.That(spyBackend.CapturedSearchQuery?.To, Is.EqualTo(new DateTime(2026, 1, 3)), "To");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithEmptyDateFields_PassesNullAsBothBounds()
-        {
-            var spyBackend = new SpyBackend();
-            _config.Backend = spyBackend;
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(spyBackend.CapturedSearchQuery, Is.Not.Null, "search query");
-            Assert.That(spyBackend.CapturedSearchQuery!.From, Is.Null, "From");
-            Assert.That(spyBackend.CapturedSearchQuery!.To, Is.Null, "To");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithOnlyFromDate_PassesNullAsTheToBound()
-        {
-            var spyBackend = new SpyBackend();
-            _config.Backend = spyBackend;
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("FromDate", "2026/01/02");
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(spyBackend.CapturedSearchQuery?.From, Is.EqualTo(new DateTime(2026, 1, 2)), "From");
-            Assert.That(spyBackend.CapturedSearchQuery?.To, Is.Null, "To");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("VisualVerification")]
-        [Description(
-            "After running this test, verify the screenshots from the following perspectives: the edited date field is filled with the invalid-date color while the other date field keeps its normal background; the entered date text stays legible against that fill and is not clipped; the search button renders grayed out; text/background contrast")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterInvalidDateText_RendersThatDateFieldAsInvalid()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("FromDate", "2026/13/45");
-            await Awaitable.NextFrameAsync();
-
-            Canvas.ForceUpdateCanvases();
-            await ScreenshotHelper.TakeScreenshotAsync();
+            // The failed fetch must not overwrite the local TSV cache; DownloadDialog falls back to
+            // reading it instead. Its device dropdown moved to ConditionsDialog, so re-reading the
+            // cache is the only projection of that fallback still observable from DownloadDialog's
+            // own hierarchy.
+            var fallback = DeviceNameMap.Load(DeviceNameMap.DefaultPath);
+            Assert.That(fallback.Entries, Does.Contain(("existing-device", "Existing Name")),
+                "the local TSV cache should still hold the pre-existing entry after the failed fetch");
 
             // teardown
             await Click("CloseButton");
@@ -814,59 +397,6 @@ namespace Ukai.UI
             var toggles = await GetResultRowTogglesAsync();
 
             Assert.That(toggles, Has.All.Matches<Toggle>(t => !t.isOn));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithDeviceSelected_PassesSelectedDeviceToSearchAsync()
-        {
-            var spyBackend = new SpyBackend
-            {
-                DeviceNameMapResult = new[] { ("device-1", "Alice") },
-            };
-            _config.Backend = spyBackend;
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var deviceResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Dropdown), "Device"));
-            var deviceDropdown = deviceResult.GameObject.GetComponent<Dropdown>();
-            deviceDropdown.value = 1; // first device entry (index 0 is "All")
-            await Awaitable.NextFrameAsync();
-
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(spyBackend.SearchedDeviceUniqueIdentifier, Is.EqualTo("device-1"));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithAllSelected_PassesNullDeviceToSearchAsync()
-        {
-            var spyBackend = new SpyBackend
-            {
-                DeviceNameMapResult = new[] { ("device-1", "Alice") },
-            };
-            _config.Backend = spyBackend;
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            // "All" is the default selection.
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(spyBackend.WasSearchAsyncCalled, Is.True);
-            Assert.That(spyBackend.SearchedDeviceUniqueIdentifier, Is.Null);
 
             // teardown
             await Click("CloseButton");
@@ -1355,34 +885,10 @@ namespace Ukai.UI
             await Click("CloseButton");
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheAddTagButtonIsInteractable(bool hasBackend)
-        {
-            if (hasBackend)
-            {
-                _config.Backend = new SpyBackend();
-            }
-
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var addButtonResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
-            Assert.That(addButtonResult.GameObject, Is.Not.Null, "add-tag button should be interactable");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "After running this test, verify the screenshots from the following perspectives: search and download buttons rendered in a disabled (grayed-out) state; close button and add-tag button rendered in an enabled state; all buttons within the dialog background with no overlap; label/background contrast; font size, style, and family consistent across buttons; no missing glyphs (tofu/blank); no sprite distortion, bleeding, or unintended clipping")]
+            "After running this test, verify the screenshots from the following perspectives: search and download buttons rendered in a disabled (grayed-out) state; close button and conditions button rendered in an enabled state; all buttons within the dialog background with no overlap; label/background contrast; font size, style, and family consistent across buttons; no missing glyphs (tofu/blank); no sprite distortion, bleeding, or unintended clipping")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task BackendNotSet_RendersSearchAndDownloadButtonsAsDisabled()
         {
@@ -1446,10 +952,7 @@ namespace Ukai.UI
 
             var controls = new (Type ComponentType, string Name)[]
             {
-                (typeof(Text), "QueryLabel"), (typeof(InputField), "Query"),
-                (typeof(Text), "DateLabel"), (typeof(InputField), "FromDate"), (typeof(InputField), "ToDate"),
-                (typeof(Text), "DeviceLabel"), (typeof(Dropdown), "Device"),
-                (typeof(Text), "TagLabel"), (typeof(Button), "AddTagButton"),
+                (typeof(InputField), "Query"), (typeof(Button), "ConditionsButton"),
                 (typeof(Button), "SearchButton"), (typeof(Button), "SelectAllButton"),
                 (typeof(Button), "DeselectAllButton"),
                 (typeof(ScrollRect), "ResultsScroll"),
@@ -1487,7 +990,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "After running this test, verify the screenshots from the following perspectives: the query row, the date row with the empty from-date and to-date fields side by side separated by the \"-\" separator, the device row, the tag row, the search button row, the select-all/deselect-all button row, the results list area, and the bottom close/download buttons are drawn in that order; no metadata area is drawn; the disabled download button renders grayed out; text/background contrast; font size, style and family consistent across the row labels and the buttons; no missing glyphs; no sprite distortion or unintended clipping")]
+            "After running this test, verify the screenshots from the following perspectives: the rows are drawn in the order query row (full-width input, no leading label), conditions/search button row with \"Conditions\" on the left and \"Search\" on the right, select-all/deselect-all row, results list, bottom close/download row; the results list extends from the select-all row down to the bottom button row; no date row, device row or tag row is drawn; the disabled download button renders grayed out; text/background contrast; font size, style and family consistent across labels and buttons; no missing glyphs; no sprite distortion or unintended clipping")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersTheSearchAndResultControls()
         {
@@ -1504,12 +1007,12 @@ namespace Ukai.UI
             await Click("CloseButton");
         }
 
-        // --- Tags search filter ---
+        // --- Conditions dialog entry point ---
 
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheTagLabelIsDisplayed()
+        public async Task Shown_TheRemovedSearchConditionControlsAreNotInTheDialog()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1517,9 +1020,20 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var labelResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Text), "TagLabel"), reachable: false);
-            Assert.That(labelResult.GameObject.GetComponent<Text>().text, Is.EqualTo("tag:"));
+            var bgResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
+            var background = bgResult.GameObject;
+
+            Assert.That(background.GetComponentsInChildren<InputField>(true),
+                Has.None.Matches<InputField>(f => f.name is "FromDate" or "ToDate"), "date fields");
+            Assert.That(background.GetComponentsInChildren<Dropdown>(true),
+                Has.None.Matches<Dropdown>(d => d.name == "Device"), "Device dropdown");
+            Assert.That(background.GetComponentsInChildren<RectTransform>(true),
+                Has.None.Matches<RectTransform>(t => t.name == "TagFlow"), "tag flow");
+            Assert.That(background.GetComponentsInChildren<Button>(true),
+                Has.None.Matches<Button>(b => b.name == "AddTagButton"), "add-tag button");
+            Assert.That(background.GetComponentsInChildren<Text>(true),
+                Has.None.Matches<Text>(t => t.name == "QueryLabel"), "query label");
 
             // teardown
             await Click("CloseButton");
@@ -1528,7 +1042,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheAddTagButtonLabelIsPlusSign()
+        public async Task Shown_TheQueryInputIs350Wide()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1536,9 +1050,29 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var addButtonResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "AddTagButton"), interactable: true);
-            Assert.That(addButtonResult.GameObject.GetComponentInChildren<Text>().text, Is.EqualTo("+"));
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var queryField = await FindInputFieldAsync("Query");
+            Assert.That(queryField.GetComponent<RectTransform>().rect.width, Is.EqualTo(350f).Within(0.5f));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheConditionsButtonLabelReadsConditions()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var conditionsButton = await FindButtonAsync("ConditionsButton");
+            Assert.That(conditionsButton.GetComponentInChildren<Text>().text, Is.EqualTo("Conditions"));
 
             // teardown
             await Click("CloseButton");
@@ -1548,7 +1082,7 @@ namespace Ukai.UI
         [TestCase(false)]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickAddTagButton_ShowsTheAddTagDialog(bool hasBackend)
+        public async Task ClickConditionsButton_ShowsTheConditionsDialog(bool hasBackend)
         {
             if (hasBackend)
             {
@@ -1560,14 +1094,14 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            await Click("AddTagButton");
+            await Click("ConditionsButton");
             await Awaitable.NextFrameAsync();
 
-            // AddButton is non-interactable on open with blank input (TagRules.CanAdd), so its
-            // presence -- not its interactable state -- is what proves the dialog opened.
-            var addButtonResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "AddButton"), reachable: false);
-            Assert.That(addButtonResult.GameObject, Is.Not.Null, "AddTagDialog should be displayed");
+            // OkButton is unique to ConditionsDialog once the conditions/search date fields moved out
+            // of DownloadDialog, so its presence -- not its interactable state -- proves the dialog opened.
+            var okButtonResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "OkButton"), reachable: false);
+            Assert.That(okButtonResult.GameObject, Is.Not.Null, "ConditionsDialog should be displayed");
 
             // teardown
             await Click("CancelButton");
@@ -1578,7 +1112,85 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task TagAddedFromTheAddTagDialog_TheTagIsDisplayedInTheFlow()
+        public async Task BackendNotSet_TheConditionsButtonIsInteractable()
+        {
+            // _config.Backend is left unset (SetUp default).
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var conditionsResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "ConditionsButton"), interactable: true);
+            Assert.That(conditionsResult.GameObject, Is.Not.Null, "ConditionsButton should be interactable");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsDialogOpened_TheDeviceDropdownShowsAllPlusTheFetchedDeviceNames()
+        {
+            var spyBackend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { ("device-1", "Alice"), ("device-2", "Bob") },
+            };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+
+            var deviceDropdown = (await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                .GetComponent<Dropdown>();
+            Assert.That(deviceDropdown.options.Select(o => o.text), Is.EqualTo(new[] { "All", "Alice", "Bob" }));
+
+            // teardown
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsDialogOpen_TheDownloadDialogButtonsAreNotInteractable()
+        {
+            var metadata = CreateSearchResultMetadata("device-1", "Found Capture");
+            var spyBackend = new SpyBackend { SearchResult = new[] { metadata } };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+            await ToggleResultRowAsync(metadata);
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That((await FindButtonAsync("SearchButton")).interactable, Is.False, "SearchButton");
+            Assert.That((await FindButtonAsync("ConditionsButton")).interactable, Is.False, "ConditionsButton");
+            Assert.That((await FindButtonAsync("SelectAllButton")).interactable, Is.False, "SelectAllButton");
+            Assert.That((await FindButtonAsync("DeselectAllButton")).interactable, Is.False, "DeselectAllButton");
+            Assert.That((await FindButtonAsync("DownloadButton")).interactable, Is.False, "DownloadButton");
+            Assert.That((await FindButtonAsync("CloseButton")).interactable, Is.False, "CloseButton");
+
+            // teardown
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsDialogOpenedForTheFirstTime_TheConditionFieldsAreEmpty()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1586,19 +1198,145 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            await AddTagViaDialogAsync("regression");
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
 
+            var fromField = await FindInputFieldAsync("FromDate");
+            var toField = await FindInputFieldAsync("ToDate");
+            var deviceDropdown = (await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                .GetComponent<Dropdown>();
+            // TagFlow is unique to ConditionsDialog now, so its own children are the only tag cells
+            // that can exist while the dialog is open.
+            var tagFlow = (await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(RectTransform), "TagFlow"), reachable: false)).GameObject;
+
+            Assert.That(fromField.text, Is.Empty, "from-date field");
+            Assert.That(toField.text, Is.Empty, "to-date field");
+            Assert.That(deviceDropdown.options[deviceDropdown.value].text, Is.EqualTo("All"), "device selection");
+            Assert.That(tagFlow.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tag:")),
+                Is.Empty, "no tag cell should be displayed");
+
+            // teardown
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsApplied_TheQueryInputShowsThoseConditionsAsSearchSyntax()
+        {
+            var spyBackend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { ("device-1", "Alice") },
+            };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "2026/01/02");
+            await TextInput("ToDate", "2026/01/03");
+            var deviceDropdown = (await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                .GetComponent<Dropdown>();
+            deviceDropdown.value = 1; // "Alice"
+            await Awaitable.NextFrameAsync();
+            await AddTagViaDialogAsync("regression");
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
+            var queryField = await FindInputFieldAsync("Query");
+            Assert.That(queryField.text, Is.EqualTo("from:2026/01/02 to:2026/01/03 device:device-1 tag:regression"));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsAppliedWhileTheQueryInputAlreadyHasText_TheQueryInputShowsOnlyTheAppliedConditions()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "leftover text");
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "2026/01/02");
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
+            var queryField = await FindInputFieldAsync("Query");
+            Assert.That(queryField.text, Is.EqualTo("from:2026/01/02"));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsDialogReopenedAfterApplying_TheFieldsShowTheAppliedConditions()
+        {
+            var spyBackend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { ("device-1", "Alice") },
+            };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "2026/01/02");
+            await TextInput("ToDate", "2026/01/03");
+            var deviceDropdown = (await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                .GetComponent<Dropdown>();
+            deviceDropdown.value = 1; // "Alice"
+            await Awaitable.NextFrameAsync();
+            await AddTagViaDialogAsync("regression");
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+
+            var fromField = await FindInputFieldAsync("FromDate");
+            var toField = await FindInputFieldAsync("ToDate");
+            var reopenedDeviceDropdown = (await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                .GetComponent<Dropdown>();
             var tag = await FindTagButtonAsync("regression");
-            Assert.That(tag, Is.Not.Null);
+
+            Assert.That(fromField.text, Is.EqualTo("2026/01/02"), "from-date field");
+            Assert.That(toField.text, Is.EqualTo("2026/01/03"), "to-date field");
+            Assert.That(reopenedDeviceDropdown.options[reopenedDeviceDropdown.value].text, Is.EqualTo("Alice"),
+                "device selection");
+            Assert.That(tag, Is.Not.Null, "tag cell");
 
             // teardown
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
             await Click("CloseButton");
         }
 
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchTag_NoConfirmDialogIsShown()
+        public async Task ConditionsCancelled_TheQueryInputTextIsUnchanged()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1606,22 +1344,15 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            await AddTagViaDialogAsync("regression");
-            await Click("Tag:regression");
+            await TextInput("Query", "keep me");
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "2026/01/02");
+            await Click("CancelButton");
             await Awaitable.NextFrameAsync();
 
-            Exception? caughtEx = null;
-            try
-            {
-                await new GameObjectFinder(0.2D).FindByMatcherAsync(
-                    new ComponentMatcher(typeof(Button), "ConfirmButton"), interactable: true);
-            }
-            catch (TimeoutException ex)
-            {
-                caughtEx = ex;
-            }
-
-            Assert.That(caughtEx, Is.Not.Null, "removing a search tag should not ask for confirmation");
+            var queryField = await FindInputFieldAsync("Query");
+            Assert.That(queryField.text, Is.EqualTo("keep me"));
 
             // teardown
             await Click("CloseButton");
@@ -1630,7 +1361,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchTag_TheTagIsNoLongerDisplayed()
+        public async Task ConditionsDialogReopenedAfterCancelling_TheFieldsShowTheLastAppliedConditions()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1638,31 +1369,34 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            await AddTagViaDialogAsync("regression");
-            await Click("Tag:regression");
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "2026/01/02");
+            await Click("OkButton");
             await Awaitable.NextFrameAsync();
 
-            Exception? caughtEx = null;
-            try
-            {
-                await new GameObjectFinder(0.2D).FindByMatcherAsync(
-                    new ComponentMatcher(typeof(Button), "Tag:regression"), reachable: false);
-            }
-            catch (TimeoutException ex)
-            {
-                caughtEx = ex;
-            }
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "2026/09/09"); // edited, then discarded via Cancel
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
 
-            Assert.That(caughtEx, Is.Not.Null, "the clicked search tag should no longer be displayed");
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+
+            var fromField = await FindInputFieldAsync("FromDate");
+            Assert.That(fromField.text, Is.EqualTo("2026/01/02"));
 
             // teardown
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
             await Click("CloseButton");
         }
 
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task SearchWithTags_PassesThoseTagsToTheBackendSearch()
+        public async Task ClickSearch_PassesTheQueryInputTextToTheBackendSearch()
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
@@ -1671,76 +1405,20 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            await AddTagViaDialogAsync("regression");
+            await TextInput("Query", "from:2026/01/02 tag:regression keyword");
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.CapturedSearchQuery?.Tags, Is.EquivalentTo(new[] { "regression" }));
+            Assert.That(spyBackend.CapturedSearchQuery, Is.EqualTo("from:2026/01/02 tag:regression keyword"));
 
             // teardown
             await Click("CloseButton");
         }
 
         [Test]
+        [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task SearchWithoutTags_PassesAnEmptyTagListToTheBackendSearch()
-        {
-            var spyBackend = new SpyBackend();
-            _config.Backend = spyBackend;
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(spyBackend.CapturedSearchQuery?.Tags, Is.Empty);
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CommunicationInProgress_TagCellsAndTheAddTagButtonAreNotInteractable()
-        {
-            var spyBackend = new SpyBackend { SearchGate = new UniTaskCompletionSource() };
-            _config.Backend = spyBackend;
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await AddTagViaDialogAsync("regression");
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            var tagResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "Tag:regression"), reachable: false);
-            Assert.That(tagResult.GameObject.GetComponent<Button>().interactable, Is.False,
-                "tag cell should be non-interactable while communicating");
-            var addButtonResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "AddTagButton"), reachable: false);
-            Assert.That(addButtonResult.GameObject.GetComponent<Button>().interactable, Is.False,
-                "add-tag button should be non-interactable while communicating");
-
-            // teardown
-            spyBackend.SearchGate!.TrySetResult();
-            await Awaitable.NextFrameAsync();
-            await Click("CloseButton");
-        }
-
-        // 8, not the pre-cap 6: the tag flow no longer grows the dialog past
-        // TagFlowMetrics.Default.MaxVisibleRows (3 rows) -- it scrolls inside TagFlowScroll instead --
-        // so the interesting condition is "more flow rows than the viewport shows at once". At the
-        // ~165px cell width these tag names produce (two cells per 340-unit row), 8 tags wrap to
-        // 4 rows plus the row holding the add button, comfortably past the 3-row cap.
-        private const int OverflowingTagCount = 8;
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task MoreSearchTagsThanTheTagAreaShowsAtOnce_LayoutIsCorrect()
+        public async Task QueryInputContainsAnUnparseableDateValue_TheSearchButtonIsInteractable()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1748,66 +1426,11 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var tags = CreateManyTags(OverflowingTagCount);
-            foreach (var tag in tags)
-            {
-                await AddTagViaDialogAsync(tag);
-            }
-
-            Canvas.ForceUpdateCanvases();
+            await TextInput("Query", "from:2026-01-02");
             await Awaitable.NextFrameAsync();
 
-            var bgResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
-            var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
-            var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
-
-            // Only the cells intersecting the tag scroll viewport are visible; cells scrolled past it
-            // are masked, so geometric assertions on them would test nothing the user can see.
-            var tagScrollRect = await FindLocalRectAsync(typeof(ScrollRect), "TagFlowScroll", bgRt);
-            var flowRects = new List<(string Name, Rect Rect)>();
-            foreach (var tag in tags)
-            {
-                var tagRt = (await FindTagButtonAsync(tag, interactable: false)).GetComponent<RectTransform>();
-                var tagRect = UiLayoutUtils.GetLocalRect(tagRt, bgRt);
-                if (tagRect.Overlaps(tagScrollRect))
-                {
-                    flowRects.Add(($"tag cell '{tag}'", tagRect));
-                }
-            }
-
-            Assume.That(flowRects, Is.Not.Empty, "at least one tag cell should be visible in the tag area");
-
-            flowRects.Add(("add-tag button", await FindLocalRectAsync(typeof(Button), "AddTagButton", bgRt)));
-
-            foreach (var flow in flowRects)
-            {
-                Assert.That(UiLayoutUtils.IsWithin(flow.Rect, bgRect), Is.True,
-                    $"{flow.Name} must fit within the dialog background");
-            }
-
-            foreach (var (componentType, name) in new[]
-                     {
-                         (typeof(Button), "SearchButton"), (typeof(Button), "SelectAllButton"),
-                         (typeof(Button), "DeselectAllButton"), (typeof(ScrollRect), "ResultsScroll"),
-                         (typeof(Button), "DownloadButton"), (typeof(Button), "CloseButton"),
-                     })
-            {
-                var belowRect = await FindLocalRectAsync(componentType, name, bgRt);
-                Assert.That(UiLayoutUtils.IsWithin(belowRect, bgRect), Is.True,
-                    $"'{name}' must fit within the dialog background");
-                foreach (var flow in flowRects)
-                {
-                    Assert.That(flow.Rect.Overlaps(belowRect), Is.False,
-                        $"{flow.Name} must not overlap '{name}'");
-                }
-            }
-
-            var canvasResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Canvas), "UkaiCanvas"), reachable: false);
-            var canvasRt = canvasResult.GameObject.GetComponent<RectTransform>();
-            Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(bgRt, canvasRt), canvasRt.rect), Is.True,
-                "the dialog background must still fit within the canvas");
+            var searchButton = await FindButtonAsync("SearchButton");
+            Assert.That(searchButton.interactable, Is.True);
 
             // teardown
             await Click("CloseButton");
@@ -1816,9 +1439,9 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "After running this test, verify the screenshots from the following perspectives: tag cells render inside the scrollable tag area with the \"+\" add-tag button at the end of the last tag row; once the tags exceed the visible tag rows the area scrolls instead of growing and draws a scrollbar; the controls below the tag area stay in place; tag text/background contrast; typography consistent with the other dialog controls")]
+            "After running this test, verify the screenshots from the following perspectives: the conditions dialog is drawn fully on screen above the download dialog, the download dialog behind it is dimmed by the scrim and its controls render as disabled, no element of the two dialogs is clipped, text/background contrast and typography consistent between the two dialogs")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task WithSearchTags_RendersTheTagFlow()
+        public async Task ConditionsDialogOpen_RendersTheConditionsDialogOverTheDownloadDialog()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1826,16 +1449,15 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            // More tags than the tag area shows at once, so the screenshot captures the scrolling state.
-            foreach (var tag in CreateManyTags(OverflowingTagCount))
-            {
-                await AddTagViaDialogAsync(tag);
-            }
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
 
             Canvas.ForceUpdateCanvases();
             await ScreenshotHelper.TakeScreenshotAsync();
 
             // teardown
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
             await Click("CloseButton");
         }
     }

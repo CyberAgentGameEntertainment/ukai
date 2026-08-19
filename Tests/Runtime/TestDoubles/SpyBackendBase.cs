@@ -33,7 +33,7 @@ namespace Ukai.TestDoubles
         public IReadOnlyList<string>? RegisteredTagCandidates { get; private set; }
         public Exception? RegisterTagCandidatesAsyncException { get; set; }
 
-        public override UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+        public override UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
             CancellationToken cancellationToken = default) =>
             UniTask.FromResult<IReadOnlyList<Metadata>>(Array.Empty<Metadata>());
 
