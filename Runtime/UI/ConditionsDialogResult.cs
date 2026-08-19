@@ -25,8 +25,8 @@ namespace Ukai.UI
             Conditions = conditions;
         }
 
-        internal static ConditionsDialogResult Cancelled() => default;
+        internal static ConditionsDialogResult Cancelled() => new(false, null);
 
-        internal static ConditionsDialogResult Applied(SearchQuery conditions) => default;
+        internal static ConditionsDialogResult Applied(SearchQuery conditions) => new(true, conditions);
     }
 }

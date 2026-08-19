@@ -11,7 +11,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Backends;
 using Ukai.Datastore;
-using Ukai.Internals;
 using Ukai.UI.Common;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,28 +22,21 @@ using Object = UnityEngine.Object;
 namespace Ukai.UI
 {
     /// <summary>
-    /// Fetches the device name map, searches the backend by text/device/tags/date range, and downloads
-    /// every checked capture data row.
+    /// Fetches the device name map, searches the backend by a search-syntax query string, and downloads
+    /// every checked capture data row. Date range, device, and tag conditions are edited in the nested
+    /// <see cref="ConditionsDialog"/> and folded into the query text on OK.
     /// </summary>
     internal sealed class DownloadDialog : IDisposable
     {
-        private const string AllDevicesLabel = "All";
-
-        // Pale red so the black field text stays legible against the invalid state.
-        private static readonly Color InvalidDateColor = new(1f, 0.75f, 0.75f);
-
         private readonly GameObject _dialogRoot;
-        private readonly Dropdown _deviceDropdown = null!;
         private readonly InputField _queryInputField = null!;
-        private readonly InputField _fromDateInputField = null!;
-        private readonly InputField _toDateInputField = null!;
+        private readonly Button _conditionsButton = null!;
         private readonly Button _searchButton = null!;
         private readonly Button _downloadButton = null!;
         private readonly Button _closeButton = null!;
         private readonly Button _selectAllButton = null!;
         private readonly Button _deselectAllButton = null!;
         private readonly ListView _resultsListView;
-        private readonly Color _dateFieldNormalColor;
 
         private readonly Config _config;
         private readonly bool _hasBackend;
@@ -55,8 +47,9 @@ namespace Ukai.UI
 
         private IReadOnlyList<Metadata> _searchResults = Array.Empty<Metadata>();
 
-        private readonly List<string> _searchTags = new();
-        private readonly TagFlow _tagFlow;
+        // Remembers the last OK'd ConditionsDialog conditions so reopening it pre-populates from there
+        // rather than always starting blank.
+        private SearchQuery _lastConditions = new();
 
         public DownloadDialog(Config config)
         {
@@ -67,31 +60,12 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DownloadDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var dropdown in _dialogRoot.GetComponentsInChildren<Dropdown>())
-            {
-                switch (dropdown.name)
-                {
-                    case "Device":
-                        _deviceDropdown = dropdown;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Dropdown: {dropdown.name}");
-                        break;
-                }
-            }
-
             foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
             {
                 switch (inputField.name)
                 {
                     case "Query":
                         _queryInputField = inputField;
-                        break;
-                    case "FromDate":
-                        _fromDateInputField = inputField;
-                        break;
-                    case "ToDate":
-                        _toDateInputField = inputField;
                         break;
                     default:
                         Debug.LogError($"Unknown InputField: {inputField.name}");
@@ -103,6 +77,9 @@ namespace Ukai.UI
             {
                 switch (button.name)
                 {
+                    case "ConditionsButton":
+                        _conditionsButton = button;
+                        break;
                     case "SearchButton":
                         _searchButton = button;
                         break;
@@ -124,23 +101,11 @@ namespace Ukai.UI
                 }
             }
 
-            // Captured once from the prefab so OnDateTextChanged can restore it as a single stored color.
-            _dateFieldNormalColor = _fromDateInputField.image!.color;
-            _fromDateInputField.onValueChanged.AddListener(_ => OnDateTextChanged(_fromDateInputField));
-            _toDateInputField.onValueChanged.AddListener(_ => OnDateTextChanged(_toDateInputField));
-
             _resultsListView = ListView.AttachTo(_dialogRoot, "ResultsScroll");
             _resultsListView.CheckedChanged = RefreshButtons;
             _selectAllButton.onClick.AddListener(() => _resultsListView.SetAllChecked(true));
             _deselectAllButton.onClick.AddListener(() => _resultsListView.SetAllChecked(false));
 
-            // Built after the three name-scan loops above: TagFlow instantiates its own "AddTagButton"
-            // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
-            // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
-            _tagFlow = TagFlow.AttachTo(_dialogRoot);
-            _tagFlow.Render(_searchTags);
-
-            DrawDeviceDropdown();
             SetButtonsInteractable(true);
         }
 
@@ -152,7 +117,6 @@ namespace Ukai.UI
             }
 
             _resultsListView.Dispose();
-            _tagFlow.Dispose();
             Object.Destroy(_dialogRoot);
         }
 
@@ -160,15 +124,8 @@ namespace Ukai.UI
         {
             var completionSource = new UniTaskCompletionSource<DownloadDialogResult>();
 
-            // Unlike MetadataDialog's assigned-tag removal, a search tag is a filter criterion, not
-            // captured data -- removing it is inconsequential, so no ConfirmDialog is shown.
-            _tagFlow.TagClicked = tag =>
-            {
-                _searchTags.Remove(tag);
-                _tagFlow.Render(_searchTags);
-            };
-            _tagFlow.AddRequested = () =>
-                AddTagDialog.ShowAndApplyAsync(_config, _searchTags, _tagFlow, cancellationToken).Forget();
+            _conditionsButton.onClick.RemoveAllListeners();
+            _conditionsButton.onClick.AddListener(() => HandleConditionsAsync(cancellationToken).Forget());
 
             _searchButton.onClick.RemoveAllListeners();
             _searchButton.onClick.AddListener(() => HandleSearchAsync(cancellationToken).Forget());
@@ -220,18 +177,36 @@ namespace Ukai.UI
             }
             finally
             {
-                DrawDeviceDropdown();
                 SetButtonsInteractable(true);
             }
         }
 
-        private void DrawDeviceDropdown()
+        private async UniTaskVoid HandleConditionsAsync(CancellationToken cancellationToken)
         {
-            _deviceDropdown.ClearOptions();
-            var options = new List<string> { AllDevicesLabel };
-            options.AddRange(_deviceNameMap.Select(entry => entry.DeviceName));
-            _deviceDropdown.AddOptions(options);
-            _deviceDropdown.RefreshShownValue();
+            SetButtonsInteractable(false);
+            try
+            {
+                using var dialog = new ConditionsDialog(_config);
+                var result = await dialog.ShowDialogAsync(_lastConditions, _deviceNameMap, cancellationToken);
+                if (result.IsApplied)
+                {
+                    _lastConditions = result.Conditions!;
+                    _queryInputField.text = _lastConditions.ToQueryString();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // silently exit on cancellation
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                await ErrorDialog.ShowAsync(_config, "Failed to set search conditions.", e, cancellationToken);
+            }
+            finally
+            {
+                SetButtonsInteractable(true);
+            }
         }
 
         private async UniTaskVoid HandleSearchAsync(CancellationToken cancellationToken)
@@ -299,14 +274,6 @@ namespace Ukai.UI
             }
         }
 
-        private void OnDateTextChanged(InputField field)
-        {
-            field.image!.color = DateRangeRules.IsBlankOrValidDate(field.text)
-                ? _dateFieldNormalColor
-                : InvalidDateColor;
-            RefreshButtons();
-        }
-
         private void SetButtonsInteractable(bool interactable)
         {
             _interactable = interactable;
@@ -317,15 +284,14 @@ namespace Ukai.UI
         {
             // Opened directly from a menu now, so Backend may be unset. Search would NRE via
             // _config.Backend! in HandleSearchAsync, so keep it disabled in that case; Download is
-            // disabled alongside it because without a search there is nothing to download.
-            _searchButton.interactable = _interactable && _hasBackend &&
-                                         DateRangeRules.IsValidRange(_fromDateInputField.text,
-                                             _toDateInputField.text);
+            // disabled alongside it because without a search there is nothing to download. Conditions
+            // needs no backend -- it only edits the query text -- so it is gated on _interactable alone.
+            _searchButton.interactable = _interactable && _hasBackend;
+            _conditionsButton.interactable = _interactable;
             _downloadButton.interactable = _interactable && _hasBackend && _resultsListView.CheckedCount > 0;
             _selectAllButton.interactable = _interactable;
             _deselectAllButton.interactable = _interactable;
             _closeButton.interactable = _interactable;
-            _tagFlow.SetInteractable(_interactable);
         }
     }
 }

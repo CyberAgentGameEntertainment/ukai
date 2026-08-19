@@ -6,6 +6,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using Ukai.Internals;
 
 namespace Ukai.Backends
@@ -56,12 +58,147 @@ namespace Ukai.Backends
         /// or an unrecognized key, is treated as free text. Bare tokens join into <see cref="Text"/>.
         /// </summary>
         /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
-        public static SearchQuery Parse(string? query) => null!;
+        public static SearchQuery Parse(string? query)
+        {
+            if (string.IsNullOrEmpty(query))
+            {
+                return new SearchQuery();
+            }
+
+            string? deviceUniqueIdentifier = null;
+            var tags = new List<string>();
+            var bareTokens = new List<string>();
+            DateTime? from = null;
+            DateTime? to = null;
+
+            foreach (var (value, startedQuoted) in Tokenize(query))
+            {
+                var colonIndex = startedQuoted ? -1 : value.IndexOf(':');
+                if (colonIndex >= 0)
+                {
+                    var key = value[..colonIndex];
+                    var keyValue = value[(colonIndex + 1)..];
+                    switch (key)
+                    {
+                        case "from":
+                            from = ParseDateTokenValue(value, keyValue);
+                            continue;
+                        case "to":
+                            to = ParseDateTokenValue(value, keyValue);
+                            continue;
+                        case "device":
+                            deviceUniqueIdentifier = keyValue;
+                            continue;
+                        case "tag":
+                            tags.Add(keyValue);
+                            continue;
+                    }
+                }
+
+                bareTokens.Add(value);
+            }
+
+            return new SearchQuery(string.Join(" ", bareTokens), deviceUniqueIdentifier, tags, from, to);
+        }
 
         /// <summary>
         /// Formats this query back into the search syntax <see cref="Parse"/> accepts, in canonical
         /// order: from, to, device, tags, then text. Values containing whitespace are double-quoted.
         /// </summary>
-        public string ToQueryString() => null!;
+        public string ToQueryString()
+        {
+            var parts = new List<string>();
+
+            if (From != null)
+            {
+                parts.Add($"from:{From.Value.ToString(DateRangeRules.Format)}");
+            }
+
+            if (To != null)
+            {
+                parts.Add($"to:{To.Value.ToString(DateRangeRules.Format)}");
+            }
+
+            if (DeviceUniqueIdentifier != null)
+            {
+                parts.Add($"device:{QuoteIfNeeded(DeviceUniqueIdentifier)}");
+            }
+
+            parts.AddRange(Tags.Select(tag => $"tag:{QuoteIfNeeded(tag)}"));
+
+            if (Text.Length > 0)
+            {
+                parts.Add(QuoteIfNeeded(Text));
+            }
+
+            return string.Join(" ", parts);
+        }
+
+        /// <summary>An empty value means "no bound"; a non-empty unparseable value is rejected.</summary>
+        private static DateTime? ParseDateTokenValue(string token, string value)
+        {
+            if (value.Length == 0)
+            {
+                return null;
+            }
+
+            if (!DateRangeRules.TryParseDate(value, out var date))
+            {
+                throw new ArgumentException($"Invalid date in '{token}'; expected {DateRangeRules.Format}.");
+            }
+
+            return date;
+        }
+
+        private static string QuoteIfNeeded(string value) => value.Any(char.IsWhiteSpace) ? $"\"{value}\"" : value;
+
+        /// <summary>
+        /// Splits <paramref name="query"/> on whitespace, honoring double quotes so a quoted value may
+        /// contain whitespace (the quote characters themselves are stripped from the returned value).
+        /// An unterminated quote runs leniently to the end of the input rather than erroring.
+        /// </summary>
+        private static IEnumerable<(string Value, bool StartedQuoted)> Tokenize(string query)
+        {
+            var tokens = new List<(string, bool)>();
+            var i = 0;
+            while (i < query.Length)
+            {
+                while (i < query.Length && char.IsWhiteSpace(query[i]))
+                {
+                    i++;
+                }
+
+                if (i >= query.Length)
+                {
+                    break;
+                }
+
+                var startedQuoted = query[i] == '"';
+                var insideQuotes = false;
+                var value = new StringBuilder();
+                while (i < query.Length)
+                {
+                    var c = query[i];
+                    if (c == '"')
+                    {
+                        insideQuotes = !insideQuotes;
+                        i++;
+                        continue;
+                    }
+
+                    if (!insideQuotes && char.IsWhiteSpace(c))
+                    {
+                        break;
+                    }
+
+                    value.Append(c);
+                    i++;
+                }
+
+                tokens.Add((value.ToString(), startedQuoted));
+            }
+
+            return tokens;
+        }
     }
 }

@@ -65,9 +65,14 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public override UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
-            CancellationToken cancellationToken = default) =>
-            UniTask.FromResult<IReadOnlyList<Metadata>>(Array.Empty<Metadata>());
+        public override async UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
+            CancellationToken cancellationToken = default)
+        {
+            var parsedQuery = SearchQuery.Parse(query);
+            var querySpec = BigQuerySqlBuilder.BuildSearchCaptureData(_captureDataTablePath, parsedQuery);
+            var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
+            return rows.Select(row => DeserializeMetadata(row.GetString("metadata_raw_yaml")!)).ToList();
+        }
 
         /// <inheritdoc/>
         public override async UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
