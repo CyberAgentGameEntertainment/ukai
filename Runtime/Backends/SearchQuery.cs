@@ -48,5 +48,20 @@ namespace Ukai.Backends
             From = from?.Date;
             To = to?.Date;
         }
+
+        /// <summary>
+        /// Parses the search syntax: whitespace-separated tokens; <c>from:</c>/<c>to:</c> (yyyy/MM/dd),
+        /// <c>device:&lt;id&gt;</c>, repeatable <c>tag:&lt;value&gt;</c> (AND-matched); double-quote a
+        /// value containing whitespace (e.g. <c>tag:"foo bar"</c>). A token starting with a double quote,
+        /// or an unrecognized key, is treated as free text. Bare tokens join into <see cref="Text"/>.
+        /// </summary>
+        /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
+        public static SearchQuery Parse(string? query) => null!;
+
+        /// <summary>
+        /// Formats this query back into the search syntax <see cref="Parse"/> accepts, in canonical
+        /// order: from, to, device, tags, then text. Values containing whitespace are double-quoted.
+        /// </summary>
+        public string ToQueryString() => null!;
     }
 }

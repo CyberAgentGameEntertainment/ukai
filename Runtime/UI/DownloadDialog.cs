@@ -239,17 +239,8 @@ namespace Ukai.UI
             SetButtonsInteractable(false);
             try
             {
-                var deviceUniqueIdentifier = _deviceDropdown.value == 0
-                    ? null
-                    : _deviceNameMap[_deviceDropdown.value - 1].DeviceUniqueIdentifier;
-
-                // A blank date field means "no bound": the Search gate (RefreshButtons) guarantees a
-                // non-blank field parses, so a failed parse here can only be a blank field.
-                _searchResults = await _config.Backend!.SearchAsync(
-                    new SearchQuery(_queryInputField.text, deviceUniqueIdentifier, _searchTags,
-                        DateRangeRules.TryParseDate(_fromDateInputField.text, out var from) ? from : null,
-                        DateRangeRules.TryParseDate(_toDateInputField.text, out var to) ? to : null),
-                    cancellationToken);
+                _searchResults =
+                    await _config.Backend!.SearchAsync(_queryInputField.text, cancellationToken);
 
                 // (DeviceUniqueIdentifier, CaptureDateTime) is the backend's row identity, so the row
                 // name composed from both is structurally unique. Render clears all checks and fires

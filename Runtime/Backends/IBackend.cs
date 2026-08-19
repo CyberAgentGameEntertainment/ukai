@@ -24,10 +24,12 @@ namespace Ukai.Backends
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Searches metadata on the backend.
-        /// Interpretation of <paramref name="query"/>'s text is implementation-defined; tags are AND-matched.
+        /// Searches metadata on the backend. <paramref name="query"/> uses the search syntax (see
+        /// <see cref="SearchQuery.Parse"/>): whitespace-separated tokens; <c>from:</c>/<c>to:</c>
+        /// (yyyy/MM/dd), <c>device:&lt;id&gt;</c>, repeatable <c>tag:&lt;value&gt;</c> (AND-matched),
+        /// double quotes for values containing whitespace; bare tokens are free text.
         /// </summary>
-        UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+        UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
             CancellationToken cancellationToken = default);
 
         /// <summary>

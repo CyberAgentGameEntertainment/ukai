@@ -103,7 +103,7 @@ namespace Ukai.Backends
         }
 
         /// <inheritdoc/>
-        public abstract UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+        public abstract UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
             CancellationToken cancellationToken = default);
 
         /// <inheritdoc/>
