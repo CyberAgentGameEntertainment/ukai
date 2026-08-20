@@ -56,6 +56,9 @@ namespace Ukai.UI
             _config = new Config
                 { TagCandidates = new TagCandidateCache() }; // isolate from the process-wide Shared instance
             _config.FilePath = PathHelper.CreateTemporaryFilePath("yaml");
+            // CaptureDataTransfer.UploadAsync reads this file for real when Uploaded is false, so a
+            // reserved-but-empty path (as PathHelper leaves it) would throw FileNotFoundException.
+            File.WriteAllText(_config.FilePath, "---\n!NoteAction\n");
         }
 
         [TearDown]
@@ -64,6 +67,10 @@ namespace Ukai.UI
             _sut?.Dispose();
             _sut = null;
             UkaiCanvas.DisposeInstance();
+
+            if (File.Exists(_config.FilePath)) File.Delete(_config.FilePath);
+            var metaPath = Config.GetMetadataPath(_config.FilePath);
+            if (File.Exists(metaPath)) File.Delete(metaPath);
         }
 
         private static async UniTask Click(string name)
@@ -303,7 +310,7 @@ namespace Ukai.UI
             await Click("SaveButton");
             await resultTask;
 
-            Assert.That(spyBackend.WasUploadAsyncCalled, Is.True);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True);
         }
 
         [Test]
@@ -411,7 +418,7 @@ namespace Ukai.UI
             await Click("ConfirmButton");
             await resultTask;
 
-            Assert.That(spyBackend.WasUploadAsyncCalled, Is.True);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True);
         }
 
         [Test]
@@ -433,7 +440,7 @@ namespace Ukai.UI
             await Click("DismissButton");
             await resultTask;
 
-            Assert.That(spyBackend.WasUploadAsyncCalled, Is.False);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.False);
         }
 
         [Test]
@@ -479,7 +486,7 @@ namespace Ukai.UI
             await Click("SaveButton");
             await resultTask;
 
-            Assert.That(spyBackend.WasUploadAsyncCalled, Is.False);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.False);
         }
 
         [Test]
@@ -525,7 +532,7 @@ namespace Ukai.UI
             await Click("SaveAndReplayButton");
             await resultTask;
 
-            Assert.That(spyBackend.WasUploadAsyncCalled, Is.True);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True);
         }
 
         [Test]
@@ -533,7 +540,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task UploadFails_LogsErrorAndReturnsSave()
         {
-            var spyBackend = new SpyBackend { UploadAsyncException = new BackendException("upload failed") };
+            var spyBackend = new SpyBackend { UploadCaptureDataAsyncException = new BackendException("upload failed") };
             _config.Backend = spyBackend;
             _metadata.CaptureConditions = new InitializeAction
                 { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };

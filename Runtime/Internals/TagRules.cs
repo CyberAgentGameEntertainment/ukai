@@ -12,7 +12,7 @@ namespace Ukai.Internals
 {
     /// <summary>
     /// Pure tag normalization/filtering rules shared by <see cref="Ukai.Backends.SearchQuery"/>,
-    /// <see cref="Ukai.Backends.BackendBase"/>, and the tag-editing UI (<c>MetadataDialog</c>, <c>AddTagDialog</c>).
+    /// <see cref="CaptureDataTransfer"/>, and the tag-editing UI (<c>MetadataDialog</c>, <c>AddTagDialog</c>).
     /// </summary>
     internal static class TagRules
     {

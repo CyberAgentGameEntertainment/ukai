@@ -16,7 +16,7 @@ namespace Ukai.Internals.Serialization
 {
     /// <summary>
     /// Builds the <see cref="YamlSerializerOptions"/> shared by <see cref="Config"/> and
-    /// <see cref="MetadataYamlSerializer"/>.
+    /// <see cref="Ukai.Datastore.MetadataYamlSerializer"/>.
     /// </summary>
     internal static class SerializerOptionsFactory
     {

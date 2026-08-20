@@ -23,7 +23,7 @@ namespace Ukai.Internals
         // NUnit's Assert.ThrowsAsync blocks the calling thread while awaiting the delegate's Task,
         // which deadlocks under Unity's SynchronizationContext when the continuation needs to resume
         // on that same (blocked) thread. Awaiting directly in an async Task test method avoids the
-        // blocking wait entirely (see BackendBaseTest.CatchAsync for the same idiom).
+        // blocking wait entirely (see CaptureDataTransferTest.CatchAsync for the same idiom).
         private static async Task<TException?> CatchAsync<TException>(Func<UniTask> action)
             where TException : Exception
         {

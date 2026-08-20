@@ -260,7 +260,7 @@ namespace Ukai.UI
                     }
                 }
 
-                await _config.Backend!.UploadAsync(_metadata, _config.FilePath, cancellationToken);
+                await CaptureDataTransfer.UploadAsync(_config.Backend!, _metadata, _config.FilePath, cancellationToken);
 
                 // Best-effort: mirrors what the backend now knows. GetAsync populates the cache first --
                 // Add() is a no-op on an unpopulated cache (the eventual fetch would already include

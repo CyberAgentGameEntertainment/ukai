@@ -67,6 +67,12 @@ namespace Ukai
         internal static string GetDownloadedDeviceDirectory(string deviceUniqueIdentifier) =>
             Path.Combine(BaseDirectory, deviceUniqueIdentifier);
 
+        /// <summary>
+        /// Returns <paramref name="captureDateTime"/> formatted as <see cref="CaptureTimestampFormat"/> (no extension).
+        /// </summary>
+        internal static string GetCaptureFileName(DateTime captureDateTime) =>
+            captureDateTime.ToString(CaptureTimestampFormat);
+
         // --- Capture properties ---
 
         /// <summary>

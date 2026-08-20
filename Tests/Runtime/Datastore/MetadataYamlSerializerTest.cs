@@ -6,10 +6,9 @@
 
 using System.Collections.Generic;
 using NUnit.Framework;
-using Ukai.Datastore;
 using Ukai.ReplayableActions;
 
-namespace Ukai.Internals.Serialization
+namespace Ukai.Datastore
 {
     [TestFixture]
     public class MetadataYamlSerializerTest

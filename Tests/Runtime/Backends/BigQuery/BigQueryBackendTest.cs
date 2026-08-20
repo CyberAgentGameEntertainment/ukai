@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -26,13 +25,6 @@ namespace Ukai.Backends.BigQuery
         private static BigQueryBackend CreateSystemUnderTest(FakeQueryExecutor executor) =>
             new(executor, ProjectId, DatasetId);
 
-        private static string CreateTempDirectory()
-        {
-            var directory = Path.Combine(Path.GetTempPath(), "ukai-bigquery-test-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(directory);
-            return directory;
-        }
-
         [Test]
         public async Task SearchAsync_ExecutorReturnsRows_ReturnsMetadataList()
         {
@@ -46,7 +38,7 @@ namespace Ukai.Backends.BigQuery
             };
             var sut = CreateSystemUnderTest(executor);
 
-            var result = await sut.SearchAsync("keyword");
+            var result = await sut.SearchAsync(new SearchQuery("keyword"));
 
             Assert.That(result.Count, Is.EqualTo(1));
             Assert.That(result[0].Title, Is.EqualTo("Found Capture"));
@@ -54,12 +46,15 @@ namespace Ukai.Backends.BigQuery
 
         [Test]
         [Category("Acceptance")]
-        public async Task SearchAsync_QueryWithEverySearchKey_BindsTheParsedCriteriaAsQueryParameters()
+        public async Task SearchAsync_QueryWithEverySearchCriterion_BindsTheCriteriaAsQueryParameters()
         {
             var executor = new FakeQueryExecutor();
             var sut = CreateSystemUnderTest(executor);
+            // SearchQuery.Parse is exercised on its own merits by SearchQueryTest; here it is only a
+            // convenient way to build a query with every criterion populated.
+            var query = SearchQuery.Parse("from:2026/01/02 to:2026/01/03 device:device-1 tag:regression tag:ios");
 
-            await sut.SearchAsync("from:2026/01/02 to:2026/01/03 device:device-1 tag:regression tag:ios");
+            await sut.SearchAsync(query);
 
             var parameters = executor.CapturedQuery.Parameters;
             Assert.That(parameters.Single(p => p.Name == "from_date_time").Value,
@@ -70,16 +65,6 @@ namespace Ukai.Backends.BigQuery
                 "device");
             Assert.That(parameters.Single(p => p.Name == "tags").Value, Is.EqualTo(new[] { "regression", "ios" }),
                 "tags");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        public void SearchAsync_QueryWithAnUnparseableDateValue_ThrowsArgumentException()
-        {
-            var executor = new FakeQueryExecutor();
-            var sut = CreateSystemUnderTest(executor);
-
-            Assert.ThrowsAsync<ArgumentException>(async () => await sut.SearchAsync("from:2026-01-02"));
         }
 
         [Test]
@@ -138,7 +123,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         [Test]
-        public async Task UploadAsync_WithCaptureData_IssuesInsertQueryToExecutor()
+        public async Task UploadCaptureDataAsync_WithCaptureData_IssuesInsertQueryToExecutor()
         {
             var executor = new FakeQueryExecutor();
             var sut = CreateSystemUnderTest(executor);
@@ -150,10 +135,8 @@ namespace Ukai.Backends.BigQuery
                     CaptureDateTime = new DateTime(2026, 1, 1),
                 },
             };
-            var yamlPath = Path.Combine(CreateTempDirectory(), "capture.yaml");
-            await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
 
-            await sut.UploadAsync(metadata, yamlPath);
+            await sut.UploadCaptureDataAsync(metadata, "title: Found Capture\n", "---\n!NoteAction\n");
 
             Assert.That(executor.WasCalled, Is.True);
             Assert.That(executor.CapturedQuery.Sql, Does.Contain("INSERT"));
@@ -232,14 +215,14 @@ namespace Ukai.Backends.BigQuery
             var executor = new FakeQueryExecutor();
             var sut = CreateSystemUnderTest(executor);
 
-            await sut.SearchAsync("tag:regression");
+            await sut.SearchAsync(new SearchQuery(tags: new[] { "regression" }));
 
             var parameter = executor.CapturedQuery.Parameters.Single(p => p.Name == "tags");
             Assert.That(parameter.Value, Is.EqualTo(new[] { "regression" }));
         }
 
         [Test]
-        public async Task DownloadAsync_ExecutorReturnsRow_SavesCaptureAndMetadataYamlFromRow()
+        public async Task FetchCaptureDataAsync_ExecutorReturnsRow_ReturnsTheCaptureAndMetadataYamlFromTheRow()
         {
             var executor = new FakeQueryExecutor
             {
@@ -253,26 +236,19 @@ namespace Ukai.Backends.BigQuery
                 },
             };
             var sut = CreateSystemUnderTest(executor);
-            var captureDateTime = new DateTime(2026, 1, 2, 3, 4, 5, 678);
             var metadata = new Metadata
             {
                 CaptureConditions = new InitializeAction
                 {
                     DeviceUniqueIdentifier = "device-1",
-                    CaptureDateTime = captureDateTime,
+                    CaptureDateTime = new DateTime(2026, 1, 2, 3, 4, 5, 678),
                 },
             };
-            var destinationDirectory = CreateTempDirectory();
 
-            await sut.DownloadAsync(metadata, destinationDirectory);
+            var (captureRawYaml, metadataRawYaml) = await sut.FetchCaptureDataAsync(metadata);
 
-            var expectedFileName = captureDateTime.ToString("yyyyMMddHHmmssfff");
-            var yamlPath = Path.Combine(destinationDirectory, expectedFileName + ".yaml");
-            var metaPath = Path.Combine(destinationDirectory, expectedFileName + ".meta");
-            Assert.That(File.Exists(yamlPath), Is.True);
-            Assert.That(await File.ReadAllTextAsync(yamlPath), Is.EqualTo("CAPTURE-YAML-BODY"));
-            Assert.That(File.Exists(metaPath), Is.True);
-            Assert.That(await File.ReadAllTextAsync(metaPath), Is.EqualTo("METADATA-YAML-BODY"));
+            Assert.That(captureRawYaml, Is.EqualTo("CAPTURE-YAML-BODY"));
+            Assert.That(metadataRawYaml, Is.EqualTo("METADATA-YAML-BODY"));
         }
     }
 }

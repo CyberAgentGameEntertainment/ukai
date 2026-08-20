@@ -11,6 +11,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Backends;
 using Ukai.Datastore;
+using Ukai.Internals;
 using Ukai.UI.Common;
 using UnityEngine;
 using UnityEngine.UI;
@@ -213,7 +214,7 @@ namespace Ukai.UI
             try
             {
                 _searchResults =
-                    await _config.Backend!.SearchAsync(_queryInputField.text, cancellationToken);
+                    await _config.Backend!.SearchAsync(SearchQuery.Parse(_queryInputField.text), cancellationToken);
 
                 // (DeviceUniqueIdentifier, CaptureDateTime) is the backend's row identity, so the row
                 // name composed from both is structurally unique. Render clears all checks and fires
@@ -254,7 +255,8 @@ namespace Ukai.UI
                 {
                     var destinationDirectory =
                         Config.GetDownloadedDeviceDirectory(metadata.CaptureConditions.DeviceUniqueIdentifier);
-                    await _config.Backend!.DownloadAsync(metadata, destinationDirectory, cancellationToken);
+                    await CaptureDataTransfer.DownloadAsync(_config.Backend!, metadata, destinationDirectory,
+                        cancellationToken);
                 }
             }
             catch (OperationCanceledException)

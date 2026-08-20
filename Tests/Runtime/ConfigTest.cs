@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System;
 using System.IO;
 using System.Text;
 using NUnit.Framework;
@@ -294,6 +295,18 @@ screenshot:
             var deserialized = sut.DeserializeFromString<Metadata>(yaml);
 
             Assert.That(deserialized.Tags, Is.EqualTo(new[] { "regression", "ios" }));
+        }
+
+        // --- GetCaptureFileName ---
+
+        [Test]
+        public void GetCaptureFileName_GivenDateTime_ReturnsTimestampFormat()
+        {
+            var dateTime = new DateTime(2026, 3, 4, 5, 6, 7, 89);
+
+            var actual = Config.GetCaptureFileName(dateTime);
+
+            Assert.That(actual, Is.EqualTo(dateTime.ToString("yyyyMMddHHmmssfff")));
         }
     }
 }

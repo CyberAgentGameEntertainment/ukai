@@ -12,25 +12,42 @@ using Ukai.Datastore;
 namespace Ukai.Backends
 {
     /// <summary>
-    /// Abstraction for a backend that stores and retrieves capture data and metadata.
+    /// Abstraction for a backend transport that stores and retrieves capture data and metadata.
+    /// Every method is a single round trip; Ukai's own rules (uploaded-flag control, local file layout,
+    /// tag-candidate registration, search-syntax parsing) live on the Ukai side, in the internal
+    /// <c>CaptureDataTransfer</c> orchestrator, not in implementations of this interface. A third-party
+    /// backend therefore only has to move data across the wire and back -- including, for
+    /// <see cref="SearchAsync"/>, converting <c>metadata_raw_yaml</c> rows to <see cref="Metadata"/> via
+    /// the public <see cref="MetadataYamlSerializer"/> rather than any Ukai-specific logic of its own.
     /// </summary>
     public interface IBackend
     {
         /// <summary>
-        /// Uploads capture data to the backend.
-        /// Metadata is always overwritten; the capture YAML body is uploaded only when not yet uploaded.
+        /// Sends capture data to the backend.
+        /// When <paramref name="captureRawYaml"/> is null, only metadata is sent (the caller has already
+        /// turned the uploaded flag on for a previously-uploaded capture).
         /// </summary>
-        UniTask UploadAsync(Metadata metadata, string? yamlFilePath = null,
+        /// <remarks>
+        /// Low-level transport call. UI code should not call this directly -- go through
+        /// <c>CaptureDataTransfer.UploadAsync</c>, which owns the uploaded-flag and local-file rules above.
+        /// </remarks>
+        UniTask UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml, string? captureRawYaml,
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Searches metadata on the backend. <paramref name="query"/> uses the search syntax (see
-        /// <see cref="SearchQuery.Parse"/>): whitespace-separated tokens; <c>from:</c>/<c>to:</c>
-        /// (yyyy/MM/dd), <c>device:&lt;id&gt;</c>, repeatable <c>tag:&lt;value&gt;</c> (AND-matched),
-        /// double quotes for values containing whitespace; bare tokens are free text.
+        /// Fetches the latest non-null capture YAML and the latest metadata YAML for <paramref name="metadata"/>.
         /// </summary>
-        UniTask<IReadOnlyList<Metadata>> SearchAsync(string query,
+        /// <remarks>
+        /// Low-level transport call. UI code should not call this directly -- go through
+        /// <c>CaptureDataTransfer.DownloadAsync</c>, which owns the downloaded-file layout rules above.
+        /// </remarks>
+        UniTask<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(Metadata metadata,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Searches metadata on the backend. Every criterion on <paramref name="query"/> is AND-matched.
+        /// </summary>
+        UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Fetches the shared tag-candidate vocabulary.
@@ -40,14 +57,7 @@ namespace Ukai.Backends
         /// <summary>
         /// Registers tags not yet in the shared vocabulary. Already-known tags are ignored.
         /// </summary>
-        UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Downloads the capture data body (YAML) and metadata, saving them under <paramref name="destinationDirectory"/>.
-        /// </summary>
-        UniTask DownloadAsync(Metadata metadata, string destinationDirectory,
-            CancellationToken cancellationToken = default);
+        UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Deletes the capture data and metadata from the backend.

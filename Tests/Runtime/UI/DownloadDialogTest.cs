@@ -532,8 +532,13 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             Assert.That(spyBackend.DownloadCalls, Has.Count.EqualTo(1), "download call count");
-            Assert.That(spyBackend.DownloadCalls[0].DestinationDirectory,
-                Is.EqualTo(Path.Combine(_baseDirectory, "device-1")), "destination directory");
+
+            var deviceDirectory = Path.Combine(_baseDirectory, "device-1");
+            var expectedFileName = metadata.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat);
+            Assert.That(File.Exists(Path.Combine(deviceDirectory, expectedFileName + ".yaml")), Is.True,
+                "capture yaml should be saved under the capture's device directory");
+            Assert.That(File.Exists(Path.Combine(deviceDirectory, expectedFileName + ".meta")), Is.True,
+                "metadata should be saved under the capture's device directory");
 
             // teardown
             await Click("CloseButton");
@@ -560,7 +565,7 @@ namespace Ukai.UI
             await Click("DownloadButton");
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.DownloadCalls.Select(c => c.Metadata),
+            Assert.That(spyBackend.DownloadCalls,
                 Is.EquivalentTo(new[] { metadataA, metadataB }));
 
             // teardown
@@ -598,7 +603,7 @@ namespace Ukai.UI
             spyBackend.DownloadGate!.TrySetResult();
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.DownloadCalls.Select(c => c.Metadata), Is.EqualTo(new[] { metadataA }));
+            Assert.That(spyBackend.DownloadCalls, Is.EqualTo(new[] { metadataA }));
 
             // teardown
             await Click("CloseButton");
@@ -614,7 +619,7 @@ namespace Ukai.UI
             var spyBackend = new SpyBackend
             {
                 SearchResult = new[] { metadataA, metadataB },
-                DownloadAsyncException = new BackendException("download failed"),
+                FetchCaptureDataAsyncException = new BackendException("download failed"),
             };
             _config.Backend = spyBackend;
             _sut?.Dispose();
@@ -632,7 +637,7 @@ namespace Ukai.UI
             await Click("DownloadButton");
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.DownloadCalls.Select(c => c.Metadata), Is.EqualTo(new[] { metadataA }));
+            Assert.That(spyBackend.DownloadCalls, Is.EqualTo(new[] { metadataA }));
 
             // teardown
             await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when download fails");
@@ -649,7 +654,7 @@ namespace Ukai.UI
             var spyBackend = new SpyBackend
             {
                 SearchResult = new[] { metadataA, metadataB },
-                DownloadAsyncException = new BackendException("download failed"),
+                FetchCaptureDataAsyncException = new BackendException("download failed"),
             };
             _config.Backend = spyBackend;
             _sut?.Dispose();
@@ -715,7 +720,7 @@ namespace Ukai.UI
             var spyBackend = new SpyBackend
             {
                 SearchResult = new[] { metadata },
-                DownloadAsyncException = new BackendException("download failed"),
+                FetchCaptureDataAsyncException = new BackendException("download failed"),
             };
             _config.Backend = spyBackend;
             _sut?.Dispose();
@@ -1147,7 +1152,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             var deviceDropdown = (await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                    new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
                 .GetComponent<Dropdown>();
             Assert.That(deviceDropdown.options.Select(o => o.text), Is.EqualTo(new[] { "All", "Alice", "Bob" }));
 
@@ -1204,7 +1209,7 @@ namespace Ukai.UI
             var fromField = await FindInputFieldAsync("FromDate");
             var toField = await FindInputFieldAsync("ToDate");
             var deviceDropdown = (await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                    new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
                 .GetComponent<Dropdown>();
             // TagFlow is unique to ConditionsDialog now, so its own children are the only tag cells
             // that can exist while the dialog is open.
@@ -1243,7 +1248,7 @@ namespace Ukai.UI
             await TextInput("FromDate", "2026/01/02");
             await TextInput("ToDate", "2026/01/03");
             var deviceDropdown = (await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                    new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
                 .GetComponent<Dropdown>();
             deviceDropdown.value = 1; // "Alice"
             await Awaitable.NextFrameAsync();
@@ -1303,7 +1308,7 @@ namespace Ukai.UI
             await TextInput("FromDate", "2026/01/02");
             await TextInput("ToDate", "2026/01/03");
             var deviceDropdown = (await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                    new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
                 .GetComponent<Dropdown>();
             deviceDropdown.value = 1; // "Alice"
             await Awaitable.NextFrameAsync();
@@ -1317,7 +1322,7 @@ namespace Ukai.UI
             var fromField = await FindInputFieldAsync("FromDate");
             var toField = await FindInputFieldAsync("ToDate");
             var reopenedDeviceDropdown = (await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
+                    new ComponentMatcher(typeof(Dropdown), "Device"), reachable: false)).GameObject
                 .GetComponent<Dropdown>();
             var tag = await FindTagButtonAsync("regression");
 
@@ -1396,7 +1401,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearch_PassesTheQueryInputTextToTheBackendSearch()
+        public async Task ClickSearch_PassesTheParsedQueryInputToTheBackendSearch()
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
@@ -1409,7 +1414,13 @@ namespace Ukai.UI
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.CapturedSearchQuery, Is.EqualTo("from:2026/01/02 tag:regression keyword"));
+            // IBackend.SearchAsync now takes SearchQuery directly; the search-syntax parsing itself is
+            // SearchQueryTest's responsibility, so this only asserts the parsed criteria arrived intact.
+            var capturedQuery = spyBackend.CapturedSearchQuery;
+            Assert.That(capturedQuery, Is.Not.Null);
+            Assert.That(capturedQuery!.From, Is.EqualTo(new DateTime(2026, 1, 2)), "from");
+            Assert.That(capturedQuery.Tags, Is.EqualTo(new[] { "regression" }), "tags");
+            Assert.That(capturedQuery.Text, Is.EqualTo("keyword"), "free text");
 
             // teardown
             await Click("CloseButton");
@@ -1431,6 +1442,37 @@ namespace Ukai.UI
 
             var searchButton = await FindButtonAsync("SearchButton");
             Assert.That(searchButton.interactable, Is.True);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearchWithAnUnparseableDateValueInTheQuery_ShowsTheSearchErrorDialog()
+        {
+            // SearchQuery.Parse now runs at this call site (DownloadDialog.HandleSearchAsync), inside its
+            // existing try block, so a parse failure must still surface as this ErrorDialog rather than
+            // escaping the fire-and-forget UniTaskVoid.
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "from:2026-01-02");
+            await Awaitable.NextFrameAsync();
+
+            LogAssert.Expect(LogType.Exception, new Regex("ArgumentException"));
+
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when the query fails to parse");
+
+            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded),
+                "download dialog should remain open after a search parse failure");
 
             // teardown
             await Click("CloseButton");

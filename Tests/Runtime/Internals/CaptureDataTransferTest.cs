@@ -13,17 +13,16 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.RuntimeInternals;
-using Ukai.Backends;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Ukai
+namespace Ukai.Internals
 {
     [TestFixture]
-    public class BackendBaseTest
+    public class CaptureDataTransferTest
     {
         private string _yamlFilePath;
 
@@ -48,85 +47,65 @@ namespace Ukai
         public async Task UploadAsync_NotUploaded_SendsCaptureYamlBody()
         {
             var metadata = new Metadata { Uploaded = false };
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(sut.WasUploadCaptureDataAsyncCalled, Is.True);
-            Assert.That(sut.UploadedCaptureRawYaml, Is.Not.Null);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True);
+            Assert.That(spyBackend.UploadedCaptureRawYaml, Is.Not.Null);
         }
 
         [Test]
         public async Task UploadAsync_AlreadyUploaded_SendsNullCaptureYaml()
         {
             var metadata = new Metadata { Uploaded = true };
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(sut.WasUploadCaptureDataAsyncCalled, Is.True);
-            Assert.That(sut.UploadedCaptureRawYaml, Is.Null);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True);
+            Assert.That(spyBackend.UploadedCaptureRawYaml, Is.Null);
         }
 
         [Test]
-        public async Task UploadAsync_BeforeMetadataUpload_SetsUploadedFlagOn()
+        [Category("Acceptance")]
+        public async Task UploadAsync_NotUploaded_TheUploadedMetadataYamlReadsUploadedTrue()
         {
             var metadata = new Metadata { Uploaded = false };
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(sut.WasUploadCaptureDataAsyncCalled, Is.True);
-            Assert.That(sut.UploadedMetadata?.Uploaded, Is.True);
+            Assert.That(spyBackend.UploadedMetadataRawYaml, Is.Not.Null);
+            var deserialized = MetadataYamlSerializer.Deserialize(spyBackend.UploadedMetadataRawYaml!);
+            Assert.That(deserialized.Uploaded, Is.True);
         }
 
         [Test]
         public async Task UploadAsync_Success_OverwritesLocalMetadataWithUploadedOn()
         {
             var metadata = new Metadata { Uploaded = false };
-            var sut = new SpyBackendBase();
-            var config = new Config();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
             Assert.That(File.Exists(metaPath), Is.True, "local .meta file should be overwritten after upload");
-            var deserialized = config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(metaPath));
+            var deserialized = MetadataYamlSerializer.Deserialize(await File.ReadAllTextAsync(metaPath));
             Assert.That(deserialized.Uploaded, Is.True);
-        }
-
-        [Test]
-        public async Task UploadAsync_WithoutYamlPath_DoesNotChangeUploadedFlag()
-        {
-            var metadata = new Metadata { Uploaded = false };
-            var sut = new SpyBackendBase();
-
-            await sut.UploadAsync(metadata);
-
-            Assert.That(metadata.Uploaded, Is.False);
-        }
-
-        [Test]
-        public async Task UploadAsync_WithoutYamlPath_DoesNotOverwriteLocalMetadata()
-        {
-            var metadata = new Metadata { Uploaded = false };
-            var sut = new SpyBackendBase();
-
-            await sut.UploadAsync(metadata);
-
-            var metaPath = Config.GetMetadataPath(_yamlFilePath);
-            Assert.That(File.Exists(metaPath), Is.False);
         }
 
         [Test]
         public async Task UploadAsync_TransportFailure_RestoresUploadedFlag()
         {
             var metadata = new Metadata { Uploaded = false };
-            var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
+            var spyBackend = new SpyBackend
+                { UploadCaptureDataAsyncException = new BackendException("upload failed") };
 
             // The transport failure must actually be thrown (and rethrown by UploadAsync) for this
             // scenario to be meaningful; otherwise "the flag is unchanged" would hold vacuously.
-            var caught = await CatchAsync<BackendException>(() => sut.UploadAsync(metadata, _yamlFilePath));
+            var caught = await CatchAsync<BackendException>(() =>
+                CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
             Assert.That(metadata.Uploaded, Is.False);
@@ -136,9 +115,11 @@ namespace Ukai
         public async Task UploadAsync_TransportFailure_DoesNotOverwriteLocalMetadata()
         {
             var metadata = new Metadata { Uploaded = false };
-            var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
+            var spyBackend = new SpyBackend
+                { UploadCaptureDataAsyncException = new BackendException("upload failed") };
 
-            var caught = await CatchAsync<BackendException>(() => sut.UploadAsync(metadata, _yamlFilePath));
+            var caught = await CatchAsync<BackendException>(() =>
+                CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
@@ -149,9 +130,11 @@ namespace Ukai
         public async Task UploadAsync_TransportFailure_Rethrows()
         {
             var metadata = new Metadata { Uploaded = false };
-            var sut = new SpyBackendBase { UploadCaptureDataAsyncException = new BackendException("upload failed") };
+            var spyBackend = new SpyBackend
+                { UploadCaptureDataAsyncException = new BackendException("upload failed") };
 
-            var caught = await CatchAsync<BackendException>(() => sut.UploadAsync(metadata, _yamlFilePath));
+            var caught = await CatchAsync<BackendException>(() =>
+                CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
         }
@@ -163,11 +146,11 @@ namespace Ukai
         public async Task UploadAsync_MetadataWithTags_RegistersThoseTagsAsCandidates()
         {
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression", "ios" } };
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(sut.RegisteredTagCandidates, Is.EquivalentTo(new[] { "regression", "ios" }));
+            Assert.That(spyBackend.RegisteredTagCandidates, Is.EquivalentTo(new[] { "regression", "ios" }));
         }
 
         [Test]
@@ -178,14 +161,14 @@ namespace Ukai
                 Uploaded = false,
                 Tags = new List<string> { " regression ", "regression", "", "   " },
             };
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(sut.RegisteredTagCandidates, Is.Not.Null);
-            Assert.That(sut.RegisteredTagCandidates, Does.Not.Contain(""));
-            Assert.That(sut.RegisteredTagCandidates, Does.Not.Contain(" regression "));
-            Assert.That(sut.RegisteredTagCandidates!.Count(tag => tag == "regression"), Is.EqualTo(1));
+            Assert.That(spyBackend.RegisteredTagCandidates, Is.Not.Null);
+            Assert.That(spyBackend.RegisteredTagCandidates, Does.Not.Contain(""));
+            Assert.That(spyBackend.RegisteredTagCandidates, Does.Not.Contain(" regression "));
+            Assert.That(spyBackend.RegisteredTagCandidates!.Count(tag => tag == "regression"), Is.EqualTo(1));
         }
 
         private static readonly object?[] NullOrEmptyTagsSource =
@@ -198,22 +181,11 @@ namespace Ukai
         public async Task UploadAsync_MetadataWithoutTags_DoesNotRegisterTagCandidates(string[]? tags)
         {
             var metadata = new Metadata { Uploaded = false, Tags = tags?.ToList() };
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(sut.WasRegisterTagCandidatesAsyncCalled, Is.False);
-        }
-
-        [Test]
-        public async Task UploadAsync_WithoutYamlPath_DoesNotRegisterTagCandidates()
-        {
-            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
-            var sut = new SpyBackendBase();
-
-            await sut.UploadAsync(metadata);
-
-            Assert.That(sut.WasRegisterTagCandidatesAsyncCalled, Is.False);
+            Assert.That(spyBackend.WasRegisterTagCandidatesAsyncCalled, Is.False);
         }
 
         [Test]
@@ -221,15 +193,16 @@ namespace Ukai
         public async Task UploadAsync_TagCandidateRegistrationFails_CompletesWithoutRethrowing()
         {
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
-            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new Exception("register failed") };
+            var spyBackend = new SpyBackend
+                { RegisterTagCandidatesAsyncException = new Exception("register failed") };
 
             LogAssert.Expect(LogType.Exception, new Regex("register failed"));
 
             // Reaching this assertion at all is the test: had UploadAsync rethrown, the await above would
             // have propagated the exception and failed the test before this line ever ran.
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(sut.WasRegisterTagCandidatesAsyncCalled, Is.True);
+            Assert.That(spyBackend.WasRegisterTagCandidatesAsyncCalled, Is.True);
         }
 
         [Test]
@@ -237,22 +210,24 @@ namespace Ukai
         public async Task UploadAsync_TagCandidateRegistrationFails_LogsTheFailure()
         {
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
-            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new Exception("register failed") };
+            var spyBackend = new SpyBackend
+                { RegisterTagCandidatesAsyncException = new Exception("register failed") };
 
             LogAssert.Expect(LogType.Exception, new Regex("register failed"));
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
         }
 
         [Test]
         public async Task UploadAsync_TagCandidateRegistrationFails_KeepsTheUploadedFlagOn()
         {
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
-            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new Exception("register failed") };
+            var spyBackend = new SpyBackend
+                { RegisterTagCandidatesAsyncException = new Exception("register failed") };
 
             LogAssert.Expect(LogType.Exception, new Regex("register failed"));
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
             Assert.That(metadata.Uploaded, Is.True);
         }
@@ -261,16 +236,16 @@ namespace Ukai
         public async Task UploadAsync_TagCandidateRegistrationFails_StillWritesTheLocalMetadataFile()
         {
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
-            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new Exception("register failed") };
+            var spyBackend = new SpyBackend
+                { RegisterTagCandidatesAsyncException = new Exception("register failed") };
 
             LogAssert.Expect(LogType.Exception, new Regex("register failed"));
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
             Assert.That(File.Exists(metaPath), Is.True);
-            var config = new Config();
-            var deserialized = config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(metaPath));
+            var deserialized = MetadataYamlSerializer.Deserialize(await File.ReadAllTextAsync(metaPath));
             Assert.That(deserialized.Uploaded, Is.True);
         }
 
@@ -278,9 +253,11 @@ namespace Ukai
         public async Task UploadAsync_TagCandidateRegistrationIsCancelled_Rethrows()
         {
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression" } };
-            var sut = new SpyBackendBase { RegisterTagCandidatesAsyncException = new OperationCanceledException() };
+            var spyBackend = new SpyBackend
+                { RegisterTagCandidatesAsyncException = new OperationCanceledException() };
 
-            var caught = await CatchAsync<OperationCanceledException>(() => sut.UploadAsync(metadata, _yamlFilePath));
+            var caught = await CatchAsync<OperationCanceledException>(() =>
+                CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
         }
@@ -290,9 +267,9 @@ namespace Ukai
         {
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { " regression ", "regression" } };
             var tagsBeforeCall = new List<string>(metadata.Tags);
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
             Assert.That(metadata.Tags, Is.EqualTo(tagsBeforeCall));
         }
@@ -301,13 +278,12 @@ namespace Ukai
         public async Task UploadAsync_MetadataWithoutTags_LocalMetadataFileKeepsNullTags()
         {
             var metadata = new Metadata { Uploaded = false, Tags = null };
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
-            var config = new Config();
-            var deserialized = config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(metaPath));
+            var deserialized = MetadataYamlSerializer.Deserialize(await File.ReadAllTextAsync(metaPath));
             Assert.That(deserialized.Tags, Is.Null);
         }
 
@@ -316,13 +292,12 @@ namespace Ukai
         public async Task UploadAsync_MetadataWithTags_TheUploadedMetadataYamlCarriesThoseTags()
         {
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "regression", "ios" } };
-            var sut = new SpyBackendBase();
+            var spyBackend = new SpyBackend();
 
-            await sut.UploadAsync(metadata, _yamlFilePath);
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(sut.UploadedMetadataRawYaml, Is.Not.Null);
-            var config = new Config();
-            var deserialized = config.DeserializeFromString<Metadata>(sut.UploadedMetadataRawYaml!);
+            Assert.That(spyBackend.UploadedMetadataRawYaml, Is.Not.Null);
+            var deserialized = MetadataYamlSerializer.Deserialize(spyBackend.UploadedMetadataRawYaml!);
             Assert.That(deserialized.Tags, Is.EqualTo(new[] { "regression", "ios" }));
         }
 
@@ -334,14 +309,14 @@ namespace Ukai
             var captureDateTime = new DateTime(2026, 1, 2, 3, 4, 5, 678);
             var metadata = new Metadata
                 { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
-            var sut = new SpyBackendBase
+            var spyBackend = new SpyBackend
             {
                 FetchCaptureRawYamlResult = "CAPTURE-YAML-BODY",
                 FetchMetadataRawYamlResult = "METADATA-YAML-BODY",
             };
             var destinationDirectory = CreateTempDestinationDirectory();
 
-            await sut.DownloadAsync(metadata, destinationDirectory);
+            await CaptureDataTransfer.DownloadAsync(spyBackend, metadata, destinationDirectory);
 
             var expectedFileName = captureDateTime.ToString("yyyyMMddHHmmssfff");
             var yamlPath = Path.Combine(destinationDirectory, expectedFileName + ".yaml");
@@ -355,14 +330,14 @@ namespace Ukai
             var captureDateTime = new DateTime(2026, 1, 2, 3, 4, 5, 678);
             var metadata = new Metadata
                 { CaptureConditions = new InitializeAction { CaptureDateTime = captureDateTime } };
-            var sut = new SpyBackendBase
+            var spyBackend = new SpyBackend
             {
                 FetchCaptureRawYamlResult = "CAPTURE-YAML-BODY",
                 FetchMetadataRawYamlResult = "METADATA-YAML-BODY",
             };
             var destinationDirectory = CreateTempDestinationDirectory();
 
-            await sut.DownloadAsync(metadata, destinationDirectory);
+            await CaptureDataTransfer.DownloadAsync(spyBackend, metadata, destinationDirectory);
 
             var expectedFileName = captureDateTime.ToString("yyyyMMddHHmmssfff");
             var metaPath = Path.Combine(destinationDirectory, expectedFileName + ".meta");
@@ -374,7 +349,7 @@ namespace Ukai
         public async Task DownloadAsync_DestinationDirectoryMissing_CreatesDirectory()
         {
             var metadata = new Metadata { CaptureConditions = new InitializeAction { CaptureDateTime = DateTime.Now } };
-            var sut = new SpyBackendBase
+            var spyBackend = new SpyBackend
             {
                 FetchCaptureRawYamlResult = "CAPTURE-YAML-BODY",
                 FetchMetadataRawYamlResult = "METADATA-YAML-BODY",
@@ -382,21 +357,9 @@ namespace Ukai
             var destinationDirectory = Path.Combine(CreateTempDestinationDirectory(), "missing-subdirectory");
             Assume.That(Directory.Exists(destinationDirectory), Is.False);
 
-            await sut.DownloadAsync(metadata, destinationDirectory);
+            await CaptureDataTransfer.DownloadAsync(spyBackend, metadata, destinationDirectory);
 
             Assert.That(Directory.Exists(destinationDirectory), Is.True);
-        }
-
-        // --- GetCaptureFileName ---
-
-        [Test]
-        public void GetCaptureFileName_GivenDateTime_ReturnsTimestampFormat()
-        {
-            var dateTime = new DateTime(2026, 3, 4, 5, 6, 7, 89);
-
-            var actual = BackendBase.GetCaptureFileName(dateTime);
-
-            Assert.That(actual, Is.EqualTo(dateTime.ToString("yyyyMMddHHmmssfff")));
         }
 
         // NUnit's Assert.ThrowsAsync blocks the calling thread while awaiting the delegate's Task,
