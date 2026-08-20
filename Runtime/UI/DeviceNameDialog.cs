@@ -147,11 +147,5 @@ namespace Ukai.UI
             _saveButton.interactable = interactable && _hasBackend;
             _cancelButton.interactable = interactable;
         }
-
-        internal static void ClearPlayerPrefs()
-        {
-            PlayerPrefs.DeleteKey(PlayerPrefsKeyDeviceName);
-            PlayerPrefs.Save();
-        }
     }
 }

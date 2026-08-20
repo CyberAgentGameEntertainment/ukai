@@ -296,6 +296,13 @@ namespace Ukai
         internal TagCandidateCache TagCandidates { get; set; } = TagCandidateCache.Shared;
 
         /// <summary>
+        /// Shared, in-memory device-name map used by <c>DownloadDialog</c>, <c>ManageDialog</c>, and
+        /// <c>DeviceNameDialog</c>. Defaults to the process-wide <see cref="DeviceNameMapCache.Shared"/>
+        /// instance so the map is fetched from <see cref="Backend"/> only once per process.
+        /// </summary>
+        internal DeviceNameMapCache DeviceNames { get; set; } = DeviceNameMapCache.Shared;
+
+        /// <summary>
         /// <see cref="Canvas.sortingOrder"/> of <see cref="CapturingWindow"/>, <see cref="ActionSequenceWindow"/>, and visual indicators.
         /// </summary>
         /// <remarks>
