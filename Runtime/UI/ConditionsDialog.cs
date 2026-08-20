@@ -101,6 +101,8 @@ namespace Ukai.UI
             _dateFieldNormalColor = _fromDateInputField.image!.color;
             _fromDateInputField.onValueChanged.AddListener(_ => OnDateTextChanged(_fromDateInputField));
             _toDateInputField.onValueChanged.AddListener(_ => OnDateTextChanged(_toDateInputField));
+            _fromDateInputField.onEndEdit.AddListener(_ => NormalizeDateField(_fromDateInputField));
+            _toDateInputField.onEndEdit.AddListener(_ => NormalizeDateField(_toDateInputField));
 
             // Built after the three name-scan loops above: TagFlow instantiates its own "AddTagButton"
             // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
@@ -183,8 +185,8 @@ namespace Ukai.UI
                 : deviceNameMap[_deviceDropdown.value - 1].DeviceUniqueIdentifier;
 
             return new SearchQuery(null, deviceUniqueIdentifier, _tags,
-                DateRangeRules.TryParseDate(_fromDateInputField.text, out var from) ? from : null,
-                DateRangeRules.TryParseDate(_toDateInputField.text, out var to) ? to : null);
+                DateRangeRules.TryParseDate(_fromDateInputField.text, DateTime.Today, out var from) ? from : null,
+                DateRangeRules.TryParseDate(_toDateInputField.text, DateTime.Today, out var to) ? to : null);
         }
 
         private void DrawDeviceDropdown(IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> deviceNameMap,
@@ -214,9 +216,13 @@ namespace Ukai.UI
         private static string FormatDate(DateTime? date) =>
             date != null ? date.Value.ToString(DateRangeRules.Format) : string.Empty;
 
+        private static void NormalizeDateField(InputField field)
+        {
+        }
+
         private void OnDateTextChanged(InputField field)
         {
-            field.image!.color = DateRangeRules.IsBlankOrValidDate(field.text)
+            field.image!.color = DateRangeRules.IsBlankOrValidDate(field.text, DateTime.Today)
                 ? _dateFieldNormalColor
                 : InvalidDateColor;
             RefreshOkButton();
@@ -224,7 +230,8 @@ namespace Ukai.UI
 
         private void RefreshOkButton()
         {
-            _okButton.interactable = DateRangeRules.IsValidRange(_fromDateInputField.text, _toDateInputField.text);
+            _okButton.interactable =
+                DateRangeRules.IsValidRange(_fromDateInputField.text, _toDateInputField.text, DateTime.Today);
         }
     }
 }

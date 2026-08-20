@@ -58,6 +58,23 @@ namespace Ukai.Backends
         /// or an unrecognized key, is treated as free text. Bare tokens join into <see cref="Text"/>.
         /// </summary>
         /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
+        public static SearchQuery Parse(string? query, DateTime today) => null!;
+
+        /// <summary>
+        /// True when <paramref name="query"/> is non-blank and every <c>from:</c>/<c>to:</c> value in it
+        /// parses -- the condition under which <see cref="Parse(string?, DateTime)"/> would succeed
+        /// without throwing.
+        /// </summary>
+        internal static bool IsSearchable(string? query, DateTime today) => false;
+
+        /// <summary>
+        /// Returns this query unchanged if it has any date bound; otherwise returns a copy with both
+        /// bounds set to <paramref name="today"/>. Callers may compare the result to this instance by
+        /// reference to detect whether the substitution occurred.
+        /// </summary>
+        public SearchQuery WithDefaultDateRange(DateTime today) => null!;
+
+        /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
         public static SearchQuery Parse(string? query)
         {
             if (string.IsNullOrEmpty(query))
@@ -132,6 +149,20 @@ namespace Ukai.Backends
             }
 
             return string.Join(" ", parts);
+        }
+
+        /// <summary>Non-throwing core of <see cref="Parse(string?, DateTime)"/>; null on a bad date.</summary>
+        private static SearchQuery? ParseOrNull(string? query, DateTime today, out string? invalidDateToken)
+        {
+            invalidDateToken = null;
+            return null;
+        }
+
+        /// <summary>An empty value means "no bound"; a non-empty unparseable value fails.</summary>
+        private static bool TryParseDateTokenValue(string value, DateTime today, out DateTime? date)
+        {
+            date = null;
+            return false;
         }
 
         /// <summary>An empty value means "no bound"; a non-empty unparseable value is rejected.</summary>

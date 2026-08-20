@@ -102,6 +102,7 @@ namespace Ukai.UI
             _resultsListView.CheckedChanged = RefreshButtons;
             _selectAllButton.onClick.AddListener(() => _resultsListView.SetAllChecked(true));
             _deselectAllButton.onClick.AddListener(() => _resultsListView.SetAllChecked(false));
+            _queryInputField.onValueChanged.AddListener(_ => RefreshButtons());
 
             SetButtonsInteractable(true);
         }
