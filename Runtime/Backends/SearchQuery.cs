@@ -173,7 +173,7 @@ namespace Ukai.Backends
                 return null;
             }
 
-            if (!DateRangeRules.TryParseDate(value, out var date))
+            if (!DateRangeRules.TryParseDate(value, DateTime.Today, out var date))
             {
                 throw new ArgumentException($"Invalid date in '{token}'; expected {DateRangeRules.Format}.");
             }

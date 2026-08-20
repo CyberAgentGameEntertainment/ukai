@@ -104,6 +104,18 @@ namespace Ukai.UI
             await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
         }
 
+        // Unlike TextInput (which always fires onEndEdit via UguiTextInputOperator), this sets .text
+        // directly -- the same onValueChanged-only effect as a single keystroke -- so a test can assert
+        // on a field that has been typed into but not yet committed (no focus loss / Enter).
+        private static async UniTask SetTextWithoutCommittingAsync(string name, string value)
+        {
+            var matcher = new ComponentMatcher(componentType: typeof(InputField), name: name);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher);
+            Assume.That(finderResult.GameObject, Is.Not.Null, $"InputField '{name}' not found");
+
+            finderResult.GameObject.GetComponent<InputField>().text = value;
+        }
+
         private static async UniTask<InputField> FindInputFieldAsync(string name)
         {
             var result = await s_finder.FindByMatcherAsync(
@@ -256,7 +268,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShownWithNoConditions_TheConditionFieldsAreEmpty()
+        public async Task ShownWithNoConditions_TheDateFieldsShowTodayAndTheOtherConditionFieldsAreEmpty()
         {
             ShowAsync().Forget();
             await Awaitable.NextFrameAsync();
@@ -267,11 +279,48 @@ namespace Ukai.UI
             var tagFlow = (await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(RectTransform), "TagFlow"), reachable: false)).GameObject;
 
-            Assert.That(fromField.text, Is.Empty, "from-date field");
-            Assert.That(toField.text, Is.Empty, "to-date field");
+            var today = DateTime.Today.ToString(DateRangeRules.Format);
+            Assert.That(fromField.text, Is.EqualTo(today), "from-date field");
+            Assert.That(toField.text, Is.EqualTo(today), "to-date field");
             Assert.That(deviceDropdown.options[deviceDropdown.value].text, Is.EqualTo("All"), "device selection");
             Assert.That(tagFlow.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tag:")),
                 Is.Empty, "no tag cell should be displayed");
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShownWithOnlyALowerDateBound_TheFromDateFieldShowsThatDateAndTheToDateFieldShowsToday()
+        {
+            ShowAsync(new SearchQuery(from: new DateTime(2026, 1, 2))).Forget();
+            await Awaitable.NextFrameAsync();
+
+            var fromField = await FindInputFieldAsync("FromDate");
+            var toField = await FindInputFieldAsync("ToDate");
+
+            Assert.That(fromField.text, Is.EqualTo("2026/01/02"), "from-date field");
+            Assert.That(toField.text, Is.EqualTo(DateTime.Today.ToString(DateRangeRules.Format)), "to-date field");
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShownWithOnlyAnUpperDateBound_TheToDateFieldShowsThatDateAndTheFromDateFieldShowsToday()
+        {
+            ShowAsync(new SearchQuery(to: new DateTime(2026, 1, 3))).Forget();
+            await Awaitable.NextFrameAsync();
+
+            var fromField = await FindInputFieldAsync("FromDate");
+            var toField = await FindInputFieldAsync("ToDate");
+
+            Assert.That(toField.text, Is.EqualTo("2026/01/03"), "to-date field");
+            Assert.That(fromField.text, Is.EqualTo(DateTime.Today.ToString(DateRangeRules.Format)), "from-date field");
 
             // teardown
             await Click("CancelButton");
@@ -365,9 +414,15 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_WithEmptyDateFields_TheOkButtonIsInteractable()
+        public async Task ClearTheDateFields_TheOkButtonIsInteractable()
         {
-            ShowAsync().Forget();
+            // Opens with both bounds set (rather than the now-prefilled-with-today blank open) so
+            // clearing is an observable transition both before and after the date-completion change.
+            ShowAsync(new SearchQuery(from: new DateTime(2026, 1, 2), to: new DateTime(2026, 1, 3))).Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FromDate", "");
+            await TextInput("ToDate", "");
             await Awaitable.NextFrameAsync();
 
             var okButton = await FindButtonAsync("OkButton");
@@ -546,6 +601,103 @@ namespace Ukai.UI
             await Click("CancelButton");
         }
 
+        // --- R5: yyyy/M/d and M/d completion on commit ---
+
+        [TestCase("FromDate")]
+        [TestCase("ToDate")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EnterASingleDigitMonthAndDayDateAndCommit_ThatDateFieldShowsTheZeroPaddedDate(
+            string fieldName)
+        {
+            ShowAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput(fieldName, "2026/8/5");
+            await Awaitable.NextFrameAsync();
+
+            var field = await FindInputFieldAsync(fieldName);
+            Assert.That(field.text, Is.EqualTo("2026/08/05"));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [TestCase("FromDate")]
+        [TestCase("ToDate")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EnterAMonthAndDayOnlyDateAndCommit_ThatDateFieldShowsThatDateInTheCurrentYear(
+            string fieldName)
+        {
+            ShowAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput(fieldName, "8/5");
+            await Awaitable.NextFrameAsync();
+
+            var field = await FindInputFieldAsync(fieldName);
+            var expected = new DateTime(DateTime.Today.Year, 8, 5).ToString(DateRangeRules.Format);
+            Assert.That(field.text, Is.EqualTo(expected));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [TestCase("")]
+        [TestCase("   ")]
+        [TestCase("2026-01-02")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EnterTextThatIsNotAValidDateAndCommit_ThatDateFieldStillShowsTheEnteredText(string text)
+        {
+            ShowAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FromDate", text);
+            await Awaitable.NextFrameAsync();
+
+            var field = await FindInputFieldAsync("FromDate");
+            Assert.That(field.text, Is.EqualTo(text));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task EnterAShorthandDateWithoutCommitting_ThatDateFieldStillShowsTheEnteredText()
+        {
+            ShowAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await SetTextWithoutCommittingAsync("FromDate", "8/5");
+            await Awaitable.NextFrameAsync();
+
+            var field = await FindInputFieldAsync("FromDate");
+            Assert.That(field.text, Is.EqualTo("8/5"));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickOkAfterEnteringAMonthAndDayOnlyDate_TheReturnedConditionsHaveThatDateInTheCurrentYear()
+        {
+            var resultTask = ShowAsync();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FromDate", "8/5");
+            await Awaitable.NextFrameAsync();
+
+            await Click("OkButton");
+            var result = await resultTask;
+
+            Assert.That(result.Conditions!.From, Is.EqualTo(new DateTime(DateTime.Today.Year, 8, 5)));
+        }
+
         // --- Tags ---
 
         [TestCase(true)]
@@ -697,9 +849,15 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickOkWithEmptyDateFields_TheReturnedConditionsHaveNoDateBounds()
+        public async Task ClickOkAfterClearingTheDateFields_TheReturnedConditionsHaveNoDateBounds()
         {
-            var resultTask = ShowAsync();
+            // Opens with both bounds set (rather than the now-prefilled-with-today blank open) so
+            // clearing is an observable transition both before and after the date-completion change.
+            var resultTask = ShowAsync(new SearchQuery(from: new DateTime(2026, 1, 2), to: new DateTime(2026, 1, 3)));
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("FromDate", "");
+            await TextInput("ToDate", "");
             await Awaitable.NextFrameAsync();
 
             await Click("OkButton");

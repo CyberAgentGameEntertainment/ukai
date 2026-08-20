@@ -289,6 +289,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
 
@@ -320,6 +322,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadata);
@@ -355,6 +359,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await Click("SelectAllButton");
@@ -387,6 +393,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await Click("SelectAllButton");
@@ -419,6 +427,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
 
@@ -442,6 +452,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadata);
@@ -466,6 +478,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadata);
@@ -496,6 +510,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadata);
@@ -525,6 +541,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadata);
@@ -558,6 +576,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadataA);
@@ -590,6 +610,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadataA);
@@ -627,6 +649,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadataA);
@@ -662,6 +686,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadataA);
@@ -694,6 +720,8 @@ namespace Ukai.UI
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadata);
@@ -728,6 +756,8 @@ namespace Ukai.UI
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadata);
@@ -763,6 +793,9 @@ namespace Ukai.UI
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
+
             LogAssert.Expect(LogType.Exception, new Regex("BackendException: search failed"));
 
             await Click("SearchButton");
@@ -794,6 +827,8 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
 
@@ -829,7 +864,7 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendSet_TheSearchButtonIsInteractable()
+        public async Task BackendSetAndQueryEntered_TheSearchButtonIsInteractable()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -837,9 +872,239 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
+
             var buttonResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
             Assert.That(buttonResult.GameObject, Is.Not.Null, "SearchButton should be interactable");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        // --- Search button gating: blank query and unparseable dates (R1/R2) ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheSearchButtonIsNotInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var searchResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), reachable: false);
+            Assert.That(searchResult.GameObject.GetComponent<Button>().interactable, Is.False);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task WhitespaceOnlyQueryEntered_TheSearchButtonIsNotInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "   ");
+            await Awaitable.NextFrameAsync();
+
+            var searchResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), reachable: false);
+            Assert.That(searchResult.GameObject.GetComponent<Button>().interactable, Is.False);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task QueryClearedAfterEnteringText_TheSearchButtonIsNotInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "login");
+            await TextInput("Query", "");
+            await Awaitable.NextFrameAsync();
+
+            var searchResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), reachable: false);
+            Assert.That(searchResult.GameObject.GetComponent<Button>().interactable, Is.False);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task QueryWithAnUnparseableDateValueEntered_TheSearchButtonIsNotInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "from:2026-01-02");
+            await Awaitable.NextFrameAsync();
+
+            var searchResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), reachable: false);
+            Assert.That(searchResult.GameObject.GetComponent<Button>().interactable, Is.False);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task QueryWithAnEmptyDateTokenValueEntered_TheSearchButtonIsInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "from: login");
+            await Awaitable.NextFrameAsync();
+
+            var searchResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
+            Assert.That(searchResult.GameObject, Is.Not.Null);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        // --- Search-time default date range and shorthand completion (R3/R5) ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearchWithNoDateBoundsInTheQuery_SearchesWithTodayAsBothBounds()
+        {
+            var spyBackend = new SpyBackend();
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "login");
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            var today = DateTime.Today;
+            Assert.That(spyBackend.CapturedSearchQuery, Is.Not.Null);
+            Assert.That(spyBackend.CapturedSearchQuery!.From, Is.EqualTo(today), "From");
+            Assert.That(spyBackend.CapturedSearchQuery.To, Is.EqualTo(today), "To");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearchWithNoDateBoundsInTheQuery_TheQueryInputShowsTodayAsBothBoundsFollowedByTheFreeText()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "login");
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            var today = DateTime.Today.ToString(DateRangeRules.Format);
+            var queryField = await FindInputFieldAsync("Query");
+            Assert.That(queryField.text, Is.EqualTo($"from:{today} to:{today} login"));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [TestCase("login to:2026/01/03")]
+        [TestCase("from:2026/01/02 login")]
+        [TestCase("from:8/5 login")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearchWithADateBoundInTheQuery_TheQueryInputTextIsUnchanged(string query)
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", query);
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            var queryField = await FindInputFieldAsync("Query");
+            Assert.That(queryField.text, Is.EqualTo(query));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearchWithAShorthandDateInTheQuery_SearchesWithTheCompletedDate()
+        {
+            var spyBackend = new SpyBackend();
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "from:8/5 login");
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(spyBackend.CapturedSearchQuery, Is.Not.Null);
+            Assert.That(spyBackend.CapturedSearchQuery!.From, Is.EqualTo(new DateTime(DateTime.Today.Year, 8, 5)));
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearchWithNoDateBoundsAndQuotedFreeTextInTheQuery_TheQueryInputShowsTheWholeFreeTextInOnePairOfQuotes()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "hello world");
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            var today = DateTime.Today.ToString(DateRangeRules.Format);
+            var queryField = await FindInputFieldAsync("Query");
+            Assert.That(queryField.text, Is.EqualTo($"from:{today} to:{today} \"hello world\""));
 
             // teardown
             await Click("CloseButton");
@@ -1174,6 +1439,10 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
+            // Query text keeps this test exercising the modal (Conditions-open) gate rather than R1's
+            // blank-query gate, which would otherwise also leave SearchButton non-interactable here.
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
             await ToggleResultRowAsync(metadata);
@@ -1195,7 +1464,7 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ConditionsDialogOpenedForTheFirstTime_TheConditionFieldsAreEmpty()
+        public async Task ConditionsDialogOpenedForTheFirstTime_TheDateFieldsShowTodayAndTheOtherConditionFieldsAreEmpty()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1216,8 +1485,9 @@ namespace Ukai.UI
             var tagFlow = (await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(RectTransform), "TagFlow"), reachable: false)).GameObject;
 
-            Assert.That(fromField.text, Is.Empty, "from-date field");
-            Assert.That(toField.text, Is.Empty, "to-date field");
+            var today = DateTime.Today.ToString(DateRangeRules.Format);
+            Assert.That(fromField.text, Is.EqualTo(today), "from-date field");
+            Assert.That(toField.text, Is.EqualTo(today), "to-date field");
             Assert.That(deviceDropdown.options[deviceDropdown.value].text, Is.EqualTo("All"), "device selection");
             Assert.That(tagFlow.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tag:")),
                 Is.Empty, "no tag cell should be displayed");
@@ -1281,8 +1551,11 @@ namespace Ukai.UI
             await Click("OkButton");
             await Awaitable.NextFrameAsync();
 
+            // ToDate auto-fills to today on open (R4), and only From is edited here, so the applied
+            // conditions carry today as the upper bound too.
+            var today = DateTime.Today.ToString(DateRangeRules.Format);
             var queryField = await FindInputFieldAsync("Query");
-            Assert.That(queryField.text, Is.EqualTo("from:2026/01/02"));
+            Assert.That(queryField.text, Is.EqualTo($"from:2026/01/02 to:{today}"));
 
             // teardown
             await Click("CloseButton");
@@ -1401,6 +1674,87 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsDialogReopenedAfterApplyingWithClearedDateFields_TheDateFieldsShowToday()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "");
+            await TextInput("ToDate", "");
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+
+            var fromField = await FindInputFieldAsync("FromDate");
+            var toField = await FindInputFieldAsync("ToDate");
+            var today = DateTime.Today.ToString(DateRangeRules.Format);
+            Assert.That(fromField.text, Is.EqualTo(today), "from-date field");
+            Assert.That(toField.text, Is.EqualTo(today), "to-date field");
+
+            // teardown
+            await Click("CancelButton");
+            await Awaitable.NextFrameAsync();
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsAppliedWithTheDefaultDateFields_TheSearchButtonIsInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await Click("OkButton"); // no edits: the default (today-filled) date fields apply as-is
+            await Awaitable.NextFrameAsync();
+
+            var searchResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
+            Assert.That(searchResult.GameObject, Is.Not.Null);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ConditionsAppliedAfterClearingTheDateFields_TheSearchButtonIsNotInteractable()
+        {
+            _config.Backend = new SpyBackend();
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("ConditionsButton");
+            await Awaitable.NextFrameAsync();
+            await TextInput("FromDate", "");
+            await TextInput("ToDate", "");
+            await Click("OkButton");
+            await Awaitable.NextFrameAsync();
+
+            var searchResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SearchButton"), reachable: false);
+            Assert.That(searchResult.GameObject.GetComponent<Button>().interactable, Is.False);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task ClickSearch_PassesTheParsedQueryInputToTheBackendSearch()
         {
             var spyBackend = new SpyBackend();
@@ -1421,58 +1775,6 @@ namespace Ukai.UI
             Assert.That(capturedQuery!.From, Is.EqualTo(new DateTime(2026, 1, 2)), "from");
             Assert.That(capturedQuery.Tags, Is.EqualTo(new[] { "regression" }), "tags");
             Assert.That(capturedQuery.Text, Is.EqualTo("keyword"), "free text");
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task QueryInputContainsAnUnparseableDateValue_TheSearchButtonIsInteractable()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("Query", "from:2026-01-02");
-            await Awaitable.NextFrameAsync();
-
-            var searchButton = await FindButtonAsync("SearchButton");
-            Assert.That(searchButton.interactable, Is.True);
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithAnUnparseableDateValueInTheQuery_ShowsTheSearchErrorDialog()
-        {
-            // SearchQuery.Parse now runs at this call site (DownloadDialog.HandleSearchAsync), inside its
-            // existing try block, so a parse failure must still surface as this ErrorDialog rather than
-            // escaping the fire-and-forget UniTaskVoid.
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            var resultTask = _sut.ShowDialogAsync();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("Query", "from:2026-01-02");
-            await Awaitable.NextFrameAsync();
-
-            LogAssert.Expect(LogType.Exception, new Regex("ArgumentException"));
-
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when the query fails to parse");
-
-            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded),
-                "download dialog should remain open after a search parse failure");
 
             // teardown
             await Click("CloseButton");

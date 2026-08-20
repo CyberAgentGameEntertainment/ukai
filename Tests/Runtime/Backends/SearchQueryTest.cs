@@ -269,6 +269,112 @@ namespace Ukai.Backends
             Assert.That(sut.Text, Is.EqualTo("keyword"), "Text");
         }
 
+        [Test]
+        public void Parse_DateTokensWithSingleDigitMonthAndDay_TheBoundsAreThoseDates()
+        {
+            var sut = SearchQuery.Parse("from:2026/8/5 to:2026/9/6", new DateTime(2020, 1, 1));
+
+            Assert.That(sut.From, Is.EqualTo(new DateTime(2026, 8, 5)), "From");
+            Assert.That(sut.To, Is.EqualTo(new DateTime(2026, 9, 6)), "To");
+        }
+
+        [Test]
+        public void Parse_DateTokensWithMonthAndDayOnly_TheBoundsAreThoseDatesInTheYearOfToday()
+        {
+            var today = new DateTime(2030, 3, 4);
+
+            var sut = SearchQuery.Parse("from:8/5 to:9/6", today);
+
+            Assert.That(sut.From, Is.EqualTo(new DateTime(today.Year, 8, 5)), "From");
+            Assert.That(sut.To, Is.EqualTo(new DateTime(today.Year, 9, 6)), "To");
+        }
+
+        [Test]
+        public void Parse_MonthAndDayOnlyDateTokenWithNoTodaySupplied_TheBoundIsThatDateInTheCurrentYear()
+        {
+            // "1/1" rather than today's own month/day: this must stay parseable regardless of which
+            // day the test happens to run on (e.g. avoiding Feb 29 in a non-leap year).
+            var sut = SearchQuery.Parse("from:1/1");
+
+            Assert.That(sut.From, Is.EqualTo(new DateTime(DateTime.Today.Year, 1, 1)));
+        }
+
+        // --- IsSearchable ---
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("   ")]
+        public void IsSearchable_BlankQuery_ReturnsFalse(string? query)
+        {
+            var actual = SearchQuery.IsSearchable(query, new DateTime(2026, 6, 15));
+
+            Assert.That(actual, Is.False);
+        }
+
+        [TestCase("from:2026-01-02")]
+        [TestCase("to:2026/13/45")]
+        [TestCase("login from:abc")]
+        public void IsSearchable_QueryWithANonEmptyUnparseableDateTokenValue_ReturnsFalse(string query)
+        {
+            var actual = SearchQuery.IsSearchable(query, new DateTime(2026, 6, 15));
+
+            Assert.That(actual, Is.False);
+        }
+
+        [TestCase("login")]
+        [TestCase("from:2026/01/02")]
+        [TestCase("from:8/5 login")]
+        [TestCase("from:")]
+        [TestCase("to:")]
+        public void IsSearchable_NonBlankQueryWithNoUnparseableDateTokenValue_ReturnsTrue(string query)
+        {
+            var actual = SearchQuery.IsSearchable(query, new DateTime(2026, 6, 15));
+
+            Assert.That(actual, Is.True);
+        }
+
+        // --- WithDefaultDateRange ---
+
+        [Test]
+        public void WithDefaultDateRange_NoDateBounds_BothBoundsAreToday()
+        {
+            var sut = new SearchQuery("keyword");
+            var today = new DateTime(2026, 6, 15);
+
+            var result = sut.WithDefaultDateRange(today);
+
+            Assert.That(result.From, Is.EqualTo(today), "From");
+            Assert.That(result.To, Is.EqualTo(today), "To");
+        }
+
+        [Test]
+        public void WithDefaultDateRange_NoDateBounds_TheOtherCriteriaAreUnchanged()
+        {
+            var sut = new SearchQuery("keyword", "device-1", new[] { "regression" });
+
+            var result = sut.WithDefaultDateRange(new DateTime(2026, 6, 15));
+
+            Assert.That(result.Text, Is.EqualTo(sut.Text), "Text");
+            Assert.That(result.DeviceUniqueIdentifier, Is.EqualTo(sut.DeviceUniqueIdentifier),
+                "DeviceUniqueIdentifier");
+            Assert.That(result.Tags, Is.EqualTo(sut.Tags), "Tags");
+        }
+
+        private static IEnumerable<SearchQuery> QueriesWithAtLeastOneDateBound()
+        {
+            yield return new SearchQuery(from: new DateTime(2026, 1, 2));
+            yield return new SearchQuery(to: new DateTime(2026, 1, 3));
+            yield return new SearchQuery(from: new DateTime(2026, 1, 2), to: new DateTime(2026, 1, 3));
+        }
+
+        [TestCaseSource(nameof(QueriesWithAtLeastOneDateBound))]
+        public void WithDefaultDateRange_AtLeastOneDateBoundSet_ReturnsTheSameInstance(SearchQuery sut)
+        {
+            var result = sut.WithDefaultDateRange(new DateTime(2026, 6, 15));
+
+            Assert.That(result, Is.SameAs(sut));
+        }
+
         // --- ToQueryString ---
 
         [Test]
