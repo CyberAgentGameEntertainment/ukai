@@ -1021,7 +1021,8 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithNoDateBoundsInTheQuery_TheQueryInputShowsTodayAsBothBoundsFollowedByTheFreeText()
+        public async Task
+            ClickSearchWithNoDateBoundsInTheQuery_TheQueryInputShowsTodayAsBothBoundsFollowedByTheFreeText()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1090,7 +1091,8 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithNoDateBoundsAndQuotedFreeTextInTheQuery_TheQueryInputShowsTheWholeFreeTextInOnePairOfQuotes()
+        public async Task
+            ClickSearchWithNoDateBoundsAndQuotedFreeTextInTheQuery_TheQueryInputShowsTheWholeFreeTextInOnePairOfQuotes()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1464,7 +1466,8 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ConditionsDialogOpenedForTheFirstTime_TheDateFieldsShowTodayAndTheOtherConditionFieldsAreEmpty()
+        public async Task
+            ConditionsDialogOpenedForTheFirstTime_TheDateFieldsShowTodayAndTheOtherConditionFieldsAreEmpty()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();

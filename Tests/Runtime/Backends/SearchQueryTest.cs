@@ -386,7 +386,8 @@ namespace Ukai.Backends
 
             var result = sut.ToQueryString();
 
-            Assert.That(result, Is.EqualTo("from:2026/01/02 to:2026/01/03 device:device-1 tag:regression tag:ios keyword"));
+            Assert.That(result,
+                Is.EqualTo("from:2026/01/02 to:2026/01/03 device:device-1 tag:regression tag:ios keyword"));
         }
 
         [Test]

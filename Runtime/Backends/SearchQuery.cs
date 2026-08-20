@@ -62,21 +62,21 @@ namespace Ukai.Backends
         public static SearchQuery Parse(string? query, DateTime today)
         {
             return ParseOrNull(query, today, out var invalidDateToken) ??
-                throw new ArgumentException($"Invalid date in '{invalidDateToken}'; expected {DateRangeRules.Format}.");
+                   throw new ArgumentException(
+                       $"Invalid date in '{invalidDateToken}'; expected {DateRangeRules.Format}.");
         }
 
         /// <summary>
-        /// True when <paramref name="query"/> is non-blank and every <c>from:</c>/<c>to:</c> value in it
-        /// parses -- the condition under which <see cref="Parse(string?, DateTime)"/> would succeed
-        /// without throwing.
+        /// True when <paramref name="query"/> is non-blank and, if it contains a <c>from:</c>/<c>to:</c>
+        /// token, every such value parses -- the gate for enabling the Search action in
+        /// <c>DownloadDialog</c>.
         /// </summary>
         internal static bool IsSearchable(string? query, DateTime today) =>
             !string.IsNullOrWhiteSpace(query) && ParseOrNull(query, today, out _) != null;
 
         /// <summary>
-        /// Returns this query unchanged if it has any date bound; otherwise returns a copy with both
-        /// bounds set to <paramref name="today"/>. Callers may compare the result to this instance by
-        /// reference to detect whether the substitution occurred.
+        /// Returns a copy with both bounds set to <paramref name="today"/> when this query has
+        /// neither bound set; otherwise returns this instance unchanged.
         /// </summary>
         public SearchQuery WithDefaultDateRange(DateTime today) =>
             From == null && To == null ? new SearchQuery(Text, DeviceUniqueIdentifier, Tags, today, today) : this;
@@ -134,6 +134,9 @@ namespace Ukai.Backends
             DateTime? from = null;
             DateTime? to = null;
 
+            bool TryParseBound(string keyValue, out DateTime? bound) =>
+                TryParseDateTokenValue(keyValue, today, out bound);
+
             foreach (var (value, startedQuoted) in Tokenize(query))
             {
                 var colonIndex = startedQuoted ? -1 : value.IndexOf(':');
@@ -144,7 +147,7 @@ namespace Ukai.Backends
                     switch (key)
                     {
                         case "from":
-                            if (!TryParseDateTokenValue(keyValue, today, out from))
+                            if (!TryParseBound(keyValue, out from))
                             {
                                 invalidDateToken = value;
                                 return null;
@@ -152,7 +155,7 @@ namespace Ukai.Backends
 
                             continue;
                         case "to":
-                            if (!TryParseDateTokenValue(keyValue, today, out to))
+                            if (!TryParseBound(keyValue, out to))
                             {
                                 invalidDateToken = value;
                                 return null;
