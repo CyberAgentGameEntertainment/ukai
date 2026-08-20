@@ -176,7 +176,8 @@ title: '{title}'
         {
             var entries = new List<YamlEntity>();
             for (var i = 0; i < count; i++)
-                entries.Add(await CreateEntryWithMetadataAsync(config, $"Capture {i:00}", $"Device{i:00}"));
+                entries.Add(await CreateEntryWithMetadataAsync(config, $"Capture {i:00}", $"Stale {i:00}",
+                    deviceUniqueIdentifier: $"device-{i:00}"));
             return entries;
         }
 
@@ -1455,6 +1456,11 @@ title: '{title}'
         public async Task ManyYamlEntriesScrolledDown_RendersTheRecycledRows()
         {
             var entries = await CreateEntriesWithMetadataAsync(_config, 30);
+            _config.Backend = new SpyBackend
+            {
+                DeviceNameMapResult = Enumerable.Range(0, 30)
+                    .Select(i => ($"device-{i:00}", $"Device{i:00}")).ToArray(),
+            };
             _sut?.Dispose();
             _sut = new ManageDialog(_config, entries);
             _sut.ShowDialogAsync().Forget();

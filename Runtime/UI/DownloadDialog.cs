@@ -154,24 +154,9 @@ namespace Ukai.UI
             SetButtonsInteractable(false);
             try
             {
-                var backend = _config.Backend;
-                if (backend != null)
-                {
-                    var fetched = await backend.FetchDeviceNameMapAsync(cancellationToken);
-                    _deviceNameMap = fetched;
-                    new DeviceNameMap(fetched).Save(DeviceNameMap.DefaultPath);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-                _deviceNameMap = DeviceNameMap.Load(DeviceNameMap.DefaultPath).Entries;
-                await ErrorDialog.ShowAsync(_config, "Failed to fetch device names from the backend.", e,
-                    cancellationToken);
+                // The cache logs and returns empty on a failed fetch, so no error dialog here; labels
+                // and the device dropdown are simply empty until a later fetch succeeds.
+                _deviceNameMap = await _config.DeviceNames.GetAsync(_config.Backend, cancellationToken);
             }
             finally
             {
@@ -231,7 +216,7 @@ namespace Ukai.UI
                     $"Result:{m.CaptureConditions.DeviceUniqueIdentifier}:" +
                     m.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat),
                     m.Title ?? string.Empty,
-                    m.CaptureConditions.DeviceName ?? string.Empty)).ToList());
+                    DeviceNameMapCache.FindName(_deviceNameMap, m.CaptureConditions.DeviceUniqueIdentifier))).ToList());
             }
             catch (OperationCanceledException)
             {

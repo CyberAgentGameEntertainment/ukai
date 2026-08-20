@@ -37,6 +37,9 @@ namespace Ukai.UI
         private readonly List<YamlEntity>? _testYamlEntities;
         private List<YamlEntity> _yamlEntities = null!;
 
+        private IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> _deviceNameMap =
+            Array.Empty<(string, string)>();
+
         public ManageDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
             _config = config;
@@ -138,6 +141,12 @@ namespace Ukai.UI
                 _dialogRoot.SetActive(true);
                 try
                 {
+                    // The constructor's initial DrawYamlFileList rendered with empty device-name labels;
+                    // redraw once the map is available. Redraw-clears-checks is harmless here: nothing
+                    // can be checked yet at open time.
+                    _deviceNameMap = await _config.DeviceNames.GetAsync(_config.Backend, cancellationToken);
+                    DrawYamlFileList();
+
                     return await completionSource.Task;
                 }
                 finally
@@ -226,7 +235,7 @@ namespace Ukai.UI
                 .Select(e => new ListViewItem(
                     $"YamlFile:{Path.GetFileNameWithoutExtension(e.YamlFilePath)}",
                     e.Metadata.Title ?? string.Empty,
-                    e.Metadata.CaptureConditions.DeviceName ?? string.Empty))
+                    DeviceNameMapCache.FindName(_deviceNameMap, e.Metadata.CaptureConditions.DeviceUniqueIdentifier)))
                 .ToList());
         }
 

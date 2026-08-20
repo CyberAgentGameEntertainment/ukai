@@ -7,6 +7,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -21,8 +22,6 @@ namespace Ukai.UI
     /// </summary>
     internal sealed class DeviceNameDialog : IDisposable
     {
-        private const string PlayerPrefsKeyDeviceName = "ukai.ui.devicenamedialog.device-name";
-
         private readonly GameObject _dialogRoot;
         private readonly InputField _deviceNameInputField = null!;
         private readonly Button _saveButton = null!;
@@ -46,8 +45,6 @@ namespace Ukai.UI
                 {
                     case "DeviceName":
                         _deviceNameInputField = inputField;
-                        _deviceNameInputField.text =
-                            PlayerPrefs.GetString(PlayerPrefsKeyDeviceName, SystemInfo.deviceName);
                         break;
                     default:
                         Debug.LogError($"Unknown InputField: {inputField.name}");
@@ -100,12 +97,29 @@ namespace Ukai.UI
             {
                 try
                 {
+                    await InitializeDeviceNameInputAsync(cancellationToken);
                     return await completionSource.Task;
                 }
                 finally
                 {
                     _dialogRoot.SetActive(false);
                 }
+            }
+        }
+
+        private async UniTask InitializeDeviceNameInputAsync(CancellationToken cancellationToken)
+        {
+            SetButtonsInteractable(false);
+            try
+            {
+                var map = await _config.DeviceNames.GetAsync(_config.Backend, cancellationToken);
+                var mappedName = DeviceNameMapCache.FindName(map, SystemInfo.deviceUniqueIdentifier);
+                _deviceNameInputField.text =
+                    string.IsNullOrEmpty(mappedName) ? SystemInfo.deviceName : mappedName;
+            }
+            finally
+            {
+                SetButtonsInteractable(true);
             }
         }
 
@@ -117,10 +131,11 @@ namespace Ukai.UI
             try
             {
                 var deviceName = _deviceNameInputField.text;
-                PlayerPrefs.SetString(PlayerPrefsKeyDeviceName, deviceName);
-                PlayerPrefs.Save();
-
                 await _config.Backend!.RegisterDeviceNameAsync(deviceName, cancellationToken);
+
+                // Reflect the just-registered name into the shared cache so later showings and the
+                // list views see it without another round trip.
+                _config.DeviceNames.Set(SystemInfo.deviceUniqueIdentifier, deviceName);
 
                 completionSource.TrySetResult(DeviceNameDialogResult.Save);
             }
