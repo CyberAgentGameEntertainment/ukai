@@ -10,12 +10,12 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.RuntimeInternals;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
+using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -104,7 +104,7 @@ namespace Ukai.Internals
 
             // The transport failure must actually be thrown (and rethrown by UploadAsync) for this
             // scenario to be meaningful; otherwise "the flag is unchanged" would hold vacuously.
-            var caught = await CatchAsync<BackendException>(() =>
+            var caught = await AsyncAssert.CatchAsync<BackendException>(() =>
                 CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
@@ -118,7 +118,7 @@ namespace Ukai.Internals
             var spyBackend = new SpyBackend
                 { UploadCaptureDataAsyncException = new BackendException("upload failed") };
 
-            var caught = await CatchAsync<BackendException>(() =>
+            var caught = await AsyncAssert.CatchAsync<BackendException>(() =>
                 CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
@@ -133,7 +133,7 @@ namespace Ukai.Internals
             var spyBackend = new SpyBackend
                 { UploadCaptureDataAsyncException = new BackendException("upload failed") };
 
-            var caught = await CatchAsync<BackendException>(() =>
+            var caught = await AsyncAssert.CatchAsync<BackendException>(() =>
                 CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
@@ -256,7 +256,7 @@ namespace Ukai.Internals
             var spyBackend = new SpyBackend
                 { RegisterTagCandidatesAsyncException = new OperationCanceledException() };
 
-            var caught = await CatchAsync<OperationCanceledException>(() =>
+            var caught = await AsyncAssert.CatchAsync<OperationCanceledException>(() =>
                 CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
             Assert.That(caught, Is.Not.Null);
@@ -360,25 +360,6 @@ namespace Ukai.Internals
             await CaptureDataTransfer.DownloadAsync(spyBackend, metadata, destinationDirectory);
 
             Assert.That(Directory.Exists(destinationDirectory), Is.True);
-        }
-
-        // NUnit's Assert.ThrowsAsync blocks the calling thread while awaiting the delegate's Task,
-        // which deadlocks under Unity's SynchronizationContext when the continuation needs to resume
-        // on that same (blocked) thread. Awaiting directly in an async Task test method avoids the
-        // blocking wait entirely.
-        private static async Task<TException?> CatchAsync<TException>(Func<UniTask> action)
-            where TException : Exception
-        {
-            try
-            {
-                await action();
-            }
-            catch (TException e)
-            {
-                return e;
-            }
-
-            return null;
         }
 
         private static string CreateTempDestinationDirectory()

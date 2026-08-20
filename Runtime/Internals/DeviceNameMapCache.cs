@@ -49,7 +49,8 @@ namespace Ukai.Internals
         // registered continuation (UniTaskCompletionSourceCore throws "Already continuation registered"
         // on a second concurrent await), so late arrivals get their own waiter instead of sharing the
         // in-flight fetch's own awaiter; the fetch broadcasts its outcome to every waiter on completion.
-        private readonly List<UniTaskCompletionSource<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>>
+        private readonly
+            List<UniTaskCompletionSource<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>>
             _waiters = new();
 
         internal DeviceNameMapCache(ILogger? logger = null) => _logger = logger;
@@ -76,7 +77,8 @@ namespace Ukai.Internals
 
             if (_isFetching)
             {
-                var waiter = new UniTaskCompletionSource<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>();
+                var waiter =
+                    new UniTaskCompletionSource<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>();
                 _waiters.Add(waiter);
                 return await waiter.Task;
             }
@@ -134,15 +136,20 @@ namespace Ukai.Internals
                 return;
             }
 
-            var index = _cached.FindIndex(entry => entry.DeviceUniqueIdentifier == deviceUniqueIdentifier);
+            // Copy-on-write, like TagCandidateCache.Add: lists already returned by GetAsync stay
+            // stable snapshots even when a registration lands while a dialog is holding one.
+            var updated = new List<(string DeviceUniqueIdentifier, string DeviceName)>(_cached);
+            var index = updated.FindIndex(entry => entry.DeviceUniqueIdentifier == deviceUniqueIdentifier);
             if (index >= 0)
             {
-                _cached[index] = (deviceUniqueIdentifier, deviceName);
+                updated[index] = (deviceUniqueIdentifier, deviceName);
             }
             else
             {
-                _cached.Add((deviceUniqueIdentifier, deviceName));
+                updated.Add((deviceUniqueIdentifier, deviceName));
             }
+
+            _cached = updated;
         }
 
         /// <summary>
@@ -153,11 +160,6 @@ namespace Ukai.Internals
             IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> map,
             string? deviceUniqueIdentifier)
         {
-            if (deviceUniqueIdentifier == null)
-            {
-                return string.Empty;
-            }
-
             foreach (var entry in map)
             {
                 if (entry.DeviceUniqueIdentifier == deviceUniqueIdentifier)

@@ -254,21 +254,14 @@ namespace Ukai.UI
             await Click("CancelButton");
         }
 
-        [TestCase(false)] // dismissed via Cancel
-        [TestCase(true)]  // Save clicked but the registration fails
+        [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShownAgainWithoutASuccessfulRegistration_TheDeviceNameInputShowsTheMappedName(
-            bool registrationFails)
+        public async Task ShownAgainAfterCancel_TheDeviceNameInputShowsTheMappedName()
         {
             var spyBackend = new SpyBackend
             {
                 DeviceNameMapResult = new[] { (SystemInfo.deviceUniqueIdentifier, "Mapped Device Name") },
             };
-            if (registrationFails)
-            {
-                spyBackend.RegisterDeviceNameAsyncException = new BackendException("register failed");
-            }
-
             _config.Backend = spyBackend;
             _sut?.Dispose();
             _sut = new DeviceNameDialog(_config);
@@ -276,18 +269,42 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             await TextInput("DeviceName", "Ignored Name");
-            if (registrationFails)
-            {
-                LogAssert.Expect(LogType.Exception, new Regex("BackendException: register failed"));
-                await Click("SaveButton");
-                await Awaitable.NextFrameAsync();
-                await Click("OkButton"); // dismiss the error dialog
-            }
-            else
-            {
-                await Click("CancelButton");
-            }
+            await Click("CancelButton");
+            await resultTask;
 
+            _sut.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var inputField = await FindDeviceNameInputFieldAsync();
+
+            Assert.That(inputField.text, Is.EqualTo("Mapped Device Name"));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShownAgainAfterAFailedRegistration_TheDeviceNameInputShowsTheMappedName()
+        {
+            var spyBackend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { (SystemInfo.deviceUniqueIdentifier, "Mapped Device Name") },
+                RegisterDeviceNameAsyncException = new BackendException("register failed"),
+            };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("DeviceName", "Ignored Name");
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: register failed"));
+            await Click("SaveButton");
+            await Awaitable.NextFrameAsync();
+            await Click("OkButton"); // dismiss the error dialog
             await resultTask;
 
             _sut.Dispose();

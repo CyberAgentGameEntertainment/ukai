@@ -58,10 +58,8 @@ namespace Ukai.TestDoubles
         public bool WasDeleteAsyncCalled { get; private set; }
         public Exception? DeleteAsyncException { get; set; }
 
-        public bool WasFetchDeviceNameMapAsyncCalled { get; private set; }
+        public bool WasFetchDeviceNameMapAsyncCalled => FetchDeviceNameMapAsyncCallCount > 0;
 
-        // A plain call count, not just WasFetchDeviceNameMapAsyncCalled, is needed by
-        // DeviceNameMapCacheTest's "fetches only once across multiple GetAsync calls" cases.
         public int FetchDeviceNameMapAsyncCallCount { get; private set; }
 
         public IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> DeviceNameMapResult { get; set; } =
@@ -180,7 +178,6 @@ namespace Ukai.TestDoubles
         public async UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
             FetchDeviceNameMapAsync(CancellationToken cancellationToken = default)
         {
-            WasFetchDeviceNameMapAsyncCalled = true;
             FetchDeviceNameMapAsyncCallCount++;
 
             if (FetchDeviceNameMapGate != null)

@@ -92,8 +92,6 @@ namespace Ukai.UI
             _yamlFileListView.CheckedChanged = RefreshActionButtons;
             _selectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(true));
             _deselectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(false));
-
-            DrawYamlFileList();
         }
 
         public void Dispose()
@@ -141,9 +139,9 @@ namespace Ukai.UI
                 _dialogRoot.SetActive(true);
                 try
                 {
-                    // The constructor's initial DrawYamlFileList rendered with empty device-name labels;
-                    // redraw once the map is available. Redraw-clears-checks is harmless here: nothing
-                    // can be checked yet at open time.
+                    // Drawn here rather than in the constructor: the row labels need the fetched map,
+                    // and drawing once after the fetch avoids a second disk resolve and a
+                    // check-clearing redraw.
                     _deviceNameMap = await _config.DeviceNames.GetAsync(_config.Backend, cancellationToken);
                     DrawYamlFileList();
 

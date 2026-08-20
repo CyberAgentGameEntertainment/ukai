@@ -18,6 +18,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.Backends;
 using Ukai.Internals;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
@@ -567,21 +568,26 @@ title: '{title}'
             await Click("CloseButton");
         }
 
-        [TestCase(false)] // Backend is unset
-        [TestCase(true)]  // the backend's device-name-map fetch fails
+        private static readonly TestCaseData[] s_deviceNameMapUnavailableCases =
+        {
+            new TestCaseData((IBackend?)null)
+                .SetName("Shown_TheDeviceNameMapIsUnavailable_TheYamlFileRowsSecondaryLabelsAreEmpty(no backend)"),
+            new TestCaseData(new SpyBackend
+                    { FetchDeviceNameMapAsyncException = new BackendException("fetch failed") })
+                .SetName("Shown_TheDeviceNameMapIsUnavailable_TheYamlFileRowsSecondaryLabelsAreEmpty(failing fetch)"),
+        };
+
+        [TestCaseSource(nameof(s_deviceNameMapUnavailableCases))]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheDeviceNameMapIsUnavailable_TheYamlFileRowsSecondaryLabelsAreEmpty(bool fetchFails)
+        public async Task Shown_TheDeviceNameMapIsUnavailable_TheYamlFileRowsSecondaryLabelsAreEmpty(
+            IBackend? backend)
         {
             var entryA = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "Stale Alpha",
                 deviceUniqueIdentifier: "device-a");
             var entryB = await CreateEntryWithMetadataAsync(_config, "Beta Capture", "Stale Beta",
                 deviceUniqueIdentifier: "device-b");
-            if (fetchFails)
-            {
-                _config.Backend = new SpyBackend
-                    { FetchDeviceNameMapAsyncException = new BackendException("fetch failed") };
-            }
+            _config.Backend = backend;
 
             // SpyLogger keeps the cache's fetch-failure log out of Unity's log handler, which would
             // otherwise fail the failing-fetch case as an unexpected exception log.
