@@ -477,16 +477,17 @@ namespace Ukai.UI
             await Click("CancelButton");
         }
 
-        [Test]
+        [TestCase("2026/01/02")]
+        [TestCase("")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterValidDateTextAfterInvalidDateText_TheOkButtonIsInteractable()
+        public async Task EnterBlankOrValidDateTextAfterInvalidDateText_TheOkButtonIsInteractable(string text)
         {
             ShowAsync().Forget();
             await Awaitable.NextFrameAsync();
 
             await TextInput("FromDate", "not-a-date");
             await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "2026/01/02");
+            await TextInput("FromDate", text);
             await Awaitable.NextFrameAsync();
 
             var okResult = await s_finder.FindByMatcherAsync(
@@ -497,9 +498,12 @@ namespace Ukai.UI
             await Click("CancelButton");
         }
 
-        [Test]
+        [TestCase("2026/01/02")]
+        [TestCase("")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task EnterValidDateTextAfterInvalidDateText_ThatDateFieldsBackgroundReturnsToItsOriginalColor()
+        public async Task
+            EnterBlankOrValidDateTextAfterInvalidDateText_ThatDateFieldsBackgroundReturnsToItsOriginalColor(
+                string text)
         {
             ShowAsync().Forget();
             await Awaitable.NextFrameAsync();
@@ -509,48 +513,7 @@ namespace Ukai.UI
 
             await TextInput("FromDate", "not-a-date");
             await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "2026/01/02");
-            await Awaitable.NextFrameAsync();
-
-            Assert.That(fromField.image.color, Is.EqualTo(originalColor));
-
-            // teardown
-            await Click("CancelButton");
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClearDateTextAfterInvalidDateText_TheOkButtonIsInteractable()
-        {
-            ShowAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("FromDate", "not-a-date");
-            await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "");
-            await Awaitable.NextFrameAsync();
-
-            var okResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "OkButton"), interactable: true);
-            Assert.That(okResult.GameObject, Is.Not.Null, "OkButton should be interactable again");
-
-            // teardown
-            await Click("CancelButton");
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClearDateTextAfterInvalidDateText_ThatDateFieldsBackgroundReturnsToItsOriginalColor()
-        {
-            ShowAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            var fromField = await FindInputFieldAsync("FromDate");
-            var originalColor = fromField.image.color;
-
-            await TextInput("FromDate", "not-a-date");
-            await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "");
+            await TextInput("FromDate", text);
             await Awaitable.NextFrameAsync();
 
             Assert.That(fromField.image.color, Is.EqualTo(originalColor));
