@@ -52,74 +52,41 @@ namespace Ukai.Backends
         }
 
         /// <summary>
-        /// Parses the search syntax: whitespace-separated tokens; <c>from:</c>/<c>to:</c> (yyyy/MM/dd),
+        /// Parses the search syntax: whitespace-separated tokens; <c>from:</c>/<c>to:</c>
+        /// (<c>yyyy/MM/dd</c>, <c>yyyy/M/d</c>, or <c>M/d</c> with <paramref name="today"/>'s year),
         /// <c>device:&lt;id&gt;</c>, repeatable <c>tag:&lt;value&gt;</c> (AND-matched); double-quote a
         /// value containing whitespace (e.g. <c>tag:"foo bar"</c>). A token starting with a double quote,
         /// or an unrecognized key, is treated as free text. Bare tokens join into <see cref="Text"/>.
         /// </summary>
         /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
-        public static SearchQuery Parse(string? query, DateTime today) => null!;
+        public static SearchQuery Parse(string? query, DateTime today)
+        {
+            return ParseOrNull(query, today, out var invalidDateToken) ??
+                throw new ArgumentException($"Invalid date in '{invalidDateToken}'; expected {DateRangeRules.Format}.");
+        }
 
         /// <summary>
         /// True when <paramref name="query"/> is non-blank and every <c>from:</c>/<c>to:</c> value in it
         /// parses -- the condition under which <see cref="Parse(string?, DateTime)"/> would succeed
         /// without throwing.
         /// </summary>
-        internal static bool IsSearchable(string? query, DateTime today) => false;
+        internal static bool IsSearchable(string? query, DateTime today) =>
+            !string.IsNullOrWhiteSpace(query) && ParseOrNull(query, today, out _) != null;
 
         /// <summary>
         /// Returns this query unchanged if it has any date bound; otherwise returns a copy with both
         /// bounds set to <paramref name="today"/>. Callers may compare the result to this instance by
         /// reference to detect whether the substitution occurred.
         /// </summary>
-        public SearchQuery WithDefaultDateRange(DateTime today) => null!;
+        public SearchQuery WithDefaultDateRange(DateTime today) =>
+            From == null && To == null ? new SearchQuery(Text, DeviceUniqueIdentifier, Tags, today, today) : this;
 
+        /// <summary>Convenience overload that reads <see cref="DateTime.Today"/>.</summary>
         /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
-        public static SearchQuery Parse(string? query)
-        {
-            if (string.IsNullOrEmpty(query))
-            {
-                return new SearchQuery();
-            }
-
-            string? deviceUniqueIdentifier = null;
-            var tags = new List<string>();
-            var bareTokens = new List<string>();
-            DateTime? from = null;
-            DateTime? to = null;
-
-            foreach (var (value, startedQuoted) in Tokenize(query))
-            {
-                var colonIndex = startedQuoted ? -1 : value.IndexOf(':');
-                if (colonIndex >= 0)
-                {
-                    var key = value[..colonIndex];
-                    var keyValue = value[(colonIndex + 1)..];
-                    switch (key)
-                    {
-                        case "from":
-                            from = ParseDateTokenValue(value, keyValue);
-                            continue;
-                        case "to":
-                            to = ParseDateTokenValue(value, keyValue);
-                            continue;
-                        case "device":
-                            deviceUniqueIdentifier = keyValue;
-                            continue;
-                        case "tag":
-                            tags.Add(keyValue);
-                            continue;
-                    }
-                }
-
-                bareTokens.Add(value);
-            }
-
-            return new SearchQuery(string.Join(" ", bareTokens), deviceUniqueIdentifier, tags, from, to);
-        }
+        public static SearchQuery Parse(string? query) => Parse(query, DateTime.Today);
 
         /// <summary>
-        /// Formats this query back into the search syntax <see cref="Parse"/> accepts, in canonical
+        /// Formats this query back into the search syntax <see cref="Parse(string?)"/> accepts, in canonical
         /// order: from, to, device, tags, then text. Values containing whitespace are double-quoted.
         /// </summary>
         public string ToQueryString()
@@ -155,30 +122,75 @@ namespace Ukai.Backends
         private static SearchQuery? ParseOrNull(string? query, DateTime today, out string? invalidDateToken)
         {
             invalidDateToken = null;
-            return null;
+
+            if (string.IsNullOrEmpty(query))
+            {
+                return new SearchQuery();
+            }
+
+            string? deviceUniqueIdentifier = null;
+            var tags = new List<string>();
+            var bareTokens = new List<string>();
+            DateTime? from = null;
+            DateTime? to = null;
+
+            foreach (var (value, startedQuoted) in Tokenize(query))
+            {
+                var colonIndex = startedQuoted ? -1 : value.IndexOf(':');
+                if (colonIndex >= 0)
+                {
+                    var key = value[..colonIndex];
+                    var keyValue = value[(colonIndex + 1)..];
+                    switch (key)
+                    {
+                        case "from":
+                            if (!TryParseDateTokenValue(keyValue, today, out from))
+                            {
+                                invalidDateToken = value;
+                                return null;
+                            }
+
+                            continue;
+                        case "to":
+                            if (!TryParseDateTokenValue(keyValue, today, out to))
+                            {
+                                invalidDateToken = value;
+                                return null;
+                            }
+
+                            continue;
+                        case "device":
+                            deviceUniqueIdentifier = keyValue;
+                            continue;
+                        case "tag":
+                            tags.Add(keyValue);
+                            continue;
+                    }
+                }
+
+                bareTokens.Add(value);
+            }
+
+            return new SearchQuery(string.Join(" ", bareTokens), deviceUniqueIdentifier, tags, from, to);
         }
 
         /// <summary>An empty value means "no bound"; a non-empty unparseable value fails.</summary>
         private static bool TryParseDateTokenValue(string value, DateTime today, out DateTime? date)
         {
-            date = null;
-            return false;
-        }
-
-        /// <summary>An empty value means "no bound"; a non-empty unparseable value is rejected.</summary>
-        private static DateTime? ParseDateTokenValue(string token, string value)
-        {
             if (value.Length == 0)
             {
-                return null;
+                date = null;
+                return true;
             }
 
-            if (!DateRangeRules.TryParseDate(value, DateTime.Today, out var date))
+            if (!DateRangeRules.TryParseDate(value, today, out var parsed))
             {
-                throw new ArgumentException($"Invalid date in '{token}'; expected {DateRangeRules.Format}.");
+                date = null;
+                return false;
             }
 
-            return date;
+            date = parsed;
+            return true;
         }
 
         private static string QuoteIfNeeded(string value) => value.Any(char.IsWhiteSpace) ? $"\"{value}\"" : value;

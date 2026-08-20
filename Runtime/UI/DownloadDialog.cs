@@ -214,8 +214,15 @@ namespace Ukai.UI
             SetButtonsInteractable(false);
             try
             {
-                _searchResults =
-                    await _config.Backend!.SearchAsync(SearchQuery.Parse(_queryInputField.text), cancellationToken);
+                var today = DateTime.Today;
+                var query = SearchQuery.Parse(_queryInputField.text, today);
+                var normalized = query.WithDefaultDateRange(today);
+                if (!ReferenceEquals(normalized, query))
+                {
+                    _queryInputField.text = normalized.ToQueryString();
+                }
+
+                _searchResults = await _config.Backend!.SearchAsync(normalized, cancellationToken);
 
                 // (DeviceUniqueIdentifier, CaptureDateTime) is the backend's row identity, so the row
                 // name composed from both is structurally unique. Render clears all checks and fires
@@ -287,7 +294,8 @@ namespace Ukai.UI
             // _config.Backend! in HandleSearchAsync, so keep it disabled in that case; Download is
             // disabled alongside it because without a search there is nothing to download. Conditions
             // needs no backend -- it only edits the query text -- so it is gated on _interactable alone.
-            _searchButton.interactable = _interactable && _hasBackend;
+            _searchButton.interactable = _interactable && _hasBackend &&
+                SearchQuery.IsSearchable(_queryInputField.text, DateTime.Today);
             _conditionsButton.interactable = _interactable;
             _downloadButton.interactable = _interactable && _hasBackend && _resultsListView.CheckedCount > 0;
             _selectAllButton.interactable = _interactable;

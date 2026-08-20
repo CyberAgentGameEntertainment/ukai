@@ -132,8 +132,9 @@ namespace Ukai.UI
         {
             DrawDeviceDropdown(deviceNameMap, initial.DeviceUniqueIdentifier);
 
-            _fromDateInputField.SetTextWithoutNotify(FormatDate(initial.From));
-            _toDateInputField.SetTextWithoutNotify(FormatDate(initial.To));
+            var today = DateTime.Today;
+            _fromDateInputField.SetTextWithoutNotify((initial.From ?? today).ToString(DateRangeRules.Format));
+            _toDateInputField.SetTextWithoutNotify((initial.To ?? today).ToString(DateRangeRules.Format));
 
             _tags.Clear();
             _tags.AddRange(initial.Tags);
@@ -213,11 +214,15 @@ namespace Ukai.UI
             _deviceDropdown.RefreshShownValue();
         }
 
-        private static string FormatDate(DateTime? date) =>
-            date != null ? date.Value.ToString(DateRangeRules.Format) : string.Empty;
-
+        // Writes with SetTextWithoutNotify: the tint (OnDateTextChanged) already reflects a parseable
+        // value from the last keystroke, and re-normalizing already-canonical text (e.g. after Escape
+        // restores the original) is a no-op via InputField's own unchanged-text early-out.
         private static void NormalizeDateField(InputField field)
         {
+            if (DateRangeRules.TryParseDate(field.text, DateTime.Today, out var date))
+            {
+                field.SetTextWithoutNotify(date.ToString(DateRangeRules.Format));
+            }
         }
 
         private void OnDateTextChanged(InputField field)
