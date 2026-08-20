@@ -15,6 +15,8 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.Backends;
+using Ukai.Internals;
 using Ukai.TestDoubles;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -27,8 +29,6 @@ namespace Ukai.UI
     [FocusGameView]
     public sealed class DeviceNameDialogTest : IDisposable
     {
-        private const string PlayerPrefsKeyDeviceName = "ukai.ui.devicenamedialog.device-name";
-
         private static readonly GameObjectFinder s_finder = new(0.5D);
 
         private Config _config;
@@ -44,8 +44,8 @@ namespace Ukai.UI
         public void SetUp()
         {
             UkaiCanvas.DisposeInstance();
-            DeviceNameDialog.ClearPlayerPrefs();
-            _config = new Config();
+            _config = new Config
+                { DeviceNames = new DeviceNameMapCache() }; // isolate from the process-wide Shared instance
         }
 
         [TearDown]
@@ -53,7 +53,6 @@ namespace Ukai.UI
         {
             _sut?.Dispose();
             _sut = null;
-            DeviceNameDialog.ClearPlayerPrefs();
             UkaiCanvas.DisposeInstance();
         }
 
@@ -78,26 +77,72 @@ namespace Ukai.UI
             await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
         }
 
-        private static string? GetSavedDeviceNameFromPlayerPrefs()
+        private static async UniTask<InputField> FindDeviceNameInputFieldAsync()
         {
-            return PlayerPrefs.HasKey(PlayerPrefsKeyDeviceName)
-                ? PlayerPrefs.GetString(PlayerPrefsKeyDeviceName)
-                : null;
+            var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName"));
+            return inputResult.GameObject.GetComponent<InputField>();
         }
+
+        // --- Initial value: device-name map first, SystemInfo.deviceName fallback ---
 
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_NoSavedName_InputFieldInitialIsSystemDeviceName()
+        public async Task Shown_ThisDeviceIsInTheDeviceNameMap_TheDeviceNameInputShowsTheMappedName()
         {
-            _config.Backend = new SpyBackend();
+            var spyBackend = new SpyBackend
+            {
+                DeviceNameMapResult = new[]
+                {
+                    ("other-device", "Other Device"),
+                    (SystemInfo.deviceUniqueIdentifier, "Mapped Device Name"),
+                },
+            };
+            _config.Backend = spyBackend;
             _sut?.Dispose();
             _sut = new DeviceNameDialog(_config);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName"));
-            var inputField = inputResult.GameObject.GetComponent<InputField>();
+            var inputField = await FindDeviceNameInputFieldAsync();
+
+            Assert.That(inputField.text, Is.EqualTo("Mapped Device Name"));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        private static readonly TestCaseData[] s_thisDevicesNameUnavailableCases =
+        {
+            new TestCaseData(new SpyBackend
+                    { DeviceNameMapResult = new[] { ("other-device", "Other Device") } })
+                .SetName("Shown_ThisDevicesNameIsNotAvailable_TheDeviceNameInputShowsTheSystemDeviceName" +
+                         "(not in the map)"),
+            new TestCaseData((IBackend?)null)
+                .SetName("Shown_ThisDevicesNameIsNotAvailable_TheDeviceNameInputShowsTheSystemDeviceName" +
+                         "(no backend)"),
+            new TestCaseData(new SpyBackend
+                    { FetchDeviceNameMapAsyncException = new BackendException("fetch failed") })
+                .SetName("Shown_ThisDevicesNameIsNotAvailable_TheDeviceNameInputShowsTheSystemDeviceName" +
+                         "(failing fetch)"),
+        };
+
+        [TestCaseSource(nameof(s_thisDevicesNameUnavailableCases))]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_ThisDevicesNameIsNotAvailable_TheDeviceNameInputShowsTheSystemDeviceName(
+            IBackend? backend)
+        {
+            _config.Backend = backend;
+            // SpyLogger keeps the failing-fetch case's cache log out of Unity's log handler, which
+            // would otherwise fail this test as an unexpected exception log.
+            _config.DeviceNames = new DeviceNameMapCache(new SpyLogger());
+            _sut?.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var inputField = await FindDeviceNameInputFieldAsync();
 
             Assert.That(inputField.text, Is.EqualTo(SystemInfo.deviceName));
 
@@ -106,31 +151,35 @@ namespace Ukai.UI
         }
 
         [Test]
-        [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_SavedNameExists_InputFieldInitialIsSavedName()
+        public async Task ShownWhileTheDeviceNameMapFetchIsInProgress_TheButtonsAreNotInteractable()
         {
-            PlayerPrefs.SetString(PlayerPrefsKeyDeviceName, "Saved Device Name");
-            PlayerPrefs.Save();
-            _config.Backend = new SpyBackend();
+            var spyBackend = new SpyBackend { FetchDeviceNameMapGate = new UniTaskCompletionSource() };
+            _config.Backend = spyBackend;
             _sut?.Dispose();
             _sut = new DeviceNameDialog(_config);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName"));
-            var inputField = inputResult.GameObject.GetComponent<InputField>();
+            var saveResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), reachable: false);
+            var cancelResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "CancelButton"), reachable: false);
 
-            Assert.That(inputField.text, Is.EqualTo("Saved Device Name"));
+            Assert.That(saveResult.GameObject.GetComponent<Button>().interactable, Is.False, "SaveButton");
+            Assert.That(cancelResult.GameObject.GetComponent<Button>().interactable, Is.False, "CancelButton");
 
             // teardown
+            spyBackend.FetchDeviceNameMapGate!.TrySetResult();
+            await Awaitable.NextFrameAsync();
             await Click("CancelButton");
         }
 
+        // --- Save ---
+
         [Test]
-        [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSave_SavesNameToPlayerPrefsAndCallsRegisterDeviceNameAsync()
+        public async Task ClickSave_CallsRegisterDeviceNameAsyncWithTheEnteredName()
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
@@ -139,13 +188,17 @@ namespace Ukai.UI
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
-            await TextInput("DeviceName", "New Device Name");
+            await TextInput("DeviceName", "Entered Device Name");
             await Click("SaveButton");
             await resultTask;
 
-            Assert.That(GetSavedDeviceNameFromPlayerPrefs(), Is.EqualTo("New Device Name"));
-            Assert.That(spyBackend.WasRegisterDeviceNameAsyncCalled, Is.True);
-            Assert.That(spyBackend.RegisteredDeviceName, Is.EqualTo("New Device Name"));
+            Assert.That(spyBackend.WasRegisterDeviceNameAsyncCalled, Is.True, "register called");
+            Assert.That(spyBackend.RegisteredDeviceName, Is.EqualTo("Entered Device Name"), "registered name");
+            // The registered name must land in the shared device-name cache (not PlayerPrefs) so
+            // later showings and the list views see it without another round trip.
+            var map = await _config.DeviceNames.GetAsync(null);
+            Assert.That(DeviceNameMapCache.FindName(map, SystemInfo.deviceUniqueIdentifier),
+                Is.EqualTo("Entered Device Name"), "device-name cache");
         }
 
         [Test]
@@ -168,6 +221,93 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShownAgainAfterSaving_TheDeviceNameInputShowsTheJustSavedName()
+        {
+            var spyBackend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { (SystemInfo.deviceUniqueIdentifier, "Old Device Name") },
+            };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("DeviceName", "Renamed Device Name");
+            await Click("SaveButton");
+            await resultTask;
+
+            _sut.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var inputField = await FindDeviceNameInputFieldAsync();
+
+            Assert.That(inputField.text, Is.EqualTo("Renamed Device Name"), "input text");
+            // Fetched only once across both showings: the second showing must read the just-saved
+            // name from the shared cache, not from a refetch (whose spy result still says
+            // "Old Device Name") nor from PlayerPrefs.
+            Assert.That(spyBackend.FetchDeviceNameMapAsyncCallCount, Is.EqualTo(1), "map fetch count");
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [TestCase(false)] // dismissed via Cancel
+        [TestCase(true)]  // Save clicked but the registration fails
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShownAgainWithoutASuccessfulRegistration_TheDeviceNameInputShowsTheMappedName(
+            bool registrationFails)
+        {
+            var spyBackend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { (SystemInfo.deviceUniqueIdentifier, "Mapped Device Name") },
+            };
+            if (registrationFails)
+            {
+                spyBackend.RegisterDeviceNameAsyncException = new BackendException("register failed");
+            }
+
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("DeviceName", "Ignored Name");
+            if (registrationFails)
+            {
+                LogAssert.Expect(LogType.Exception, new Regex("BackendException: register failed"));
+                await Click("SaveButton");
+                await Awaitable.NextFrameAsync();
+                await Click("OkButton"); // dismiss the error dialog
+            }
+            else
+            {
+                await Click("CancelButton");
+            }
+
+            await resultTask;
+
+            _sut.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var inputField = await FindDeviceNameInputFieldAsync();
+
+            Assert.That(inputField.text, Is.EqualTo("Mapped Device Name"));
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        // --- Cancel ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task ClickCancel_DoesNotCallRegisterDeviceNameAsync()
         {
             var spyBackend = new SpyBackend();
@@ -186,25 +326,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickCancel_DoesNotChangeSavedName()
-        {
-            PlayerPrefs.SetString(PlayerPrefsKeyDeviceName, "Original Name");
-            PlayerPrefs.Save();
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DeviceNameDialog(_config);
-            var resultTask = _sut.ShowDialogAsync();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("DeviceName", "Ignored Name");
-            await Click("CancelButton");
-            await resultTask;
-
-            Assert.That(GetSavedDeviceNameFromPlayerPrefs(), Is.EqualTo("Original Name"));
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
         public async Task ClickCancel_ReturnsCancel()
         {
             _config.Backend = new SpyBackend();
@@ -219,10 +340,11 @@ namespace Ukai.UI
             Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Cancel));
         }
 
+        // --- Registration failure ---
+
         [Test]
-        [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task RegisterDeviceNameFails_ShowsErrorDialogAndReturnsSave()
+        public async Task RegisterDeviceNameFails_ShowsAnErrorDialog()
         {
             var spyBackend = new SpyBackend
                 { RegisterDeviceNameAsyncException = new BackendException("register failed") };
@@ -243,13 +365,32 @@ namespace Ukai.UI
             Assert.That(errorResult.GameObject, Is.Not.Null,
                 "ErrorDialog should appear when registering the device name fails");
 
+            // teardown
             await Click("OkButton");
+            await resultTask;
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task RegisterDeviceNameFails_TheDialogResolvesAsSave()
+        {
+            var spyBackend = new SpyBackend
+                { RegisterDeviceNameAsyncException = new BackendException("register failed") };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: register failed"));
+
+            await TextInput("DeviceName", "New Device Name");
+            await Click("SaveButton");
+            await Awaitable.NextFrameAsync();
+            await Click("OkButton"); // dismiss the error dialog
             var result = await resultTask;
 
-            Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Save),
-                "dialog should still resolve as Save since the name is saved locally");
-            Assert.That(GetSavedDeviceNameFromPlayerPrefs(), Is.EqualTo("New Device Name"),
-                "device name should remain saved in PlayerPrefs despite the backend failure");
+            Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Save));
         }
 
         [Test]

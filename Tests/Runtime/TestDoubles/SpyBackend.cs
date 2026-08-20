@@ -60,10 +60,15 @@ namespace Ukai.TestDoubles
 
         public bool WasFetchDeviceNameMapAsyncCalled { get; private set; }
 
+        // A plain call count, not just WasFetchDeviceNameMapAsyncCalled, is needed by
+        // DeviceNameMapCacheTest's "fetches only once across multiple GetAsync calls" cases.
+        public int FetchDeviceNameMapAsyncCallCount { get; private set; }
+
         public IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)> DeviceNameMapResult { get; set; } =
             Array.Empty<(string, string)>();
 
         public Exception? FetchDeviceNameMapAsyncException { get; set; }
+        public UniTaskCompletionSource? FetchDeviceNameMapGate { get; set; }
 
         public bool WasRegisterDeviceNameAsyncCalled { get; private set; }
         public string? RegisteredDeviceName { get; private set; }
@@ -172,17 +177,23 @@ namespace Ukai.TestDoubles
             return UniTask.CompletedTask;
         }
 
-        public UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>> FetchDeviceNameMapAsync(
-            CancellationToken cancellationToken = default)
+        public async UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
+            FetchDeviceNameMapAsync(CancellationToken cancellationToken = default)
         {
             WasFetchDeviceNameMapAsyncCalled = true;
+            FetchDeviceNameMapAsyncCallCount++;
+
+            if (FetchDeviceNameMapGate != null)
+            {
+                await FetchDeviceNameMapGate.Task;
+            }
 
             if (FetchDeviceNameMapAsyncException != null)
             {
                 throw FetchDeviceNameMapAsyncException;
             }
 
-            return UniTask.FromResult(DeviceNameMapResult);
+            return DeviceNameMapResult;
         }
 
         public async UniTask RegisterDeviceNameAsync(string deviceName, CancellationToken cancellationToken = default)

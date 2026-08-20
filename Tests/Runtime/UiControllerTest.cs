@@ -16,6 +16,7 @@ using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using TestHelper.UI.Paginators;
+using Ukai.Internals;
 using Ukai.TestDoubles;
 using UnityEngine;
 using UnityEngine.UI;
@@ -526,7 +527,8 @@ screenshot: null
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DeviceNameDialogOpened_DeviceNameInputIsShown()
         {
-            var config = new Config();
+            var config = new Config
+                { DeviceNames = new DeviceNameMapCache() }; // isolate from the process-wide Shared instance
             UiController.Instance.OpenDeviceNameDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -543,7 +545,11 @@ screenshot: null
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DeviceNameDialogDismissed_FlowEndsWithoutShowingManageDialog(string buttonName)
         {
-            var config = new Config { Backend = new SpyBackend() };
+            var config = new Config
+            {
+                Backend = new SpyBackend(),
+                DeviceNames = new DeviceNameMapCache(), // isolate from the process-wide Shared instance
+            };
             var uiTask = UiController.Instance.OpenDeviceNameDialogAsync(config);
             await Awaitable.NextFrameAsync();
 

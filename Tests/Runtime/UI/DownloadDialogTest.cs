@@ -56,7 +56,11 @@ namespace Ukai.UI
                 "base-" + Guid.NewGuid().ToString("N"));
             Config.BaseDirectory = _baseDirectory;
             _config = new Config
-                { TagCandidates = new TagCandidateCache() }; // isolate from the process-wide Shared instance
+            {
+                // isolate from the process-wide Shared instances
+                TagCandidates = new TagCandidateCache(),
+                DeviceNames = new DeviceNameMapCache(),
+            };
         }
 
         [TearDown]
@@ -175,9 +179,8 @@ namespace Ukai.UI
             ListViewTestUtils.GetRowTogglesAsync("ResultsContent");
 
         [Test]
-        [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_FetchesDeviceNameMapAndOverwritesLocalTsv()
+        public async Task Shown_FetchesTheDeviceNameMapFromTheBackend()
         {
             var spyBackend = new SpyBackend
             {
@@ -189,10 +192,11 @@ namespace Ukai.UI
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            Assert.That(spyBackend.WasFetchDeviceNameMapAsyncCalled, Is.True);
-            Assert.That(File.Exists(DeviceNameMap.DefaultPath), Is.True);
-            var loaded = DeviceNameMap.Load(DeviceNameMap.DefaultPath);
-            Assert.That(loaded.Entries, Is.EquivalentTo(spyBackend.DeviceNameMapResult));
+            Assert.That(spyBackend.WasFetchDeviceNameMapAsyncCalled, Is.True, "backend fetch called");
+            // The fetched map must land in the injected Config.DeviceNames cache (readable without a
+            // backend) -- that sharing is what spares the other dialogs their own round trips.
+            Assert.That(await _config.DeviceNames.GetAsync(null), Is.EqualTo(spyBackend.DeviceNameMapResult),
+                "cache holds the fetched map");
 
             // teardown
             await Click("CloseButton");
@@ -201,29 +205,94 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task FetchDeviceNameMapFails_LogsErrorAndFallsBackToLocalTsv()
+        public async Task ShownASecondTime_FetchesTheDeviceNameMapFromTheBackendOnlyOnce()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(DeviceNameMap.DefaultPath)!);
-            await File.WriteAllTextAsync(DeviceNameMap.DefaultPath, "existing-device\tExisting Name\n");
-            var spyBackend = new SpyBackend { FetchDeviceNameMapAsyncException = new BackendException("fetch failed") };
+            var spyBackend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { ("device-1", "Alice") },
+            };
             _config.Backend = spyBackend;
             _sut?.Dispose();
             _sut = new DownloadDialog(_config);
+            var firstResultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+            await Click("CloseButton");
+            await firstResultTask;
 
-            LogAssert.Expect(LogType.Exception, new Regex("BackendException: fetch failed"));
-
+            _sut.Dispose();
+            _sut = new DownloadDialog(_config);
             _sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
-            await ExpectErrorDialogAndDismissAsync("ErrorDialog should appear when fetching device names fails");
+            Assert.That(spyBackend.FetchDeviceNameMapAsyncCallCount, Is.EqualTo(1));
 
-            // The failed fetch must not overwrite the local TSV cache; DownloadDialog falls back to
-            // reading it instead. Its device dropdown moved to ConditionsDialog, so re-reading the
-            // cache is the only projection of that fallback still observable from DownloadDialog's
-            // own hierarchy.
-            var fallback = DeviceNameMap.Load(DeviceNameMap.DefaultPath);
-            Assert.That(fallback.Entries, Does.Contain(("existing-device", "Existing Name")),
-                "the local TSV cache should still hold the pre-existing entry after the failed fetch");
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeviceNameMapFetchFails_NoErrorDialogIsShown()
+        {
+            var spyBackend = new SpyBackend { FetchDeviceNameMapAsyncException = new BackendException("fetch failed") };
+            _config.Backend = spyBackend;
+            // SpyLogger keeps the cache's fetch-failure log out of Unity's log handler, which would
+            // otherwise fail this test as an unexpected exception log.
+            _config.DeviceNames = new DeviceNameMapCache(new SpyLogger());
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            TimeoutException? caughtEx = null;
+            try
+            {
+                await new GameObjectFinder(0.5D).FindByMatcherAsync(
+                    new ComponentMatcher(typeof(Button), "OkButton"), reachable: false);
+            }
+            catch (TimeoutException ex)
+            {
+                caughtEx = ex;
+            }
+
+            Assert.That(caughtEx, Is.Not.Null,
+                "no ErrorDialog should appear when the device-name-map fetch fails");
+            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "the dialog stays open");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearchAfterAFailedDeviceNameMapFetch_TheResultRowsSecondaryLabelsAreEmpty()
+        {
+            var metadataA = CreateSearchResultMetadata("device-1", "Alpha Capture", "Stale Alpha");
+            var metadataB = CreateSearchResultMetadata("device-2", "Beta Capture", "Stale Beta");
+            var spyBackend = new SpyBackend
+            {
+                SearchResult = new[] { metadataA, metadataB },
+                FetchDeviceNameMapAsyncException = new BackendException("fetch failed"),
+            };
+            _config.Backend = spyBackend;
+            // SpyLogger keeps the cache's fetch-failure log out of Unity's log handler, which would
+            // otherwise fail this test as an unexpected exception log.
+            _config.DeviceNames = new DeviceNameMapCache(new SpyLogger());
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            var rowA = await FindResultRowAsync(metadataA);
+            var rowB = await FindResultRowAsync(metadataB);
+
+            Assert.That(GetRowTexts(rowA).DeviceName, Is.Empty, "first row device name");
+            Assert.That(GetRowTexts(rowB).DeviceName, Is.Empty, "second row device name");
 
             // teardown
             await Click("CloseButton");
@@ -278,11 +347,17 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearch_EachResultRowShowsTheTitleAndTheDeviceName()
+        public async Task ClickSearch_EachResultRowShowsTheTitleAndTheMappedDeviceName()
         {
-            var metadataA = CreateSearchResultMetadata("device-1", "Alpha Capture", "DeviceAlpha");
-            var metadataB = CreateSearchResultMetadata("device-2", "Beta Capture", "DeviceBeta");
-            var spyBackend = new SpyBackend { SearchResult = new[] { metadataA, metadataB } };
+            // The device name frozen into the capture's YAML ("Stale ...") must not be displayed;
+            // the secondary label comes from the device-name map keyed by the device unique identifier.
+            var metadataA = CreateSearchResultMetadata("device-1", "Alpha Capture", "Stale Alpha");
+            var metadataB = CreateSearchResultMetadata("device-2", "Beta Capture", "Stale Beta");
+            var spyBackend = new SpyBackend
+            {
+                SearchResult = new[] { metadataA, metadataB },
+                DeviceNameMapResult = new[] { ("device-1", "Alice"), ("device-2", "Bob") },
+            };
             _config.Backend = spyBackend;
             _sut?.Dispose();
             _sut = new DownloadDialog(_config);
@@ -302,9 +377,39 @@ namespace Ukai.UI
             var (titleB, deviceNameB) = GetRowTexts(rowB);
 
             Assert.That(titleA, Is.EqualTo("Alpha Capture"), "first row title");
-            Assert.That(deviceNameA, Is.EqualTo("DeviceAlpha"), "first row device name");
+            Assert.That(deviceNameA, Is.EqualTo("Alice"), "first row device name");
             Assert.That(titleB, Is.EqualTo("Beta Capture"), "second row title");
-            Assert.That(deviceNameB, Is.EqualTo("DeviceBeta"), "second row device name");
+            Assert.That(deviceNameB, Is.EqualTo("Bob"), "second row device name");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickSearch_AResultsDeviceIsNotInTheDeviceNameMap_ThatRowsSecondaryLabelIsEmpty()
+        {
+            var metadata = CreateSearchResultMetadata("unmapped-device", "Found Capture", "Stale Name");
+            var spyBackend = new SpyBackend
+            {
+                SearchResult = new[] { metadata },
+                DeviceNameMapResult = new[] { ("device-1", "Alice") },
+            };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DownloadDialog(_config);
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("Query", "query");
+            await Awaitable.NextFrameAsync();
+            await Click("SearchButton");
+            await Awaitable.NextFrameAsync();
+
+            var row = await FindResultRowAsync(metadata);
+
+            Assert.That(GetRowTexts(row).DeviceName, Is.Empty);
 
             // teardown
             await Click("CloseButton");

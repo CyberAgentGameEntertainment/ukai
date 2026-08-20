@@ -18,6 +18,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.Internals;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using Ukai.UI.Common;
@@ -58,7 +59,11 @@ namespace Ukai.UI
         public void SetUp()
         {
             UkaiCanvas.DisposeInstance();
-            _config = new Config { DirectoryPath = TestDirectoryPath };
+            _config = new Config
+            {
+                DirectoryPath = TestDirectoryPath,
+                DeviceNames = new DeviceNameMapCache(), // isolate from the process-wide Shared instance
+            };
             _sut?.Dispose();
             _sut = null;
         }
@@ -147,14 +152,15 @@ title: '{title}'
         }
 
         private static async Task<YamlEntity> CreateEntryWithMetadataAsync(Config config, string title,
-            string deviceName, string? description = null, DateTime captureDateTime = default, int actionCount = 0)
+            string deviceName, string deviceUniqueIdentifier = "test-device-id", string? description = null,
+            DateTime captureDateTime = default, int actionCount = 0)
         {
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             var metaPath = Config.GetMetadataPath(yamlPath);
             await File.WriteAllTextAsync(metaPath,
-                BuildMetaYaml(title: title, deviceName: deviceName, description: description,
-                    captureDateTime: captureDateTime, actionCount: actionCount));
+                BuildMetaYaml(title: title, deviceName: deviceName, deviceUniqueIdentifier: deviceUniqueIdentifier,
+                    description: description, captureDateTime: captureDateTime, actionCount: actionCount));
             return new YamlEntity(yamlPath, metaPath, config);
         }
 
@@ -508,10 +514,18 @@ title: '{title}'
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_EachYamlFileRowShowsTheSubjectAndDeviceName()
+        public async Task Shown_EachYamlFileRowShowsTheSubjectAndTheMappedDeviceName()
         {
-            var entryA = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "DeviceAlpha");
-            var entryB = await CreateEntryWithMetadataAsync(_config, "Beta Capture", "DeviceBeta");
+            // The device name frozen into the capture's metadata ("Stale ...") must not be displayed;
+            // the secondary label comes from the device-name map keyed by the device unique identifier.
+            var entryA = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "Stale Alpha",
+                deviceUniqueIdentifier: "device-a");
+            var entryB = await CreateEntryWithMetadataAsync(_config, "Beta Capture", "Stale Beta",
+                deviceUniqueIdentifier: "device-b");
+            _config.Backend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { ("device-a", "Alice"), ("device-b", "Bob") },
+            };
             _sut?.Dispose();
             _sut = new ManageDialog(_config, new List<YamlEntity> { entryA, entryB });
             _sut.ShowDialogAsync().Forget();
@@ -523,9 +537,64 @@ title: '{title}'
             var (subjectB, deviceNameB) = GetRowTexts(rowB);
 
             Assert.That(subjectA, Is.EqualTo("Alpha Capture"), "first row subject");
-            Assert.That(deviceNameA, Is.EqualTo("DeviceAlpha"), "first row device name");
+            Assert.That(deviceNameA, Is.EqualTo("Alice"), "first row device name");
             Assert.That(subjectB, Is.EqualTo("Beta Capture"), "second row subject");
-            Assert.That(deviceNameB, Is.EqualTo("DeviceBeta"), "second row device name");
+            Assert.That(deviceNameB, Is.EqualTo("Bob"), "second row device name");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_AnEntrysDeviceIsNotInTheDeviceNameMap_ThatRowsSecondaryLabelIsEmpty()
+        {
+            var entry = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "Stale Alpha",
+                deviceUniqueIdentifier: "unmapped-device");
+            _config.Backend = new SpyBackend { DeviceNameMapResult = new[] { ("device-a", "Alice") } };
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, new List<YamlEntity> { entry });
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var row = await FindRowAsync(entry);
+
+            Assert.That(GetRowTexts(row).DeviceName, Is.Empty);
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [TestCase(false)] // Backend is unset
+        [TestCase(true)]  // the backend's device-name-map fetch fails
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Shown_TheDeviceNameMapIsUnavailable_TheYamlFileRowsSecondaryLabelsAreEmpty(bool fetchFails)
+        {
+            var entryA = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "Stale Alpha",
+                deviceUniqueIdentifier: "device-a");
+            var entryB = await CreateEntryWithMetadataAsync(_config, "Beta Capture", "Stale Beta",
+                deviceUniqueIdentifier: "device-b");
+            if (fetchFails)
+            {
+                _config.Backend = new SpyBackend
+                    { FetchDeviceNameMapAsyncException = new BackendException("fetch failed") };
+            }
+
+            // SpyLogger keeps the cache's fetch-failure log out of Unity's log handler, which would
+            // otherwise fail the failing-fetch case as an unexpected exception log.
+            _config.DeviceNames = new DeviceNameMapCache(new SpyLogger());
+            _sut?.Dispose();
+            _sut = new ManageDialog(_config, new List<YamlEntity> { entryA, entryB });
+            _sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var rowA = await FindRowAsync(entryA);
+            var rowB = await FindRowAsync(entryB);
+
+            Assert.That(GetRowTexts(rowA).DeviceName, Is.Empty, "first row device name");
+            Assert.That(GetRowTexts(rowB).DeviceName, Is.Empty, "second row device name");
 
             // teardown
             await Click("CloseButton");
@@ -536,8 +605,9 @@ title: '{title}'
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_TheYamlFileRowsDoNotShowTheActionCount()
         {
-            var entry = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "DeviceAlpha",
-                actionCount: 4126);
+            var entry = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "Stale Alpha",
+                deviceUniqueIdentifier: "device-a", actionCount: 4126);
+            _config.Backend = new SpyBackend { DeviceNameMapResult = new[] { ("device-a", "DeviceAlpha") } };
             _sut?.Dispose();
             _sut = new ManageDialog(_config, new List<YamlEntity> { entry });
             _sut.ShowDialogAsync().Forget();
@@ -1303,8 +1373,12 @@ title: '{title}'
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task EntriesWithAndWithoutADeviceName_TheYamlFileRowLayoutIsCorrect()
         {
-            var entryWithDevice = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "DeviceAlpha");
+            // The map (not the metadata's frozen deviceName) supplies the secondary label, so the
+            // "with a device name" row needs its device unique identifier mapped.
+            var entryWithDevice = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "Stale Alpha",
+                deviceUniqueIdentifier: "device-a");
             var entryWithoutDevice = await CreateEntryWithoutMetadataAsync(_config);
+            _config.Backend = new SpyBackend { DeviceNameMapResult = new[] { ("device-a", "DeviceAlpha") } };
             _sut?.Dispose();
             _sut = new ManageDialog(_config, new List<YamlEntity> { entryWithDevice, entryWithoutDevice });
             _sut.ShowDialogAsync().Forget();
@@ -1345,13 +1419,19 @@ title: '{title}'
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: the toggled row's checkmark is clearly visible and the untoggled rows' are not; each row is a single line with the subject at the left after the toggle and the device name right-aligned at the right edge, both legible and not clipped; the device name occupies only the width its text needs, and a row without a device name shows its subject spanning to the right edge with no empty gap; the list background is white; the Select all and Deselect all buttons sit above the list aligned left and are legible; bottom buttons ordered left to right Close, Edit, Delete; no overlap between the select buttons, the list, and the bottom button row; text/background contrast; font size, style and family consistent with the other dialogs and no missing glyphs")]
+            "Verify the screenshots from the following perspectives: the toggled row's checkmark is clearly visible and the untoggled rows' are not; each row is a single line with the subject at the left after the toggle and the mapped device name right-aligned at the right edge, both legible and not clipped; the device name occupies only the width its text needs, and a row whose device is not in the map shows its subject spanning to the right edge with no empty gap; the list background is white; the Select all and Deselect all buttons sit above the list aligned left and are legible; bottom buttons ordered left to right Close, Edit, Delete; no overlap between the select buttons, the list, and the bottom button row; text/background contrast; font size, style and family consistent with the other dialogs and no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersTheYamlFileListWithToggles()
         {
-            var entryA = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "DeviceAlpha");
-            var entryB = await CreateEntryWithMetadataAsync(_config, "Beta Capture", "DeviceBeta");
+            var entryA = await CreateEntryWithMetadataAsync(_config, "Alpha Capture", "Stale Alpha",
+                deviceUniqueIdentifier: "device-a");
+            var entryB = await CreateEntryWithMetadataAsync(_config, "Beta Capture", "Stale Beta",
+                deviceUniqueIdentifier: "device-b");
             var entryWithoutDevice = await CreateEntryWithoutMetadataAsync(_config);
+            _config.Backend = new SpyBackend
+            {
+                DeviceNameMapResult = new[] { ("device-a", "DeviceAlpha"), ("device-b", "DeviceBeta") },
+            };
             _sut?.Dispose();
             _sut = new ManageDialog(_config, new List<YamlEntity> { entryA, entryB, entryWithoutDevice });
             _sut.ShowDialogAsync().Forget();
