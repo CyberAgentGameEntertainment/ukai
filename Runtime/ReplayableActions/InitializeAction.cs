@@ -169,8 +169,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
-            CancellationToken cancellationToken = default)
+        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken = default)
         {
             if (SchemaVersion != CurrentSchemaVersion)
             {
@@ -179,7 +178,7 @@ namespace Ukai.ReplayableActions
             }
 
             controller.InitialCondition = this;
-            await UniTask.CompletedTask;
+            return UniTask.CompletedTask;
         }
 
         /// <inheritdoc/>
