@@ -304,8 +304,16 @@ namespace Ukai
         private void LogNextAction(IReplayableAction action)
         {
             if (VerboseLogger == null) return;
-            var yaml = Config.SerializeToString(action);
-            VerboseLogger.Log(nameof(ReplayController), $"Next action:\n{yaml}");
+            try
+            {
+                var yaml = Config.SerializeToString(action);
+                VerboseLogger.Log(nameof(ReplayController), $"Next action:\n{yaml}");
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning(nameof(ReplayController),
+                    $"Failed to serialize next action for logging: {e.Message}");
+            }
         }
 
         private async UniTask AwaitParallelActionEndAsync(IParallelReplayableAction parallelAction,
