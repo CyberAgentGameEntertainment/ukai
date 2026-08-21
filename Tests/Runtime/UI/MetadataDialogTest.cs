@@ -251,7 +251,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task BackendSetAndUploadedFlagOn_UploadToggleInitiallyOn()
+        public async Task BackendSetAndUploadedFlagOn_UploadToggleInitiallyOnAndNotInteractable()
         {
             _config.Backend = new SpyBackend();
             _metadata.Uploaded = true;
@@ -261,9 +261,10 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             var toggleResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Toggle), "Upload"), interactable: true);
+                new ComponentMatcher(typeof(Toggle), "Upload"), reachable: false);
             var toggle = toggleResult.GameObject.GetComponent<Toggle>();
-            Assert.That(toggle.isOn, Is.True);
+            Assert.That(toggle.isOn, Is.True, "toggle is on");
+            Assert.That(toggle.interactable, Is.False, "toggle is locked so uploaded data always re-uploads");
 
             // teardown
             await Click("CancelButton");
@@ -492,24 +493,27 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task SaveWithUploadToggleOffAndUploadedFlagOn_KeepsUploadedFlagOnInSavedMetadata()
+        public async Task SaveWithUploadedFlagOnAndOwnDeviceData_UploadsAndKeepsUploadedFlagOnInSavedMetadata()
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
             _metadata.Uploaded = true;
+            _metadata.CaptureConditions = new InitializeAction
+                { DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier };
             _sut?.Dispose();
             _sut = new MetadataDialog(_metadata, _config);
             var resultTask = _sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
 
-            await Toggle("Upload", false);
+            // The toggle is locked ON for uploaded data, so saving always re-uploads.
             await Click("SaveButton");
             await resultTask;
 
-            Assert.That(File.Exists(_config.MetadataPath), Is.True);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True, "re-upload was called");
+            Assert.That(File.Exists(_config.MetadataPath), Is.True, "metadata file exists");
             var deserialized =
                 _config.DeserializeFromString<Metadata>(await File.ReadAllTextAsync(_config.MetadataPath));
-            Assert.That(deserialized.Uploaded, Is.True);
+            Assert.That(deserialized.Uploaded, Is.True, "uploaded flag kept on");
 
             if (File.Exists(_config.MetadataPath)) File.Delete(_config.MetadataPath);
         }

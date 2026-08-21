@@ -120,6 +120,9 @@ namespace Ukai.UI
                 if (hasBackend)
                 {
                     _uploadToggle.isOn = _metadata.Uploaded;
+                    // Locked ON for already-uploaded data: edits must always sync back to the backend,
+                    // otherwise the local copy would silently diverge from the uploaded one.
+                    _uploadToggle.interactable = !_metadata.Uploaded;
                 }
             }
 
