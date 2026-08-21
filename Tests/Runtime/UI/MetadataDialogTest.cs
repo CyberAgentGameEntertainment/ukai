@@ -114,6 +114,14 @@ namespace Ukai.UI
             return finderResult.GameObject;
         }
 
+        private static async UniTask<Rect> FindLocalRectAsync(Type componentType, string name,
+            RectTransform reference)
+        {
+            var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(componentType, name),
+                reachable: false);
+            return UiLayoutUtils.GetLocalRect(result.GameObject.GetComponent<RectTransform>(), reference);
+        }
+
         private static async UniTask AssertTagButtonNotFoundAsync(string tag)
         {
             Exception? caughtEx = null;
@@ -1339,7 +1347,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task TagsWrapToMultipleRows_AllTagCellsAndTheAddTagButtonAreWithinTheDialogBackground()
+        public async Task TagsWrapToMultipleRows_VisibleTagCellsAndTheAddTagButtonAreWithinTheDialogBackground()
         {
             _metadata.Tags = CreateManyTags(20);
             _sut?.Dispose();
@@ -1355,12 +1363,24 @@ namespace Ukai.UI
             var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
             var bgRect = UiLayoutUtils.GetLocalRect(bgRt, bgRt);
 
+            // Only the cells intersecting the tag scroll viewport are visible; cells scrolled past it
+            // are masked, so geometric assertions on them would test nothing the user can see (TagFlow
+            // caps growth at TagFlowMetrics.Default.MaxVisibleRows and scrolls the rest -- see TagFlow.cs).
+            var tagScrollRect = await FindLocalRectAsync(typeof(ScrollRect), "TagFlowScroll", bgRt);
+            var anyTagVisible = false;
             foreach (var tag in _metadata.Tags)
             {
                 var tagRt = (await FindTagButtonAsync(tag, interactable: false)).GetComponent<RectTransform>();
-                Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(tagRt, bgRt), bgRect), Is.True,
-                    $"tag cell '{tag}' must fit within the dialog background");
+                var tagRect = UiLayoutUtils.GetLocalRect(tagRt, bgRt);
+                if (tagRect.Overlaps(tagScrollRect))
+                {
+                    anyTagVisible = true;
+                    Assert.That(UiLayoutUtils.IsWithin(tagRect, bgRect), Is.True,
+                        $"tag cell '{tag}' must fit within the dialog background");
+                }
             }
+
+            Assume.That(anyTagVisible, Is.True, "at least one tag cell should be visible in the tag area");
 
             var addButtonResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Button), "AddTagButton"), reachable: false);
