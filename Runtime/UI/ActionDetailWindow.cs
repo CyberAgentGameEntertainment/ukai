@@ -97,14 +97,18 @@ namespace Ukai.UI
                 yOffset -= _errorMessage.preferredHeight + 10f;
             }
 
-            if (string.IsNullOrEmpty(action.Screenshot))
+            // Downloaded capture data can have a recorded Screenshot filename with no local file
+            // (screenshot upload/download is not implemented on the backend yet), so a non-empty
+            // Screenshot does not guarantee File.ReadAllBytes below will find anything.
+            var path = Path.GetFullPath(Path.Combine(_config.ScreenshotDirectory, action.Screenshot ?? string.Empty));
+
+            if (!File.Exists(path))
             {
                 _screenshotImage.gameObject.SetActive(false);
             }
             else
             {
-                var path = Path.Combine(_config.ScreenshotDirectory, action.Screenshot);
-                var bytes = File.ReadAllBytes(Path.GetFullPath(path));
+                var bytes = File.ReadAllBytes(path);
                 var texture = _screenshotImage.texture as Texture2D;
                 texture.LoadImage(bytes); // load png as ARGB32 format
                 if (texture == null)
