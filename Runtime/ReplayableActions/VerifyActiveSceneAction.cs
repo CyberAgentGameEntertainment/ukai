@@ -65,8 +65,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
-            CancellationToken cancellationToken = default)
+        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken = default)
         {
             var currentActiveSceneName = SceneManager.GetActiveScene().name;
             if (ActiveSceneName != currentActiveSceneName)
@@ -75,7 +74,7 @@ namespace Ukai.ReplayableActions
                     $"Active scene mismatch: expected {ActiveSceneName}, but was {currentActiveSceneName}.");
             }
 
-            await UniTask.CompletedTask;
+            return UniTask.CompletedTask;
         }
 
         /// <inheritdoc/>
