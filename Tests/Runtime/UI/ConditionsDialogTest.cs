@@ -268,7 +268,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShownWithNoConditions_TheDateFieldsShowTodayAndTheOtherConditionFieldsAreEmpty()
+        public async Task ShownWithNoConditions_TheConditionFieldsAreEmpty()
         {
             ShowAsync().Forget();
             await Awaitable.NextFrameAsync();
@@ -279,9 +279,8 @@ namespace Ukai.UI
             var tagFlow = (await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(RectTransform), "TagFlow"), reachable: false)).GameObject;
 
-            var today = DateTime.Today.ToString(DateRangeRules.Format);
-            Assert.That(fromField.text, Is.EqualTo(today), "from-date field");
-            Assert.That(toField.text, Is.EqualTo(today), "to-date field");
+            Assert.That(fromField.text, Is.Empty, "from-date field");
+            Assert.That(toField.text, Is.Empty, "to-date field");
             Assert.That(deviceDropdown.options[deviceDropdown.value].text, Is.EqualTo("All"), "device selection");
             Assert.That(tagFlow.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tag:")),
                 Is.Empty, "no tag cell should be displayed");
@@ -293,7 +292,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShownWithOnlyALowerDateBound_TheFromDateFieldShowsThatDateAndTheToDateFieldShowsToday()
+        public async Task ShownWithOnlyALowerDateBound_TheFromDateFieldShowsThatDateAndTheToDateFieldIsEmpty()
         {
             ShowAsync(new SearchQuery(from: new DateTime(2026, 1, 2))).Forget();
             await Awaitable.NextFrameAsync();
@@ -302,7 +301,7 @@ namespace Ukai.UI
             var toField = await FindInputFieldAsync("ToDate");
 
             Assert.That(fromField.text, Is.EqualTo("2026/01/02"), "from-date field");
-            Assert.That(toField.text, Is.EqualTo(DateTime.Today.ToString(DateRangeRules.Format)), "to-date field");
+            Assert.That(toField.text, Is.Empty, "to-date field");
 
             // teardown
             await Click("CancelButton");
@@ -311,7 +310,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShownWithOnlyAnUpperDateBound_TheToDateFieldShowsThatDateAndTheFromDateFieldShowsToday()
+        public async Task ShownWithOnlyAnUpperDateBound_TheToDateFieldShowsThatDateAndTheFromDateFieldIsEmpty()
         {
             ShowAsync(new SearchQuery(to: new DateTime(2026, 1, 3))).Forget();
             await Awaitable.NextFrameAsync();
@@ -320,7 +319,7 @@ namespace Ukai.UI
             var toField = await FindInputFieldAsync("ToDate");
 
             Assert.That(toField.text, Is.EqualTo("2026/01/03"), "to-date field");
-            Assert.That(fromField.text, Is.EqualTo(DateTime.Today.ToString(DateRangeRules.Format)), "from-date field");
+            Assert.That(fromField.text, Is.Empty, "from-date field");
 
             // teardown
             await Click("CancelButton");
@@ -410,6 +409,21 @@ namespace Ukai.UI
         }
 
         // --- OK button date-range gating ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShownWithNoConditions_TheOkButtonIsInteractable()
+        {
+            ShowAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var okButton = await FindButtonAsync("OkButton");
+            Assert.That(okButton.interactable, Is.True);
+
+            // teardown
+            await Click("CancelButton");
+        }
 
         [Test]
         [Category("Acceptance")]

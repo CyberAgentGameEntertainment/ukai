@@ -1096,12 +1096,12 @@ namespace Ukai.UI
             await Click("CloseButton");
         }
 
-        // --- Search-time default date range and shorthand completion (R3/R5) ---
+        // --- Search-time query handling and shorthand completion (R3/R5) ---
 
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithNoDateBoundsInTheQuery_SearchesWithTodayAsBothBounds()
+        public async Task ClickSearchWithNoDateBoundsInTheQuery_SearchesWithAnOpenDateRange()
         {
             var spyBackend = new SpyBackend();
             _config.Backend = spyBackend;
@@ -1114,45 +1114,22 @@ namespace Ukai.UI
             await Click("SearchButton");
             await Awaitable.NextFrameAsync();
 
-            var today = DateTime.Today;
             Assert.That(spyBackend.CapturedSearchQuery, Is.Not.Null);
-            Assert.That(spyBackend.CapturedSearchQuery!.From, Is.EqualTo(today), "From");
-            Assert.That(spyBackend.CapturedSearchQuery.To, Is.EqualTo(today), "To");
+            Assert.That(spyBackend.CapturedSearchQuery!.From, Is.Null, "From");
+            Assert.That(spyBackend.CapturedSearchQuery.To, Is.Null, "To");
 
             // teardown
             await Click("CloseButton");
         }
 
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task
-            ClickSearchWithNoDateBoundsInTheQuery_TheQueryInputShowsTodayAsBothBoundsFollowedByTheFreeText()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("Query", "login");
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            var today = DateTime.Today.ToString(DateRangeRules.Format);
-            var queryField = await FindInputFieldAsync("Query");
-            Assert.That(queryField.text, Is.EqualTo($"from:{today} to:{today} login"));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
+        [TestCase("login")]
+        [TestCase("hello world")]
         [TestCase("login to:2026/01/03")]
         [TestCase("from:2026/01/02 login")]
         [TestCase("from:8/5 login")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickSearchWithADateBoundInTheQuery_TheQueryInputTextIsUnchanged(string query)
+        public async Task ClickSearchWithAnyQuery_TheQueryInputTextIsUnchanged(string query)
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1189,29 +1166,6 @@ namespace Ukai.UI
 
             Assert.That(spyBackend.CapturedSearchQuery, Is.Not.Null);
             Assert.That(spyBackend.CapturedSearchQuery!.From, Is.EqualTo(new DateTime(DateTime.Today.Year, 8, 5)));
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task
-            ClickSearchWithNoDateBoundsAndQuotedFreeTextInTheQuery_TheQueryInputShowsTheWholeFreeTextInOnePairOfQuotes()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await TextInput("Query", "hello world");
-            await Click("SearchButton");
-            await Awaitable.NextFrameAsync();
-
-            var today = DateTime.Today.ToString(DateRangeRules.Format);
-            var queryField = await FindInputFieldAsync("Query");
-            Assert.That(queryField.text, Is.EqualTo($"from:{today} to:{today} \"hello world\""));
 
             // teardown
             await Click("CloseButton");
@@ -1570,9 +1524,9 @@ namespace Ukai.UI
         }
 
         [Test]
+        [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task
-            ConditionsDialogOpenedForTheFirstTime_TheDateFieldsShowTodayAndTheOtherConditionFieldsAreEmpty()
+        public async Task ConditionsDialogOpenedForTheFirstTime_TheConditionFieldsAreEmpty()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1593,9 +1547,8 @@ namespace Ukai.UI
             var tagFlow = (await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(RectTransform), "TagFlow"), reachable: false)).GameObject;
 
-            var today = DateTime.Today.ToString(DateRangeRules.Format);
-            Assert.That(fromField.text, Is.EqualTo(today), "from-date field");
-            Assert.That(toField.text, Is.EqualTo(today), "to-date field");
+            Assert.That(fromField.text, Is.Empty, "from-date field");
+            Assert.That(toField.text, Is.Empty, "to-date field");
             Assert.That(deviceDropdown.options[deviceDropdown.value].text, Is.EqualTo("All"), "device selection");
             Assert.That(tagFlow.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tag:")),
                 Is.Empty, "no tag cell should be displayed");
@@ -1659,11 +1612,8 @@ namespace Ukai.UI
             await Click("OkButton");
             await Awaitable.NextFrameAsync();
 
-            // ToDate auto-fills to today on open (R4), and only From is edited here, so the applied
-            // conditions carry today as the upper bound too.
-            var today = DateTime.Today.ToString(DateRangeRules.Format);
             var queryField = await FindInputFieldAsync("Query");
-            Assert.That(queryField.text, Is.EqualTo($"from:2026/01/02 to:{today}"));
+            Assert.That(queryField.text, Is.EqualTo("from:2026/01/02"));
 
             // teardown
             await Click("CloseButton");
@@ -1782,7 +1732,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ConditionsDialogReopenedAfterApplyingWithClearedDateFields_TheDateFieldsShowToday()
+        public async Task ConditionsDialogReopenedAfterApplyingWithBlankDateFields_TheDateFieldsAreEmpty()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1802,9 +1752,8 @@ namespace Ukai.UI
 
             var fromField = await FindInputFieldAsync("FromDate");
             var toField = await FindInputFieldAsync("ToDate");
-            var today = DateTime.Today.ToString(DateRangeRules.Format);
-            Assert.That(fromField.text, Is.EqualTo(today), "from-date field");
-            Assert.That(toField.text, Is.EqualTo(today), "to-date field");
+            Assert.That(fromField.text, Is.Empty, "from-date field");
+            Assert.That(toField.text, Is.Empty, "to-date field");
 
             // teardown
             await Click("CancelButton");
@@ -1814,7 +1763,7 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ConditionsAppliedWithTheDefaultDateFields_TheSearchButtonIsInteractable()
+        public async Task ConditionsAppliedWithoutEnteringAnyCondition_TheSearchButtonIsNotInteractable()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1824,32 +1773,7 @@ namespace Ukai.UI
 
             await Click("ConditionsButton");
             await Awaitable.NextFrameAsync();
-            await Click("OkButton"); // no edits: the default (today-filled) date fields apply as-is
-            await Awaitable.NextFrameAsync();
-
-            var searchResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Button), "SearchButton"), interactable: true);
-            Assert.That(searchResult.GameObject, Is.Not.Null);
-
-            // teardown
-            await Click("CloseButton");
-        }
-
-        [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ConditionsAppliedAfterClearingTheDateFields_TheSearchButtonIsNotInteractable()
-        {
-            _config.Backend = new SpyBackend();
-            _sut?.Dispose();
-            _sut = new DownloadDialog(_config);
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            await Click("ConditionsButton");
-            await Awaitable.NextFrameAsync();
-            await TextInput("FromDate", "");
-            await TextInput("ToDate", "");
-            await Click("OkButton");
+            await Click("OkButton"); // no edits: applies with every condition left empty
             await Awaitable.NextFrameAsync();
 
             var searchResult = await new GameObjectFinder(0.2D).FindByMatcherAsync(

@@ -333,48 +333,6 @@ namespace Ukai.Backends
             Assert.That(actual, Is.True);
         }
 
-        // --- WithDefaultDateRange ---
-
-        [Test]
-        public void WithDefaultDateRange_NoDateBounds_BothBoundsAreToday()
-        {
-            var sut = new SearchQuery("keyword");
-            var today = new DateTime(2026, 6, 15);
-
-            var result = sut.WithDefaultDateRange(today);
-
-            Assert.That(result.From, Is.EqualTo(today), "From");
-            Assert.That(result.To, Is.EqualTo(today), "To");
-        }
-
-        [Test]
-        public void WithDefaultDateRange_NoDateBounds_TheOtherCriteriaAreUnchanged()
-        {
-            var sut = new SearchQuery("keyword", "device-1", new[] { "regression" });
-
-            var result = sut.WithDefaultDateRange(new DateTime(2026, 6, 15));
-
-            Assert.That(result.Text, Is.EqualTo(sut.Text), "Text");
-            Assert.That(result.DeviceUniqueIdentifier, Is.EqualTo(sut.DeviceUniqueIdentifier),
-                "DeviceUniqueIdentifier");
-            Assert.That(result.Tags, Is.EqualTo(sut.Tags), "Tags");
-        }
-
-        private static IEnumerable<SearchQuery> QueriesWithAtLeastOneDateBound()
-        {
-            yield return new SearchQuery(from: new DateTime(2026, 1, 2));
-            yield return new SearchQuery(to: new DateTime(2026, 1, 3));
-            yield return new SearchQuery(from: new DateTime(2026, 1, 2), to: new DateTime(2026, 1, 3));
-        }
-
-        [TestCaseSource(nameof(QueriesWithAtLeastOneDateBound))]
-        public void WithDefaultDateRange_AtLeastOneDateBoundSet_ReturnsTheSameInstance(SearchQuery sut)
-        {
-            var result = sut.WithDefaultDateRange(new DateTime(2026, 6, 15));
-
-            Assert.That(result, Is.SameAs(sut));
-        }
-
         // --- ToQueryString ---
 
         [Test]
