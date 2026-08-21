@@ -2,6 +2,9 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
+using Ukai.Internals;
 using Ukai.UI;
 using UnityEngine;
 
@@ -15,6 +18,9 @@ namespace Ukai.Editor
             CaptureController.DisposeInstance();
             ReplayController.DisposeInstance();
             UkaiCanvas.DisposeInstance();
+            UiController.DisposeInstance();
+            DeviceNameMapCache.DisposeInstance();
+            TagCandidateCache.DisposeInstance();
         }
     }
 }

@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -55,6 +57,15 @@ namespace Ukai.UI
             canvasScaler.referenceResolution = new Vector2(800, 480);
             canvasScaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             canvasScaler.matchWidthOrHeight = 1f;
+
+            // AddComponent<CanvasScaler>() already ran OnEnable() -> Handle() once, synchronously, under
+            // the default ConstantPixelSize mode -- before the ScaleWithScreenSize settings above were in
+            // place -- so scaleFactor was left at 1 until the next Canvas.preWillRenderCanvases. Toggling
+            // enabled off/on re-runs OnDisable()/OnEnable() -> Handle() synchronously now that the real
+            // settings are applied, so callers that measure layout immediately after GetInstance() see
+            // the correct scaleFactor without waiting a frame.
+            canvasScaler.enabled = false;
+            canvasScaler.enabled = true;
 
             CanvasRoot.AddComponent<GraphicRaycaster>();
 

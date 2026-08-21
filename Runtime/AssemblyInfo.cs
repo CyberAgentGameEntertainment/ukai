@@ -5,4 +5,5 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("Ukai.Editor")]
+[assembly: InternalsVisibleTo("Ukai.Editor.Tests")]
 [assembly: InternalsVisibleTo("Ukai.Tests")]

@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -28,7 +30,7 @@ namespace Ukai.Internals.Serialization
     [TestFixture]
     public class LegacyCompatibleVector2FormatterTest
     {
-        private static YamlSerializerOptions CreateOptions(ILegacyVectorScalarParser scalarParser = null)
+        private static YamlSerializerOptions CreateOptions(ILegacyVectorScalarParser? scalarParser = null)
         {
             var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, Type>());
             var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, Type>());
@@ -128,7 +130,7 @@ namespace Ukai.Internals.Serialization
 
         private class ScalarParserSpy : ILegacyVectorScalarParser
         {
-            public string LastVector2Input { get; private set; }
+            public string? LastVector2Input { get; private set; }
             private readonly Vector2 _returnValue;
 
             public ScalarParserSpy(Vector2 returnValue = default)

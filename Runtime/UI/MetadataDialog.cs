@@ -1,13 +1,21 @@
+#nullable enable
+
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
+using Ukai.Internals;
+using Ukai.UI.Common;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
+// ReSharper disable Unity.UnknownResource
+// Rider's Unity resource-path inspection does not recognize this package's Resources/ folder because it
+// is embedded as a git submodule, so paths that resolve correctly at runtime are misreported as missing.
 namespace Ukai.UI
 {
     internal sealed class MetadataDialog : IDisposable
@@ -15,8 +23,7 @@ namespace Ukai.UI
         private readonly GameObject _dialogRoot;
         private readonly InputField _titleInputField = null!;
         private readonly InputField _descriptionInputField = null!;
-        private readonly InputField _expectedInputField = null!;
-        private readonly Toggle _runAsAutomatedTestToggle = null!;
+        private readonly Toggle? _uploadToggle;
         private readonly Button _saveButton = null!;
         private readonly Button? _saveAndReplayButton;
         private readonly Button _cancelButton = null!;
@@ -25,6 +32,9 @@ namespace Ukai.UI
         private readonly Metadata _metadata;
         private readonly Config _config;
         private readonly MetadataDialogMode _mode;
+
+        private readonly List<string> _tags;
+        private readonly TagFlow _tagFlow;
 
         public MetadataDialog(Metadata metadata, Config config,
             MetadataDialogMode mode = MetadataDialogMode.Edit)
@@ -56,26 +66,21 @@ namespace Ukai.UI
                         _descriptionInputField = inputField;
                         _descriptionInputField.text = metadata.Description;
                         break;
-                    case "Expected":
-                        _expectedInputField = inputField;
-                        _expectedInputField.text = metadata.Expected;
-                        break;
                     default:
                         Debug.LogError($"Unknown InputField: {inputField.name}");
                         break;
                 }
             }
 
-            foreach (var toggle in _dialogRoot.GetComponentsInChildren<Toggle>())
+            foreach (var toggle in _dialogRoot.GetComponentsInChildren<Toggle>(true))
             {
-                switch (toggle.name)
+                if (toggle.name == "Upload")
                 {
-                    case "RunAsAutomatedTest":
-                        _runAsAutomatedTestToggle = toggle;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Toggle: {toggle.name}");
-                        break;
+                    _uploadToggle = toggle;
+                }
+                else
+                {
+                    Debug.LogError($"Unknown Toggle: {toggle.name}");
                 }
             }
 
@@ -107,6 +112,25 @@ namespace Ukai.UI
             {
                 _dialogTitleText.text = HeaderTextFor(_mode);
             }
+
+            if (_uploadToggle != null)
+            {
+                var hasBackend = _config.Backend != null;
+                _uploadToggle.gameObject.SetActive(hasBackend);
+                if (hasBackend)
+                {
+                    _uploadToggle.isOn = _metadata.Uploaded;
+                    // Locked ON for already-uploaded data: edits must always sync back to the backend,
+                    // otherwise the local copy would silently diverge from the uploaded one.
+                    _uploadToggle.interactable = !_metadata.Uploaded;
+                }
+            }
+
+            // Built after the four name-scan loops above: TagFlow instantiates its own "AddTagButton"
+            // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
+            // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
+            _tags = metadata.Tags != null ? new List<string>(metadata.Tags) : new List<string>();
+            _tagFlow = TagFlow.AttachTo(_dialogRoot);
         }
 
         public void Dispose()
@@ -116,6 +140,7 @@ namespace Ukai.UI
                 return;
             }
 
+            _tagFlow.Dispose();
             Object.Destroy(_dialogRoot);
         }
 
@@ -123,22 +148,33 @@ namespace Ukai.UI
         {
             var completionSource = new UniTaskCompletionSource<MetadataDialogResult>();
 
+            _tagFlow.TagClicked = tag => HandleTagClickedAsync(tag, cancellationToken).Forget();
+            _tagFlow.AddRequested = () =>
+                AddTagDialog.ShowAndApplyAsync(_config, _tags, _tagFlow, cancellationToken).Forget();
+
+            _tagFlow.Render(_tags);
+
             _saveButton.onClick.RemoveAllListeners();
             _saveButton.onClick.AddListener(() =>
-                completionSource.TrySetResult(MetadataDialogResult.Save));
+            {
+                DisableActionButtonsIfUploading();
+                completionSource.TrySetResult(MetadataDialogResult.Save);
+            });
 
             if (_saveAndReplayButton != null)
             {
                 _saveAndReplayButton.onClick.RemoveAllListeners();
                 _saveAndReplayButton.onClick.AddListener(() =>
-                    completionSource.TrySetResult(MetadataDialogResult.SaveAndReplay));
+                {
+                    DisableActionButtonsIfUploading();
+                    completionSource.TrySetResult(MetadataDialogResult.SaveAndReplay);
+                });
             }
 
             _cancelButton.onClick.RemoveAllListeners();
             _cancelButton.onClick.AddListener(() =>
                 HandleCancelAsync(completionSource, cancellationToken).Forget());
 
-            _dialogRoot.SetActive(true);
             using (cancellationToken.Register(() =>
                        completionSource.TrySetCanceled(cancellationToken)))
             {
@@ -148,9 +184,16 @@ namespace Ukai.UI
                 {
                     _metadata.Title = _titleInputField.text;
                     _metadata.Description = _descriptionInputField.text;
-                    _metadata.Expected = _expectedInputField.text;
-                    _metadata.RunAsAutomatedTest = _runAsAutomatedTestToggle.isOn;
-                    await SaveMetadata(cancellationToken);
+                    // A copy: later _tags mutations (from a subsequent dialog open) must not alias
+                    // the metadata already saved to disk. null (not []) for an empty list so the YAML
+                    // round-trips to the same null the deserializer produces for a missing key.
+                    _metadata.Tags = _tags.Count > 0 ? new List<string>(_tags) : null;
+                    await SaveMetadataAsync(cancellationToken);
+
+                    if (_uploadToggle != null && _uploadToggle.isOn)
+                    {
+                        await HandleUploadAsync(cancellationToken);
+                    }
                 }
 
                 _dialogRoot.SetActive(false);
@@ -192,11 +235,98 @@ namespace Ukai.UI
         private static string HeaderTextFor(MetadataDialogMode mode) =>
             mode == MetadataDialogMode.New ? "Enter Metadata" : "Edit Metadata";
 
-        private async UniTask SaveMetadata(CancellationToken cancellationToken)
+        private void DisableActionButtonsIfUploading()
+        {
+            if (_uploadToggle != null && _uploadToggle.isOn)
+            {
+                SetActionButtonsInteractable(false);
+            }
+        }
+
+        private async UniTask HandleUploadAsync(CancellationToken cancellationToken)
+        {
+            // SaveMetadataAsync awaits a raw Task (File.WriteAllTextAsync); its continuation is not
+            // guaranteed to resume on the main thread, but everything below touches Unity UI objects.
+            await UniTask.SwitchToMainThread();
+
+            try
+            {
+                if (BackendRules.IsCapturedByOtherDevice(_metadata, SystemInfo.deviceUniqueIdentifier))
+                {
+                    using var confirmDialog = new ConfirmDialog(_config);
+                    var confirmed = await confirmDialog.ShowDialogAsync(
+                        "This capture data was recorded on another device. Overwrite the uploaded data?",
+                        cancellationToken);
+                    if (!confirmed)
+                    {
+                        return;
+                    }
+                }
+
+                await CaptureDataTransfer.UploadAsync(_config.Backend!, _metadata, _config.FilePath, cancellationToken);
+
+                // Best-effort: mirrors what the backend now knows. GetAsync populates the cache first --
+                // Add() is a no-op on an unpopulated cache (the eventual fetch would already include
+                // these tags), so a cache that has never been queried yet needs this fetch to make the
+                // subsequent Add() take effect.
+                await _config.TagCandidates.GetAsync(_config.Backend, cancellationToken);
+                _config.TagCandidates.Add(_tags);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                (_config.Logger ?? Debug.unityLogger).LogException(e);
+                await ErrorDialog.ShowAsync(_config, "Failed to upload capture data.", e, cancellationToken);
+            }
+            finally
+            {
+                SetActionButtonsInteractable(true);
+            }
+        }
+
+        private void SetActionButtonsInteractable(bool interactable)
+        {
+            _saveButton.interactable = interactable;
+            _cancelButton.interactable = interactable;
+            if (_saveAndReplayButton != null)
+            {
+                _saveAndReplayButton.interactable = interactable;
+            }
+
+            _tagFlow.SetInteractable(interactable);
+        }
+
+        private async UniTask SaveMetadataAsync(CancellationToken cancellationToken)
         {
             var yaml = _config.SerializeToString(_metadata);
             var path = _config.MetadataPath;
             await File.WriteAllTextAsync(path, yaml, Encoding.UTF8, cancellationToken);
+        }
+
+        /// <summary>Handles a click on an assigned tag: confirm, then remove.</summary>
+        private async UniTaskVoid HandleTagClickedAsync(string tag, CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var confirmDialog = new ConfirmDialog(_config);
+                var confirmed = await confirmDialog.ShowDialogAsync($"Remove tag \"{tag}\"?", cancellationToken);
+                if (confirmed)
+                {
+                    _tags.Remove(tag);
+                    _tagFlow.Render(_tags);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // silently exit on cancellation
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
     }
 }

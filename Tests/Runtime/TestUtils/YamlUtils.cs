@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,7 +18,7 @@ namespace Ukai.TestUtils
         {
             var result = new List<string>();
             var currentEntry = new StringBuilder();
-            string readingActionName = null;
+            string? readingActionName = null;
 
             using var reader = new StreamReader(path, Encoding.UTF8);
             string line;
@@ -40,7 +42,7 @@ namespace Ukai.TestUtils
             return result;
         }
 
-        private static void FlushEntry(List<string> result, string[] actionNames, string actionName, StringBuilder entry)
+        private static void FlushEntry(List<string> result, string[] actionNames, string? actionName, StringBuilder entry)
         {
             if (actionNames.Contains(actionName) && entry.Length > 0)
                 result.Add(entry.ToString());

@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.IO;
 using System.Linq;
@@ -523,7 +525,7 @@ duration: \d+\.\d+
         public async Task StopCaptureAsync_FiresCaptureStoppedEvent_WithFinalizedMetadata()
         {
             var capturedChannel = -1;
-            Metadata capturedMetadata = null;
+            Metadata? capturedMetadata = null;
 
             CaptureController.Instance.CaptureStopped += (ch, meta) =>
             {

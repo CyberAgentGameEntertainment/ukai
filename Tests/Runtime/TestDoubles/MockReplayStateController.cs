@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using Ukai.Internals;
 
@@ -10,7 +12,7 @@ namespace Ukai.TestDoubles
     public class MockReplayStateController : IReplayStateController
     {
         public ReplayState State { get; set; }
-        public Action PauseDelegate { get; set; }
+        public Action? PauseDelegate { get; set; }
 
         public void Pause()
         {

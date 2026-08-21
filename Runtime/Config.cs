@@ -2,14 +2,17 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using TestHelper.UI.ScreenshotFilenameStrategies;
+using Ukai.Backends;
 using Ukai.Components;
-using Ukai.Datastore;
+using Ukai.Internals;
 using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
@@ -19,7 +22,6 @@ using TestHelper.UI;
 using TestHelper.UI.Strategies;
 using TestHelper.UI.Visualizers;
 using UnityEngine;
-using VYaml.Annotations;
 using VYaml.Serialization;
 
 namespace Ukai
@@ -32,6 +34,8 @@ namespace Ukai
         private const string YamlExtension = ".yaml";
         private const string MetaExtension = ".meta";
         private const string ScreenshotPrefix = "Capture";
+        internal const string MyDeviceDirectoryName = "MyDevice";
+        internal const string CaptureTimestampFormat = "yyyyMMddHHmmssfff";
 
         [SuppressMessage("ReSharper", "InconsistentNaming")]
         private string _filePath;
@@ -43,7 +47,7 @@ namespace Ukai
 
         internal static string BaseDirectory
         {
-            get => s_baseDirectory ??= Internals.CommandLineArgs.GetBaseDirectory();
+            get => s_baseDirectory ??= CommandLineArgs.GetBaseDirectory();
             set
             {
                 s_baseDirectory = value;
@@ -53,9 +57,21 @@ namespace Ukai
 
         internal static string YamlDirectory
         {
-            get => s_yamlDirectory ??= Path.Combine(BaseDirectory, "MyDevice");
+            get => s_yamlDirectory ??= Path.Combine(BaseDirectory, MyDeviceDirectoryName);
             set => s_yamlDirectory = value;
         }
+
+        /// <summary>
+        /// Directory downloaded capture data for <paramref name="deviceUniqueIdentifier"/> is saved under.
+        /// </summary>
+        internal static string GetDownloadedDeviceDirectory(string deviceUniqueIdentifier) =>
+            Path.Combine(BaseDirectory, deviceUniqueIdentifier);
+
+        /// <summary>
+        /// Returns <paramref name="captureDateTime"/> formatted as <see cref="CaptureTimestampFormat"/> (no extension).
+        /// </summary>
+        internal static string GetCaptureFileName(DateTime captureDateTime) =>
+            captureDateTime.ToString(CaptureTimestampFormat);
 
         // --- Capture properties ---
 
@@ -180,7 +196,7 @@ namespace Ukai
         ///   <item>value (Type, object): Type and default-value of property. Supported types are <c>bool</c> and <c>string</c>.</item>
         /// </list>
         /// </summary>
-        public Dictionary<string, (Type, object)> CustomProperties { get; set; } = new();
+        public Dictionary<string, (Type, object?)> CustomProperties { get; set; } = new();
 
         /// <summary>
         /// Verbose logger used in <c>ReplayableAction</c>, <c>GameObjectFinder</c>, and <c>Operator</c> instance.
@@ -261,40 +277,30 @@ namespace Ukai
         /// <remarks>
         /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
         /// </remarks>
-        public List<Type> ReplayableTypes { get; } = new()
-        {
-            // built-in actions
-            typeof(ClickAction),
-            typeof(ClickAndHoldAction),
-            typeof(DragAction),
-            typeof(InitializeAction),
-            typeof(MoveAction),
-            typeof(NoteAction),
-            typeof(SceneActivatedAction),
-            typeof(SceneLoadedAction),
-            typeof(SwipeAction),
-            typeof(TextInputAction),
-            typeof(ToggleAction),
-            typeof(TransformAction),
-            typeof(VerifyActiveSceneAction),
-
-            // built-in objects
-            typeof(ReplayableButton),
-            typeof(ReplayableObject),
-            typeof(ReplayableToggle),
-
-            // metadata of capture data
-            typeof(Metadata),
-        };
+        public List<Type> ReplayableTypes { get; } = new(SerializerOptionsFactory.DefaultReplayableTypes);
 
         /// <summary>
-        /// Function to upload yaml, metadata, and screenshots to the backend.
+        /// Backend used to upload/download/search capture data and metadata.
+        /// Backend-integration UI (the upload toggle) is hidden when null; the device name dialog's
+        /// Save button and the download dialog's Search/Download buttons are disabled instead, since
+        /// both dialogs can be opened directly from a host menu regardless of whether a backend is
+        /// configured.
         /// </summary>
-        /// <remarks>
-        /// This callback is kept as a public API for backend integration use cases.
-        /// As of this version, no UI component calls it — reconsider exposing it from the UI when a backend implementation is added.
-        /// </remarks>
-        public Func<Config, Awaitable>? UploadCaptureDataAsync { get; set; }
+        public IBackend? Backend { get; set; }
+
+        /// <summary>
+        /// Shared, in-memory tag-candidate vocabulary used by <c>AddTagDialog</c>. Defaults to the
+        /// process-wide <see cref="TagCandidateCache.Shared"/> instance so the vocabulary is fetched
+        /// from <see cref="Backend"/> only once per process.
+        /// </summary>
+        internal TagCandidateCache TagCandidates { get; set; } = TagCandidateCache.Shared;
+
+        /// <summary>
+        /// Shared, in-memory device-name map used by <c>DownloadDialog</c>, <c>ManageDialog</c>, and
+        /// <c>DeviceNameDialog</c>. Defaults to the process-wide <see cref="DeviceNameMapCache.Shared"/>
+        /// instance so the map is fetched from <see cref="Backend"/> only once per process.
+        /// </summary>
+        internal DeviceNameMapCache DeviceNames { get; set; } = DeviceNameMapCache.Shared;
 
         /// <summary>
         /// <see cref="Canvas.sortingOrder"/> of <see cref="CapturingWindow"/>, <see cref="ActionSequenceWindow"/>, and visual indicators.
@@ -318,35 +324,12 @@ namespace Ukai
         /// </summary>
         public Config()
         {
-            _filePath = Path.Combine(YamlDirectory, $"{DateTime.Now:yyyyMMddHHmmssfff}{YamlExtension}");
+            _filePath = Path.Combine(YamlDirectory, $"{DateTime.Now.ToString(CaptureTimestampFormat)}{YamlExtension}");
             DirectoryPath = YamlDirectory;
         }
 
         internal YamlSerializerOptions GetOrCreateSerializerOptions()
-        {
-            if (_serializerOptions != null)
-                return _serializerOptions;
-
-            var tagToType = new Dictionary<string, Type>(ReplayableTypes.Count);
-            foreach (var type in ReplayableTypes)
-                tagToType["!" + type.Name] = type;
-
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(tagToType);
-            var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(tagToType);
-            var resolver = CompositeResolver.Create(new IYamlFormatterResolver[]
-            {
-                new UkaiResolver(actionFmt, objectFmt),
-                UnityResolver.Instance,
-                StandardResolver.Instance,
-            });
-
-            _serializerOptions = new YamlSerializerOptions
-            {
-                Resolver = resolver,
-                NamingConvention = NamingConvention.LowerCamelCase,
-            };
-            return _serializerOptions;
-        }
+            => _serializerOptions ??= SerializerOptionsFactory.Create(ReplayableTypes);
 
         internal byte[] SerializeToBytes<T>(T value)
             => YamlSerializer.Serialize(value, GetOrCreateSerializerOptions()).ToArray();

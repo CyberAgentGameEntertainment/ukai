@@ -1,0 +1,36 @@
+{
+    "name": "Ukai.Backends.BigQuery.Tests",
+    "rootNamespace": "Ukai",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Ukai",
+        "Ukai.Backends.BigQuery",
+        "UniTask",
+        "TestHelper",
+        "VYaml.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Google.Cloud.BigQuery.V2.dll",
+        "Google.Apis.Bigquery.v2.dll",
+        "Google.Apis.dll",
+        "Google.Apis.Auth.dll",
+        "Google.Apis.Core.dll",
+        "Google.Api.Gax.dll",
+        "Google.Api.Gax.Rest.dll",
+        "VYaml.dll",
+        "VYaml.Annotations.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "ENABLE_CYBERAGENT_UKAI_BIGQUERY"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

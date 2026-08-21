@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -29,7 +31,7 @@ namespace Ukai.UI
         }
 
         [Test]
-        public void Rent_NotExistKeyInPool_OmitKey2_CreateDefaultIcon([Values(null, "")] string key2)
+        public void Rent_NotExistKeyInPool_OmitKey2_CreateDefaultIcon([Values(null, "")] string? key2)
         {
             var sut = new ActionIconPool(new Config());
 
@@ -39,11 +41,11 @@ namespace Ukai.UI
         }
 
         [Test]
-        public void Rent_Key1IsNullOrEmpty_ThrowsException([Values(null, "")] string key1)
+        public void Rent_Key1IsNullOrEmpty_ThrowsException([Values(null, "")] string? key1)
         {
             var sut = new ActionIconPool(new Config());
 
-            Assert.That(() => sut.Rent(key1), Throws.TypeOf<ArgumentNullException>()
+            Assert.That(() => sut.Rent(key1!), Throws.TypeOf<ArgumentNullException>()
                 .And.Message.EqualTo("Primary key cannot be null or empty.\nParameter name: key1"));
         }
 
@@ -158,7 +160,7 @@ namespace Ukai.UI
         }
 
         [Test]
-        public void CreateDefaultIcon_SameKey_ReturnsSameColor([Values(null, "", "Bar")] string key2)
+        public void CreateDefaultIcon_SameKey_ReturnsSameColor([Values(null, "", "Bar")] string? key2)
         {
             var sut = new ActionIconPool(new Config());
 
@@ -188,7 +190,7 @@ namespace Ukai.UI
         }
 
         [Test]
-        public void CreateDefaultIcon_OmitKey2_TextIsFirstTwoLettersFromKey1([Values(null, "")] string key2)
+        public void CreateDefaultIcon_OmitKey2_TextIsFirstTwoLettersFromKey1([Values(null, "")] string? key2)
         {
             var sut = new ActionIconPool(new Config());
 
@@ -198,7 +200,7 @@ namespace Ukai.UI
         }
 
         [Test]
-        public void CreateDefaultIcon_OmitKey2AndKey1UnderTwoCharacters_TextIsKey1([Values(null, "")] string key2)
+        public void CreateDefaultIcon_OmitKey2AndKey1UnderTwoCharacters_TextIsKey1([Values(null, "")] string? key2)
         {
             var sut = new ActionIconPool(new Config());
 

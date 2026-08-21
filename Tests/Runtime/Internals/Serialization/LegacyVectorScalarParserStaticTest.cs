@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.Globalization;
 using System.Threading;
@@ -12,7 +14,7 @@ namespace Ukai.Internals.Serialization
     [TestFixture]
     public class LegacyVectorScalarParserStaticTest
     {
-        private CultureInfo _originalCulture;
+        private CultureInfo? _originalCulture;
 
         [TearDown]
         public void TearDown()

@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -18,7 +20,7 @@ namespace Ukai.UI
     public class CapturingWindowTest
     {
         private const int CanvasSortingOrder = 10000;
-        private CapturingWindow _sut;
+        private CapturingWindow? _sut;
 
         [SetUp]
         public void SetUp()

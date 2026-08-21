@@ -1,4 +1,8 @@
+#nullable enable
+
 using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using NUnit.Framework;
 using TestHelper.RuntimeInternals;
 
@@ -52,6 +56,79 @@ runAsAutomatedTest: true
         {
             var sut = new YamlEntity("dummy.yaml", "dummy.meta", new Config());
             Assert.That(sut.DisplayName, Is.EqualTo("dummy"));
+        }
+
+        // --- ReadAllDownloaded ---
+
+        private static string CreateTempBaseDirectory([CallerMemberName] string? callerMemberName = null)
+        {
+            var seed = PathHelper.CreateTemporaryFilePath("yaml", callerMemberName: callerMemberName);
+            var baseDirectory = Path.Combine(Path.GetDirectoryName(seed)!, Path.GetFileNameWithoutExtension(seed) + "-base");
+            Directory.CreateDirectory(baseDirectory);
+            return baseDirectory;
+        }
+
+        private static void CreateYamlFile(string baseDirectory, string deviceDirectoryName, string yamlFileName)
+        {
+            var deviceDirectory = Path.Combine(baseDirectory, deviceDirectoryName);
+            Directory.CreateDirectory(deviceDirectory);
+            File.WriteAllText(Path.Combine(deviceDirectory, yamlFileName), "---\n!NoteAction\n");
+        }
+
+        [Test]
+        public void ReadAllDownloaded_MultipleDeviceDirectories_ReturnsMergedEntries()
+        {
+            var baseDirectory = CreateTempBaseDirectory();
+            CreateYamlFile(baseDirectory, "device-a", "20260101000000000.yaml");
+            CreateYamlFile(baseDirectory, "device-b", "20260102000000000.yaml");
+
+            var entries = YamlEntity.ReadAllDownloaded(baseDirectory, new Config());
+
+            Assert.That(entries.Select(e => Path.GetFileName(e.YamlFilePath)), Is.EquivalentTo(new[]
+            {
+                "20260101000000000.yaml", "20260102000000000.yaml",
+            }));
+        }
+
+        [Test]
+        public void ReadAllDownloaded_MyDeviceDirectory_IsExcluded()
+        {
+            var baseDirectory = CreateTempBaseDirectory();
+            CreateYamlFile(baseDirectory, "MyDevice", "20260101000000000.yaml");
+            CreateYamlFile(baseDirectory, "device-a", "20260102000000000.yaml");
+
+            var entries = YamlEntity.ReadAllDownloaded(baseDirectory, new Config());
+
+            Assert.That(entries.Select(e => Path.GetFileName(e.YamlFilePath)), Is.EqualTo(new[]
+            {
+                "20260102000000000.yaml",
+            }));
+        }
+
+        [Test]
+        public void ReadAllDownloaded_Entries_OrderedByFilenameDescending()
+        {
+            var baseDirectory = CreateTempBaseDirectory();
+            CreateYamlFile(baseDirectory, "device-a", "20260101000000000.yaml");
+            CreateYamlFile(baseDirectory, "device-b", "20260103000000000.yaml");
+            CreateYamlFile(baseDirectory, "device-c", "20260102000000000.yaml");
+
+            var entries = YamlEntity.ReadAllDownloaded(baseDirectory, new Config());
+
+            Assert.That(entries.Select(e => Path.GetFileName(e.YamlFilePath)), Is.EqualTo(new[]
+            {
+                "20260103000000000.yaml", "20260102000000000.yaml", "20260101000000000.yaml",
+            }));
+        }
+
+        [Test]
+        public void ReadAllDownloaded_NoDeviceDirectories_ReturnsEmpty()
+        {
+            var baseDirectory = CreateTempBaseDirectory();
+
+            var entries = YamlEntity.ReadAllDownloaded(baseDirectory, new Config());
+
+            Assert.That(entries, Is.Empty);
         }
     }
 }

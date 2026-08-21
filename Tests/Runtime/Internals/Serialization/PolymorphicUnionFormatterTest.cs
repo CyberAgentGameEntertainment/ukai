@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -70,7 +72,7 @@ namespace Ukai.Internals.Serialization
             var registry = BuildRegistry(typeof(ClickAction), typeof(ReplayableObject));
             var options = CreateOptions(registry);
 
-            var memory = YamlSerializer.Serialize<IReplayableAction>(null, options);
+            var memory = YamlSerializer.Serialize<IReplayableAction>(null!, options);
             var yaml = Encoding.UTF8.GetString(memory.Span);
 
             Assert.That(yaml.Trim(), Is.EqualTo("null"));

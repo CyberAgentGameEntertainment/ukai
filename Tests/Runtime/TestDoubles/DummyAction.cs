@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -16,7 +18,7 @@ namespace Ukai.TestDoubles
     {
         public int FrameCount { get; set; }
         public float UnscaledTime { get; set; }
-        public string Screenshot { get; set; }
+        public string? Screenshot { get; set; }
         [YamlIgnore] public DelayType DelayType { get; set; }
         [YamlIgnore] public bool IgnoreClipping => false;
         [YamlIgnore] public uint ReplaySequence { get; set; }

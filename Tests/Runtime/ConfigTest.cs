@@ -2,6 +2,9 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
+using System;
 using System.IO;
 using System.Text;
 using NUnit.Framework;
@@ -9,7 +12,6 @@ using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
-
 using Ukai.TestDoubles;
 using UnityEngine;
 using VYaml.Serialization;
@@ -242,11 +244,10 @@ screenshot:
             {
                 Title = "Test Title",
                 Description = "Test Description",
-                Expected = "Expected Result",
-                RunAsAutomatedTest = true,
                 LastActiveSceneName = "SampleScene",
                 ActionCount = 5,
                 Duration = 10.5f,
+                Uploaded = true,
             };
 
             var yaml = sut.SerializeToString(original);
@@ -254,11 +255,58 @@ screenshot:
 
             Assert.That(deserialized.Title, Is.EqualTo("Test Title"), "Title");
             Assert.That(deserialized.Description, Is.EqualTo("Test Description"), "Description");
-            Assert.That(deserialized.Expected, Is.EqualTo("Expected Result"), "Expected");
-            Assert.That(deserialized.RunAsAutomatedTest, Is.True, "RunAsAutomatedTest");
             Assert.That(deserialized.LastActiveSceneName, Is.EqualTo("SampleScene"), "LastActiveSceneName");
             Assert.That(deserialized.ActionCount, Is.EqualTo(5), "ActionCount");
             Assert.That(deserialized.Duration, Is.EqualTo(10.5f).Within(0.001f), "Duration");
+            Assert.That(deserialized.Uploaded, Is.True, "Uploaded");
+        }
+
+        [Test]
+        public void DeserializeFromString_LegacyMetadataWithoutUploadedKey_UploadedIsFalse()
+        {
+            var sut = CreateSystemUnderTest();
+            const string legacyYaml = "title: Legacy Capture\ndescription: no uploaded key\n";
+
+            var deserialized = sut.DeserializeFromString<Metadata>(legacyYaml);
+
+            Assert.That(deserialized.Uploaded, Is.False);
+        }
+
+        [Test]
+        public void DeserializeFromString_LegacyMetadataWithUnknownKeys_LoadsRemainingFields()
+        {
+            var sut = CreateSystemUnderTest();
+            const string legacyYaml =
+                "title: Legacy Capture\ndescription: has removed keys\nexpected: This is expected\nrunAsAutomatedTest: true\nuploaded: true\n";
+
+            var deserialized = sut.DeserializeFromString<Metadata>(legacyYaml);
+
+            Assert.That(deserialized.Title, Is.EqualTo("Legacy Capture"), "Title");
+            Assert.That(deserialized.Description, Is.EqualTo("has removed keys"), "Description");
+            Assert.That(deserialized.Uploaded, Is.True, "Uploaded");
+        }
+
+        [Test]
+        public void DeserializeFromString_MetadataYamlWithTags_LoadsTags()
+        {
+            var sut = CreateSystemUnderTest();
+            const string yaml = "title: Tagged Capture\ntags:\n- regression\n- ios\n";
+
+            var deserialized = sut.DeserializeFromString<Metadata>(yaml);
+
+            Assert.That(deserialized.Tags, Is.EqualTo(new[] { "regression", "ios" }));
+        }
+
+        // --- GetCaptureFileName ---
+
+        [Test]
+        public void GetCaptureFileName_GivenDateTime_ReturnsTimestampFormat()
+        {
+            var dateTime = new DateTime(2026, 3, 4, 5, 6, 7, 89);
+
+            var actual = Config.GetCaptureFileName(dateTime);
+
+            Assert.That(actual, Is.EqualTo(dateTime.ToString("yyyyMMddHHmmssfff")));
         }
     }
 }

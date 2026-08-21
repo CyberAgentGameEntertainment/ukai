@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -12,6 +14,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
+// ReSharper disable Unity.UnknownResource
+// Rider's Unity resource-path inspection does not recognize this package's Resources/ folder because it
+// is embedded as a git submodule, so paths that resolve correctly at runtime are misreported as missing.
 namespace Ukai.UI
 {
     internal sealed class ReplayDialog : IDisposable
@@ -26,6 +31,7 @@ namespace Ukai.UI
         private const string PlayerPrefsKeyVerboseLog = PlayerPrefsKeyPrefix + "verbose-log";
         private const string PlayerPrefsKeyVisualiser = PlayerPrefsKeyPrefix + "visualiser";
         private readonly GameObject _dialogRoot;
+        private readonly Dropdown? _sourceDropdown;
         private readonly Dropdown _yamlFileDropdown = null!;
         private readonly Dropdown _delayModeDropdown = null!;
         private readonly InputField _finderTimeoutInputField = null!;
@@ -41,12 +47,14 @@ namespace Ukai.UI
         private readonly Button? _editMetadataButton;
 
         private readonly Config _config;
+        private readonly List<YamlEntity>? _testYamlEntities;
         private List<YamlEntity> _yamlEntities = null!;
 
         [SuppressMessage("ReSharper", "CognitiveComplexity")]
         public ReplayDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
             _config = config;
+            _testYamlEntities = testYamlEntities;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ReplayDialog");
@@ -63,6 +71,10 @@ namespace Ukai.UI
                         var delayMode = PlayerPrefs.GetInt(PlayerPrefsKeyDelayMode, (int)_config.DelayMode);
                         _delayModeDropdown = dropdown;
                         _delayModeDropdown.value = delayMode;
+                        break;
+                    case "Source":
+                        _sourceDropdown = dropdown;
+                        _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileDropdown());
                         break;
                     default:
                         Debug.LogError($"Unknown Dropdown: {dropdown.name}");
@@ -152,7 +164,7 @@ namespace Ukai.UI
 
             CreateCustomPropertyComponents();
 
-            DrawYamlFileDropdown(testYamlEntities);
+            DrawYamlFileDropdown();
         }
 
         private void CreateCustomPropertyComponents()
@@ -224,7 +236,7 @@ namespace Ukai.UI
             return go;
         }
 
-        private static GameObject CreateCustomToggle(Transform parent, string label, object defaultValue)
+        private static GameObject CreateCustomToggle(Transform parent, string label, object? defaultValue)
         {
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CustomToggleCell");
             var go = Object.Instantiate(prefab, parent, false);
@@ -237,7 +249,7 @@ namespace Ukai.UI
             text.text = label;
 
             var key = GetKeyFromLabel(label);
-            var savedValue = defaultValue.ToString().ToLowerInvariant() == "true" ? 1 : 0;
+            var savedValue = defaultValue != null && defaultValue.ToString().ToLowerInvariant() == "true" ? 1 : 0;
             var isOn = PlayerPrefs.GetInt(key, savedValue) != 0;
             toggle.isOn = isOn;
 
@@ -300,9 +312,9 @@ namespace Ukai.UI
             }
         }
 
-        private void DrawYamlFileDropdown(List<YamlEntity>? testYamlEntities = null)
+        private void DrawYamlFileDropdown()
         {
-            _yamlEntities = testYamlEntities ?? YamlEntity.ReadAll(_config.DirectoryPath, _config);
+            _yamlEntities = YamlEntity.Resolve(_sourceDropdown, _testYamlEntities, _config);
             if (_yamlEntities.Count == 0)
             {
                 Debug.LogWarning($"No YAML files found.");
@@ -323,8 +335,14 @@ namespace Ukai.UI
 
         private void ApplySettingsToConfig()
         {
-            var yamlEntity = _yamlEntities[_yamlFileDropdown.value];
-            _config.FilePath = yamlEntity.YamlFilePath;
+            // _yamlEntities can be empty when the selected Source has no entries (e.g. no files
+            // downloaded yet); the dialog remains operable, just without a selectable replay target.
+            YamlEntity? yamlEntity = _yamlEntities.Count > 0 ? _yamlEntities[_yamlFileDropdown.value] : null;
+            if (yamlEntity != null)
+            {
+                _config.FilePath = yamlEntity.Value.YamlFilePath;
+            }
+
             _config.DelayMode = (DelayMode)_delayModeDropdown.value;
 
             if (!string.IsNullOrEmpty(_finderTimeoutInputField.text) &&
@@ -339,7 +357,10 @@ namespace Ukai.UI
                 int.TryParse(_fastReplayPercentInputField.text, out var percent))
             {
                 _config.FastReplayPercent = percent;
-                _config.FastReplayActionCount = (int)(yamlEntity.ActionCount * (percent / 100f));
+                if (yamlEntity != null)
+                {
+                    _config.FastReplayActionCount = (int)(yamlEntity.Value.ActionCount * (percent / 100f));
+                }
             }
 
             if (!string.IsNullOrEmpty(_fastReplayTimeScaleInputField.text) &&
@@ -396,11 +417,11 @@ namespace Ukai.UI
                 var (type, value) = _config.CustomProperties[label];
                 if (type == typeof(string))
                 {
-                    PlayerPrefs.SetString(key, value.ToString());
+                    PlayerPrefs.SetString(key, value?.ToString() ?? string.Empty);
                 }
                 else if (type == typeof(bool))
                 {
-                    PlayerPrefs.SetInt(key, value.ToString().ToLowerInvariant() == "true" ? 1 : 0);
+                    PlayerPrefs.SetInt(key, value != null && value.ToString().ToLowerInvariant() == "true" ? 1 : 0);
                 }
                 else
                 {

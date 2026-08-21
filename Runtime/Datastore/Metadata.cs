@@ -1,3 +1,6 @@
+#nullable enable
+
+using System.Collections.Generic;
 using Ukai.ReplayableActions;
 using VYaml.Annotations;
 
@@ -20,17 +23,13 @@ namespace Ukai.Datastore
         public string? Description { get; set; }
 
         /// <summary>
-        /// Prompt to describe the expected result or behavior when replayed.
+        /// User-assigned tags for categorizing this capture. Null or missing means no tags.
         /// </summary>
         /// <remarks>
-        /// In the future, we will replay the captured data as an automated test and pass the final screenshot and this prompt to the LLM for pass/fail evaluation.
+        /// No property initializer: the VYaml 1.3 source generator emits <c>Tags = default(List&lt;string&gt;)!</c>
+        /// for a missing key, which would silently overwrite a <c>= new()</c> initializer.
         /// </remarks>
-        public string? Expected { get; set; }
-
-        /// <summary>
-        /// Run as an automated test if true.
-        /// </summary>
-        public bool RunAsAutomatedTest { get; set; }
+        public List<string>? Tags { get; set; }
 
         /// <summary>
         /// Conditions at the start of capture.
@@ -57,5 +56,10 @@ namespace Ukai.Datastore
         /// Duration of the capture in seconds.
         /// </summary>
         public float Duration { get; set; }
+
+        /// <summary>
+        /// True if this capture data has been uploaded to the backend at least once.
+        /// </summary>
+        public bool Uploaded { get; set; }
     }
 }

@@ -2,7 +2,11 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -108,7 +112,7 @@ namespace Ukai.UI
             PlayerPrefs.Save();
         }
 
-        private static string GetStringFromPlayerPrefs(string key)
+        private static string? GetStringFromPlayerPrefs(string key)
         {
             if (PlayerPrefs.HasKey(key))
             {
@@ -118,7 +122,7 @@ namespace Ukai.UI
             return null;
         }
 
-        private static void WriteStringToPlayerPrefs(string key, string value)
+        private static void WriteStringToPlayerPrefs(string key, string? value)
         {
             if (value == null)
             {
@@ -354,7 +358,7 @@ namespace Ukai.UI
         [TestCase(null, "foo", "foo")]
         [TestCase("bar", "foo", "bar")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ShowDialogAsync_WithCustomStringProperty_ShowToggle(string savedValue, string defaultValue,
+        public async Task ShowDialogAsync_WithCustomStringProperty_ShowToggle(string? savedValue, string defaultValue,
             string expected)
         {
             const string Label = "Custom string prop";
@@ -494,7 +498,7 @@ namespace Ukai.UI
                     var result = await finder.FindByMatcherAsync(matcher, reachable: false);
                     Assert.That(result.GameObject, Is.Null, $"'{name}' should not exist in slimmed ReplayDialog");
                 }
-                catch (System.TimeoutException)
+                catch (TimeoutException)
                 {
                     // expected: this control no longer exists in ReplayDialog
                 }
@@ -587,6 +591,95 @@ namespace Ukai.UI
 
             Canvas.ForceUpdateCanvases();
             await ScreenshotHelper.TakeScreenshotAsync();
+        }
+
+        // --- Source dropdown ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SourceDropdownDefaultMyDevice_ListsMyDeviceEntries()
+        {
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+            var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+            var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+            Assert.That(sourceDropdown.value, Is.EqualTo(0), "MyDevice source should be selected by default");
+
+            var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+            var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
+            var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
+
+            Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(3), "MyDevice source should list the 3 test entries");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SourceDropdownDownload_ListsDownloadedEntries()
+        {
+            var originalBaseDirectory = Config.BaseDirectory;
+            try
+            {
+                var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
+                    "base-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
+                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"), "---\n!NoteAction\n");
+                Config.BaseDirectory = baseDirectory;
+
+                using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+                sut.ShowDialogAsync().Forget();
+                await Awaitable.NextFrameAsync();
+
+                var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+                var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+                var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+                sourceDropdown.value = 1; // Download
+                await Awaitable.NextFrameAsync();
+
+                var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+                var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
+                var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
+
+                Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(1), "Download source should list the downloaded entry");
+
+                // teardown
+                await Click("CloseButton");
+            }
+            finally
+            {
+                Config.BaseDirectory = originalBaseDirectory;
+            }
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SourceSelection_IsNotPersistedToPlayerPrefs()
+        {
+            const string PlayerPrefsKeySource = PlayerPrefsKeyPrefix + "source";
+            PlayerPrefs.DeleteKey(PlayerPrefsKeySource);
+            PlayerPrefs.Save();
+
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+            var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+            var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+            sourceDropdown.value = 1; // Download
+            await Awaitable.NextFrameAsync();
+
+            await Click("EditMetadataButton");
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(PlayerPrefs.HasKey(PlayerPrefsKeySource), Is.False, "Source selection must not be persisted");
         }
     }
 }

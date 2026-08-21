@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
 using System.IO;
 using System.Threading;
@@ -13,6 +15,9 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using TestHelper.UI.Paginators;
+using Ukai.Internals;
+using Ukai.TestDoubles;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -67,6 +72,23 @@ screenshot: null
                 CancellationToken.None);
         }
 
+        private static async UniTask ToggleYamlFileRowAsync(string yamlPath)
+        {
+            // Paginator: the shared temporaryCachePath directory can hold other tests' leftover
+            // files, so the target row can start below the ManageDialog list's scroll fold.
+            var scrollResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(ScrollRect), "YamlFileScroll"), reachable: false);
+            var paginator = new UguiScrollRectPaginator(scrollResult.GameObject.GetComponent<ScrollRect>());
+
+            var rowName = $"YamlFile:{Path.GetFileNameWithoutExtension(yamlPath)}";
+            var matcher = new ComponentMatcher(componentType: typeof(Toggle), name: rowName);
+            var finderResult = await s_finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator);
+
+            var toggleOperator = new UguiToggleOperator();
+            await toggleOperator.OperateAsync(finderResult.GameObject, finderResult.RaycastResult,
+                CancellationToken.None);
+        }
+
         private static async UniTask TextInput(string name, string value)
         {
             var matcher = new ComponentMatcher(componentType: typeof(InputField), name: name);
@@ -75,6 +97,21 @@ screenshot: null
 
             var inputOperator = new UguiTextInputOperator();
             await inputOperator.OperateAsync(finderResult.GameObject, value, CancellationToken.None);
+        }
+
+        private static async UniTask AssertTimesOutAsync(Func<UniTask> find, string message)
+        {
+            TimeoutException? caughtEx = null;
+            try
+            {
+                await find();
+            }
+            catch (TimeoutException ex)
+            {
+                caughtEx = ex;
+            }
+
+            Assert.That(caughtEx, Is.Not.Null, message);
         }
 
         [Test]
@@ -191,7 +228,9 @@ screenshot: null
             UiController.Instance.OpenManageDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
-            // Click Edit in ManageDialog → enters MetadataFromManage state
+            // Toggle the captured file's row on (Edit is disabled until exactly one row is checked),
+            // then click Edit in ManageDialog → enters MetadataFromManage state
+            await ToggleYamlFileRowAsync(path);
             await Click("EditButton");
             await Awaitable.NextFrameAsync();
 
@@ -202,7 +241,8 @@ screenshot: null
             // ManageDialog should be visible again with CloseButton and EditButton
             var closeMatcher = new ComponentMatcher(typeof(Button), "CloseButton");
             var closeResult = await s_finder.FindByMatcherAsync(closeMatcher, interactable: true);
-            Assert.That(closeResult.GameObject, Is.Not.Null, "ManageDialog CloseButton should be visible after returning from MetadataDialog");
+            Assert.That(closeResult.GameObject, Is.Not.Null,
+                "ManageDialog CloseButton should be visible after returning from MetadataDialog");
 
             // Close ManageDialog to end the flow
             await Click("CloseButton");
@@ -241,7 +281,8 @@ screenshot: null
         public async Task ReplayFlow_ReplayCompleted_ReturnsToReplayDialog()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, ShowActionSequenceWindow = false };
+            var config = new Config
+                { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, ShowActionSequenceWindow = false };
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
             await Awaitable.NextFrameAsync();
 
@@ -264,9 +305,10 @@ screenshot: null
         {
             var tempDir = Path.Combine(Path.GetTempPath(), $"UkaiReplayPreserve{Guid.NewGuid():N}");
             Directory.CreateDirectory(tempDir);
-            const string YamlContent = "---\n!NoteAction\nnotes: uicontroller-test\nframeCount: 30\nunscaledTime: 1.0\nscreenshot: null\n";
+            const string YamlContent =
+                "---\n!NoteAction\nnotes: uicontroller-test\nframeCount: 30\nunscaledTime: 1.0\nscreenshot: null\n";
             var path = Path.Combine(tempDir, "test.yaml");
-            File.WriteAllText(path, YamlContent);
+            await File.WriteAllTextAsync(path, YamlContent);
             var config = new Config { DirectoryPath = tempDir, FilePath = path, ShowActionSequenceWindow = false };
 
             PlayerPrefs.DeleteKey("ukai.ui.replaydialog.timeout");
@@ -355,7 +397,8 @@ screenshot: null
             // DelayByFrameCount loop to run for many frames, ensuring Pause+Stop can be
             // called reliably before the action executes
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(path, "---\n!ClickAction\nclickTarget: !ReplayableObject\n  name: DummyButton\n  path: /DummyPath/DummyButton\nclickPosition: [0, 0]\nnotes: null\npaginator: null\nframeCount: 10000\nunscaledTime: 1000.0\nscreenshot: null\n");
+            await File.WriteAllTextAsync(path,
+                "---\n!ClickAction\nclickTarget: !ReplayableObject\n  name: DummyButton\n  path: /DummyPath/DummyButton\nclickPosition: [0, 0]\nnotes: null\npaginator: null\nframeCount: 10000\nunscaledTime: 1000.0\nscreenshot: null\n");
             PlayerPrefs.DeleteKey("ukai.ui.replaydialog.delay-mode");
             PlayerPrefs.Save();
             var config = new Config
@@ -457,7 +500,8 @@ screenshot: null
             // ReplayDialog should be open
             var startMatcher = new ComponentMatcher(typeof(Button), "StartButton");
             var startResult = await s_finder.FindByMatcherAsync(startMatcher, interactable: true);
-            Assert.That(startResult.GameObject, Is.Not.Null, "ReplayDialog StartButton should be visible after SaveAndReplay");
+            Assert.That(startResult.GameObject, Is.Not.Null,
+                "ReplayDialog StartButton should be visible after SaveAndReplay");
 
             // Captured YAML should be selected in the YamlFile dropdown
             var dropdownMatcher = new ComponentMatcher(typeof(Dropdown), "YamlFile");
@@ -474,6 +518,137 @@ screenshot: null
 
             // Cleanup
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+
+        // --- DeviceNameDialog: standalone flow ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeviceNameDialogOpened_DeviceNameInputIsShown()
+        {
+            var config = new Config
+                { DeviceNames = new DeviceNameMapCache() }; // isolate from the process-wide Shared instance
+            UiController.Instance.OpenDeviceNameDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName"));
+            Assert.That(inputResult.GameObject, Is.Not.Null, "DeviceName input field should be visible");
+
+            // teardown
+            await Click("CancelButton");
+        }
+
+        [TestCase("SaveButton")]
+        [TestCase("CancelButton")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeviceNameDialogDismissed_FlowEndsWithoutShowingManageDialog(string buttonName)
+        {
+            var config = new Config
+            {
+                Backend = new SpyBackend(),
+                DeviceNames = new DeviceNameMapCache(), // isolate from the process-wide Shared instance
+            };
+            var uiTask = UiController.Instance.OpenDeviceNameDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await TextInput("DeviceName", "New Device Name");
+            await Click(buttonName);
+            await uiTask;
+
+            Assert.That(UiController.Instance.IsRunning, Is.False);
+
+            var shortFinder = new GameObjectFinder(0.5D);
+
+            await AssertTimesOutAsync(
+                () => shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName")),
+                "DeviceNameDialog should disappear after it is dismissed");
+            await AssertTimesOutAsync(
+                () => shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "EditButton"),
+                    interactable: true),
+                "ManageDialog should not be shown after DeviceNameDialog is dismissed");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DeviceNameDialogRequestedWhileRunning_ThrowsInvalidOperationException()
+        {
+            var config = new Config { Backend = new SpyBackend() };
+            UiController.Instance.OpenDeviceNameDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            try
+            {
+                await UiController.Instance.OpenDeviceNameDialogAsync(config);
+                Assert.Fail("Expected InvalidOperationException to be thrown");
+            }
+            catch (InvalidOperationException)
+            {
+                // expected
+            }
+        }
+
+        // --- DownloadDialog: standalone flow ---
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DownloadDialogOpenedWithoutBackend_SearchQueryInputIsShown()
+        {
+            var config = new Config();
+            UiController.Instance.OpenDownloadDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "Query"));
+            Assert.That(inputResult.GameObject, Is.Not.Null, "search query input field should be visible");
+
+            // teardown
+            await Click("CloseButton");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DownloadDialogDismissed_FlowEndsWithoutShowingManageDialog()
+        {
+            var config = new Config { Backend = new SpyBackend() };
+            var uiTask = UiController.Instance.OpenDownloadDialogAsync(config);
+            await Awaitable.NextFrameAsync();
+
+            await Click("CloseButton");
+            await uiTask;
+
+            Assert.That(UiController.Instance.IsRunning, Is.False);
+
+            var shortFinder = new GameObjectFinder(0.5D);
+
+            await AssertTimesOutAsync(
+                () => shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "Query")),
+                "DownloadDialog should disappear after it is dismissed");
+            await AssertTimesOutAsync(
+                () => shortFinder.FindByMatcherAsync(new ComponentMatcher(typeof(Button), "EditButton"),
+                    interactable: true),
+                "ManageDialog should not be shown after DownloadDialog is dismissed");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DownloadDialogRequestedWhileRunning_ThrowsInvalidOperationException()
+        {
+            var config = new Config { Backend = new SpyBackend() };
+            UiController.Instance.OpenDownloadDialogAsync(config).Forget();
+            await Awaitable.NextFrameAsync();
+
+            try
+            {
+                await UiController.Instance.OpenDownloadDialogAsync(config);
+                Assert.Fail("Expected InvalidOperationException to be thrown");
+            }
+            catch (InvalidOperationException)
+            {
+                // expected
+            }
         }
     }
 }

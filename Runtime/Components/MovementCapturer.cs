@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions;
 using UnityEngine;

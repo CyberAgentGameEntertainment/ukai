@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System.Threading;
 using Ukai.ReplayableActions.Utils;
 using VYaml.Annotations;

@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions;
@@ -26,7 +28,7 @@ namespace Ukai.UI
             var sut = new GameObject("ActionIcon").AddComponent<ActionIcon>();
             var action = new NoteAction { Notes = "Test" };
             sut.Action = action;
-            IReplayableAction actualAction = null;
+            IReplayableAction? actualAction = null;
             sut.OnClick += a => actualAction = a;
 
             var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ActionIcon)), reachable: false);
@@ -41,7 +43,7 @@ namespace Ukai.UI
         {
             var sut = new GameObject("ActionIcon").AddComponent<ActionIcon>();
             sut.Action = null;
-            IReplayableAction actualAction = new NoteAction();
+            IReplayableAction? actualAction = new NoteAction();
             sut.OnClick += a => actualAction = a;
 
             var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ActionIcon)), reachable: false);
