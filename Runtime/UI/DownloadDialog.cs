@@ -199,14 +199,7 @@ namespace Ukai.UI
             SetButtonsInteractable(false);
             try
             {
-                var today = DateTime.Today;
-                var query = SearchQuery.Parse(_queryInputField.text, today);
-                if (query.From == null && query.To == null)
-                {
-                    query = query.WithDefaultDateRange(today);
-                    _queryInputField.SetTextWithoutNotify(query.ToQueryString());
-                }
-
+                var query = SearchQuery.Parse(_queryInputField.text, DateTime.Today);
                 _searchResults = await _config.Backend!.SearchAsync(query, cancellationToken);
 
                 // (DeviceUniqueIdentifier, CaptureDateTime) is the backend's row identity, so the row

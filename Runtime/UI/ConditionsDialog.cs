@@ -132,9 +132,8 @@ namespace Ukai.UI
         {
             DrawDeviceDropdown(deviceNameMap, initial.DeviceUniqueIdentifier);
 
-            var today = DateTime.Today;
-            _fromDateInputField.SetTextWithoutNotify((initial.From ?? today).ToString(DateRangeRules.Format));
-            _toDateInputField.SetTextWithoutNotify((initial.To ?? today).ToString(DateRangeRules.Format));
+            _fromDateInputField.SetTextWithoutNotify(initial.From?.ToString(DateRangeRules.Format) ?? string.Empty);
+            _toDateInputField.SetTextWithoutNotify(initial.To?.ToString(DateRangeRules.Format) ?? string.Empty);
 
             _tags.Clear();
             _tags.AddRange(initial.Tags);

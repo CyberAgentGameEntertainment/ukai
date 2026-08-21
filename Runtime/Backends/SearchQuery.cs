@@ -74,13 +74,6 @@ namespace Ukai.Backends
         internal static bool IsSearchable(string? query, DateTime today) =>
             !string.IsNullOrWhiteSpace(query) && ParseOrNull(query, today, out _) != null;
 
-        /// <summary>
-        /// Returns a copy with both bounds set to <paramref name="today"/> when this query has
-        /// neither bound set; otherwise returns this instance unchanged.
-        /// </summary>
-        public SearchQuery WithDefaultDateRange(DateTime today) =>
-            From == null && To == null ? new SearchQuery(Text, DeviceUniqueIdentifier, Tags, today, today) : this;
-
         /// <summary>Convenience overload that reads <see cref="DateTime.Today"/>.</summary>
         /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
         public static SearchQuery Parse(string? query) => Parse(query, DateTime.Today);
