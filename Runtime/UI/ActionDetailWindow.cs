@@ -100,11 +100,9 @@ namespace Ukai.UI
             // Downloaded capture data can have a recorded Screenshot filename with no local file
             // (screenshot upload/download is not implemented on the backend yet), so a non-empty
             // Screenshot does not guarantee File.ReadAllBytes below will find anything.
-            var path = string.IsNullOrEmpty(action.Screenshot)
-                ? null
-                : Path.GetFullPath(Path.Combine(_config.ScreenshotDirectory, action.Screenshot));
+            var path = Path.GetFullPath(Path.Combine(_config.ScreenshotDirectory, action.Screenshot ?? string.Empty));
 
-            if (path == null || !File.Exists(path))
+            if (!File.Exists(path))
             {
                 _screenshotImage.gameObject.SetActive(false);
             }

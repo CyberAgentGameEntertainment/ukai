@@ -53,6 +53,22 @@ namespace Ukai.UI
             File.WriteAllBytes(path, texture.EncodeToPNG());
         }
 
+        private static async Task AssertScreenshotHiddenAsync()
+        {
+            TimeoutException? screenshotNotFound = null;
+            try
+            {
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(RawImage), name: "Screenshot"),
+                    reachable: false);
+            }
+            catch (TimeoutException ex)
+            {
+                screenshotNotFound = ex;
+            }
+
+            Assert.That(screenshotNotFound, Is.Not.Null, "screenshot should be hidden");
+        }
+
         [Test]
         [CreateScene]
         public async Task DisplayActionDetail_YamlOnly_ShowYamlOnly()
@@ -63,7 +79,8 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action);
             await UniTask.NextFrame();
 
-            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            var yamlResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
             Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"));
         }
 
@@ -78,10 +95,14 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action, exception);
             await UniTask.NextFrame();
 
-            var errorMessageResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"), reachable: false);
-            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text, Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
+            var errorMessageResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"),
+                    reachable: false);
+            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text,
+                Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
 
-            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            var yamlResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
             Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
 
@@ -101,10 +122,14 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action, exception); // known exception is retrieved from dictionary
             await UniTask.NextFrame();
 
-            var errorMessageResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"), reachable: false);
-            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text, Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
+            var errorMessageResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"),
+                    reachable: false);
+            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text,
+                Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
 
-            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            var yamlResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
             Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
 
@@ -124,16 +149,21 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action); // not exception, but known exception is retrieved from dictionary
             await UniTask.NextFrame();
 
-            var errorMessageResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"), reachable: false);
-            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text, Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
+            var errorMessageResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"),
+                    reachable: false);
+            Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text,
+                Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
 
-            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            var yamlResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
             Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
 
         [Test]
         [CreateScene]
-        public async Task DisplayActionDetail_ScreenshotFileNotFound_ShowYamlWithoutScreenshot([Values] bool screenshotDirectoryExists)
+        public async Task DisplayActionDetail_ScreenshotFileNotFound_ShowYamlWithoutScreenshot(
+            [Values] bool screenshotDirectoryExists)
         {
             var config = CreateConfig(screenshotDirectoryExists);
             var action = new NoteAction { Screenshot = "Capture_0001.png" };
@@ -142,19 +172,10 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action);
             await UniTask.NextFrame();
 
-            TimeoutException? screenshotNotFound = null;
-            try
-            {
-                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(RawImage), name: "Screenshot"), reachable: false);
-            }
-            catch (TimeoutException ex)
-            {
-                screenshotNotFound = ex;
-            }
+            await AssertScreenshotHiddenAsync();
 
-            Assert.That(screenshotNotFound, Is.Not.Null, "screenshot should be hidden");
-
-            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            var yamlResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
             Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
 
@@ -170,10 +191,13 @@ namespace Ukai.UI
             sut.DisplayActionDetail(action);
             await UniTask.NextFrame();
 
-            var screenshotResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(RawImage), name: "Screenshot"), reachable: false);
+            var screenshotResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(RawImage), name: "Screenshot"),
+                    reachable: false);
             Assert.That(screenshotResult.GameObject, Is.Not.Null, "screenshot should be shown");
 
-            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            var yamlResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
             Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
 
@@ -193,19 +217,10 @@ namespace Ukai.UI
             sut.DisplayActionDetail(missingAction);
             await UniTask.NextFrame();
 
-            TimeoutException? screenshotNotFound = null;
-            try
-            {
-                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(RawImage), name: "Screenshot"), reachable: false);
-            }
-            catch (TimeoutException ex)
-            {
-                screenshotNotFound = ex;
-            }
+            await AssertScreenshotHiddenAsync();
 
-            Assert.That(screenshotNotFound, Is.Not.Null, "screenshot should be hidden");
-
-            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            var yamlResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
             Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
         }
     }
