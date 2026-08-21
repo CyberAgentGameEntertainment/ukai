@@ -66,6 +66,10 @@ namespace Ukai.Backends
                        $"Invalid date in '{invalidDateToken}'; expected {DateRangeRules.Format}.");
         }
 
+        /// <summary>Convenience overload that reads <see cref="DateTime.Today"/>.</summary>
+        /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
+        public static SearchQuery Parse(string? query) => Parse(query, DateTime.Today);
+
         /// <summary>
         /// True when <paramref name="query"/> is non-blank and, if it contains a <c>from:</c>/<c>to:</c>
         /// token, every such value parses -- the gate for enabling the Search action in
@@ -73,10 +77,6 @@ namespace Ukai.Backends
         /// </summary>
         internal static bool IsSearchable(string? query, DateTime today) =>
             !string.IsNullOrWhiteSpace(query) && ParseOrNull(query, today, out _) != null;
-
-        /// <summary>Convenience overload that reads <see cref="DateTime.Today"/>.</summary>
-        /// <exception cref="ArgumentException">A non-empty <c>from:</c>/<c>to:</c> value fails to parse.</exception>
-        public static SearchQuery Parse(string? query) => Parse(query, DateTime.Today);
 
         /// <summary>
         /// Formats this query back into the search syntax <see cref="Parse(string?)"/> accepts, in canonical

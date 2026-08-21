@@ -430,8 +430,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ClearTheDateFields_TheOkButtonIsInteractable()
         {
-            // Opens with both bounds set (rather than the now-prefilled-with-today blank open) so
-            // clearing is an observable transition both before and after the date-completion change.
+            // Opens with both bounds set rather than blank: a blank open already shows empty fields,
+            // so clearing would not be an observable transition.
             ShowAsync(new SearchQuery(from: new DateTime(2026, 1, 2), to: new DateTime(2026, 1, 3))).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -828,8 +828,8 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ClickOkAfterClearingTheDateFields_TheReturnedConditionsHaveNoDateBounds()
         {
-            // Opens with both bounds set (rather than the now-prefilled-with-today blank open) so
-            // clearing is an observable transition both before and after the date-completion change.
+            // Opens with both bounds set rather than blank: a blank open already shows empty fields,
+            // so clearing would not be an observable transition.
             var resultTask = ShowAsync(new SearchQuery(from: new DateTime(2026, 1, 2), to: new DateTime(2026, 1, 3)));
             await Awaitable.NextFrameAsync();
 

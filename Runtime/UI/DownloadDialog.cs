@@ -171,7 +171,7 @@ namespace Ukai.UI
             {
                 // Parsed fresh from the query text (rather than a remembered field) so a hand-edit made
                 // to the query between two Conditions openings is not silently discarded.
-                var currentConditions = SearchQuery.Parse(_queryInputField.text, DateTime.Today);
+                var currentConditions = SearchQuery.Parse(_queryInputField.text);
                 using var dialog = new ConditionsDialog(_config);
                 var result = await dialog.ShowDialogAsync(currentConditions, _deviceNameMap, cancellationToken);
                 if (result.IsApplied)
@@ -199,7 +199,7 @@ namespace Ukai.UI
             SetButtonsInteractable(false);
             try
             {
-                var query = SearchQuery.Parse(_queryInputField.text, DateTime.Today);
+                var query = SearchQuery.Parse(_queryInputField.text);
                 _searchResults = await _config.Backend!.SearchAsync(query, cancellationToken);
 
                 // (DeviceUniqueIdentifier, CaptureDateTime) is the backend's row identity, so the row

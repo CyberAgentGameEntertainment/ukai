@@ -1096,7 +1096,7 @@ namespace Ukai.UI
             await Click("CloseButton");
         }
 
-        // --- Search-time query handling and shorthand completion (R3/R5) ---
+        // --- Search-time query handling and shorthand completion (R5) ---
 
         [Test]
         [Category("Acceptance")]
