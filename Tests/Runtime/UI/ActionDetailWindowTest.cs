@@ -5,9 +5,11 @@
 #nullable enable
 
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using TestHelper.RuntimeInternals;
 using Ukai.ReplayableActions;
 using TestHelper.Attributes;
 using TestHelper.UI;
@@ -20,6 +22,29 @@ namespace Ukai.UI
     public class ActionDetailWindowTest
     {
         private static readonly GameObjectFinder s_finder = new(0.1d);
+
+        private string? _screenshotDirectory;
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_screenshotDirectory != null && Directory.Exists(_screenshotDirectory))
+            {
+                Directory.Delete(_screenshotDirectory, true);
+            }
+        }
+
+        private Config CreateConfig(bool screenshotDirectoryExists)
+        {
+            var config = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml") };
+            _screenshotDirectory = config.ScreenshotDirectory;
+            if (screenshotDirectoryExists)
+            {
+                Directory.CreateDirectory(_screenshotDirectory);
+            }
+
+            return config;
+        }
 
         [Test]
         [CreateScene]
@@ -94,6 +119,33 @@ namespace Ukai.UI
 
             var errorMessageResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "ErrorMessage"), reachable: false);
             Assert.That(errorMessageResult.GameObject.GetComponent<Text>().text, Does.StartWith("System.ApplicationException: Foo Bar"), "error message text");
+
+            var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
+            Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
+        }
+
+        [Test]
+        [CreateScene]
+        public async Task DisplayActionDetail_ScreenshotFileNotFound_ShowYamlWithoutScreenshot([Values] bool screenshotDirectoryExists)
+        {
+            var config = CreateConfig(screenshotDirectoryExists);
+            var action = new NoteAction { Screenshot = "Capture_0001.png" };
+
+            using var sut = new ActionDetailWindow(config);
+            sut.DisplayActionDetail(action);
+            await UniTask.NextFrame();
+
+            TimeoutException? screenshotNotFound = null;
+            try
+            {
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(RawImage), name: "Screenshot"), reachable: false);
+            }
+            catch (TimeoutException ex)
+            {
+                screenshotNotFound = ex;
+            }
+
+            Assert.That(screenshotNotFound, Is.Not.Null, "screenshot should be hidden");
 
             var yamlResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Text), name: "Yaml"), reachable: false);
             Assert.That(yamlResult.GameObject.GetComponent<Text>().text, Does.StartWith("!NoteAction"), "yaml text");
