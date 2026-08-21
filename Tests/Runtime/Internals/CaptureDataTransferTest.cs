@@ -263,15 +263,42 @@ namespace Ukai.Internals
         }
 
         [Test]
-        public async Task UploadAsync_MetadataWithUnnormalizedTags_LeavesTheMetadataTagsUnchanged()
+        public async Task UploadAsync_MetadataWithUnnormalizedTags_NormalizesMetadataTagsBeforeUpload()
         {
+            // metadata (not just metadataRawYaml) is passed to IBackend.UploadCaptureDataAsync -- a
+            // third-party implementation reading metadata.Tags directly (as BigQueryBackend does, for
+            // the "tags" column) must see already-normalized tags, matching the guarantee IBackend
+            // documents for SearchQuery.Tags.
             var metadata = new Metadata { Uploaded = false, Tags = new List<string> { " regression ", "regression" } };
-            var tagsBeforeCall = new List<string>(metadata.Tags);
             var spyBackend = new SpyBackend();
 
             await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(metadata.Tags, Is.EqualTo(tagsBeforeCall));
+            Assert.That(metadata.Tags, Is.EqualTo(new[] { "regression" }));
+        }
+
+        [Test]
+        public async Task UploadAsync_MetadataWithOnlyBlankTags_NormalizesMetadataTagsToNull()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { "", "   " } };
+            var spyBackend = new SpyBackend();
+
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
+
+            Assert.That(metadata.Tags, Is.Null);
+        }
+
+        [Test]
+        public async Task UploadAsync_MetadataWithUnnormalizedTags_TheUploadedMetadataYamlCarriesNormalizedTags()
+        {
+            var metadata = new Metadata { Uploaded = false, Tags = new List<string> { " regression ", "regression" } };
+            var spyBackend = new SpyBackend();
+
+            await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
+
+            Assert.That(spyBackend.UploadedMetadataRawYaml, Is.Not.Null);
+            var deserialized = MetadataYamlSerializer.Deserialize(spyBackend.UploadedMetadataRawYaml!);
+            Assert.That(deserialized.Tags, Is.EqualTo(new[] { "regression" }));
         }
 
         [Test]

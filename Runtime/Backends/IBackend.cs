@@ -30,6 +30,9 @@ namespace Ukai.Backends
         /// <remarks>
         /// Low-level transport call. UI code should not call this directly -- go through
         /// <c>CaptureDataTransfer.UploadAsync</c>, which owns the uploaded-flag and local-file rules above.
+        /// <paramref name="metadata"/>.Tags is either null or already normalized (trimmed, non-blank,
+        /// distinct by <see cref="System.StringComparer.Ordinal"/>) by that same caller, matching the
+        /// guarantee <see cref="SearchQuery.Tags"/> documents -- implementations must not re-normalize.
         /// </remarks>
         UniTask UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml, string? captureRawYaml,
             CancellationToken cancellationToken = default);

@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Google.Cloud.BigQuery.V2;
 using Ukai.Datastore;
-using Ukai.Internals;
 
 namespace Ukai.Backends.BigQuery
 {
@@ -62,7 +61,7 @@ VALUES
                 new("last_active_scene_name", BigQueryDbType.String, metadata.LastActiveSceneName),
                 new("action_count", BigQueryDbType.Int64, (long)metadata.ActionCount),
                 new("duration", BigQueryDbType.Float64, (double)metadata.Duration),
-                BuildTagsParameter("tags", TagRules.Normalize(metadata.Tags)),
+                BuildTagsParameter("tags", metadata.Tags),
                 new("capture_raw_yaml", BigQueryDbType.String, captureRawYaml),
                 new("metadata_raw_yaml", BigQueryDbType.String, metadataRawYaml),
             };
@@ -174,14 +173,14 @@ WHERE NOT EXISTS (SELECT 1 FROM `{tagCandidatesTablePath}` AS existing WHERE exi
         }
 
         /// <summary>
-        /// Binds <paramref name="tags"/> as an ARRAY&lt;STRING&gt; parameter. Re-normalizes even though
-        /// callers already do: this is the exact point where the SDK's ARRAY-parameter preconditions
-        /// (non-null value; runtime type assignable to IReadOnlyList&lt;string&gt;; no null elements) must
-        /// hold, and setting ArrayElementType explicitly bypasses element-type inference so an empty
-        /// array is safe client-side.
+        /// Binds <paramref name="tags"/> as an ARRAY&lt;STRING&gt; parameter. <paramref name="tags"/> is
+        /// expected already normalized (see <see cref="IBackend.UploadCaptureDataAsync"/> /
+        /// <see cref="SearchQuery.Tags"/>); null is treated as an empty array so the SDK's ARRAY-parameter
+        /// preconditions (non-null value; no null elements) hold, and ArrayElementType is set explicitly
+        /// to bypass element-type inference so an empty array is safe client-side.
         /// </summary>
-        private static BigQueryParameter BuildTagsParameter(string name, IReadOnlyList<string> tags) =>
-            new(name, BigQueryDbType.Array, TagRules.Normalize(tags)) { ArrayElementType = BigQueryDbType.String };
+        private static BigQueryParameter BuildTagsParameter(string name, IReadOnlyList<string>? tags) =>
+            new(name, BigQueryDbType.Array, tags ?? Array.Empty<string>()) { ArrayElementType = BigQueryDbType.String };
 
         /// <summary>
         /// Builds a single query that fetches the latest metadata_raw_yaml and the latest non-null capture_raw_yaml.

@@ -38,6 +38,13 @@ namespace Ukai.Internals
             }
 
             metadata.Uploaded = true;
+
+            // Normalized here, before Serialize, so metadataRawYaml (sent to the backend and written
+            // locally) and metadata.Tags (also sent to the backend as-is, e.g. for BigQueryBackend's
+            // "tags" column) never disagree. This is the one guarantee IBackend.UploadCaptureDataAsync
+            // documents for metadata.Tags -- implementations must not re-normalize.
+            var normalizedTags = TagRules.Normalize(metadata.Tags);
+            metadata.Tags = normalizedTags.Count > 0 ? new List<string>(normalizedTags) : null;
             var metadataRawYaml = MetadataYamlSerializer.Serialize(metadata);
 
             try
@@ -53,7 +60,7 @@ namespace Ukai.Internals
             var metaPath = Config.GetMetadataPath(yamlFilePath);
             await File.WriteAllTextAsync(metaPath, metadataRawYaml, cancellationToken);
 
-            await RegisterTagCandidatesBestEffortAsync(backend, metadata.Tags, cancellationToken);
+            await RegisterTagCandidatesBestEffortAsync(backend, normalizedTags, cancellationToken);
         }
 
         /// <summary>
@@ -82,9 +89,8 @@ namespace Ukai.Internals
         /// failure here is logged and swallowed rather than reported as an upload failure.
         /// </summary>
         private static async UniTask RegisterTagCandidatesBestEffortAsync(IBackend backend,
-            IEnumerable<string?>? tags, CancellationToken cancellationToken)
+            IReadOnlyList<string> normalizedTags, CancellationToken cancellationToken)
         {
-            var normalizedTags = TagRules.Normalize(tags);
             if (normalizedTags.Count == 0)
             {
                 return;
