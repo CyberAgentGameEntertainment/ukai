@@ -54,7 +54,7 @@ namespace Ukai.UI
 
             var canvasScaler = CanvasRoot.AddComponent<CanvasScaler>();
             canvasScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            canvasScaler.referenceResolution = new Vector2(800, 480);
+            canvasScaler.referenceResolution = new Vector2(1366, 768);
             canvasScaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             canvasScaler.matchWidthOrHeight = 1f;
 

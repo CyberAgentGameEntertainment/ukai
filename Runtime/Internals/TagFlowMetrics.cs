@@ -41,7 +41,7 @@ namespace Ukai.Internals
         }
 
         /// <summary>The metrics authored into <c>MetadataDialog.prefab</c>/<c>DownloadDialog.prefab</c>'s TagFlow.</summary>
-        internal static TagFlowMetrics Default { get; } = new(rowWidth: 340f, itemSpacing: 4f, rowHeight: 22f,
-            rowSpacing: 2f, maxVisibleRows: 3);
+        internal static TagFlowMetrics Default { get; } = new(rowWidth: 544f, itemSpacing: 4f, rowHeight: 36f,
+            rowSpacing: 4f, maxVisibleRows: 3);
     }
 }

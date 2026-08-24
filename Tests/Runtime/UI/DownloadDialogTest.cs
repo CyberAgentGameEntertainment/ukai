@@ -1241,7 +1241,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheDialogBackgroundIs360x410()
+        public async Task Shown_TheDialogBackgroundIs592x672()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1256,8 +1256,8 @@ namespace Ukai.UI
                 new ComponentMatcher(typeof(Image), "DialogBackground"), reachable: false);
             var bgRt = bgResult.GameObject.GetComponent<RectTransform>();
 
-            Assert.That(bgRt.rect.width, Is.EqualTo(360f).Within(0.5f), "background width");
-            Assert.That(bgRt.rect.height, Is.EqualTo(410f).Within(0.5f), "background height");
+            Assert.That(bgRt.rect.width, Is.EqualTo(592f).Within(0.5f), "background width");
+            Assert.That(bgRt.rect.height, Is.EqualTo(672f).Within(0.5f), "background height");
 
             // teardown
             await Click("CloseButton");
@@ -1373,7 +1373,7 @@ namespace Ukai.UI
         [Test]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheQueryInputIs350Wide()
+        public async Task Shown_TheQueryInputIs560Wide()
         {
             _config.Backend = new SpyBackend();
             _sut?.Dispose();
@@ -1385,7 +1385,7 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             var queryField = await FindInputFieldAsync("Query");
-            Assert.That(queryField.GetComponent<RectTransform>().rect.width, Is.EqualTo(350f).Within(0.5f));
+            Assert.That(queryField.GetComponent<RectTransform>().rect.width, Is.EqualTo(560f).Within(0.5f));
 
             // teardown
             await Click("CloseButton");

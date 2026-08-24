@@ -147,6 +147,10 @@ namespace Ukai.UI.Common
             otherScroll.transform.SetParent(dialogRoot.transform, false);
             var targetScroll = CreateScrollRect("TargetScroll");
             targetScroll.transform.SetParent(dialogRoot.transform, false);
+            // This test exercises AttachTo's real ListViewMetrics.Default (RowHeight 40, RowSpacing 8),
+            // unlike the rest of this file's local Metrics (RowHeight 20) -- ViewportHeight (100) isn't
+            // tall enough for 3 real rows (3*40 + 2*8 = 136), so this scroll gets its own taller viewport.
+            targetScroll.GetComponent<RectTransform>().sizeDelta = new Vector2(ViewportWidth, 200f);
             using var sut = ListView.AttachTo(dialogRoot, "TargetScroll");
 
             sut.Render(CreateItems(3));
