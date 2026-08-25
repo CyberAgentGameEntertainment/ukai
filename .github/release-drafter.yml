@@ -6,7 +6,7 @@ template: |
   $CHANGES
 
 categories:
-  - title: '🐦 Features'
+  - title: '🐟 Features'
     labels:
       - 'enhancement'
       - 'feature'
