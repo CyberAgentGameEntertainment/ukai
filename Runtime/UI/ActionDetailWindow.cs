@@ -35,7 +35,7 @@ namespace Ukai.UI
 
         private readonly Dictionary<IReplayableAction, Exception> _errorDictionary = new();
 
-        private const float ScreenshotMaxWidth = 374f;
+        private const float ScreenshotMaxWidth = 600f;
 
         /// <inheritdoc/>
         public void Dispose()
@@ -92,7 +92,7 @@ namespace Ukai.UI
             else
             {
                 _errorMessage.text = e.ToString();
-                _errorMessage.rectTransform.anchoredPosition = new Vector2(5f, yOffset);
+                _errorMessage.rectTransform.anchoredPosition = new Vector2(8f, yOffset);
                 _errorMessage.gameObject.SetActive(true);
                 yOffset -= _errorMessage.preferredHeight + 10f;
             }
@@ -121,14 +121,14 @@ namespace Ukai.UI
                     var height = texture.height / (float)texture.width * width;
                     _screenshotImage.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
                     _screenshotImage.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
-                    _screenshotImage.rectTransform.anchoredPosition = new Vector2(3f, yOffset);
+                    _screenshotImage.rectTransform.anchoredPosition = new Vector2(4f, yOffset);
                     _screenshotImage.gameObject.SetActive(true);
                     yOffset -= height + 10f;
                 }
             }
 
             _yamlText.text = _config.SerializeToString(action);
-            _yamlText.rectTransform.anchoredPosition = new Vector2(5f, yOffset);
+            _yamlText.rectTransform.anchoredPosition = new Vector2(8f, yOffset);
 
             _detailContent.SetSizeWithCurrentAnchors(
                 RectTransform.Axis.Vertical, _yamlText.rectTransform.sizeDelta.y - yOffset);

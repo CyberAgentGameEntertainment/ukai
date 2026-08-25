@@ -45,8 +45,8 @@ namespace Ukai.UI.Common
         /// formerly authored in ManageDialog.prefab's layout group; since rows became code-positioned,
         /// they exist only here.
         /// </summary>
-        internal static ListViewMetrics Default { get; } = new(paddingLeft: 5f, paddingRight: 5f, paddingTop: 5f,
-            paddingBottom: 5f, rowHeight: 24f, rowSpacing: 5f, primaryLeftInset: 24f, labelGap: 4f,
-            labelRightMargin: 4f, maxSecondaryWidth: 104f);
+        internal static ListViewMetrics Default { get; } = new(paddingLeft: 16f, paddingRight: 16f, paddingTop: 16f,
+            paddingBottom: 16f, rowHeight: 40f, rowSpacing: 8f, primaryLeftInset: 40f, labelGap: 4f,
+            labelRightMargin: 4f, maxSecondaryWidth: 168f);
     }
 }

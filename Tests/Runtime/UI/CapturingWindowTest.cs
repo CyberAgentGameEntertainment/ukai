@@ -57,13 +57,13 @@ namespace Ukai.UI
             Assume.That(finderResult.GameObject, Is.Not.Null);
 
             var rectTransform = finderResult.GameObject.GetComponent<RectTransform>();
-            Assert.That(rectTransform.anchoredPosition, Is.EqualTo(new Vector2(0f, 202.5f)));
+            Assert.That(rectTransform.anchoredPosition, Is.EqualTo(new Vector2(0f, 324f)));
         }
 
         [TestCase(-1f, 240f)]
-        [TestCase(640f, 240f)]
+        [TestCase(1024f, 240f)]
         [TestCase(320f, -1f)]
-        [TestCase(320f, 480)]
+        [TestCase(320f, 768f)]
         // Falls back to the screen-derived default position, which is only controllable via
         // [GameViewResolution] in the Editor. In a player build the window becomes unreachable. Editor only.
         [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
@@ -82,7 +82,7 @@ namespace Ukai.UI
             Assume.That(finderResult.GameObject, Is.Not.Null);
 
             var rectTransform = finderResult.GameObject.GetComponent<RectTransform>();
-            Assert.That(rectTransform.anchoredPosition, Is.EqualTo(new Vector2(0f, 202.5f)));
+            Assert.That(rectTransform.anchoredPosition, Is.EqualTo(new Vector2(0f, 324f)));
         }
 
         [Test]

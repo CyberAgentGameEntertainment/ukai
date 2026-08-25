@@ -41,8 +41,8 @@ namespace Ukai.UI
         private readonly Button _retryButton;
         private readonly Button _skipButton;
 
-        private const int IconIndent = 20; // horizontal offset per parallel-action lane
-        private const int IconSpacing = 44;
+        private const int IconIndent = 32; // horizontal offset per parallel-action lane
+        private const int IconSpacing = 72;
         private const float IconScrollDurationSeconds = 0.2f;
         private const float IconScrollUnitsPerSecond = IconSpacing / IconScrollDurationSeconds;
 
@@ -136,7 +136,7 @@ namespace Ukai.UI
 
             var iconX = _laneQueue.Dequeue() * -IconIndent;
             _nextActionBackgroundRect.anchoredPosition = new Vector2(iconX, 0);
-            _countdownTextRect.anchoredPosition = new Vector2(iconX + 10, 12);
+            _countdownTextRect.anchoredPosition = new Vector2(iconX + 16, 20);
             _countdownTextRect.SetAsLastSibling();
         }
 

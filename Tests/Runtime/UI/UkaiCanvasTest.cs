@@ -44,7 +44,7 @@ namespace Ukai.UI
             var canvasScaler = UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponent<CanvasScaler>();
 
             Assert.That(canvasScaler.uiScaleMode, Is.EqualTo(CanvasScaler.ScaleMode.ScaleWithScreenSize));
-            Assert.That(canvasScaler.referenceResolution, Is.EqualTo(new Vector2(800, 480)));
+            Assert.That(canvasScaler.referenceResolution, Is.EqualTo(new Vector2(1366, 768)));
             Assert.That(canvasScaler.screenMatchMode, Is.EqualTo(CanvasScaler.ScreenMatchMode.MatchWidthOrHeight));
             Assert.That(canvasScaler.matchWidthOrHeight, Is.EqualTo(1f));
         }
