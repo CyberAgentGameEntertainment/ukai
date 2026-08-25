@@ -117,7 +117,7 @@ namespace Ukai.ReplayableActions
         {
             var matcher = new ComponentMatcher(name: InputTarget.Name, path: InputTarget.Path);
             var finder = controller.Finder;
-            var paginator = await PaginatorHelper.FindPaginator(Paginator, finder, cancellationToken);
+            var paginator = await PaginatorHelper.FindPaginatorAsync(Paginator, finder, cancellationToken);
             var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
                 cancellationToken: cancellationToken);
 

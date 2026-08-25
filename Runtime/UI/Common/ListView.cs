@@ -6,7 +6,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using Ukai.Extensions;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -93,13 +93,20 @@ namespace Ukai.UI.Common
         /// dialog can have more than one ScrollRect (e.g. a Dropdown's popup template).
         /// </summary>
         public static ListView AttachTo(GameObject dialogRoot, string scrollRectName) =>
-            new(dialogRoot.GetComponentsInChildren<ScrollRect>().First(x => x.name == scrollRectName),
-                ListViewMetrics.Default);
+            new(dialogRoot.GetComponentInChildrenByName<ScrollRect>(scrollRectName), ListViewMetrics.Default);
 
         public int CheckedCount => _checked.Count;
 
         /// <summary>Checked item indices in ascending order (indices into the last rendered list).</summary>
-        public IEnumerable<int> CheckedIndices => _checked.OrderBy(index => index);
+        public IReadOnlyList<int> CheckedIndices
+        {
+            get
+            {
+                var indices = new List<int>(_checked);
+                indices.Sort();
+                return indices;
+            }
+        }
 
         /// <summary>
         /// Rebuilds the rows from <paramref name="items"/>. Every row starts unchecked and the list
@@ -163,9 +170,12 @@ namespace Ukai.UI.Common
                 _scroll.onValueChanged.RemoveListener(OnScrollChanged);
             }
 
-            foreach (var cell in _bound.Values.Where(cell => cell.Root != null))
+            foreach (var cell in _bound.Values)
             {
-                Object.Destroy(cell.Root.gameObject);
+                if (cell.Root != null)
+                {
+                    Object.Destroy(cell.Root.gameObject);
+                }
             }
 
             _bound.Clear();
@@ -180,7 +190,7 @@ namespace Ukai.UI.Common
 
         private void OnScrollChanged(Vector2 _) => UpdateWindow();
 
-        private float ScrollOffset => Mathf.Max(0f, _content.anchoredPosition.y);
+        private float ScrollOffset => MathF.Max(0f, _content.anchoredPosition.y);
 
         private float ViewportHeight
         {
@@ -307,9 +317,9 @@ namespace Ukai.UI.Common
             root.pivot = new Vector2(0.5f, 1f);
             root.sizeDelta = new Vector2(-(_metrics.PaddingLeft + _metrics.PaddingRight), _metrics.RowHeight);
 
-            var labels = cellGo.GetComponentsInChildren<Text>();
             var cell = new Cell(root, cellGo.GetComponent<Toggle>(),
-                labels.First(x => x.name == "PrimaryLabel"), labels.First(x => x.name == "SecondaryLabel"));
+                cellGo.GetComponentInChildrenByName<Text>("PrimaryLabel"),
+                cellGo.GetComponentInChildrenByName<Text>("SecondaryLabel"));
             // One listener per cell for its whole life; rebinding only mutates BoundIndex, so
             // listeners never accumulate across rebinds.
             cell.Toggle.onValueChanged.AddListener(isOn => OnToggleChanged(cell, isOn));

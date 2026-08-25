@@ -7,7 +7,7 @@
 namespace Ukai.Internals
 {
     /// <summary>
-    /// Layout scalars for <see cref="Ukai.UI.TagFlow"/> row-wrapping (<see cref="TagFlowLayout"/>).
+    /// Layout scalars for <see cref="Ukai.UI.Common.TagFlow"/> row-wrapping (<see cref="TagFlowLayout"/>).
     /// </summary>
     internal readonly struct TagFlowMetrics
     {

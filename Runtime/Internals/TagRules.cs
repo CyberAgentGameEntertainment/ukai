@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Ukai.Internals
 {
@@ -108,7 +107,20 @@ namespace Ukai.Internals
                 return false;
             }
 
-            return assignedTags == null || !assignedTags.Contains(normalized, StringComparer.Ordinal);
+            if (assignedTags == null)
+            {
+                return true;
+            }
+
+            foreach (var assignedTag in assignedTags)
+            {
+                if (string.Equals(assignedTag, normalized, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

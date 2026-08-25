@@ -151,7 +151,13 @@ namespace Ukai.ReplayableActions
         public InitializeAction(double timeoutSeconds)
         {
             SchemaVersion = CurrentSchemaVersion;
+            // DateTime.Now (banned as RS0030) is intentional here: CaptureDateTime round-trips through
+            // YAML with DateTimeKind lost (Unspecified), and BigQueryTimestamp deliberately reads
+            // Unspecified as local -- switching to UtcNow would break the identifier round-trip for
+            // existing captures.
+#pragma warning disable RS0030
             CaptureDateTime = DateTime.Now;
+#pragma warning restore RS0030
             DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier;
             DeviceName = SystemInfo.deviceName;
             DeviceModel = SystemInfo.deviceModel;

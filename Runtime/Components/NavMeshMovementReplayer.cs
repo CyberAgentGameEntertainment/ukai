@@ -44,7 +44,7 @@ namespace Ukai.Components
         /// <remarks>
         /// <c>movingObject</c> is not used. Uses the <c>GameObject</c> that this component is attached to.
         /// </remarks>
-        public override async UniTask MoveTo(GameObject? _, Vector3 destination, float duration,
+        public override async UniTask MoveToAsync(GameObject? _, Vector3 destination, float duration,
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
@@ -100,7 +100,7 @@ namespace Ukai.Components
                 if (this == null || gameObject == null || navMeshAgent == null)
                 {
                     verboseLogger?.Log(LogType.Warning,
-                        $"{nameof(NavMeshMovementReplayer)} has been destroyed during MoveTo");
+                        $"{nameof(NavMeshMovementReplayer)} has been destroyed during MoveToAsync");
                     break;
                 }
 

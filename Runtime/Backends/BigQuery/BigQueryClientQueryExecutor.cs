@@ -5,7 +5,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Google.Cloud.BigQuery.V2;
@@ -38,7 +37,12 @@ namespace Ukai.Backends.BigQuery
                 var results = (await _client.ExecuteQueryAsync(query.Sql, query.Parameters, null, null,
                     cancellationToken)).ThrowOnAnyError();
 
-                var fieldNames = results.Schema.Fields.Select(field => field.Name).ToList();
+                var fieldNames = new List<string>(results.Schema.Fields.Count);
+                foreach (var field in results.Schema.Fields)
+                {
+                    fieldNames.Add(field.Name);
+                }
+
                 var converted = new List<QueryResultRow>();
                 foreach (var row in results)
                 {

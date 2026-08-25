@@ -4,8 +4,10 @@
 
 #nullable enable
 
+using System;
 using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace Ukai.Extensions
 {
@@ -24,6 +26,51 @@ namespace Ukai.Extensions
         {
             component = gameObject.GetComponentInChildren(typeof(T), includeInactive) as T;
             return component;
+        }
+
+        /// <summary>
+        /// Returns the first component of type T named <paramref name="name"/> in the children of the
+        /// specified GameObject (itself included).
+        /// </summary>
+        /// <exception cref="InvalidOperationException">No matching component was found.</exception>
+        public static T GetComponentInChildrenByName<T>(this GameObject gameObject, string name,
+            bool includeInactive = false) where T : Component
+        {
+            var component = gameObject.FindComponentInChildrenByName<T>(name, includeInactive);
+            if (component == null)
+            {
+                throw new InvalidOperationException(
+                    $"{typeof(T).Name} named '{name}' was not found under '{gameObject.name}'.");
+            }
+
+            return component;
+        }
+
+        /// <summary>
+        /// Returns the first component of type T named <paramref name="name"/> in the children of the
+        /// specified GameObject (itself included), or null if not found.
+        /// </summary>
+        public static T? FindComponentInChildrenByName<T>(this GameObject gameObject, string name,
+            bool includeInactive = false) where T : Component
+        {
+            var buffer = ListPool<T>.Get();
+            try
+            {
+                gameObject.GetComponentsInChildren(includeInactive, buffer);
+                foreach (var candidate in buffer)
+                {
+                    if (candidate.name == name)
+                    {
+                        return candidate;
+                    }
+                }
+
+                return null;
+            }
+            finally
+            {
+                ListPool<T>.Release(buffer);
+            }
         }
     }
 }

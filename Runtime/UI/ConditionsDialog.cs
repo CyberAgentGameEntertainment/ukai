@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Backends;
@@ -194,7 +193,11 @@ namespace Ukai.UI
         {
             _deviceDropdown.ClearOptions();
             var options = new List<string> { AllDevicesLabel };
-            options.AddRange(deviceNameMap.Select(entry => entry.DeviceName));
+            foreach (var entry in deviceNameMap)
+            {
+                options.Add(entry.DeviceName);
+            }
+
             _deviceDropdown.AddOptions(options);
 
             var deviceIndex = -1;

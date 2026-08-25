@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Internals;
@@ -189,7 +188,23 @@ namespace Ukai
             await CaptureActionAsync(initAction, channel, true, cancellationToken);
             channel.Metadata.CaptureConditions = initAction;
 
-            foreach (var callbacks in _captureStartCallbacks.OrderBy(x => x.CallbackOrder))
+            // Insertion sort instead of List.Sort: the OrderBy this replaces was stable, so callbacks
+            // with equal CallbackOrder must keep their registration order.
+            var startCallbacks = new List<ICaptureStartCallbacks>(_captureStartCallbacks);
+            for (var i = 1; i < startCallbacks.Count; i++)
+            {
+                var current = startCallbacks[i];
+                var j = i - 1;
+                while (j >= 0 && startCallbacks[j].CallbackOrder > current.CallbackOrder)
+                {
+                    startCallbacks[j + 1] = startCallbacks[j];
+                    j--;
+                }
+
+                startCallbacks[j + 1] = current;
+            }
+
+            foreach (var callbacks in startCallbacks)
             {
                 await callbacks.AfterStartAsync(config.Channel, cancellationToken);
             }
@@ -208,7 +223,23 @@ namespace Ukai
                 throw new InvalidOperationException($"Capture is not in progress on channel {channel}.");
             }
 
-            foreach (var callbacks in _captureStopCallbacks.OrderBy(x => x.CallbackOrder))
+            // Insertion sort instead of List.Sort: the OrderBy this replaces was stable, so callbacks
+            // with equal CallbackOrder must keep their registration order.
+            var stopCallbacks = new List<ICaptureStopCallbacks>(_captureStopCallbacks);
+            for (var i = 1; i < stopCallbacks.Count; i++)
+            {
+                var current = stopCallbacks[i];
+                var j = i - 1;
+                while (j >= 0 && stopCallbacks[j].CallbackOrder > current.CallbackOrder)
+                {
+                    stopCallbacks[j + 1] = stopCallbacks[j];
+                    j--;
+                }
+
+                stopCallbacks[j + 1] = current;
+            }
+
+            foreach (var callbacks in stopCallbacks)
             {
                 await callbacks.BeforeStopAsync(channel, cancellationToken);
             }

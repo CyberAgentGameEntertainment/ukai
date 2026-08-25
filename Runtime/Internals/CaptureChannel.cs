@@ -94,7 +94,8 @@ namespace Ukai.Internals
             {
                 if (acquired)
                 {
-                    try { _semaphore.Release(); } catch (ObjectDisposedException) { }
+                    try { _semaphore.Release(); }
+                    catch (ObjectDisposedException) { }
                 }
             }
         }

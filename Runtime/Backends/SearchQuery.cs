@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using Ukai.Internals;
 
@@ -101,7 +100,10 @@ namespace Ukai.Backends
                 parts.Add($"device:{QuoteIfNeeded(DeviceUniqueIdentifier)}");
             }
 
-            parts.AddRange(Tags.Select(tag => $"tag:{QuoteIfNeeded(tag)}"));
+            foreach (var tag in Tags)
+            {
+                parts.Add($"tag:{QuoteIfNeeded(tag)}");
+            }
 
             if (Text.Length > 0)
             {
@@ -189,7 +191,18 @@ namespace Ukai.Backends
             return true;
         }
 
-        private static string QuoteIfNeeded(string value) => value.Any(char.IsWhiteSpace) ? $"\"{value}\"" : value;
+        private static string QuoteIfNeeded(string value)
+        {
+            foreach (var c in value)
+            {
+                if (char.IsWhiteSpace(c))
+                {
+                    return $"\"{value}\"";
+                }
+            }
+
+            return value;
+        }
 
         /// <summary>
         /// Splits <paramref name="query"/> on whitespace, honoring double quotes so a quoted value may

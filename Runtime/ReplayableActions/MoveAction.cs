@@ -146,7 +146,7 @@ namespace Ukai.ReplayableActions
                 var replayer = finderResult.GameObject.GetComponent<MovementReplayer>();
 
                 controller.Logger.Log($"Move to {Position} using {replayer.GetType().Name}.");
-                await replayer.MoveTo(gameObject, Position, Duration, controller.VerboseLogger,
+                await replayer.MoveToAsync(gameObject, Position, Duration, controller.VerboseLogger,
                     controller.MovementVisualizer, cancellationToken);
             }
             catch (OperationCanceledException)

@@ -65,7 +65,7 @@ namespace Ukai.Components
 
         [TestFixture]
         [Category("Integration")]
-        public class MoveTo
+        public class MoveToAsync
         {
             private static readonly GameObjectFinder s_finder = new();
             private const string TestScene = "../../Scenes/MoveOnFieldTest.unity";
@@ -97,7 +97,7 @@ namespace Ukai.Components
                 var destination = new Vector3(x, 1f, z);
                 var duration = 2.0f;
 
-                await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
+                await _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
 
                 Assert.That(_capsule.transform.position, Is.EqualTo(destination).Using(_positionComparer));
             }
@@ -113,7 +113,7 @@ namespace Ukai.Components
 
                 using var cts = new CancellationTokenSource();
 
-                _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(),
+                _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(),
                     cts.Token).Forget();
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false, cancellationToken: cts.Token);
 
@@ -130,7 +130,7 @@ namespace Ukai.Components
                 var destination = new Vector3(2f, 1f, -7f);
                 var duration = 1.0f;
 
-                _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+                _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
                 Object.DestroyImmediate(_sut);
@@ -146,7 +146,7 @@ namespace Ukai.Components
                 var destination = new Vector3(2f, 1f, -7f);
                 var duration = 1.0f;
 
-                _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+                _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
                 Object.DestroyImmediate(_capsule);
@@ -162,7 +162,7 @@ namespace Ukai.Components
                 var destination = new Vector3(2f, 1f, -7f);
                 var duration = 1.0f;
 
-                _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+                _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
                 var rabbitResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Rabbit)), reachable: false);
@@ -181,13 +181,13 @@ namespace Ukai.Components
                 var duration = 1.0f;
                 var visualizer = new DebugMovementVisualizer();
 
-                _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, visualizer).Forget();
+                _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, visualizer).Forget();
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
                 await SceneManagerHelper.LoadSceneAsync(TestScene);
                 await SetUp();
 
-                await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, visualizer);
+                await _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, visualizer);
 
                 Assert.That(_capsule.transform.position, Is.EqualTo(destination).Using(_positionComparer));
             }
@@ -207,7 +207,7 @@ namespace Ukai.Components
                 _sut.ReferenceNavMeshAgent = expectedNavMeshAgent;
                 _sut.StoppingDistance = 3.0f;
 
-                await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
+                await _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
 
                 var rabbitResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Rabbit)), reachable: false);
                 var actual = rabbitResult.GameObject.GetComponent<NavMeshAgent>();
@@ -227,7 +227,7 @@ namespace Ukai.Components
                 expectedNavMeshAgent.stoppingDistance = 2.0f;
                 _sut.StoppingDistance = 3.0f;
 
-                await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
+                await _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
 
                 var rabbitResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Rabbit)), reachable: false);
                 var actual = rabbitResult.GameObject.GetComponent<NavMeshAgent>();

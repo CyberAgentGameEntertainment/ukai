@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using System.Reflection;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -32,35 +31,56 @@ namespace Ukai.ReplayableActions.Utils
         {
             PageablePaginatorDictionary.Clear();
 
-            foreach (var paginatorType in AppDomain.CurrentDomain.GetAssemblies()
-                         .SelectMany(assembly =>
-                         {
-                             try
-                             {
-                                 return assembly.GetTypes();
-                             }
-                             catch (ReflectionTypeLoadException ex)
-                             {
-                                 return ex.Types.Where(t => t != null);
-                             }
-                             catch
-                             {
-                                 return Enumerable.Empty<Type>();
-                             }
-                         })
-                         .Where(t => t != null && typeof(IPaginator).IsAssignableFrom(t) && t.IsClass && !t.IsAbstract))
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                var ctor = paginatorType.GetConstructors()
-                    .OrderBy(x => x.GetParameters().Length)
-                    .FirstOrDefault(x => x.GetParameters().Length > 0);
-                if (ctor == null)
+                Type?[] types;
+                try
                 {
-                    Debug.LogWarning($"Unable to find a suitable constructor in {paginatorType.FullName}");
-                    break;
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException ex)
+                {
+                    types = ex.Types;
+                }
+                catch
+                {
+                    continue;
                 }
 
-                var parameterType = ctor.GetParameters()[0].ParameterType;
-                PageablePaginatorDictionary.Add(parameterType, paginatorType);
+                foreach (var paginatorType in types)
+                {
+                    if (paginatorType == null || !typeof(IPaginator).IsAssignableFrom(paginatorType) ||
+                        !paginatorType.IsClass || paginatorType.IsAbstract)
+                    {
+                        continue;
+                    }
+
+                    // The constructor with the fewest (but at least one) parameters.
+                    ConstructorInfo? ctor = null;
+                    foreach (var candidate in paginatorType.GetConstructors())
+                    {
+                        var parameterCount = candidate.GetParameters().Length;
+                        if (parameterCount == 0)
+                        {
+                            continue;
+                        }
+
+                        if (ctor == null || parameterCount < ctor.GetParameters().Length)
+                        {
+                            ctor = candidate;
+                        }
+                    }
+
+                    if (ctor == null)
+                    {
+                        Debug.LogWarning($"Unable to find a suitable constructor in {paginatorType.FullName}");
+                        return; // preserves the pre-refactoring behavior: the flattened loop's break
+                        // aborted the whole registration, not just this assembly's types
+                    }
+
+                    var parameterType = ctor.GetParameters()[0].ParameterType;
+                    PageablePaginatorDictionary.Add(parameterType, paginatorType);
+                }
             }
         }
 
@@ -74,11 +94,21 @@ namespace Ukai.ReplayableActions.Utils
         {
             foreach (var pageableType in PageablePaginatorDictionary.Keys)
             {
-                var pageable = target.transform.GetComponentsInParent(pageableType)
-                    .FirstOrDefault(x => ((Behaviour)x).enabled);
-                if (pageable != null)
+                // Manual walk up the hierarchy instead of GetComponentsInParent(Type): the Type-based
+                // overload allocates an array per call, and there is no generic overload for a runtime
+                // Type. The activeInHierarchy guard preserves GetComponentsInParent's default
+                // includeInactive=false behavior.
+                var current = target.transform;
+                while (current != null)
                 {
-                    return new ReplayableObject(pageable.gameObject);
+                    if (current.gameObject.activeInHierarchy &&
+                        current.TryGetComponent(pageableType, out var pageable) &&
+                        ((Behaviour)pageable).enabled)
+                    {
+                        return new ReplayableObject(pageable.gameObject);
+                    }
+
+                    current = current.parent;
                 }
             }
 
@@ -93,7 +123,8 @@ namespace Ukai.ReplayableActions.Utils
         /// <param name="finder"></param>
         /// <param name="cancellationToken"></param>
         /// <returns>Paginator or null if not found</returns>
-        public static async UniTask<IPaginator?> FindPaginator(IReplayableObject? pageableObject, GameObjectFinder finder,
+        public static async UniTask<IPaginator?> FindPaginatorAsync(IReplayableObject? pageableObject,
+            GameObjectFinder finder,
             CancellationToken cancellationToken = default)
         {
             if (pageableObject == null)
@@ -116,5 +147,15 @@ namespace Ukai.ReplayableActions.Utils
 
             return null;
         }
+
+        /// <inheritdoc cref="FindPaginatorAsync"/>
+        [Obsolete("Use FindPaginatorAsync instead.")]
+        // VSTHRD200 (use "Async" suffix) is what this rename fixed; the old name must survive one
+        // deprecation cycle for callers outside this package.
+#pragma warning disable VSTHRD200
+        public static UniTask<IPaginator?> FindPaginator(IReplayableObject? pageableObject, GameObjectFinder finder,
+            CancellationToken cancellationToken = default) =>
+            FindPaginatorAsync(pageableObject, finder, cancellationToken);
+#pragma warning restore VSTHRD200
     }
 }
