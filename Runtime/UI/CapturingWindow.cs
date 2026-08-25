@@ -77,7 +77,11 @@ namespace Ukai.UI
             var rectTransform = _windowRoot.GetComponent<RectTransform>();
             PlayerPrefs.SetFloat(PlayerPrefsKeyX, rectTransform.anchoredPosition.x);
             PlayerPrefs.SetFloat(PlayerPrefsKeyY, rectTransform.anchoredPosition.y);
+            // PlayerPrefs.Save (banned as RS0030) is allowed here: disposing on capture stop is an
+            // explicit save point, not the player loop.
+#pragma warning disable RS0030
             PlayerPrefs.Save();
+#pragma warning restore RS0030
 
             Object.Destroy(_windowRoot);
         }
@@ -86,7 +90,11 @@ namespace Ukai.UI
         {
             PlayerPrefs.DeleteKey(PlayerPrefsKeyX);
             PlayerPrefs.DeleteKey(PlayerPrefsKeyY);
+            // PlayerPrefs.Save (banned as RS0030) is allowed here: an explicit reset entry point,
+            // not the player loop.
+#pragma warning disable RS0030
             PlayerPrefs.Save();
+#pragma warning restore RS0030
         }
     }
 }

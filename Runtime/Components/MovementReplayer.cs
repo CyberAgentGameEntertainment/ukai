@@ -14,7 +14,7 @@ namespace Ukai.Components
 {
     /// <summary>
     /// Abstract component that replays player-character movement through a 2D/3D field.
-    /// During replay, the <see cref="MoveTo"/> method is called from <see cref="MoveAction"/>.
+    /// During replay, the <see cref="MoveToAsync"/> method is called from <see cref="MoveAction"/>.
     /// </summary>
     [AddComponentMenu("/")] // Hide from "Add Component" picker
     public abstract class MovementReplayer : MonoBehaviour
@@ -29,7 +29,7 @@ namespace Ukai.Components
         /// <param name="visualizer"></param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public abstract UniTask MoveTo(GameObject? movingObject, Vector3 destination, float duration,
+        public abstract UniTask MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default);
     }

@@ -324,7 +324,13 @@ namespace Ukai
         /// </summary>
         public Config()
         {
+            // DateTime.Now (banned as RS0030) is intentional here: capture file names use the device-local
+            // clock so they line up with InitializeAction.CaptureDateTime, which is local time and whose
+            // YAML round-trip loses DateTimeKind -- BigQueryTimestamp deliberately reads Unspecified as
+            // local, so switching to UtcNow would misinterpret existing captures.
+#pragma warning disable RS0030
             _filePath = Path.Combine(YamlDirectory, $"{DateTime.Now.ToString(CaptureTimestampFormat)}{YamlExtension}");
+#pragma warning restore RS0030
             DirectoryPath = YamlDirectory;
         }
 

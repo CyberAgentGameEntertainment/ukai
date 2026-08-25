@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System;
 using UnityEngine;
 
 namespace Ukai.UI.Common
@@ -54,15 +55,15 @@ namespace Ukai.UI.Common
                 return new ListViewVisibleRange(firstIndex: 0, count: 0);
             }
 
-            // NaN survives Mathf.Max (comparisons with NaN are false), so it needs an explicit guard.
-            var offset = float.IsNaN(scrollOffset) ? 0f : Mathf.Max(0f, scrollOffset);
-            var height = float.IsNaN(viewportHeight) ? 0f : Mathf.Max(0f, viewportHeight);
+            // NaN survives MathF.Max (comparisons with NaN are false), so it needs an explicit guard.
+            var offset = float.IsNaN(scrollOffset) ? 0f : MathF.Max(0f, scrollOffset);
+            var height = float.IsNaN(viewportHeight) ? 0f : MathF.Max(0f, viewportHeight);
 
             var pitch = metrics.RowHeight + metrics.RowSpacing;
-            var firstIndex = Mathf.Clamp(Mathf.FloorToInt((offset - metrics.PaddingTop) / pitch), 0, itemCount - 1);
-            var endExclusive = Mathf.Clamp(Mathf.CeilToInt((offset + height - metrics.PaddingTop) / pitch),
+            var firstIndex = Mathf.Clamp((int)MathF.Floor((offset - metrics.PaddingTop) / pitch), 0, itemCount - 1);
+            var endExclusive = Mathf.Clamp((int)MathF.Ceiling((offset + height - metrics.PaddingTop) / pitch),
                 0, itemCount);
-            return new ListViewVisibleRange(firstIndex, Mathf.Max(0, endExclusive - firstIndex));
+            return new ListViewVisibleRange(firstIndex, Math.Max(0, endExclusive - firstIndex));
         }
 
         /// <summary>
@@ -79,7 +80,7 @@ namespace Ukai.UI.Common
                 return new ListViewLabelLayout(secondaryWidth: 0f, primaryRightInset: metrics.LabelRightMargin);
             }
 
-            var secondaryWidth = Mathf.Min(measuredSecondaryWidth, metrics.MaxSecondaryWidth);
+            var secondaryWidth = MathF.Min(measuredSecondaryWidth, metrics.MaxSecondaryWidth);
             return new ListViewLabelLayout(secondaryWidth,
                 metrics.LabelRightMargin + secondaryWidth + metrics.LabelGap);
         }

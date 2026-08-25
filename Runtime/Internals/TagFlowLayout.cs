@@ -10,7 +10,7 @@ using System.Collections.Generic;
 namespace Ukai.Internals
 {
     /// <summary>
-    /// Pure flow-wrapping arithmetic for <see cref="Ukai.UI.TagFlow"/>. Knows nothing about
+    /// Pure flow-wrapping arithmetic for <see cref="Ukai.UI.Common.TagFlow"/>. Knows nothing about
     /// <c>GameObject</c>, <c>Text</c>, or fonts.
     /// </summary>
     internal static class TagFlowLayout

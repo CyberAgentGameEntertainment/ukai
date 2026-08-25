@@ -135,7 +135,7 @@ namespace Ukai.TestDoubles
                 _ => throw new ArgumentException("Not supported type", nameof(ClickTarget))
             };
             var finder = controller.Finder;
-            var paginator = await PaginatorHelper.FindPaginator(Paginator, finder, cancellationToken);
+            var paginator = await PaginatorHelper.FindPaginatorAsync(Paginator, finder, cancellationToken);
             var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
                 cancellationToken: cancellationToken);
 

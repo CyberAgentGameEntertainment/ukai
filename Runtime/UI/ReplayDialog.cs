@@ -7,9 +7,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Extensions;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -174,10 +174,8 @@ namespace Ukai.UI
                 return;
             }
 
-            var replayTab = _dialogRoot.GetComponentsInChildren<VerticalLayoutGroup>()
-                .First(x => x.name == "ReplayTab");
-            var parent = replayTab.GetComponentsInChildren<VerticalLayoutGroup>()
-                .First(x => x.name == "CustomProperties");
+            var replayTab = _dialogRoot.GetComponentInChildrenByName<VerticalLayoutGroup>("ReplayTab");
+            var parent = replayTab.GetComponentInChildrenByName<VerticalLayoutGroup>("CustomProperties");
             var height = 0f;
 
             foreach (var label in _config.CustomProperties.Keys)
@@ -210,8 +208,7 @@ namespace Ukai.UI
             var replayTabSize = replayTabRect.sizeDelta;
             replayTabRect.sizeDelta = new Vector2(replayTabSize.x, replayTabSize.y + height);
 
-            var dialogBody = _dialogRoot.GetComponentsInChildren<VerticalLayoutGroup>()
-                .First(x => x.name == "DialogBody");
+            var dialogBody = _dialogRoot.GetComponentInChildrenByName<VerticalLayoutGroup>("DialogBody");
             var dialogBodyRect = dialogBody.GetComponent<RectTransform>();
             var dialogBodySize = dialogBodyRect.sizeDelta;
             dialogBodyRect.sizeDelta = new Vector2(dialogBodySize.x, dialogBodySize.y + height);
@@ -324,8 +321,14 @@ namespace Ukai.UI
                 return;
             }
 
+            var displayNames = new List<string>(_yamlEntities.Count);
+            foreach (var entity in _yamlEntities)
+            {
+                displayNames.Add(entity.DisplayName);
+            }
+
             _yamlFileDropdown.ClearOptions();
-            _yamlFileDropdown.AddOptions(_yamlEntities.Select(x => x.DisplayName).ToList());
+            _yamlFileDropdown.AddOptions(displayNames);
             _yamlFileDropdown.RefreshShownValue();
 
             var matchIndex = _yamlEntities.FindIndex(e => e.YamlFilePath == _config.FilePath);
@@ -429,7 +432,11 @@ namespace Ukai.UI
                 }
             }
 
+            // PlayerPrefs.Save (banned as RS0030) is allowed here: the Start button commit is an
+            // explicit save point, not the player loop.
+#pragma warning disable RS0030
             PlayerPrefs.Save();
+#pragma warning restore RS0030
         }
 
         internal static void ClearPlayerPrefs(Config? config = null)
@@ -445,13 +452,17 @@ namespace Ukai.UI
 
             if (config != null)
             {
-                foreach (var key in config.CustomProperties.Keys.Select(GetKeyFromLabel))
+                foreach (var label in config.CustomProperties.Keys)
                 {
-                    PlayerPrefs.DeleteKey(key);
+                    PlayerPrefs.DeleteKey(GetKeyFromLabel(label));
                 }
             }
 
+            // PlayerPrefs.Save (banned as RS0030) is allowed here: an explicit reset entry point,
+            // not the player loop.
+#pragma warning disable RS0030
             PlayerPrefs.Save();
+#pragma warning restore RS0030
         }
     }
 }

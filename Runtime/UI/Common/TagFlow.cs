@@ -6,9 +6,10 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using Ukai.Extensions;
 using Ukai.Internals;
 using UnityEngine;
+using UnityEngine.Pool;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -99,14 +100,19 @@ namespace Ukai.UI.Common
 
             RemoveOldRows();
 
-            var tagCells = effectiveTags.Select(CreateTagCell).ToList();
-            var items = tagCells.Select(cell => cell.transform).Append(_addButtonInstance.transform).ToList();
+            var items = new List<Transform>(effectiveTags.Count + 1);
+            foreach (var tag in effectiveTags)
+            {
+                items.Add(CreateTagCell(tag).transform);
+            }
+
+            items.Add(_addButtonInstance.transform);
 
             var widths = new List<float>(items.Count);
             foreach (var item in items)
             {
                 var itemRt = (RectTransform)item;
-                var clampedWidth = Mathf.Min(_measurer.MeasureWidth(itemRt), _metrics.RowWidth);
+                var clampedWidth = MathF.Min(_measurer.MeasureWidth(itemRt), _metrics.RowWidth);
                 itemRt.sizeDelta = new Vector2(clampedWidth, itemRt.sizeDelta.y);
                 widths.Add(clampedWidth);
             }
@@ -132,7 +138,7 @@ namespace Ukai.UI.Common
             float newHeight;
             if (_scrollHostRect != null)
             {
-                var viewportRows = Mathf.Min(rowCount, _metrics.MaxVisibleRows);
+                var viewportRows = Math.Min(rowCount, _metrics.MaxVisibleRows);
                 newHeight = TagFlowLayout.MeasureHeight(viewportRows, _metrics);
                 _scrollHostRect.sizeDelta = new Vector2(_scrollHostRect.sizeDelta.x, newHeight);
 
@@ -163,16 +169,14 @@ namespace Ukai.UI.Common
         /// </summary>
         internal static TagFlow AttachTo(GameObject dialogRoot)
         {
-            var rectTransforms = dialogRoot.GetComponentsInChildren<RectTransform>(true);
-            var dialogBackground = rectTransforms.First(t => t.name == "DialogBackground");
-            var dialogBody = rectTransforms.First(t => t.name == "DialogBody");
-            var tagFlowRoot = rectTransforms.First(t => t.name == "TagFlow");
+            var dialogBackground = dialogRoot.GetComponentInChildrenByName<RectTransform>("DialogBackground", true);
+            var dialogBody = dialogRoot.GetComponentInChildrenByName<RectTransform>("DialogBody", true);
+            var tagFlowRoot = dialogRoot.GetComponentInChildrenByName<RectTransform>("TagFlow", true);
 
-            // FirstOrDefault, not First: a host prefab authored before the scroll viewport was
-            // introduced has no "TagFlowScroll", and the uncapped behavior (null) is the correct
-            // degrade rather than throwing.
-            var scrollHost = dialogRoot.GetComponentsInChildren<ScrollRect>(true)
-                .FirstOrDefault(s => s.name == "TagFlowScroll");
+            // Find (null when absent), not Get (throwing): a host prefab authored before the scroll
+            // viewport was introduced has no "TagFlowScroll", and the uncapped behavior (null) is the
+            // correct degrade rather than throwing.
+            var scrollHost = dialogRoot.FindComponentInChildrenByName<ScrollRect>("TagFlowScroll", true);
 
             var bodyResizer = new DialogBodyResizer(dialogBody, dialogBackground);
             return new TagFlow(tagFlowRoot, TagFlowMetrics.Default, scrollHost: scrollHost)
@@ -182,17 +186,27 @@ namespace Ukai.UI.Common
         /// <summary>Gates every tag <c>Button</c> and the <c>[+]</c> <c>Button</c>.</summary>
         internal void SetInteractable(bool interactable)
         {
-            foreach (var button in _flowRoot.GetComponentsInChildren<Button>(true))
+            var buttons = ListPool<Button>.Get();
+            try
             {
-                button.interactable = interactable;
+                _flowRoot.gameObject.GetComponentsInChildren(true, buttons);
+                foreach (var button in buttons)
+                {
+                    button.interactable = interactable;
+                }
+            }
+            finally
+            {
+                ListPool<Button>.Release(buttons);
             }
         }
 
         public void Dispose()
         {
-            foreach (var child in _flowRoot.Cast<Transform>().ToArray())
+            // Destroy is deferred to end-of-frame, so the children stay in place during this walk.
+            for (var i = 0; i < _flowRoot.childCount; i++)
             {
-                Object.Destroy(child.gameObject);
+                Object.Destroy(_flowRoot.GetChild(i).gameObject);
             }
         }
 
@@ -209,9 +223,16 @@ namespace Ukai.UI.Common
         {
             // Detach before Destroy: Destroy() is deferred to end-of-frame, so an immediate layout
             // rebuild within this same frame would otherwise still see (and position) these phantom
-            // soon-to-be-destroyed children.
-            foreach (var row in _flowRoot.Cast<Transform>().Where(t => t.name.StartsWith(RowPrefix)).ToArray())
+            // soon-to-be-destroyed children. Backward walk: SetParent(null) removes the child from
+            // _flowRoot immediately.
+            for (var i = _flowRoot.childCount - 1; i >= 0; i--)
             {
+                var row = _flowRoot.GetChild(i);
+                if (!row.name.StartsWith(RowPrefix))
+                {
+                    continue;
+                }
+
                 row.SetParent(null, false);
                 Object.Destroy(row.gameObject);
             }

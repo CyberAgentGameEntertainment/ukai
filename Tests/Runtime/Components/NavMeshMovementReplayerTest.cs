@@ -48,7 +48,7 @@ namespace Ukai.Components
             var destination = new Vector3(2f, 1.08f, -7f);
             var duration = 2.0f;
 
-            await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
+            await _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
 
             Assert.That(_capsule.transform.position, Is.EqualTo(destination)
                 .Using(new Vector3EqualityComparer(0.01f)));
@@ -66,7 +66,7 @@ namespace Ukai.Components
 
             _sut.GetComponent<NavMeshAgent>().speed = 1.0f; // to lower the min speed
 
-            await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
+            await _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer());
             var time = Time.time - beforeTime;
 
             Assert.That(time, Is.InRange(duration, duration + 2f));
@@ -85,7 +85,7 @@ namespace Ukai.Components
 
             using var cts = new CancellationTokenSource();
 
-            _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(), cts.Token)
+            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(), cts.Token)
                 .Forget();
             await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false, cancellationToken: cts.Token);
 
@@ -106,7 +106,7 @@ namespace Ukai.Components
             var midpoint = Vector3.Lerp(origin, destination, 0.5f); // destroy point
             var duration = 1.0f;
 
-            _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
             await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
             Object.DestroyImmediate(_sut);
@@ -124,7 +124,7 @@ namespace Ukai.Components
             var destination = new Vector3(2f, 1.08f, -7f);
             var duration = 1.0f;
 
-            _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
             await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
             Object.DestroyImmediate(_capsule);
@@ -142,13 +142,13 @@ namespace Ukai.Components
             var duration = 1.0f;
             var visualizer = new DebugMovementVisualizer();
 
-            _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, visualizer).Forget();
+            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, visualizer).Forget();
             await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
             await SceneManagerHelper.LoadSceneAsync(TestScene);
             await SetTp();
 
-            await _sut.MoveTo(_capsule, destination, duration, Debug.unityLogger, visualizer);
+            await _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, visualizer);
 
             Assert.That(_capsule.transform.position, Is.EqualTo(destination)
                 .Using(new Vector3EqualityComparer(0.01f)));

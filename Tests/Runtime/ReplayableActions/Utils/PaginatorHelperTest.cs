@@ -83,7 +83,7 @@ namespace Ukai.ReplayableActions.Utils
             var scroller = new ReplayableObject(
                 name: "Scroll View",
                 path: "/Canvas/Scroll View");
-            var actual = await PaginatorHelper.FindPaginator(scroller, finder);
+            var actual = await PaginatorHelper.FindPaginatorAsync(scroller, finder);
             Assert.That(actual, Is.TypeOf<UguiScrollRectPaginator>());
         }
 
@@ -103,7 +103,7 @@ namespace Ukai.ReplayableActions.Utils
             var scroller = new ReplayableObject(
                 name: "Scroll View",
                 path: "/Canvas/Scroll View");
-            var actual = await PaginatorHelper.FindPaginator(scroller, finder);
+            var actual = await PaginatorHelper.FindPaginatorAsync(scroller, finder);
             Assert.That(actual, Is.TypeOf<UguiScrollRectPaginator>());
         }
     }

@@ -6,8 +6,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Cysharp.Threading.Tasks;
+using Ukai.Extensions;
 using Ukai.Internals;
 using Ukai.ReplayableActions;
 using UnityEngine;
@@ -91,29 +91,28 @@ namespace Ukai.UI
                 clickHandler.OnClick += OnIconClicked;
             }
 
-            var nextActionBackground = _windowRoot.GetComponentsInChildren<Image>()
-                .First(t => t.name == "NextActionBackground");
+            var nextActionBackground = _windowRoot.GetComponentInChildrenByName<Image>("NextActionBackground");
             _nextActionBackgroundRect = nextActionBackground.GetComponent<RectTransform>();
 
-            _countdownText = _windowRoot.GetComponentsInChildren<Text>().First(t => t.name == "CountdownText");
+            _countdownText = _windowRoot.GetComponentInChildrenByName<Text>("CountdownText");
             _countdownTextRect = _countdownText.GetComponent<RectTransform>();
 
-            _pauseMenu = _windowRoot.GetComponentsInChildren<Image>().First(t => t.name == "PauseMenu").gameObject;
+            _pauseMenu = _windowRoot.GetComponentInChildrenByName<Image>("PauseMenu").gameObject;
             _pauseMenu.SetActive(false);
 
-            var stopButton = _windowRoot.GetComponentsInChildren<Button>(true).First(t => t.name == "StopButton");
+            var stopButton = _windowRoot.GetComponentInChildrenByName<Button>("StopButton", true);
             stopButton.onClick.AddListener(Stop);
 
-            _resumeButton = _windowRoot.GetComponentsInChildren<Button>(true).First(t => t.name == "ResumeButton");
+            _resumeButton = _windowRoot.GetComponentInChildrenByName<Button>("ResumeButton", true);
             _resumeButton.onClick.AddListener(Resume);
 
-            _stepButton = _windowRoot.GetComponentsInChildren<Button>(true).First(t => t.name == "StepButton");
+            _stepButton = _windowRoot.GetComponentInChildrenByName<Button>("StepButton", true);
             _stepButton.onClick.AddListener(Step);
 
-            _retryButton = _windowRoot.GetComponentsInChildren<Button>(true).First(t => t.name == "RetryButton");
+            _retryButton = _windowRoot.GetComponentInChildrenByName<Button>("RetryButton", true);
             _retryButton.onClick.AddListener(Retry);
 
-            _skipButton = _windowRoot.GetComponentsInChildren<Button>(true).First(t => t.name == "SkipButton");
+            _skipButton = _windowRoot.GetComponentInChildrenByName<Button>("SkipButton", true);
             _skipButton.onClick.AddListener(Skip);
 
             _detailWindow = new ActionDetailWindow(config);

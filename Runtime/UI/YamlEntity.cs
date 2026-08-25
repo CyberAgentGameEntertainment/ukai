@@ -1,8 +1,12 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Ukai.Datastore;
 using UnityEngine.UI;
 
@@ -37,14 +41,22 @@ namespace Ukai.UI
 
         internal static List<YamlEntity> ReadAll(string directoryPath, Config config)
         {
+            var entities = new List<YamlEntity>();
             if (!Directory.Exists(directoryPath))
-                return new List<YamlEntity>();
+                return entities;
 
-            return Directory.GetFiles(directoryPath)
-                .Where(x => x.EndsWith(".yaml"))
-                .OrderByDescending(x => x)
-                .Select(x => new YamlEntity(x, Config.GetMetadataPath(x), config))
-                .ToList();
+            var files = Directory.GetFiles(directoryPath);
+            // Descending: comparison arguments reversed on purpose.
+            Array.Sort(files, (a, b) => Comparer<string>.Default.Compare(b, a));
+            foreach (var file in files)
+            {
+                if (file.EndsWith(".yaml"))
+                {
+                    entities.Add(new YamlEntity(file, Config.GetMetadataPath(file), config));
+                }
+            }
+
+            return entities;
         }
 
         /// <summary>
@@ -54,14 +66,22 @@ namespace Ukai.UI
         /// </summary>
         internal static List<YamlEntity> ReadAllDownloaded(string baseDirectory, Config config)
         {
+            var entities = new List<YamlEntity>();
             if (!Directory.Exists(baseDirectory))
-                return new List<YamlEntity>();
+                return entities;
 
-            return Directory.GetDirectories(baseDirectory)
-                .Where(directory => Path.GetFileName(directory) != Config.MyDeviceDirectoryName)
-                .SelectMany(directory => ReadAll(directory, config))
-                .OrderByDescending(entry => Path.GetFileName(entry.YamlFilePath))
-                .ToList();
+            foreach (var directory in Directory.GetDirectories(baseDirectory))
+            {
+                if (Path.GetFileName(directory) != Config.MyDeviceDirectoryName)
+                {
+                    entities.AddRange(ReadAll(directory, config));
+                }
+            }
+
+            // Descending: comparison arguments reversed on purpose.
+            entities.Sort((a, b) => Comparer<string>.Default.Compare(
+                Path.GetFileName(b.YamlFilePath), Path.GetFileName(a.YamlFilePath)));
+            return entities;
         }
 
         private static (string, Metadata) ReadMetadata(string metaFilePath, Config config)

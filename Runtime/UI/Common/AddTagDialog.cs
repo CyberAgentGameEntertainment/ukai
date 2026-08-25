@@ -6,9 +6,9 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Extensions;
 using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
@@ -76,10 +76,8 @@ namespace Ukai.UI.Common
                 }
             }
 
-            _candidateScroll = _dialogRoot.GetComponentsInChildren<ScrollRect>()
-                .First(x => x.name == "CandidateScroll");
-            _candidateContent = _dialogRoot.GetComponentsInChildren<RectTransform>()
-                .First(x => x.name == "CandidateContent");
+            _candidateScroll = _dialogRoot.GetComponentInChildrenByName<ScrollRect>("CandidateScroll");
+            _candidateContent = _dialogRoot.GetComponentInChildrenByName<RectTransform>("CandidateContent");
         }
 
         /// <summary>
@@ -147,21 +145,42 @@ namespace Ukai.UI.Common
             _cancelButton.interactable = interactable;
         }
 
+        private static bool SameContents(IReadOnlyList<string> left, IReadOnlyList<string> right)
+        {
+            if (left.Count != right.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < left.Count; i++)
+            {
+                if (left[i] != right[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private void RefreshCandidateList(UniTaskCompletionSource<AddTagDialogResult> completionSource)
         {
             var visible = TagRules.FilterCandidates(_candidates, _assignedTags, _tagNameInputField.text);
             // _assignedTags/_candidates are fixed for this dialog's lifetime, so visible is a pure
             // function of the filter text alone -- skip the destroy/rebuild when a keystroke didn't
             // actually change the matched set (e.g. typing past a still-unique match).
-            if (visible.SequenceEqual(_lastRenderedCandidates))
+            if (SameContents(visible, _lastRenderedCandidates))
             {
                 return;
             }
 
             _lastRenderedCandidates = visible;
 
-            foreach (var child in _candidateContent.Cast<Transform>().ToArray())
+            // Backward: SetParent(null) removes the child from _candidateContent immediately, so a
+            // forward index walk would skip every other child.
+            for (var i = _candidateContent.childCount - 1; i >= 0; i--)
             {
+                var child = _candidateContent.GetChild(i);
                 child.SetParent(null, false);
                 Object.Destroy(child.gameObject);
             }

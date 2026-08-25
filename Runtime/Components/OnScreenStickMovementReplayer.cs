@@ -109,7 +109,7 @@ namespace Ukai.Components
         ///   <item>Set a <c>Rabbit</c> to the <see cref="OnScreenStickMovementReplayer"/> in the scene.</item>
         /// </list>
         /// </remarks>
-        public override async UniTask MoveTo(GameObject? movingObject, Vector3 destination, float duration,
+        public override async UniTask MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
@@ -138,10 +138,11 @@ namespace Ukai.Components
 
             try
             {
-                RunRabbit(movingObject, destination, duration, verboseLogger, visualizer, cancellationToken).Forget();
+                RunRabbitAsync(movingObject, destination, duration, verboseLogger, visualizer, cancellationToken)
+                    .Forget();
                 // Note: not awaiting here to run in parallel
 
-                await ChasingRabbit(movingObject, destination, verboseLogger, cancellationToken);
+                await ChasingRabbitAsync(movingObject, destination, verboseLogger, cancellationToken);
             }
             finally
             {
@@ -176,7 +177,7 @@ namespace Ukai.Components
             visualizer?.VisualizeRabbit(_rabbit.transform);
         }
 
-        private async UniTask RunRabbit(GameObject movingObject, Vector3 destination, float duration,
+        private async UniTask RunRabbitAsync(GameObject movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger, IMovementVisualizer? visualizer, CancellationToken cancellationToken)
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -190,13 +191,13 @@ namespace Ukai.Components
 
                 using var rabbitCts = new CancellationTokenSource();
                 _rabbit.ResetPosition(movingObject, destination);
-                _rabbit.MoveTo(null, destination, duration, verboseLogger, visualizer, rabbitCts.Token)
+                _rabbit.MoveToAsync(null, destination, duration, verboseLogger, visualizer, rabbitCts.Token)
                     .Forget(); // Note: not awaiting here to run in parallel
 
                 try
                 {
                     // ReSharper disable once PossiblyMistakenUseOfCancellationToken
-                    await DetectStuck(movingObject, verboseLogger, cancellationToken);
+                    await DetectStuckAsync(movingObject, verboseLogger, cancellationToken);
                 }
                 finally
                 {
@@ -205,7 +206,7 @@ namespace Ukai.Components
             }
         }
 
-        private async UniTask DetectStuck(GameObject movingObject, ILogger? verboseLogger,
+        private async UniTask DetectStuckAsync(GameObject movingObject, ILogger? verboseLogger,
             CancellationToken cancellationToken)
         {
             var lastPosition = movingObject.transform.position;
@@ -235,7 +236,7 @@ namespace Ukai.Components
             }
         }
 
-        private async UniTask ChasingRabbit(GameObject? movingObject, Vector3 destination, ILogger? verboseLogger,
+        private async UniTask ChasingRabbitAsync(GameObject? movingObject, Vector3 destination, ILogger? verboseLogger,
             CancellationToken cancellationToken)
         {
             var dragOrigin = GetScreenPoint.Invoke(gameObject);
@@ -248,7 +249,7 @@ namespace Ukai.Components
                 if (this == null || gameObject == null || movingObject == null || _rabbit == null)
                 {
                     verboseLogger?.Log(LogType.Warning,
-                        $"{nameof(OnScreenStickMovementReplayer)} has been destroyed during MoveTo");
+                        $"{nameof(OnScreenStickMovementReplayer)} has been destroyed during MoveToAsync");
                     break;
                 }
 

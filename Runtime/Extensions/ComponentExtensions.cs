@@ -24,5 +24,12 @@ namespace Ukai.Extensions
         {
             return thisComponent.gameObject.TryGetComponentInChildren(out component, includeInactive);
         }
+
+        /// <inheritdoc cref="GameObjectExtensions.GetComponentInChildrenByName{T}"/>
+        public static T GetComponentInChildrenByName<T>(this Component thisComponent, string name,
+            bool includeInactive = false) where T : Component
+        {
+            return thisComponent.gameObject.GetComponentInChildrenByName<T>(name, includeInactive);
+        }
     }
 }

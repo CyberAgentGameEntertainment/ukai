@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Google.Apis.Auth.OAuth2;
@@ -70,8 +69,13 @@ namespace Ukai.Backends.BigQuery
         {
             var querySpec = BigQuerySqlBuilder.BuildSearchCaptureData(_captureDataTablePath, query);
             var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
-            return rows.Select(row => MetadataYamlSerializer.Deserialize(row.GetString("metadata_raw_yaml")!))
-                .ToList();
+            var metadataList = new List<Metadata>(rows.Count);
+            foreach (var row in rows)
+            {
+                metadataList.Add(MetadataYamlSerializer.Deserialize(row.GetString("metadata_raw_yaml")!));
+            }
+
+            return metadataList;
         }
 
         /// <inheritdoc/>
@@ -80,7 +84,13 @@ namespace Ukai.Backends.BigQuery
         {
             var querySpec = BigQuerySqlBuilder.BuildFetchTagCandidates(_tagCandidatesTablePath);
             var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
-            return rows.Select(row => row.GetString("tag")!).ToList();
+            var tags = new List<string>(rows.Count);
+            foreach (var row in rows)
+            {
+                tags.Add(row.GetString("tag")!);
+            }
+
+            return tags;
         }
 
         /// <inheritdoc/>
@@ -111,8 +121,13 @@ namespace Ukai.Backends.BigQuery
         {
             var querySpec = BigQuerySqlBuilder.BuildFetchDeviceNames(_deviceNamesTablePath);
             var rows = await _queryExecutor.ExecuteQueryAsync(querySpec, cancellationToken);
-            return rows.Select(row =>
-                (row.GetString("device_unique_identifier")!, row.GetString("device_name")!)).ToList();
+            var deviceNames = new List<(string, string)>(rows.Count);
+            foreach (var row in rows)
+            {
+                deviceNames.Add((row.GetString("device_unique_identifier")!, row.GetString("device_name")!));
+            }
+
+            return deviceNames;
         }
 
         /// <inheritdoc/>

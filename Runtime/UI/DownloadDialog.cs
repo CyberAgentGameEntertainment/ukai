@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Backends;
@@ -205,11 +204,17 @@ namespace Ukai.UI
                 // (DeviceUniqueIdentifier, CaptureDateTime) is the backend's row identity, so the row
                 // name composed from both is structurally unique. Render clears all checks and fires
                 // CheckedChanged, so the download gate below re-derives from an empty selection.
-                _resultsListView.Render(_searchResults.Select(m => new ListViewItem(
-                    $"Result:{m.CaptureConditions.DeviceUniqueIdentifier}:" +
-                    m.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat),
-                    m.Title ?? string.Empty,
-                    DeviceNameMapCache.FindName(_deviceNameMap, m.CaptureConditions.DeviceUniqueIdentifier))).ToList());
+                var items = new List<ListViewItem>(_searchResults.Count);
+                foreach (var m in _searchResults)
+                {
+                    items.Add(new ListViewItem(
+                        $"Result:{m.CaptureConditions.DeviceUniqueIdentifier}:" +
+                        m.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat),
+                        m.Title ?? string.Empty,
+                        DeviceNameMapCache.FindName(_deviceNameMap, m.CaptureConditions.DeviceUniqueIdentifier)));
+                }
+
+                _resultsListView.Render(items);
             }
             catch (OperationCanceledException)
             {
@@ -230,7 +235,11 @@ namespace Ukai.UI
         {
             // Snapshot: the row toggles stay live during the async downloads, so the target set is
             // frozen up front -- toggling while a download runs must not change what gets downloaded.
-            var targets = _resultsListView.CheckedIndices.Select(i => _searchResults[i]).ToList();
+            var targets = new List<Metadata>();
+            foreach (var index in _resultsListView.CheckedIndices)
+            {
+                targets.Add(_searchResults[index]);
+            }
 
             SetButtonsInteractable(false);
             try

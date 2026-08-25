@@ -92,7 +92,11 @@ namespace Ukai.UI
                 }
 
                 PlayerPrefs.SetInt(PlayerPrefsKeyScreenshotScale, _config.ScreenshotScalePercent);
+                // PlayerPrefs.Save (banned as RS0030) is allowed here: the Start button commit is an
+                // explicit save point, not the player loop.
+#pragma warning disable RS0030
                 PlayerPrefs.Save();
+#pragma warning restore RS0030
 
                 completionSource.TrySetResult(CaptureDialogResult.Start);
             });
@@ -120,7 +124,11 @@ namespace Ukai.UI
         internal static void ClearPlayerPrefs()
         {
             PlayerPrefs.DeleteKey(PlayerPrefsKeyScreenshotScale);
+            // PlayerPrefs.Save (banned as RS0030) is allowed here: an explicit reset entry point,
+            // not the player loop.
+#pragma warning disable RS0030
             PlayerPrefs.Save();
+#pragma warning restore RS0030
         }
     }
 }

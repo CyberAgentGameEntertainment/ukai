@@ -74,10 +74,10 @@ namespace Ukai.Internals
             switch (_delayMode)
             {
                 case DelayMode.DelayByFrameCount:
-                    await DelayByFrameCount(nextAction, cancellationToken);
+                    await DelayByFrameCountAsync(nextAction, cancellationToken);
                     break;
                 case DelayMode.DelayByTimestamp:
-                    await DelayByTimestamp(nextAction, cancellationToken);
+                    await DelayByTimestampAsync(nextAction, cancellationToken);
                     break;
                 case DelayMode.NoDelay:
                     await UniTask.Yield();
@@ -87,7 +87,7 @@ namespace Ukai.Internals
             }
         }
 
-        private async UniTask DelayByFrameCount(IReplayableAction nextAction, CancellationToken cancellationToken)
+        private async UniTask DelayByFrameCountAsync(IReplayableAction nextAction, CancellationToken cancellationToken)
         {
             var frameDiff = nextAction.FrameCount - _lastFrameCount;
             if (nextAction is IMultiFrameReplayableAction multiFrameAction)
@@ -115,7 +115,7 @@ namespace Ukai.Internals
             // Note: Negative values do not cause errors; not require strictness in YAML files.
         }
 
-        private async UniTask DelayByTimestamp(IReplayableAction nextAction, CancellationToken cancellationToken)
+        private async UniTask DelayByTimestampAsync(IReplayableAction nextAction, CancellationToken cancellationToken)
         {
             var timeDiff = nextAction.UnscaledTime - _lastTimestamp;
             if (nextAction is IMultiFrameReplayableAction multiFrameAction)

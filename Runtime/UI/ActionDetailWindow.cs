@@ -7,7 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using Ukai.Extensions;
 using Ukai.ReplayableActions;
 using UnityEngine;
 using UnityEngine.UI;
@@ -59,10 +59,10 @@ namespace Ukai.UI
             _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
             _windowRoot.SetActive(false);
 
-            _titleText = _windowRoot.GetComponentsInChildren<Text>(true).First(t => t.name == "Title");
-            _errorMessage = _windowRoot.GetComponentsInChildren<Text>(true).First(t => t.name == "ErrorMessage");
-            _yamlText = _windowRoot.GetComponentsInChildren<Text>(true).First(t => t.name == "Yaml");
-            _screenshotImage = _windowRoot.GetComponentsInChildren<RawImage>(true).First(t => t.name == "Screenshot");
+            _titleText = _windowRoot.GetComponentInChildrenByName<Text>("Title", true);
+            _errorMessage = _windowRoot.GetComponentInChildrenByName<Text>("ErrorMessage", true);
+            _yamlText = _windowRoot.GetComponentInChildrenByName<Text>("Yaml", true);
+            _screenshotImage = _windowRoot.GetComponentInChildrenByName<RawImage>("Screenshot", true);
             _screenshotImage.texture = new Texture2D(0, 0);
             _detailContent = _screenshotImage.transform.parent.GetComponent<RectTransform>();
             _detailScrollRect = _detailContent.GetComponentInParent<ScrollRect>(true);

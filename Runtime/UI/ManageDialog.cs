@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
@@ -114,7 +113,7 @@ namespace Ukai.UI
             _editButton.onClick.RemoveAllListeners();
             _editButton.onClick.AddListener(() =>
             {
-                var checkedIndices = _yamlFileListView.CheckedIndices.ToList();
+                var checkedIndices = _yamlFileListView.CheckedIndices;
                 if (checkedIndices.Count != 1) return; // the button is only interactable with exactly one checked
                 ResolveEdit(checkedIndices[0]);
             });
@@ -160,10 +159,24 @@ namespace Ukai.UI
             {
                 _deleteButton.interactable = false;
 
-                var targets = _yamlFileListView.CheckedIndices.Select(i => _yamlEntities[i]).ToList();
+                var targets = new List<YamlEntity>();
+                foreach (var index in _yamlFileListView.CheckedIndices)
+                {
+                    targets.Add(_yamlEntities[index]);
+                }
+
                 var ownDeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier;
-                var anyFromBackend = targets.Any(t =>
-                    BackendRules.ShouldDeleteFromBackend(_config.Backend, t.Metadata, ownDeviceUniqueIdentifier));
+                var anyFromBackend = false;
+                foreach (var target in targets)
+                {
+                    if (BackendRules.ShouldDeleteFromBackend(_config.Backend, target.Metadata,
+                            ownDeviceUniqueIdentifier))
+                    {
+                        anyFromBackend = true;
+                        break;
+                    }
+                }
+
                 var message = anyFromBackend
                     ? "Delete the selected captured data from the backend and this device?"
                     : "Delete the selected captured data?";
@@ -229,12 +242,16 @@ namespace Ukai.UI
         private void DrawYamlFileList()
         {
             _yamlEntities = YamlEntity.Resolve(_sourceDropdown, _testYamlEntities, _config);
-            _yamlFileListView.Render(_yamlEntities
-                .Select(e => new ListViewItem(
+            var items = new List<ListViewItem>(_yamlEntities.Count);
+            foreach (var e in _yamlEntities)
+            {
+                items.Add(new ListViewItem(
                     $"YamlFile:{Path.GetFileNameWithoutExtension(e.YamlFilePath)}",
                     e.Metadata.Title ?? string.Empty,
-                    DeviceNameMapCache.FindName(_deviceNameMap, e.Metadata.CaptureConditions.DeviceUniqueIdentifier)))
-                .ToList());
+                    DeviceNameMapCache.FindName(_deviceNameMap, e.Metadata.CaptureConditions.DeviceUniqueIdentifier)));
+            }
+
+            _yamlFileListView.Render(items);
         }
 
         private void RefreshActionButtons()
