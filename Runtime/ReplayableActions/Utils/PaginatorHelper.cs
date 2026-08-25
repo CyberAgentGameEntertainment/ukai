@@ -73,9 +73,8 @@ namespace Ukai.ReplayableActions.Utils
 
                     if (ctor == null)
                     {
-                        Debug.LogWarning($"Unable to find a suitable constructor in {paginatorType.FullName}");
-                        return; // preserves the pre-refactoring behavior: the flattened loop's break
-                        // aborted the whole registration, not just this assembly's types
+                        Debug.LogError($"Unable to find a suitable constructor in {paginatorType.FullName}");
+                        continue;
                     }
 
                     var parameterType = ctor.GetParameters()[0].ParameterType;
