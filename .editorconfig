@@ -264,7 +264,7 @@ resharper_csharp_keep_existing_initializer_arrangement = true
 # Some values of the enum are not processed inside 'switch' statement and are handled via default section
 resharper_switch_statement_handles_some_known_enum_values_with_default_highlighting = error
 
-# BannedApiAnalyzers
+# RS0030: Do not use banned APIs (BannedApiAnalyzers)
 dotnet_diagnostic.RS0030.severity = error
 
 # Test codes for Unity Test Framework
@@ -272,6 +272,9 @@ dotnet_diagnostic.RS0030.severity = error
 
 # Access to a static member of a type via a derived type (e.g., NUnit.Framework.Is)
 resharper_access_to_static_member_via_derived_type_highlighting = none
+
+# RS0030: Do not use banned APIs (BannedApiAnalyzers)
+dotnet_diagnostic.RS0030.severity = suggestion
 
 # NUnit2045: Use Assert.Multiple
 dotnet_diagnostic.NUnit2045.severity = none

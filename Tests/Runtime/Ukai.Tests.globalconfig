@@ -1,7 +1,13 @@
 is_global = true
+
+# CS0618: Type or member is obsolete
 dotnet_diagnostic.CS0618.severity = error
 
+# RS0030: Do not use banned APIs
+dotnet_diagnostic.RS0030.severity = suggestion
+
+# NUnit2045: Use Assert.Multiple
+dotnet_diagnostic.NUnit2045.severity = none
+
 # VSTHRD200: Use "Async" suffix for async methods
-# Test methods follow the Subject_Scenario naming convention and are invoked by the test runner via
-# reflection, not awaited by caller code, so the "Async" suffix convention does not apply to them.
 dotnet_diagnostic.VSTHRD200.severity = none
