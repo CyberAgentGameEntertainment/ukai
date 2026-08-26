@@ -582,7 +582,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: Edit Metadata button rendered directly below the YAML-file dropdown and right-aligned; bottom row holds only Close and Start; no overlap; text/background contrast")]
+            "After running this test, verify the screenshots from the following perspectives: Edit Metadata button rendered directly below the YAML-file dropdown and right-aligned; bottom row holds only Close and Start; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersEditMetadataButtonBelowDropdownRightAligned()
         {

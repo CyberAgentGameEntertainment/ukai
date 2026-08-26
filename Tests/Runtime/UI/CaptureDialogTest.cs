@@ -192,7 +192,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: dialog layout within screen bounds; Close and Start buttons visible; no overlap; text/background contrast")]
+            "After running this test, verify the screenshots from the following perspectives: dialog layout within screen bounds; Close and Start buttons visible; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersBaselineLayout()
         {

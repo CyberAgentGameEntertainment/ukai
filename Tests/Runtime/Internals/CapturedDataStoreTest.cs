@@ -38,7 +38,7 @@ namespace Ukai.Internals
         }
 
         [Test]
-        public void Delete_RemovesYamlMetaAndScreenshotDirectory()
+        public void Delete_YamlMetaAndScreenshotDirectoryExist_RemovesAll()
         {
             File.WriteAllText(_metaPath, "title: test\n");
             Directory.CreateDirectory(_screenshotDir);
@@ -54,10 +54,10 @@ namespace Ukai.Internals
         [Test]
         public void Delete_MetaAndScreenshotsMissing_DoesNotThrow()
         {
-            Assert.That(File.Exists(_metaPath), Is.False);
-            Assert.That(Directory.Exists(_screenshotDir), Is.False);
+            Assume.That(File.Exists(_metaPath), Is.False);
+            Assume.That(Directory.Exists(_screenshotDir), Is.False);
 
-            Assert.DoesNotThrow(() => CapturedDataStore.Delete(_config));
+            Assert.That(() => CapturedDataStore.Delete(_config), Throws.Nothing);
 
             Assert.That(File.Exists(_yamlPath), Is.False, "YAML should still be deleted");
         }

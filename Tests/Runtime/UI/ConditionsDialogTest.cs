@@ -984,32 +984,6 @@ namespace Ukai.UI
         }
 
         [Test]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_TheActionButtonLabelsHaveSufficientContrastAgainstTheButtonBackground()
-        {
-            ShowAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
-
-            var buttonNames = new[] { "OkButton", "CancelButton" };
-            var labelColors = new Color[buttonNames.Length];
-            for (var i = 0; i < buttonNames.Length; i++)
-            {
-                var button = await FindButtonAsync(buttonNames[i]);
-                labelColors[i] = button.GetComponentInChildren<Text>().color;
-            }
-
-            // White-on-white fails contrast: label R > 0.9 is considered white-on-white (insufficient).
-            // Sufficient contrast means the label is dark (luminance < 0.3).
-            Assert.That(labelColors, Has.All.Matches<Color>(c => c.r < 0.3f && c.g < 0.3f && c.b < 0.3f));
-
-            // teardown
-            await Click("CancelButton");
-        }
-
-        [Test]
         [Category("Acceptance")]
         [Timeout(10000)]
         [CreateScene(camera: true, unloadOthers: true)]

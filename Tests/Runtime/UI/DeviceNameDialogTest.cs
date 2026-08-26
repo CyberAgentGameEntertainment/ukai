@@ -497,7 +497,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: save button rendered in a disabled (grayed-out) state, cancel button rendered in an enabled state, save/cancel ordered left→right, label/background contrast, font size, style, and family consistent across both buttons, no missing glyphs (tofu/blank), no sprite distortion, bleeding, or unintended clipping")]
+            "After running this test, verify the screenshots from the following perspectives: save button rendered in a disabled (grayed-out) state, cancel button rendered in an enabled state, save/cancel ordered left→right, label/background contrast, font size, style, and family consistent across both buttons, no missing glyphs (tofu/blank), no sprite distortion, bleeding, or unintended clipping")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task BackendNotSet_RendersSaveButtonAsDisabled()
         {
@@ -517,7 +517,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: device-name input field and save/cancel buttons visible within the dialog, no overlap between elements, save/cancel ordered left→right, text/background contrast")]
+            "After running this test, verify the screenshots from the following perspectives: device-name input field and save/cancel buttons visible within the dialog, no overlap between elements, save/cancel ordered left→right, text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersInputAndButtons()
         {

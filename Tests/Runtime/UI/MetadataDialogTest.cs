@@ -639,7 +639,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: upload toggle visible within the dialog, no overlap with other controls, correct visibility state, toggle label / background contrast")]
+            "After running this test, verify the screenshots from the following perspectives: upload toggle visible within the dialog, no overlap with other controls, correct visibility state, toggle label / background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task BackendSet_RendersUploadToggle()
         {
@@ -881,7 +881,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save, Save and Replay; all 3 visible within dialog width; no overlap; text/background contrast")]
+            "After running this test, verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save, Save and Replay; all 3 visible within dialog width; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task NewMode_RendersActionButtonsCancelSaveSaveAndReplay()
         {
@@ -897,7 +897,7 @@ namespace Ukai.UI
         [TestCase(MetadataDialogMode.Edit)]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save; Save and Replay hidden; no overlap; text/background contrast")]
+            "After running this test, verify the screenshots from the following perspectives: bottom action buttons ordered left→right Cancel, Save; Save and Replay hidden; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task EditMode_RendersActionButtonsCancelSaveOnly(object mode)
         {

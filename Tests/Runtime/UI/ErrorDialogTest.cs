@@ -182,7 +182,7 @@ namespace Ukai.UI
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: message text and OK button are displayed within the dialog, no overlap between elements, full-screen scrim (modal background) is displayed, sufficient contrast between text and background")]
+            "After running this test, verify the screenshots from the following perspectives: message text and OK button are displayed within the dialog, no overlap between elements, full-screen scrim (modal background) is displayed, sufficient contrast between text and background")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersMessageAndOkButton()
         {

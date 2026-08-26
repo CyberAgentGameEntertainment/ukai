@@ -31,8 +31,6 @@ namespace Ukai.ReplayableActions
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.StopCaptureAsync();
 
-            await Awaitable.WaitForSecondsAsync(0.2f);
-
             // Deserialize
             ReplayController.DisposeInstance();
             var replayConfig = new Config { FilePath = path };

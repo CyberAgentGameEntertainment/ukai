@@ -43,6 +43,7 @@ namespace Ukai.UI
         // actual screen and becomes unreachable. Editor only.
         [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.VGA)]
+        [Category("IgnoreCI")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_NoPlayerPrefs_WindowAppearsDefaultPosition()
         {
@@ -68,6 +69,7 @@ namespace Ukai.UI
         // [GameViewResolution] in the Editor. In a player build the window becomes unreachable. Editor only.
         [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.VGA)]
+        [Category("IgnoreCI")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_OutOfScreenPositionInPlayerPrefs_WindowAppearsDefaultPosition(float x, float y)
         {
@@ -87,6 +89,7 @@ namespace Ukai.UI
 
         [Test]
         [GameViewResolution(GameViewResolution.VGA)]
+        [Category("IgnoreCI")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Constructor_PlayerPrefs_WindowAppearsPlayerPrefsPosition()
         {

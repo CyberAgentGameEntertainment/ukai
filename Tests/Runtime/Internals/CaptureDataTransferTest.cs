@@ -51,8 +51,8 @@ namespace Ukai.Internals
 
             await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True);
-            Assert.That(spyBackend.UploadedCaptureRawYaml, Is.Not.Null);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True, "upload was called");
+            Assert.That(spyBackend.UploadedCaptureRawYaml, Is.Not.Null, "capture yaml body");
         }
 
         [Test]
@@ -63,8 +63,8 @@ namespace Ukai.Internals
 
             await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True);
-            Assert.That(spyBackend.UploadedCaptureRawYaml, Is.Null);
+            Assert.That(spyBackend.WasUploadCaptureDataAsyncCalled, Is.True, "upload was called");
+            Assert.That(spyBackend.UploadedCaptureRawYaml, Is.Null, "capture yaml body");
         }
 
         [Test]
@@ -76,9 +76,9 @@ namespace Ukai.Internals
 
             await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
-            Assert.That(spyBackend.UploadedMetadataRawYaml, Is.Not.Null);
+            Assert.That(spyBackend.UploadedMetadataRawYaml, Is.Not.Null, "metadata yaml body");
             var deserialized = MetadataYamlSerializer.Deserialize(spyBackend.UploadedMetadataRawYaml!);
-            Assert.That(deserialized.Uploaded, Is.True);
+            Assert.That(deserialized.Uploaded, Is.True, "Uploaded flag");
         }
 
         [Test]
@@ -92,7 +92,7 @@ namespace Ukai.Internals
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
             Assert.That(File.Exists(metaPath), Is.True, "local .meta file should be overwritten after upload");
             var deserialized = MetadataYamlSerializer.Deserialize(await File.ReadAllTextAsync(metaPath));
-            Assert.That(deserialized.Uploaded, Is.True);
+            Assert.That(deserialized.Uploaded, Is.True, "Uploaded flag");
         }
 
         [Test]
@@ -107,8 +107,8 @@ namespace Ukai.Internals
             var caught = await AsyncAssert.CatchAsync<BackendException>(() =>
                 CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
-            Assert.That(caught, Is.Not.Null);
-            Assert.That(metadata.Uploaded, Is.False);
+            Assert.That(caught, Is.Not.Null, "the transport failure was thrown");
+            Assert.That(metadata.Uploaded, Is.False, "Uploaded flag");
         }
 
         [Test]
@@ -121,9 +121,9 @@ namespace Ukai.Internals
             var caught = await AsyncAssert.CatchAsync<BackendException>(() =>
                 CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath));
 
-            Assert.That(caught, Is.Not.Null);
+            Assert.That(caught, Is.Not.Null, "the transport failure was thrown");
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
-            Assert.That(File.Exists(metaPath), Is.False);
+            Assert.That(File.Exists(metaPath), Is.False, "local .meta file");
         }
 
         [Test]

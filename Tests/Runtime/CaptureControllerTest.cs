@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
@@ -352,6 +353,7 @@ duration: \d+\.\d+
 
         [Test]
         [GameViewResolution(GameViewResolution.WQVGA)]
+        [Timeout(5000)]
         public async Task CaptureActionAsync_MultipleChannelsWithScreenshots_WritesWithScreenshots()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
@@ -386,7 +388,10 @@ duration: \d+\.\d+
             await controller.CaptureActionAsync(action); // write to channel 0 nly
 
             await controller.StopCaptureAsync(channel: 0);
-            await Awaitable.WaitForSecondsAsync(1f); // wait for file write
+            // CaptureActionAsync fires the screenshot write without awaiting it (see
+            // CaptureController.CaptureActionAsync), so poll for the files instead of a fixed sleep.
+            await UniTask.WaitUntil(() => screenshotDir0.Exists && screenshotDir0.EnumerateFiles().Count() >= 4);
+            await UniTask.WaitUntil(() => screenshotDir1.Exists && screenshotDir1.EnumerateFiles().Count() >= 2);
 
             var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(NoteAction));
             foreach (var yaml in yaml0)
@@ -407,6 +412,7 @@ duration: \d+\.\d+
 
         [Test]
         [GameViewResolution(GameViewResolution.WQVGA)]
+        [Timeout(5000)]
         public async Task CaptureActionAsync_MultipleChannelsWithOneScreenshots_WritesWithScreenshots()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
@@ -441,7 +447,9 @@ duration: \d+\.\d+
             await controller.CaptureActionAsync(action); // write to channel 0 nly
 
             await controller.StopCaptureAsync(channel: 0);
-            await Awaitable.WaitForSecondsAsync(1f); // wait for file write
+            // CaptureActionAsync fires the screenshot write without awaiting it (see
+            // CaptureController.CaptureActionAsync), so poll for the files instead of a fixed sleep.
+            await UniTask.WaitUntil(() => screenshotDir1.Exists && screenshotDir1.EnumerateFiles().Count() >= 2);
 
             var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(NoteAction));
             foreach (var yaml in yaml0)
