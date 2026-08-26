@@ -128,7 +128,7 @@ namespace Ukai.Internals
             }
 
             Debug.LogWarning(
-                $"End action without matching Start. name: {endAction.GetType().Name} id: {endAction.ActionId}");
+                $"End action without matching Start. name: {endAction.GetType().Name} id: {endAction.ActionId.ToString()}");
             endAction.Invalid = true;
             return false;
         }
@@ -142,12 +142,12 @@ namespace Ukai.Internals
                     parallelAction.Invalid)
                 {
                     Debug.LogWarning(
-                        $"Start action without matching End. name: {parallelAction.GetType().Name} id: {parallelAction.ActionId}");
+                        $"Start action without matching End. name: {parallelAction.GetType().Name} id: {parallelAction.ActionId.ToString()}");
                 }
             }
         }
 
-        private static IReadOnlyList<(int Offset, int Length)> ScanDocuments(byte[] bytes)
+        private static List<(int Offset, int Length)> ScanDocuments(byte[] bytes)
         {
             var docs = new List<(int, int)>();
             var prevStart = -1;

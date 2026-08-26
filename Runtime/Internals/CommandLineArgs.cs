@@ -21,14 +21,14 @@ namespace Ukai.Internals
             var result = new Dictionary<string, string>();
             for (var i = 0; i < args.Length; i++)
             {
-                if (!args[i].StartsWith("-"))
+                if (!args[i].StartsWith('-'))
                 {
                     continue;
                 }
 
                 var key = args[i];
                 var value = string.Empty;
-                if (i + 1 < args.Length && !args[i + 1].StartsWith("-"))
+                if (i + 1 < args.Length && !args[i + 1].StartsWith('-'))
                 {
                     value = args[i + 1];
                     i++;

@@ -65,7 +65,7 @@ namespace Ukai.ReplayableActions
         /// <remarks>
         /// No operation because this action is ignored during replays.
         /// </remarks>
-        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken _)
+        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken)
         {
             controller.VerboseLogger?.Log($"Note: {Notes}");
             return UniTask.CompletedTask;

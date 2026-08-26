@@ -31,8 +31,10 @@ namespace Ukai.Internals.Serialization
             IYamlFormatter<Quaternion>? quaternionFormatter = null,
             IEnumFormatterFactory? enumFormatterFactory = null)
         {
-            var actionFormatter = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, System.Type>());
-            var objectFormatter = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, System.Type>());
+            var actionFormatter =
+                new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, System.Type>());
+            var objectFormatter =
+                new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, System.Type>());
             return new UkaiResolver(actionFormatter, objectFormatter,
                 vector2Formatter: vector2Formatter,
                 vector3Formatter: vector3Formatter,

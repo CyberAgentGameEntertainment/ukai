@@ -258,6 +258,7 @@ namespace Ukai.Internals
                 sb.Append("---\n");
                 sb.Append(doc);
             }
+
             return Encoding.UTF8.GetBytes(sb.ToString());
         }
 
@@ -357,7 +358,7 @@ screenshot:
             var options = CreateDefaultOptions();
 
             using var sut = new YamlReader(bytes, options, queueSize: 10);
-            sut.ReadForward(); // reads all
+            sut.ReadForward();              // reads all
             sut.ReadForwardQueue.Dequeue(); // consume it
 
             sut.ReadForward(); // call after EOF

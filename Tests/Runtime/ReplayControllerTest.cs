@@ -204,7 +204,8 @@ clickPosition: [2, 3]
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.True);
         }
@@ -240,7 +241,8 @@ clickPosition: [5, 7]
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.ClickCount, Is.EqualTo(2));
         }
@@ -267,7 +269,8 @@ clickPosition: [2, 3]
             var controller = ReplayController.Instance;
             await controller.StartReplayAsync(replayConfig);
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.True);
         }
@@ -281,7 +284,8 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 
@@ -332,7 +336,8 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 
@@ -382,7 +387,8 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyDragResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDragResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
             var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
             var spyButton1Result = await s_finder.FindByNameAsync("Button", reachable: false);
             var spyButton1 = spyButton1Result.GameObject.GetComponent<SpyButton>();
@@ -416,7 +422,8 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyDragResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDragResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
             var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
             var spyButton1Result = await s_finder.FindByNameAsync("Button", reachable: false);
             var spyButton1 = spyButton1Result.GameObject.GetComponent<SpyButton>();
@@ -450,7 +457,8 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyDragResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDragResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
             var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
             var spyButton1Result = await s_finder.FindByNameAsync("Button", reachable: false);
             var spyButton1 = spyButton1Result.GameObject.GetComponent<SpyButton>();
@@ -485,7 +493,8 @@ clickPosition: [2, 3]
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyDragResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDragResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
             var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
             var spyButton1Result = await s_finder.FindByNameAsync("Button", reachable: false);
             var spyButton1 = spyButton1Result.GameObject.GetComponent<SpyButton>();
@@ -643,7 +652,8 @@ clickPosition: [2, 3]
 
             await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false,
+                cancellationToken: cts.Token);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.False); // not click
 
@@ -688,7 +698,8 @@ clickPosition: [2, 3]
 
             Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped));
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.False); // not click
         }
@@ -727,7 +738,8 @@ clickPosition: [2, 3]
             controller.Skip();
             await task;
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false,
+                cancellationToken: cts.Token);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.WasClicked, Is.True); // skip and click
         }
@@ -779,7 +791,8 @@ clickPosition: [2, 3]
             controller.Retry();
             await task;
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false,
+                cancellationToken: cts.Token);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             Assert.That(spy.ClickCount, Is.EqualTo(2)); // retry and click
         }

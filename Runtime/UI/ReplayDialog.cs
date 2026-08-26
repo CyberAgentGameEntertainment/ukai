@@ -246,7 +246,10 @@ namespace Ukai.UI
             text.text = label;
 
             var key = GetKeyFromLabel(label);
-            var savedValue = defaultValue != null && defaultValue.ToString().ToLowerInvariant() == "true" ? 1 : 0;
+            var savedValue = defaultValue != null &&
+                             string.Equals(defaultValue.ToString(), "true", StringComparison.OrdinalIgnoreCase)
+                ? 1
+                : 0;
             var isOn = PlayerPrefs.GetInt(key, savedValue) != 0;
             toggle.isOn = isOn;
 
@@ -424,7 +427,10 @@ namespace Ukai.UI
                 }
                 else if (type == typeof(bool))
                 {
-                    PlayerPrefs.SetInt(key, value != null && value.ToString().ToLowerInvariant() == "true" ? 1 : 0);
+                    PlayerPrefs.SetInt(key,
+                        value != null && string.Equals(value.ToString(), "true", StringComparison.OrdinalIgnoreCase)
+                            ? 1
+                            : 0);
                 }
                 else
                 {

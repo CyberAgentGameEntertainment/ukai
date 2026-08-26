@@ -79,7 +79,8 @@ namespace Ukai.ReplayableActions
         [LoadScene("../../Scenes/ToggleTest.unity")]
         public async Task ReplayActionAsync_ClickToggle(Func<GameObject, IReplayableObject> toggleTargetFactory)
         {
-            var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+            var toggleResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
             var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             Assume.That(toggle.isOn, Is.False);
 
@@ -102,11 +103,13 @@ namespace Ukai.ReplayableActions
         [LoadScene("../../Scenes/ToggleOnScrollView.unity")]
         public async Task ReplayActionAsync_WithPaginator_ClickToggle()
         {
-            var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+            var toggleResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
             var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             Assume.That(toggle.isOn, Is.False);
 
-            var scrollerResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
+            var scrollerResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
             var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
 
             var sut = new ToggleAction(
@@ -139,7 +142,8 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var toggleResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+            var toggleResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
             var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             toggle.isOn = isOn;
             var action = new ToggleAction(toggle);

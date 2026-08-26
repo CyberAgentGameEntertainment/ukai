@@ -166,7 +166,8 @@ namespace Ukai.UI
 
             var expected = sut.Rent("Foo", key2);
             var actual = sut.Rent("Foo", key2);
-            Assert.That(actual.Icon!.GetComponent<Image>().color, Is.EqualTo(expected.Icon!.GetComponent<Image>().color));
+            Assert.That(actual.Icon!.GetComponent<Image>().color,
+                Is.EqualTo(expected.Icon!.GetComponent<Image>().color));
         }
 
         [Test]

@@ -127,7 +127,8 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             var duration = 0.2f;
             var action = new ClickAndHoldAction(spy.gameObject, duration, 12, new Vector2(2f, 3f));

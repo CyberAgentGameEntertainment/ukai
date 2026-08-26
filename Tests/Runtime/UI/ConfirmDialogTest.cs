@@ -82,7 +82,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: bottom buttons ordered left→right Dismiss, Confirm; no overlap; text/background contrast; full-screen dark scrim")]
+        [Description(
+            "Verify the screenshots from the following perspectives: bottom buttons ordered left→right Dismiss, Confirm; no overlap; text/background contrast; full-screen dark scrim")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersDismissThenConfirmButtons()
         {

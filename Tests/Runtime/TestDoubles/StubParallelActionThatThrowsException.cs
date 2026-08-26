@@ -19,10 +19,18 @@ namespace Ukai.TestDoubles
         public int FrameCount { get; set; }
         public float UnscaledTime { get; set; }
         public string? Screenshot { get; set; }
-        [YamlIgnore] public DelayType DelayType => default;
-        [YamlIgnore] public bool IgnoreClipping => false;
-        [YamlIgnore] public uint ReplaySequence { get; set; }
-        [YamlIgnore] public string? IconText => null;
+
+        [YamlIgnore]
+        public DelayType DelayType => default;
+
+        [YamlIgnore]
+        public bool IgnoreClipping => false;
+
+        [YamlIgnore]
+        public uint ReplaySequence { get; set; }
+
+        [YamlIgnore]
+        public string? IconText => null;
 
         public async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
@@ -34,7 +42,9 @@ namespace Ukai.TestDoubles
         public int ActionId { get; set; }
         public ParallelActionPhase ActionPhase { get; set; }
         public float Duration { get; set; }
-        [YamlIgnore] public bool Invalid { get; set; }
+
+        [YamlIgnore]
+        public bool Invalid { get; set; }
 
         public void CancelAction()
         {

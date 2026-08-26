@@ -44,7 +44,7 @@ namespace Ukai.UI
                     return _iconParent.transform.GetChild(0).gameObject;
                 }
 
-                Debug.LogError($"ActionIcon: Icon parent has none or multiple children. {childCount}");
+                Debug.LogError($"ActionIcon: Icon parent has none or multiple children. {childCount.ToString()}");
                 return null;
             }
             set

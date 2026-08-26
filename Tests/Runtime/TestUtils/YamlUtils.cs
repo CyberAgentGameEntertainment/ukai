@@ -42,7 +42,8 @@ namespace Ukai.TestUtils
             return result;
         }
 
-        private static void FlushEntry(List<string> result, string[] actionNames, string? actionName, StringBuilder entry)
+        private static void FlushEntry(List<string> result, string[] actionNames, string? actionName,
+            StringBuilder entry)
         {
             if (actionNames.Contains(actionName) && entry.Length > 0)
                 result.Add(entry.ToString());

@@ -50,7 +50,8 @@ namespace Ukai.Backends.BigQuery
             await sut.GetAccessTokenForRequestAsync();
             await sut.GetAccessTokenForRequestAsync();
 
-            Assert.That(provider.CallCount, Is.EqualTo(2), "the provider must not cache; it is invoked on every request");
+            Assert.That(provider.CallCount, Is.EqualTo(2),
+                "the provider must not cache; it is invoked on every request");
         }
 
         [Test]

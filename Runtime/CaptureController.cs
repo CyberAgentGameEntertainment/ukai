@@ -159,7 +159,8 @@ namespace Ukai
         {
             if (_channels.ContainsKey(config.Channel))
             {
-                throw new InvalidOperationException($"Capture is already in progress on channel {config.Channel}.");
+                throw new InvalidOperationException(
+                    $"Capture is already in progress on channel {config.Channel.ToString()}.");
             }
 
             if (ReplayController.Instance.IsReplaying)
@@ -220,7 +221,7 @@ namespace Ukai
         {
             if (!_channels.TryGetValue(channel, out var captureChannel))
             {
-                throw new InvalidOperationException($"Capture is not in progress on channel {channel}.");
+                throw new InvalidOperationException($"Capture is not in progress on channel {channel.ToString()}.");
             }
 
             // Insertion sort instead of List.Sort: the OrderBy this replaces was stable, so callbacks

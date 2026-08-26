@@ -38,6 +38,9 @@ namespace Ukai.UI.Common
         private readonly GameObject _tagCellPrefab;
         private readonly GameObject _addButtonInstance;
 
+        /// <summary>
+        /// Builds the row-wrapped tag layout under <paramref name="flowRoot"/> and keeps it in sync on every render.
+        /// </summary>
         /// <param name="flowRoot">The "TagFlow" RectTransform authored in the host prefab (a VerticalLayoutGroup).</param>
         /// <param name="metrics">Row-wrapping metrics matching the host prefab's authoring.</param>
         /// <param name="measurer">Null uses <see cref="LayoutItemWidthMeasurer"/>.</param>
@@ -123,7 +126,7 @@ namespace Ukai.UI.Common
             for (var i = 0; i < rowCount; i++)
             {
                 var rowGo = Object.Instantiate(_rowPrefab, _flowRoot, false);
-                rowGo.name = $"{RowPrefix}{i}";
+                rowGo.name = $"{RowPrefix}{i.ToString()}";
                 rows[i] = (RectTransform)rowGo.transform;
             }
 

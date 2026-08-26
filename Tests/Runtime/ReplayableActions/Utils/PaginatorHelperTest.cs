@@ -65,7 +65,8 @@ namespace Ukai.ReplayableActions.Utils
         [LoadScene(ScenePath)]
         public async Task FindPageableObjectInParent_ExistDisabledScrollRect_NotFound()
         {
-            var scrollerResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
+            var scrollerResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
             scrollerResult.GameObject.GetComponent<ScrollRect>().enabled = false; // disable
 
             var buttonResult = await s_finder.FindByNameAsync("Button", reachable: false);

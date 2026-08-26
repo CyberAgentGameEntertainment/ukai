@@ -581,7 +581,8 @@ namespace Ukai.UI
 
         [Test]
         [Category("VisualVerification")]
-        [Description("Verify the screenshots from the following perspectives: Edit Metadata button rendered directly below the YAML-file dropdown and right-aligned; bottom row holds only Close and Start; no overlap; text/background contrast")]
+        [Description(
+            "Verify the screenshots from the following perspectives: Edit Metadata button rendered directly below the YAML-file dropdown and right-aligned; bottom row holds only Close and Start; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersEditMetadataButtonBelowDropdownRightAligned()
         {
@@ -613,7 +614,8 @@ namespace Ukai.UI
             var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
             var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
 
-            Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(3), "MyDevice source should list the 3 test entries");
+            Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(3),
+                "MyDevice source should list the 3 test entries");
 
             // teardown
             await Click("CloseButton");
@@ -630,7 +632,8 @@ namespace Ukai.UI
                 var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
                     "base-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
-                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"), "---\n!NoteAction\n");
+                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", "20260101000000000.yaml"),
+                    "---\n!NoteAction\n");
                 Config.BaseDirectory = baseDirectory;
 
                 using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
@@ -647,7 +650,8 @@ namespace Ukai.UI
                 var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
                 var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
 
-                Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(1), "Download source should list the downloaded entry");
+                Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(1),
+                    "Download source should list the downloaded entry");
 
                 // teardown
                 await Click("CloseButton");

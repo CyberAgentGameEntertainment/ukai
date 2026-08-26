@@ -6,7 +6,7 @@
 
 namespace Ukai.ReplayableActions.Utils
 {
-    public class ParallelActionHelper
+    public static class ParallelActionHelper
     {
         private static int s_nextActionId;
 

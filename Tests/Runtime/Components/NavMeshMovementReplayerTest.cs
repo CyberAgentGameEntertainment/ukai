@@ -85,7 +85,8 @@ namespace Ukai.Components
 
             using var cts = new CancellationTokenSource();
 
-            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(), cts.Token)
+            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(),
+                    cts.Token)
                 .Forget();
             await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false, cancellationToken: cts.Token);
 
@@ -106,7 +107,8 @@ namespace Ukai.Components
             var midpoint = Vector3.Lerp(origin, destination, 0.5f); // destroy point
             var duration = 1.0f;
 
-            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer())
+                .Forget();
             await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
             Object.DestroyImmediate(_sut);
@@ -124,7 +126,8 @@ namespace Ukai.Components
             var destination = new Vector3(2f, 1.08f, -7f);
             var duration = 1.0f;
 
-            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer()).Forget();
+            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer())
+                .Forget();
             await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
 
             Object.DestroyImmediate(_capsule);
