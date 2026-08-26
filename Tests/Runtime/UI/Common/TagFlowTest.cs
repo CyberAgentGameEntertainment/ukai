@@ -328,13 +328,15 @@ namespace Ukai.UI.Common
         public async Task Dispose_Always_DestroysTheRenderedRowsAndCells()
         {
             var flowRoot = CreateFlowRoot(Metrics.RowHeight);
-            using var sut = new TagFlow(flowRoot, Metrics, new StubItemWidthMeasurer());
+            // Not a using declaration: Dispose() is the action under test, so it must run explicitly
+            // before the assertions; [CreateScene] tears down the objects if the test fails early.
+            var sut = new TagFlow(flowRoot, Metrics, new StubItemWidthMeasurer());
             sut.Render(new[] { "regression" });
 
-            // Dispose() is the action under test: called explicitly here (rather than only relying on
-            // the using declaration's scope-exit dispose) so its effect can be observed after awaiting
-            // the deferred Destroy() below.
+            // IDISP017 (prefer using) does not fit: the explicit Dispose() call is the action under test.
+#pragma warning disable IDISP017
             sut.Dispose();
+#pragma warning restore IDISP017
             await Awaitable.NextFrameAsync(); // Destroy() is deferred to end-of-frame
 
             Assert.That(FindTagButtons(flowRoot), Is.Empty);

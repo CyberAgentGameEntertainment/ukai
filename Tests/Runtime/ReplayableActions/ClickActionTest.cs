@@ -115,7 +115,8 @@ namespace Ukai.ReplayableActions
         [LoadScene("../../Scenes/ButtonTest.unity")]
         public async Task ReplayActionAsync_ClickCapturedButton(Func<GameObject, IReplayableObject> clickTargetFactory)
         {
-            var buttonResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var buttonResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var button = buttonResult.GameObject.GetComponent<SpyButton>();
             Assume.That(button.WasClicked, Is.False);
 
@@ -139,11 +140,13 @@ namespace Ukai.ReplayableActions
         [LoadScene("../../Scenes/ButtonOnScrollView.unity")]
         public async Task ReplayActionAsync_WithPaginator_ClickCapturedButton()
         {
-            var buttonResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var buttonResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var button = buttonResult.GameObject.GetComponent<SpyButton>();
             Assume.That(button.WasClicked, Is.False);
 
-            var scrollerResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
+            var scrollerResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
             var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
 
             var sut = new ClickAction(
@@ -175,7 +178,8 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
 
-            var spyResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var spyResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
             var spy = spyResult.GameObject.GetComponent<SpyButton>();
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 

@@ -4,7 +4,6 @@
 
 #nullable enable
 
-using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
 using UnityEngine;

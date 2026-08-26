@@ -63,7 +63,8 @@ runAsAutomatedTest: true
         private static string CreateTempBaseDirectory([CallerMemberName] string? callerMemberName = null)
         {
             var seed = PathHelper.CreateTemporaryFilePath("yaml", callerMemberName: callerMemberName);
-            var baseDirectory = Path.Combine(Path.GetDirectoryName(seed)!, Path.GetFileNameWithoutExtension(seed) + "-base");
+            var baseDirectory = Path.Combine(Path.GetDirectoryName(seed)!,
+                Path.GetFileNameWithoutExtension(seed) + "-base");
             Directory.CreateDirectory(baseDirectory);
             return baseDirectory;
         }

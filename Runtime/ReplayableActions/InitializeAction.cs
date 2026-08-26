@@ -180,7 +180,7 @@ namespace Ukai.ReplayableActions
             if (SchemaVersion != CurrentSchemaVersion)
             {
                 controller.Logger.Log(LogType.Warning,
-                    $"Schema version mismatch: expected {CurrentSchemaVersion}, but got {SchemaVersion}. This may cause unexpected behavior.");
+                    $"Schema version mismatch: expected {CurrentSchemaVersion.ToString()}, but got {SchemaVersion.ToString()}. This may cause unexpected behavior.");
             }
 
             controller.InitialCondition = this;

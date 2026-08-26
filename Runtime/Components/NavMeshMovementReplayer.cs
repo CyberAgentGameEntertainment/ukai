@@ -44,12 +44,11 @@ namespace Ukai.Components
         /// <remarks>
         /// <c>movingObject</c> is not used. Uses the <c>GameObject</c> that this component is attached to.
         /// </remarks>
-        public override async UniTask MoveToAsync(GameObject? _, Vector3 destination, float duration,
+        public override async UniTask MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
-            var navMeshAgent = gameObject.GetComponent<NavMeshAgent>();
-            if (navMeshAgent == null)
+            if (!gameObject.TryGetComponent<NavMeshAgent>(out var navMeshAgent))
             {
                 throw new MissingComponentException(
                     $"{gameObject.name} does not have a NavMeshAgent component. Cannot replay MoveAction.");
@@ -58,17 +57,18 @@ namespace Ukai.Components
             if (!navMeshAgent.SetDestination(destination))
             {
                 throw new ArgumentException(
-                    $"Destination request failed. src: {gameObject.transform.position}, dest: {destination}");
+                    $"Destination request failed. src: {gameObject.transform.position.ToString()}, dest: {destination.ToString()}");
             }
 
             await UniTask.WaitUntil(() => !navMeshAgent.pathPending, cancellationToken: cancellationToken);
             if (navMeshAgent.pathStatus != NavMeshPathStatus.PathComplete)
             {
                 throw new ArgumentException(
-                    $"Path calculation failed. src: {gameObject.transform.position}, dest: {destination}");
+                    $"Path calculation failed. src: {gameObject.transform.position.ToString()}, dest: {destination.ToString()}");
             }
 
-            verboseLogger?.Log($"{gameObject.name} move from {transform.position} to {destination}");
+            verboseLogger?.Log(
+                $"{gameObject.name} move from {transform.position.ToString()} to {destination.ToString()}");
             visualizer?.VisualizeDestinationAndPath(navMeshAgent);
 
             var backupSpeed = navMeshAgent.speed;
@@ -87,7 +87,7 @@ namespace Ukai.Components
                 if (this != null &&　gameObject != null)
                 {
                     var factor = cancellationToken.IsCancellationRequested ? "canceled" : "completed";
-                    verboseLogger?.Log($"{gameObject.name} move {factor} at {transform.position}");
+                    verboseLogger?.Log($"{gameObject.name} move {factor} at {transform.position.ToString()}");
                 }
             }
         }

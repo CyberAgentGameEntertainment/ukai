@@ -208,7 +208,7 @@ namespace Ukai
         /// <summary>
         /// Take screenshot in replay operation set if you need.
         /// </summary>
-        public ScreenshotOptions? ScreenshotOptions { get; set; } = null;
+        public ScreenshotOptions? ScreenshotOptions { get; set; }
 
         /// <summary>
         /// Show the <see cref="ActionSequenceWindow"/> during replay.

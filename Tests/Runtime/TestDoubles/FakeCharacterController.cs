@@ -13,8 +13,9 @@ namespace Ukai.TestDoubles
     [AddComponentMenu("/")] // Hide from "Add Component" picker
     public class FakeCharacterController : MonoBehaviour
     {
-        private Camera _camera;
-        private InputAction _moveAction;
+        // null! instead of nullable: Awake assigns both before any Update dereferences them.
+        private Camera _camera = null!;
+        private InputAction _moveAction = null!;
 
         private void Awake()
         {

@@ -134,7 +134,8 @@ namespace Ukai.Components
             var fps = Application.targetFrameRate > 0 ? Application.targetFrameRate : 60;
             _dragSpeed = (int)(MovementRange * scaleFactor * fps);
 
-            verboseLogger?.Log($"{movingObject.name} move from {movingObject.transform.position} to {destination}");
+            verboseLogger?.Log(
+                $"{movingObject.name} move from {movingObject.transform.position.ToString()} to {destination.ToString()}");
 
             try
             {
@@ -149,7 +150,8 @@ namespace Ukai.Components
                 if (this != null &&　movingObject != null)
                 {
                     var factor = cancellationToken.IsCancellationRequested ? "canceled" : "completed";
-                    verboseLogger?.Log($"{movingObject.name} move {factor} at {movingObject.transform.position}");
+                    verboseLogger?.Log(
+                        $"{movingObject.name} move {factor} at {movingObject.transform.position.ToString()}");
                 }
             }
         }
@@ -228,7 +230,7 @@ namespace Ukai.Components
                 if (delta < StuckDetermineDistance)
                 {
                     verboseLogger?.Log(LogType.Warning,
-                        $"{movingObject.name} is considered stuck at {currentPosition}, respawn Rabbit");
+                        $"{movingObject.name} is considered stuck at {currentPosition.ToString()}, respawn Rabbit");
                     break;
                 }
 
@@ -261,7 +263,7 @@ namespace Ukai.Components
 
                 var distanceToRabbit = Distance(movingObject.transform.position, _rabbit.transform.position);
                 var dragFactor = distanceToRabbit < SlowdownDistance ? distanceToRabbit / SlowdownDistance : 1.0f;
-                var axis = CalcAxis(movingObject) * MovementRange * dragFactor;
+                var axis = CalcAxis(movingObject) * (MovementRange * dragFactor);
                 var dragDestination = dragOrigin + axis;
 
                 await dragSimulator.DragAsync(dragDestination, _dragSpeed, null, cancellationToken);

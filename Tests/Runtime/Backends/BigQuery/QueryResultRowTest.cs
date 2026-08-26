@@ -27,6 +27,5 @@ namespace Ukai.Backends.BigQuery
 
             Assert.That(sut.GetString("title"), Is.Null);
         }
-
     }
 }

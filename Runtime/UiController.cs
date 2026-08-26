@@ -155,7 +155,7 @@ namespace Ukai
                     case UiState.MetadataFromManage:
                     case UiState.Exit:
                     default:
-                        throw new InvalidOperationException($"Unexpected state in capture flow: {state}");
+                        throw new InvalidOperationException($"Unexpected state in capture flow: {state.ToString()}");
                 }
             }
         }
@@ -216,7 +216,7 @@ namespace Ukai
                     case UiState.MetadataFromReplay:
                     case UiState.Exit:
                     default:
-                        throw new InvalidOperationException($"Unexpected state in manage flow: {state}");
+                        throw new InvalidOperationException($"Unexpected state in manage flow: {state.ToString()}");
                 }
             }
         }
@@ -267,7 +267,7 @@ namespace Ukai
                     case UiState.MetadataFromManage:
                     case UiState.Exit:
                     default:
-                        throw new InvalidOperationException($"Unexpected state in replay flow: {state}");
+                        throw new InvalidOperationException($"Unexpected state in replay flow: {state.ToString()}");
                 }
             }
         }

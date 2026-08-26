@@ -370,7 +370,7 @@ screenshot: null
             var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty };
             using var cts = new CancellationTokenSource();
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config, cts.Token);
-            await Awaitable.NextFrameAsync();
+            await Awaitable.NextFrameAsync(cts.Token);
 
             cts.Cancel();
 
