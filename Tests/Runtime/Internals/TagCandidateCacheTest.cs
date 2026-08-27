@@ -121,25 +121,29 @@ namespace Ukai.Internals
             Assert.That(spyBackend.FetchTagCandidatesAsyncCallCount, Is.EqualTo(2));
         }
 
-        [TestCase(true)]  // token already cancelled before the call
-        [TestCase(false)] // backend throws mid-fetch
-        public async Task GetAsync_FetchIsCancelled_RethrowsOperationCanceledException(bool cancelTokenBeforeCall)
+        [Test]
+        public async Task GetAsync_TokenAlreadyCancelled_RethrowsOperationCanceledException()
         {
             var spyBackend = new SpyBackend();
             using var cts = new CancellationTokenSource();
-            if (cancelTokenBeforeCall)
-            {
-                cts.Cancel();
-            }
-            else
-            {
-                spyBackend.FetchTagCandidatesAsyncException = new OperationCanceledException();
-            }
+            cts.Cancel();
 
             var sut = new TagCandidateCache();
 
             var caught =
                 await AsyncAssert.CatchAsync<OperationCanceledException>(() => sut.GetAsync(spyBackend, cts.Token));
+
+            Assert.That(caught, Is.Not.Null);
+        }
+
+        [Test]
+        public async Task GetAsync_BackendThrowsOperationCanceledException_Rethrows()
+        {
+            var spyBackend = new SpyBackend
+                { FetchTagCandidatesAsyncException = new OperationCanceledException() };
+            var sut = new TagCandidateCache();
+
+            var caught = await AsyncAssert.CatchAsync<OperationCanceledException>(() => sut.GetAsync(spyBackend));
 
             Assert.That(caught, Is.Not.Null);
         }
@@ -194,9 +198,9 @@ namespace Ukai.Internals
             sut.Add(new[] { null, "", "   ", "regression", "regression" });
             var actual = await sut.GetAsync(spyBackend);
 
-            Assert.That(actual, Does.Not.Contain(null));
-            Assert.That(actual, Does.Not.Contain(""));
-            Assert.That(actual.Count(tag => tag == "regression"), Is.EqualTo(1));
+            Assert.That(actual, Does.Not.Contain(null), "null tag");
+            Assert.That(actual, Does.Not.Contain(""), "empty tag");
+            Assert.That(actual.Count(tag => tag == "regression"), Is.EqualTo(1), "duplicate tag count");
         }
 
         [Test]

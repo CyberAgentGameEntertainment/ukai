@@ -140,25 +140,29 @@ namespace Ukai.Internals
             Assert.That(spyBackend.FetchDeviceNameMapAsyncCallCount, Is.EqualTo(2));
         }
 
-        [TestCase(true)]  // token already cancelled before the call
-        [TestCase(false)] // backend throws mid-fetch
-        public async Task GetAsync_FetchIsCancelled_RethrowsOperationCanceledException(bool cancelTokenBeforeCall)
+        [Test]
+        public async Task GetAsync_TokenAlreadyCancelled_RethrowsOperationCanceledException()
         {
             var spyBackend = new SpyBackend();
             using var cts = new CancellationTokenSource();
-            if (cancelTokenBeforeCall)
-            {
-                cts.Cancel();
-            }
-            else
-            {
-                spyBackend.FetchDeviceNameMapAsyncException = new OperationCanceledException();
-            }
+            cts.Cancel();
 
             var sut = new DeviceNameMapCache();
 
             var caught =
                 await AsyncAssert.CatchAsync<OperationCanceledException>(() => sut.GetAsync(spyBackend, cts.Token));
+
+            Assert.That(caught, Is.Not.Null);
+        }
+
+        [Test]
+        public async Task GetAsync_BackendThrowsOperationCanceledException_Rethrows()
+        {
+            var spyBackend = new SpyBackend
+                { FetchDeviceNameMapAsyncException = new OperationCanceledException() };
+            var sut = new DeviceNameMapCache();
+
+            var caught = await AsyncAssert.CatchAsync<OperationCanceledException>(() => sut.GetAsync(spyBackend));
 
             Assert.That(caught, Is.Not.Null);
         }

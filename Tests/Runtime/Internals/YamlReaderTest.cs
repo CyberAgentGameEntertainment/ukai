@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System;
 using System.IO;
 using System.Text;
 using NUnit.Framework;
@@ -152,17 +153,17 @@ namespace Ukai.Internals
             var actions = sut.ReadForwardQueue.ToArray();
             var dragStart = (DragAction)actions[2];
             Assume.That(dragStart.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(dragStart.Invalid, Is.False);
-            Assert.That(dragStart.EndPosition, Is.EqualTo(new Vector2(529, 400)));
-            Assert.That(dragStart.Notes, Is.EqualTo("drag end notes"));
-            Assert.That(dragStart.Duration, Is.EqualTo(1.0f));
+            Assert.That(dragStart.Invalid, Is.False, "dragStart.Invalid");
+            Assert.That(dragStart.EndPosition, Is.EqualTo(new Vector2(529, 400)), "dragStart.EndPosition");
+            Assert.That(dragStart.Notes, Is.EqualTo("drag end notes"), "dragStart.Notes");
+            Assert.That(dragStart.Duration, Is.EqualTo(1.0f), "dragStart.Duration");
 
             var dragStart2 = (DragAction)actions[3];
             Assume.That(dragStart2.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(dragStart2.Invalid, Is.False);
-            Assert.That(dragStart2.EndPosition, Is.EqualTo(new Vector2(300, 200)));
-            Assert.That(dragStart2.Notes, Is.EqualTo("click end notes"));
-            Assert.That(dragStart2.Duration, Is.EqualTo(2.0f));
+            Assert.That(dragStart2.Invalid, Is.False, "dragStart2.Invalid");
+            Assert.That(dragStart2.EndPosition, Is.EqualTo(new Vector2(300, 200)), "dragStart2.EndPosition");
+            Assert.That(dragStart2.Notes, Is.EqualTo("click end notes"), "dragStart2.Notes");
+            Assert.That(dragStart2.Duration, Is.EqualTo(2.0f), "dragStart2.Duration");
         }
 
         // TODO: update for VYaml in Step 3 — YAML fixture format changes with VYaml
@@ -299,7 +300,7 @@ screenshot:
         [Test]
         public void Constructor_EmptyBytes_ConsumesZeroDocuments()
         {
-            var bytes = new byte[0];
+            var bytes = Array.Empty<byte>();
             var options = CreateDefaultOptions();
 
             using var sut = new YamlReader(bytes, options, queueSize: 10);

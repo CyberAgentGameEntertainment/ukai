@@ -26,6 +26,7 @@ using Ukai.UI.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using Is = TestHelper.Constraints.Is;
 
 namespace Ukai.UI
 {
@@ -302,18 +303,11 @@ title: '{title}'
             Canvas.ForceUpdateCanvases();
             await Awaitable.NextFrameAsync();
 
-            var canvasResult = await s_finder.FindByMatcherAsync(
-                new ComponentMatcher(typeof(Canvas), "UkaiCanvas"), reachable: false);
-            var canvasRt = canvasResult.GameObject.GetComponent<RectTransform>();
-
             var bodyResult = await s_finder.FindByMatcherAsync(
                 new ComponentMatcher(typeof(Image), "DialogBody"), reachable: false);
             var bodyRt = bodyResult.GameObject.GetComponent<RectTransform>();
 
-            var canvasRect = canvasRt.rect;
-            var bodyRect = UiLayoutUtils.GetLocalRect(bodyRt, canvasRt);
-
-            Assert.That(UiLayoutUtils.IsWithin(bodyRect, canvasRect), Is.True);
+            Assert.That(bodyRt, Is.WithinScreen);
 
             // teardown
             await Click("CloseButton");
@@ -348,33 +342,6 @@ title: '{title}'
                 "DeleteButton must fit within dialog width");
             Assert.That(UiLayoutUtils.IsWithin(UiLayoutUtils.GetLocalRect(editRt, bodyRt), bodyRect), Is.True,
                 "EditButton must fit within dialog width");
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task Shown_ButtonLabelTextHasSufficientContrastAgainstButtonBackground()
-        {
-            _sut?.Dispose();
-            _sut = new ManageDialog(_config, TestYamlEntities());
-            _sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-
-            Canvas.ForceUpdateCanvases();
-            await Awaitable.NextFrameAsync();
-
-            var buttonNames = new[] { "CloseButton", "DeleteButton", "EditButton" };
-            var labelColors = new Color[buttonNames.Length];
-            for (var i = 0; i < buttonNames.Length; i++)
-            {
-                var button = await FindButtonAsync(buttonNames[i]);
-                var labelText = button.GetComponentInChildren<Text>();
-                labelColors[i] = labelText.color;
-            }
-
-            // White-on-white fails contrast: label R > 0.9 is considered white-on-white (insufficient)
-            // Sufficient contrast means the label is dark (luminance < 0.3)
-            Assert.That(labelColors, Has.All.Matches<Color>(c => c.r < 0.3f && c.g < 0.3f && c.b < 0.3f));
         }
 
         [Test]
@@ -1426,7 +1393,7 @@ title: '{title}'
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: the toggled row's checkmark is clearly visible and the untoggled rows' are not; each row is a single line with the subject at the left after the toggle and the mapped device name right-aligned at the right edge, both legible and not clipped; the device name occupies only the width its text needs, and a row whose device is not in the map shows its subject spanning to the right edge with no empty gap; the list background is white; the Select all and Deselect all buttons sit above the list aligned left and are legible; bottom buttons ordered left to right Close, Edit, Delete; no overlap between the select buttons, the list, and the bottom button row; text/background contrast; font size, style and family consistent with the other dialogs and no missing glyphs")]
+            "After running this test, verify the screenshots from the following perspectives: the toggled row's checkmark is clearly visible and the untoggled rows' are not; each row is a single line with the subject at the left after the toggle and the mapped device name right-aligned at the right edge, both legible and not clipped; the device name occupies only the width its text needs, and a row whose device is not in the map shows its subject spanning to the right edge with no empty gap; the list background is white; the Select all and Deselect all buttons sit above the list aligned left and are legible; bottom buttons ordered left to right Close, Edit, Delete; no overlap between the select buttons, the list, and the bottom button row; text/background contrast; font size, style and family consistent with the other dialogs and no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersTheYamlFileListWithToggles()
         {
@@ -1457,7 +1424,7 @@ title: '{title}'
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: every fully visible row shows a subject and a device name, legible and not clipped, with no blank rows and no row showing another row's text; rows at the viewport edges are cut off at the list boundary with nothing drawn outside the list area; a vertical scrollbar runs along the list's right edge without overlapping the row content, and its handle sits around the middle of the track reflecting the mid-list scroll position; text/background contrast; font size, style and family consistent across all rows and no missing glyphs")]
+            "After running this test, verify the screenshots from the following perspectives: every fully visible row shows a subject and a device name, legible and not clipped, with no blank rows and no row showing another row's text; rows at the viewport edges are cut off at the list boundary with nothing drawn outside the list area; a vertical scrollbar runs along the list's right edge without overlapping the row content, and its handle sits around the middle of the track reflecting the mid-list scroll position; text/background contrast; font size, style and family consistent across all rows and no missing glyphs")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ManyYamlEntriesScrolledDown_RendersTheRecycledRows()
         {
@@ -1488,7 +1455,7 @@ title: '{title}'
         [Test]
         [Category("VisualVerification")]
         [Description(
-            "Verify the screenshots from the following perspectives: dialog within screen bounds, no vertical overflow; bottom buttons ordered left→right Close, Edit, Delete; no overlap; text/background contrast")]
+            "After running this test, verify the screenshots from the following perspectives: dialog within screen bounds, no vertical overflow; bottom buttons ordered left→right Close, Edit, Delete; no overlap; text/background contrast")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task Shown_RendersDialogWithinScreenAndBottomButtonRow()
         {

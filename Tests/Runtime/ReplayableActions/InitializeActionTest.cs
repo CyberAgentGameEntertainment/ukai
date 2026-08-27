@@ -13,6 +13,7 @@ using UnityEngine.TestTools;
 
 namespace Ukai.ReplayableActions
 {
+    [TestFixture]
     public class InitializeActionTest
     {
         [Test]
@@ -35,8 +36,6 @@ namespace Ukai.ReplayableActions
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.StopCaptureAsync();
-
-            await Awaitable.WaitForSecondsAsync(0.2f);
 
             // Deserialize
             ReplayController.DisposeInstance();
