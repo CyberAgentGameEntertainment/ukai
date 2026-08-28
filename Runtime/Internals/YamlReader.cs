@@ -20,7 +20,7 @@ namespace Ukai.Internals
         private readonly YamlSerializerOptions _options;
         private readonly int _queueSize;
         private readonly byte[] _bytes;
-        private readonly IReadOnlyList<(int Offset, int Length)> _documents;
+        private readonly List<(int Offset, int Length)> _documents;
         private int _documentIndex;
 
         private uint _sequence;

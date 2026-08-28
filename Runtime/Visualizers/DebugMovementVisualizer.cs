@@ -18,6 +18,8 @@ namespace Ukai.Visualizers
     public class DebugMovementVisualizer : IMovementVisualizer
     {
         private GameObject? _visualizeObjectsRoot;
+        private static readonly NavMeshPath s_pathBuffer = new();
+        private static Vector3[] s_cornerBuffer = new Vector3[64];
 
         /// <inheritdoc/>
         public void VisualizeDestinationAndPath(NavMeshAgent navMeshAgent)
@@ -33,7 +35,20 @@ namespace Ukai.Visualizers
             lineRenderer.transform.SetParent(cone.transform);
             lineRenderer.startColor = lineRenderer.endColor = new Color(1.0f, 0.5f, 0f); // たぶんmaterialがないと無効
             lineRenderer.startWidth = lineRenderer.endWidth = 0.1f;
-            lineRenderer.SetPositions(navMeshAgent.path.corners);
+
+            navMeshAgent.CalculatePath(navMeshAgent.destination, s_pathBuffer);
+            var cornerCount = s_pathBuffer.GetCornersNonAlloc(s_cornerBuffer);
+            while (cornerCount == s_cornerBuffer.Length)
+            {
+                s_cornerBuffer = new Vector3[s_cornerBuffer.Length * 2];
+                cornerCount = s_pathBuffer.GetCornersNonAlloc(s_cornerBuffer);
+            }
+
+            lineRenderer.positionCount = cornerCount;
+            for (var i = 0; i < cornerCount; i++)
+            {
+                lineRenderer.SetPosition(i, s_cornerBuffer[i]);
+            }
         }
 
         private Transform GetVisualizeObjectsRoot()
