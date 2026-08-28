@@ -10,6 +10,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Extensions;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -60,7 +61,7 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ReplayDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var dropdown in _dialogRoot.GetComponentsInChildren<Dropdown>())
+            foreach (var dropdown in ComponentSearchBuffer<Dropdown>.GetComponentsInChildren(_dialogRoot))
             {
                 switch (dropdown.name)
                 {
@@ -82,7 +83,7 @@ namespace Ukai.UI
                 }
             }
 
-            foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
+            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
             {
                 switch (inputField.name)
                 {
@@ -108,7 +109,7 @@ namespace Ukai.UI
                 }
             }
 
-            foreach (var toggle in _dialogRoot.GetComponentsInChildren<Toggle>())
+            foreach (var toggle in ComponentSearchBuffer<Toggle>.GetComponentsInChildren(_dialogRoot))
             {
                 switch (toggle.name)
                 {
@@ -143,7 +144,7 @@ namespace Ukai.UI
                 }
             }
 
-            foreach (var button in _dialogRoot.GetComponentsInChildren<Button>())
+            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
             {
                 switch (button.name)
                 {

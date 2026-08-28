@@ -47,14 +47,15 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/MetadataDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var text in _dialogRoot.GetComponentsInChildren<Text>(true))
+            foreach (var text in
+                     ComponentSearchBuffer<Text>.GetComponentsInChildren(_dialogRoot, includeInactive: true))
             {
                 if (text.name != "DialogTitle") continue;
                 _dialogTitleText = text;
                 break;
             }
 
-            foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
+            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
             {
                 switch (inputField.name)
                 {
@@ -72,7 +73,8 @@ namespace Ukai.UI
                 }
             }
 
-            foreach (var toggle in _dialogRoot.GetComponentsInChildren<Toggle>(true))
+            foreach (var toggle in ComponentSearchBuffer<Toggle>.GetComponentsInChildren(_dialogRoot,
+                         includeInactive: true))
             {
                 if (toggle.name == "Upload")
                 {
@@ -84,7 +86,7 @@ namespace Ukai.UI
                 }
             }
 
-            foreach (var button in _dialogRoot.GetComponentsInChildren<Button>())
+            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
             {
                 switch (button.name)
                 {

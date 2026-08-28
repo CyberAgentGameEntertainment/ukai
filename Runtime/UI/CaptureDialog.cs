@@ -7,6 +7,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -36,7 +37,7 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CaptureDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var inputField in _dialogRoot.GetComponentsInChildren<InputField>())
+            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
             {
                 switch (inputField.name)
                 {
@@ -51,7 +52,7 @@ namespace Ukai.UI
                 }
             }
 
-            foreach (var button in _dialogRoot.GetComponentsInChildren<Button>())
+            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
             {
                 switch (button.name)
                 {

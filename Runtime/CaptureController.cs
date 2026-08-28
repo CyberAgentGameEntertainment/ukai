@@ -70,10 +70,7 @@ namespace Ukai
         /// <param name="callbacks"></param>
         public void UnregisterStartCallbacks(ICaptureStartCallbacks callbacks)
         {
-            if (_captureStartCallbacks.Contains(callbacks))
-            {
-                _captureStartCallbacks.Remove(callbacks);
-            }
+            _captureStartCallbacks.Remove(callbacks);
         }
 
         /// <summary>
@@ -102,10 +99,7 @@ namespace Ukai
         /// <param name="callbacks"></param>
         public void UnregisterStopCallbacks(ICaptureStopCallbacks callbacks)
         {
-            if (_captureStopCallbacks.Contains(callbacks))
-            {
-                _captureStopCallbacks.Remove(callbacks);
-            }
+            _captureStopCallbacks.Remove(callbacks);
         }
 
         /// <summary>
