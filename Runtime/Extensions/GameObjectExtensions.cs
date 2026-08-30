@@ -56,6 +56,7 @@ namespace Ukai.Extensions
             var buffer = ListPool<T>.Get();
             try
             {
+                buffer.Clear(); // ListPool returns cleared lists today, but GetComponentsInChildren appends since Unity 6000.5
                 gameObject.GetComponentsInChildren(includeInactive, buffer);
                 foreach (var candidate in buffer)
                 {

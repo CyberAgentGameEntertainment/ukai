@@ -14,7 +14,12 @@ namespace Ukai.Components
     /// Rabbit is a helper class that uses <see cref="NavMeshAgent"/> to move to a specified position.
     /// </summary>
     [AddComponentMenu("/")] // Hide from "Add Component" picker
+    // THP3002 (use base class name as suffix) does not fit: "Rabbit" is the established pacing-rabbit
+    // domain name in this public API; deriving NavMeshMovementReplayer is an implementation detail to
+    // reuse MoveToAsync, and a suffix rename would be a breaking change that hides the metaphor.
+#pragma warning disable THP3002
     public class Rabbit : NavMeshMovementReplayer
+#pragma warning restore THP3002
     {
         private NavMeshAgent? _navMeshAgent;
 
