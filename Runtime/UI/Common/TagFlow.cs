@@ -162,13 +162,11 @@ namespace Ukai.UI.Common
         }
 
         /// <summary>
-        /// Locates "DialogBackground"/"DialogBody"/"TagFlow" under <paramref name="dialogRoot"/> (the
-        /// name-scan convention this codebase's dialogs use) and builds a <see cref="TagFlow"/> wired to
-        /// a <see cref="DialogBodyResizer"/> that grows the dialog on height changes -- the host does
-        /// not need to keep the resizer itself, since the returned <see cref="TagFlow"/>'s
-        /// <see cref="HeightChanged"/> delegate already holds the only reference it needs. Call after
-        /// the host dialog's own name-scan loops -- this instantiates the "AddTagButton" child, which a
-        /// <c>Button</c> scan snapshot taken afterward would otherwise misreport as unknown.
+        /// Locates "DialogBackground"/"DialogBody"/"TagFlow" under <paramref name="dialogRoot"/> and
+        /// builds a <see cref="TagFlow"/> wired to a <see cref="DialogBodyResizer"/> that grows the
+        /// dialog on height changes -- the host does not need to keep the resizer itself, since the
+        /// returned <see cref="TagFlow"/>'s <see cref="HeightChanged"/> delegate already holds the only
+        /// reference it needs.
         /// </summary>
         internal static TagFlow AttachTo(GameObject dialogRoot)
         {

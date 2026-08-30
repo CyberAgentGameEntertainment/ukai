@@ -6,11 +6,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Ukai.Extensions;
-using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -32,26 +29,25 @@ namespace Ukai.UI
         private const string PlayerPrefsKeyVerboseLog = PlayerPrefsKeyPrefix + "verbose-log";
         private const string PlayerPrefsKeyVisualiser = PlayerPrefsKeyPrefix + "visualiser";
         private readonly GameObject _dialogRoot;
-        private readonly Dropdown? _sourceDropdown;
-        private readonly Dropdown _yamlFileDropdown = null!;
-        private readonly Dropdown _delayModeDropdown = null!;
-        private readonly InputField _finderTimeoutInputField = null!;
-        private readonly Toggle _fastReplayToggle = null!;
-        private readonly InputField _fastReplayPercentInputField = null!;
-        private readonly InputField _fastReplayTimeScaleInputField = null!;
+        private readonly Dropdown _sourceDropdown;
+        private readonly Dropdown _yamlFileDropdown;
+        private readonly Dropdown _delayModeDropdown;
+        private readonly InputField _finderTimeoutInputField;
+        private readonly Toggle _fastReplayToggle;
+        private readonly InputField _fastReplayPercentInputField;
+        private readonly InputField _fastReplayTimeScaleInputField;
         private readonly List<GameObject> _customProperties = new();
-        private readonly Toggle _logExceptionToggle = null!;
-        private readonly Toggle _verboseLogToggle = null!;
-        private readonly Toggle _visualiserToggle = null!;
-        private readonly Button _closeButton = null!;
-        private readonly Button _startButton = null!;
-        private readonly Button? _editMetadataButton;
+        private readonly Toggle _logExceptionToggle;
+        private readonly Toggle _verboseLogToggle;
+        private readonly Toggle _visualiserToggle;
+        private readonly Button _closeButton;
+        private readonly Button _startButton;
+        private readonly Button _editMetadataButton;
 
         private readonly Config _config;
         private readonly List<YamlEntity>? _testYamlEntities;
         private List<YamlEntity> _yamlEntities = null!;
 
-        [SuppressMessage("ReSharper", "CognitiveComplexity")]
         public ReplayDialog(Config config, List<YamlEntity>? testYamlEntities = null)
         {
             _config = config;
@@ -61,122 +57,52 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ReplayDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var dropdown in ComponentSearchBuffer<Dropdown>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (dropdown.name)
-                {
-                    case "YamlFile":
-                        _yamlFileDropdown = dropdown;
-                        break;
-                    case "DelayMode":
-                        var delayMode = PlayerPrefs.GetInt(PlayerPrefsKeyDelayMode, (int)_config.DelayMode);
-                        _delayModeDropdown = dropdown;
-                        _delayModeDropdown.value = delayMode;
-                        break;
-                    case "Source":
-                        _sourceDropdown = dropdown;
-                        _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileDropdown());
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Dropdown: {dropdown.name}");
-                        break;
-                }
-            }
+            var view = _dialogRoot.GetComponent<ReplayDialogView>();
 
-            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (inputField.name)
-                {
-                    case "FinderTimeout":
-                        var timeout = PlayerPrefs.GetInt(PlayerPrefsKeyTimeout, (int)_config.TimeoutSeconds);
-                        _finderTimeoutInputField = inputField;
-                        _finderTimeoutInputField.text = timeout.ToString();
-                        break;
-                    case "FastReplayPercent":
-                        var percent = PlayerPrefs.GetInt(PlayerPrefsKeyFastReplayPercent, _config.FastReplayPercent);
-                        _fastReplayPercentInputField = inputField;
-                        _fastReplayPercentInputField.text = percent.ToString();
-                        break;
-                    case "FastReplayTimeScale":
-                        var timescale =
-                            PlayerPrefs.GetInt(PlayerPrefsKeyFastReplayTimeScale, _config.FastReplayTimeScale);
-                        _fastReplayTimeScaleInputField = inputField;
-                        _fastReplayTimeScaleInputField.text = timescale.ToString();
-                        break;
-                    default:
-                        Debug.LogError($"Unknown InputField: {inputField.name}");
-                        break;
-                }
-            }
+            _yamlFileDropdown = view.YamlFileDropdown;
+            _delayModeDropdown = view.DelayModeDropdown;
+            _delayModeDropdown.value = PlayerPrefs.GetInt(PlayerPrefsKeyDelayMode, (int)_config.DelayMode);
+            _sourceDropdown = view.SourceDropdown;
+            _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileDropdown());
 
-            foreach (var toggle in ComponentSearchBuffer<Toggle>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (toggle.name)
-                {
-                    case "FastReplayEnabled":
-                        var fastReplayDefault = _config.FastReplay ? 1 : 0;
-                        var fastReplay = PlayerPrefs.GetInt(PlayerPrefsKeyFastReplay, fastReplayDefault) != 0;
-                        _fastReplayToggle = toggle;
-                        _fastReplayToggle.isOn = fastReplay;
-                        break;
-                    case "LogException":
-                        var logExceptionDefault = _config.LogException ? 1 : 0;
-                        var logException =
-                            PlayerPrefs.GetInt(PlayerPrefsKeyLogException, logExceptionDefault) != 0;
-                        _logExceptionToggle = toggle;
-                        _logExceptionToggle.isOn = logException;
-                        break;
-                    case "VerboseLog":
-                        var verboseDefault = _config.Verbose ? 1 : 0;
-                        var verboseLog = PlayerPrefs.GetInt(PlayerPrefsKeyVerboseLog, verboseDefault) != 0;
-                        _verboseLogToggle = toggle;
-                        _verboseLogToggle.isOn = verboseLog;
-                        break;
-                    case "Visualiser":
-                        var visualiserDefault = _config.Visualiser ? 1 : 0;
-                        var visualiser = PlayerPrefs.GetInt(PlayerPrefsKeyVisualiser, visualiserDefault) != 0;
-                        _visualiserToggle = toggle;
-                        _visualiserToggle.isOn = visualiser;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Toggle: {toggle.name}");
-                        break;
-                }
-            }
+            _finderTimeoutInputField = view.FinderTimeoutInputField;
+            _finderTimeoutInputField.text =
+                PlayerPrefs.GetInt(PlayerPrefsKeyTimeout, (int)_config.TimeoutSeconds).ToString();
+            _fastReplayPercentInputField = view.FastReplayPercentInputField;
+            _fastReplayPercentInputField.text =
+                PlayerPrefs.GetInt(PlayerPrefsKeyFastReplayPercent, _config.FastReplayPercent).ToString();
+            _fastReplayTimeScaleInputField = view.FastReplayTimeScaleInputField;
+            _fastReplayTimeScaleInputField.text =
+                PlayerPrefs.GetInt(PlayerPrefsKeyFastReplayTimeScale, _config.FastReplayTimeScale).ToString();
 
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "CloseButton":
-                        _closeButton = button;
-                        break;
-                    case "StartButton":
-                        _startButton = button;
-                        break;
-                    case "EditMetadataButton":
-                        _editMetadataButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
+            _fastReplayToggle = view.FastReplayEnabledToggle;
+            _fastReplayToggle.isOn = PlayerPrefs.GetInt(PlayerPrefsKeyFastReplay, _config.FastReplay ? 1 : 0) != 0;
+            _logExceptionToggle = view.LogExceptionToggle;
+            _logExceptionToggle.isOn =
+                PlayerPrefs.GetInt(PlayerPrefsKeyLogException, _config.LogException ? 1 : 0) != 0;
+            _verboseLogToggle = view.VerboseLogToggle;
+            _verboseLogToggle.isOn = PlayerPrefs.GetInt(PlayerPrefsKeyVerboseLog, _config.Verbose ? 1 : 0) != 0;
+            _visualiserToggle = view.VisualiserToggle;
+            _visualiserToggle.isOn = PlayerPrefs.GetInt(PlayerPrefsKeyVisualiser, _config.Visualiser ? 1 : 0) != 0;
 
-            CreateCustomPropertyComponents();
+            _closeButton = view.CloseButton;
+            _startButton = view.StartButton;
+            _editMetadataButton = view.EditMetadataButton;
+
+            CreateCustomPropertyComponents(view);
 
             DrawYamlFileDropdown();
         }
 
-        private void CreateCustomPropertyComponents()
+        private void CreateCustomPropertyComponents(ReplayDialogView view)
         {
             if (_config.CustomProperties.Count == 0)
             {
                 return;
             }
 
-            var replayTab = _dialogRoot.GetComponentInChildrenByName<VerticalLayoutGroup>("ReplayTab");
-            var parent = replayTab.GetComponentInChildrenByName<VerticalLayoutGroup>("CustomProperties");
+            var replayTab = view.ReplayTabLayout;
+            var parent = view.CustomPropertiesLayout;
             var height = 0f;
 
             foreach (var label in _config.CustomProperties.Keys)
@@ -209,8 +135,7 @@ namespace Ukai.UI
             var replayTabSize = replayTabRect.sizeDelta;
             replayTabRect.sizeDelta = new Vector2(replayTabSize.x, replayTabSize.y + height);
 
-            var dialogBody = _dialogRoot.GetComponentInChildrenByName<VerticalLayoutGroup>("DialogBody");
-            var dialogBodyRect = dialogBody.GetComponent<RectTransform>();
+            var dialogBodyRect = view.DialogBodyLayout.GetComponent<RectTransform>();
             var dialogBodySize = dialogBodyRect.sizeDelta;
             dialogBodyRect.sizeDelta = new Vector2(dialogBodySize.x, dialogBodySize.y + height);
         }
@@ -283,15 +208,12 @@ namespace Ukai.UI
                 completionSource.TrySetResult(ReplayDialogResult.Start);
             });
 
-            if (_editMetadataButton != null)
+            _editMetadataButton.onClick.RemoveAllListeners();
+            _editMetadataButton.onClick.AddListener(() =>
             {
-                _editMetadataButton.onClick.RemoveAllListeners();
-                _editMetadataButton.onClick.AddListener(() =>
-                {
-                    ApplySettingsToConfig();
-                    completionSource.TrySetResult(ReplayDialogResult.EditMetadata);
-                });
-            }
+                ApplySettingsToConfig();
+                completionSource.TrySetResult(ReplayDialogResult.EditMetadata);
+            });
 
             _closeButton.onClick.RemoveAllListeners();
             _closeButton.onClick.AddListener(() =>

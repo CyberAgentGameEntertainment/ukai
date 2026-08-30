@@ -24,13 +24,11 @@ namespace Ukai.UI
     internal sealed class ManageDialog : IDisposable
     {
         private readonly GameObject _dialogRoot;
-        private readonly Dropdown? _sourceDropdown;
+        private readonly Dropdown _sourceDropdown;
         private readonly ListView _yamlFileListView;
-        private readonly Button _selectAllButton = null!;
-        private readonly Button _deselectAllButton = null!;
-        private readonly Button _editButton = null!;
-        private readonly Button _deleteButton = null!;
-        private readonly Button _closeButton = null!;
+        private readonly Button _editButton;
+        private readonly Button _deleteButton;
+        private readonly Button _closeButton;
 
         private readonly Config _config;
         private readonly List<YamlEntity>? _testYamlEntities;
@@ -48,49 +46,17 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ManageDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var dropdown in ComponentSearchBuffer<Dropdown>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (dropdown.name)
-                {
-                    case "Source":
-                        _sourceDropdown = dropdown;
-                        _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileList());
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Dropdown: {dropdown.name}");
-                        break;
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "SelectAllButton":
-                        _selectAllButton = button;
-                        break;
-                    case "DeselectAllButton":
-                        _deselectAllButton = button;
-                        break;
-                    case "EditButton":
-                        _editButton = button;
-                        break;
-                    case "DeleteButton":
-                        _deleteButton = button;
-                        break;
-                    case "CloseButton":
-                        _closeButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
+            var view = _dialogRoot.GetComponent<ManageDialogView>();
+            _sourceDropdown = view.SourceDropdown;
+            _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileList());
+            _editButton = view.EditButton;
+            _deleteButton = view.DeleteButton;
+            _closeButton = view.CloseButton;
 
             _yamlFileListView = ListView.AttachTo(_dialogRoot, "YamlFileScroll");
             _yamlFileListView.CheckedChanged = RefreshActionButtons;
-            _selectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(true));
-            _deselectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(false));
+            view.SelectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(true));
+            view.DeselectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(false));
         }
 
         public void Dispose()

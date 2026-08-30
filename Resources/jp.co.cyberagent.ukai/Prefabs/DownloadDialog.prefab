@@ -590,6 +590,7 @@ GameObject:
   - component: {fileID: 4993592864735076391}
   - component: {fileID: 2013485749901488235}
   - component: {fileID: 48840873351542825}
+  - component: {fileID: 3415355922101103550}
   m_Layer: 5
   m_Name: DownloadDialog
   m_TagString: Untagged
@@ -655,6 +656,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3415355922101103550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3886383221249371222}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e4e23c5ffd9e427987dc022231e67d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Ukai::Ukai.UI.DownloadDialogView
+  <QueryInputField>k__BackingField: {fileID: 291215751562759971}
+  <ConditionsButton>k__BackingField: {fileID: 7624217093866968602}
+  <SearchButton>k__BackingField: {fileID: 7562569245237578931}
+  <DownloadButton>k__BackingField: {fileID: 5567670217197159002}
+  <CloseButton>k__BackingField: {fileID: 9044648309647419590}
+  <SelectAllButton>k__BackingField: {fileID: 4841155456220859206}
+  <DeselectAllButton>k__BackingField: {fileID: 6221383919624515147}
 --- !u!1 &4066778121416675098
 GameObject:
   m_ObjectHideFlags: 0

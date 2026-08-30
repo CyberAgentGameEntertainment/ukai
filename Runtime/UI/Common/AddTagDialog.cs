@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Ukai.Extensions;
 using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
@@ -27,9 +26,9 @@ namespace Ukai.UI.Common
     {
         private readonly GameObject _dialogRoot;
         private readonly GameObject _candidateCellPrefab;
-        private readonly InputField _tagNameInputField = null!;
-        private readonly Button _cancelButton = null!;
-        private readonly Button _addButton = null!;
+        private readonly InputField _tagNameInputField;
+        private readonly Button _cancelButton;
+        private readonly Button _addButton;
         private readonly ScrollRect _candidateScroll;
         private readonly RectTransform _candidateContent;
 
@@ -47,37 +46,12 @@ namespace Ukai.UI.Common
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
             _candidateCellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagCandidateCell");
 
-            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (inputField.name)
-                {
-                    case "TagName":
-                        _tagNameInputField = inputField;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown InputField: {inputField.name}");
-                        break;
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "CancelButton":
-                        _cancelButton = button;
-                        break;
-                    case "AddButton":
-                        _addButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
-
-            _candidateScroll = _dialogRoot.GetComponentInChildrenByName<ScrollRect>("CandidateScroll");
-            _candidateContent = _dialogRoot.GetComponentInChildrenByName<RectTransform>("CandidateContent");
+            var view = _dialogRoot.GetComponent<AddTagDialogView>();
+            _tagNameInputField = view.TagNameInputField;
+            _cancelButton = view.CancelButton;
+            _addButton = view.AddButton;
+            _candidateScroll = view.CandidateScroll;
+            _candidateContent = view.CandidateContent;
         }
 
         /// <summary>

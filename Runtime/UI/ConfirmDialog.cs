@@ -7,7 +7,6 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -20,9 +19,9 @@ namespace Ukai.UI
     internal sealed class ConfirmDialog : IDisposable
     {
         private readonly GameObject _dialogRoot;
-        private readonly Text? _messageText;
-        private readonly Button _confirmButton = null!;
-        private readonly Button _dismissButton = null!;
+        private readonly Text _messageText;
+        private readonly Button _confirmButton;
+        private readonly Button _dismissButton;
 
         public ConfirmDialog(Config config)
         {
@@ -30,29 +29,10 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ConfirmDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var text in ComponentSearchBuffer<Text>.GetComponentsInChildren(_dialogRoot))
-            {
-                if (text.name == "Message")
-                {
-                    _messageText = text;
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "ConfirmButton":
-                        _confirmButton = button;
-                        break;
-                    case "DismissButton":
-                        _dismissButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
+            var view = _dialogRoot.GetComponent<ConfirmDialogView>();
+            _messageText = view.MessageText;
+            _confirmButton = view.ConfirmButton;
+            _dismissButton = view.DismissButton;
         }
 
         public void Dispose()
@@ -63,10 +43,7 @@ namespace Ukai.UI
 
         public async UniTask<bool> ShowDialogAsync(string message, CancellationToken cancellationToken = default)
         {
-            if (_messageText != null)
-            {
-                _messageText.text = message;
-            }
+            _messageText.text = message;
 
             var completionSource = new UniTaskCompletionSource<bool>();
 

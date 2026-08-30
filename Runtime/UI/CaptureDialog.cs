@@ -7,7 +7,6 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -23,9 +22,9 @@ namespace Ukai.UI
         private const string PlayerPrefsKeyScreenshotScale = PlayerPrefsKeyPrefix + "screenshot-scale-percent";
 
         private readonly GameObject _dialogRoot;
-        private readonly InputField _screenshotScaleInputField = null!;
-        private readonly Button _closeButton = null!;
-        private readonly Button _startButton = null!;
+        private readonly InputField _screenshotScaleInputField;
+        private readonly Button _closeButton;
+        private readonly Button _startButton;
 
         private readonly Config _config;
 
@@ -37,36 +36,12 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CaptureDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (inputField.name)
-                {
-                    case "ScreenshotScale":
-                        var scale = PlayerPrefs.GetInt(PlayerPrefsKeyScreenshotScale, _config.ScreenshotScalePercent);
-                        _screenshotScaleInputField = inputField;
-                        _screenshotScaleInputField.text = scale.ToString();
-                        break;
-                    default:
-                        Debug.LogError($"Unknown InputField: {inputField.name}");
-                        break;
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "CloseButton":
-                        _closeButton = button;
-                        break;
-                    case "StartButton":
-                        _startButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
+            var view = _dialogRoot.GetComponent<CaptureDialogView>();
+            _screenshotScaleInputField = view.ScreenshotScaleInputField;
+            _screenshotScaleInputField.text =
+                PlayerPrefs.GetInt(PlayerPrefsKeyScreenshotScale, _config.ScreenshotScalePercent).ToString();
+            _closeButton = view.CloseButton;
+            _startButton = view.StartButton;
         }
 
         public void Dispose()
