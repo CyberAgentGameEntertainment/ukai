@@ -29,13 +29,13 @@ namespace Ukai.UI
     internal sealed class DownloadDialog : IDisposable
     {
         private readonly GameObject _dialogRoot;
-        private readonly InputField _queryInputField = null!;
-        private readonly Button _conditionsButton = null!;
-        private readonly Button _searchButton = null!;
-        private readonly Button _downloadButton = null!;
-        private readonly Button _closeButton = null!;
-        private readonly Button _selectAllButton = null!;
-        private readonly Button _deselectAllButton = null!;
+        private readonly InputField _queryInputField;
+        private readonly Button _conditionsButton;
+        private readonly Button _searchButton;
+        private readonly Button _downloadButton;
+        private readonly Button _closeButton;
+        private readonly Button _selectAllButton;
+        private readonly Button _deselectAllButton;
         private readonly ListView _resultsListView;
 
         private readonly Config _config;
@@ -56,46 +56,14 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DownloadDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (inputField.name)
-                {
-                    case "Query":
-                        _queryInputField = inputField;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown InputField: {inputField.name}");
-                        break;
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "ConditionsButton":
-                        _conditionsButton = button;
-                        break;
-                    case "SearchButton":
-                        _searchButton = button;
-                        break;
-                    case "DownloadButton":
-                        _downloadButton = button;
-                        break;
-                    case "CloseButton":
-                        _closeButton = button;
-                        break;
-                    case "SelectAllButton":
-                        _selectAllButton = button;
-                        break;
-                    case "DeselectAllButton":
-                        _deselectAllButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
+            var view = _dialogRoot.GetComponent<DownloadDialogView>();
+            _queryInputField = view.QueryInputField;
+            _conditionsButton = view.ConditionsButton;
+            _searchButton = view.SearchButton;
+            _downloadButton = view.DownloadButton;
+            _closeButton = view.CloseButton;
+            _selectAllButton = view.SelectAllButton;
+            _deselectAllButton = view.DeselectAllButton;
 
             _resultsListView = ListView.AttachTo(_dialogRoot, "ResultsScroll");
             _resultsListView.CheckedChanged = RefreshButtons;

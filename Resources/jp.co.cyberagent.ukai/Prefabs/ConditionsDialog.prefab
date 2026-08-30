@@ -3358,6 +3358,7 @@ GameObject:
   - component: {fileID: 243040318149673856}
   - component: {fileID: 2189518008677411515}
   - component: {fileID: 4085074032212752741}
+  - component: {fileID: 5012094133419312858}
   m_Layer: 5
   m_Name: ConditionsDialog
   m_TagString: Untagged
@@ -3423,6 +3424,23 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5012094133419312858
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8654343320225386311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 570c1453df5254feb9cbe9906be58eb8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Ukai::Ukai.UI.ConditionsDialogView
+  <DeviceDropdown>k__BackingField: {fileID: 788862892881065911}
+  <FromDateInputField>k__BackingField: {fileID: 8179315370652883244}
+  <ToDateInputField>k__BackingField: {fileID: 5880839827616277624}
+  <OkButton>k__BackingField: {fileID: 6177419981735732957}
+  <CancelButton>k__BackingField: {fileID: 7036681784556538021}
 --- !u!1 &8863291497920076765
 GameObject:
   m_ObjectHideFlags: 0

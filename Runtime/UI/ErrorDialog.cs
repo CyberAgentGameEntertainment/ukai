@@ -7,7 +7,6 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -24,8 +23,8 @@ namespace Ukai.UI
     internal sealed class ErrorDialog : IDisposable
     {
         private readonly GameObject _dialogRoot;
-        private readonly Text? _messageText;
-        private readonly Button _okButton = null!;
+        private readonly Text _messageText;
+        private readonly Button _okButton;
 
         public ErrorDialog(Config config)
         {
@@ -33,26 +32,9 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ErrorDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var text in ComponentSearchBuffer<Text>.GetComponentsInChildren(_dialogRoot))
-            {
-                if (text.name == "Message")
-                {
-                    _messageText = text;
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "OkButton":
-                        _okButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
+            var view = _dialogRoot.GetComponent<ErrorDialogView>();
+            _messageText = view.MessageText;
+            _okButton = view.OkButton;
         }
 
         public void Dispose()
@@ -63,10 +45,7 @@ namespace Ukai.UI
 
         public async UniTask ShowDialogAsync(string message, CancellationToken cancellationToken = default)
         {
-            if (_messageText != null)
-            {
-                _messageText.text = message;
-            }
+            _messageText.text = message;
 
             var completionSource = new UniTaskCompletionSource();
 

@@ -161,6 +161,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6183900045729969442}
+  - component: {fileID: 3140201304858771893}
   m_Layer: 5
   m_Name: ErrorDialog
   m_TagString: Untagged
@@ -189,6 +190,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &3140201304858771893
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5202911723071825015}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a735c3e92fad24c57b051024e6b04c7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Ukai::Ukai.UI.ErrorDialogView
+  <MessageText>k__BackingField: {fileID: 4331816926441095668}
+  <OkButton>k__BackingField: {fileID: 9158170838235934893}
 --- !u!1 &5245112026371255194
 GameObject:
   m_ObjectHideFlags: 0

@@ -21,13 +21,13 @@ namespace Ukai.UI
     internal sealed class MetadataDialog : IDisposable
     {
         private readonly GameObject _dialogRoot;
-        private readonly InputField _titleInputField = null!;
-        private readonly InputField _descriptionInputField = null!;
-        private readonly Toggle? _uploadToggle;
-        private readonly Button _saveButton = null!;
-        private readonly Button? _saveAndReplayButton;
-        private readonly Button _cancelButton = null!;
-        private readonly Text? _dialogTitleText;
+        private readonly InputField _titleInputField;
+        private readonly InputField _descriptionInputField;
+        private readonly Toggle _uploadToggle;
+        private readonly Button _saveButton;
+        private readonly Button _saveAndReplayButton;
+        private readonly Button _cancelButton;
+        private readonly Text _dialogTitleText;
 
         private readonly Metadata _metadata;
         private readonly Config _config;
@@ -47,90 +47,30 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/MetadataDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var text in
-                     ComponentSearchBuffer<Text>.GetComponentsInChildren(_dialogRoot, includeInactive: true))
+            var view = _dialogRoot.GetComponent<MetadataDialogView>();
+            _dialogTitleText = view.DialogTitleText;
+            _titleInputField = view.TitleInputField;
+            _titleInputField.text = metadata.Title;
+            _descriptionInputField = view.DescriptionInputField;
+            _descriptionInputField.text = metadata.Description;
+            _uploadToggle = view.UploadToggle;
+            _saveButton = view.SaveButton;
+            _saveAndReplayButton = view.SaveAndReplayButton;
+            _cancelButton = view.CancelButton;
+
+            _saveAndReplayButton.gameObject.SetActive(_mode == MetadataDialogMode.New);
+            _dialogTitleText.text = HeaderTextFor(_mode);
+
+            var hasBackend = _config.Backend != null;
+            _uploadToggle.gameObject.SetActive(hasBackend);
+            if (hasBackend)
             {
-                if (text.name != "DialogTitle") continue;
-                _dialogTitleText = text;
-                break;
+                _uploadToggle.isOn = _metadata.Uploaded;
+                // Locked ON for already-uploaded data: edits must always sync back to the backend,
+                // otherwise the local copy would silently diverge from the uploaded one.
+                _uploadToggle.interactable = !_metadata.Uploaded;
             }
 
-            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (inputField.name)
-                {
-                    case "Title":
-                        _titleInputField = inputField;
-                        _titleInputField.text = metadata.Title;
-                        break;
-                    case "Description":
-                        _descriptionInputField = inputField;
-                        _descriptionInputField.text = metadata.Description;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown InputField: {inputField.name}");
-                        break;
-                }
-            }
-
-            foreach (var toggle in ComponentSearchBuffer<Toggle>.GetComponentsInChildren(_dialogRoot,
-                         includeInactive: true))
-            {
-                if (toggle.name == "Upload")
-                {
-                    _uploadToggle = toggle;
-                }
-                else
-                {
-                    Debug.LogError($"Unknown Toggle: {toggle.name}");
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "SaveButton":
-                        _saveButton = button;
-                        break;
-                    case "SaveAndReplayButton":
-                        _saveAndReplayButton = button;
-                        break;
-                    case "CancelButton":
-                        _cancelButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
-
-            if (_saveAndReplayButton != null)
-            {
-                _saveAndReplayButton.gameObject.SetActive(_mode == MetadataDialogMode.New);
-            }
-
-            if (_dialogTitleText != null)
-            {
-                _dialogTitleText.text = HeaderTextFor(_mode);
-            }
-
-            if (_uploadToggle != null)
-            {
-                var hasBackend = _config.Backend != null;
-                _uploadToggle.gameObject.SetActive(hasBackend);
-                if (hasBackend)
-                {
-                    _uploadToggle.isOn = _metadata.Uploaded;
-                    // Locked ON for already-uploaded data: edits must always sync back to the backend,
-                    // otherwise the local copy would silently diverge from the uploaded one.
-                    _uploadToggle.interactable = !_metadata.Uploaded;
-                }
-            }
-
-            // Built after the four name-scan loops above: TagFlow instantiates its own "AddTagButton"
-            // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
-            // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
             _tags = metadata.Tags != null ? new List<string>(metadata.Tags) : new List<string>();
             _tagFlow = TagFlow.AttachTo(_dialogRoot);
         }
@@ -163,15 +103,12 @@ namespace Ukai.UI
                 completionSource.TrySetResult(MetadataDialogResult.Save);
             });
 
-            if (_saveAndReplayButton != null)
+            _saveAndReplayButton.onClick.RemoveAllListeners();
+            _saveAndReplayButton.onClick.AddListener(() =>
             {
-                _saveAndReplayButton.onClick.RemoveAllListeners();
-                _saveAndReplayButton.onClick.AddListener(() =>
-                {
-                    DisableActionButtonsIfUploading();
-                    completionSource.TrySetResult(MetadataDialogResult.SaveAndReplay);
-                });
-            }
+                DisableActionButtonsIfUploading();
+                completionSource.TrySetResult(MetadataDialogResult.SaveAndReplay);
+            });
 
             _cancelButton.onClick.RemoveAllListeners();
             _cancelButton.onClick.AddListener(() =>
@@ -192,7 +129,7 @@ namespace Ukai.UI
                     _metadata.Tags = _tags.Count > 0 ? new List<string>(_tags) : null;
                     await SaveMetadataAsync(cancellationToken);
 
-                    if (_uploadToggle != null && _uploadToggle.isOn)
+                    if (_uploadToggle.isOn)
                     {
                         await HandleUploadAsync(cancellationToken);
                     }
@@ -239,7 +176,7 @@ namespace Ukai.UI
 
         private void DisableActionButtonsIfUploading()
         {
-            if (_uploadToggle != null && _uploadToggle.isOn)
+            if (_uploadToggle.isOn)
             {
                 SetActionButtonsInteractable(false);
             }
@@ -293,10 +230,7 @@ namespace Ukai.UI
         {
             _saveButton.interactable = interactable;
             _cancelButton.interactable = interactable;
-            if (_saveAndReplayButton != null)
-            {
-                _saveAndReplayButton.interactable = interactable;
-            }
+            _saveAndReplayButton.interactable = interactable;
 
             _tagFlow.SetInteractable(interactable);
         }

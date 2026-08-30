@@ -3656,6 +3656,7 @@ GameObject:
   - component: {fileID: 5321871376137500509}
   - component: {fileID: 3974007636954725204}
   - component: {fileID: 7927686596336798262}
+  - component: {fileID: 3782696274387385914}
   m_Layer: 5
   m_Name: ReplayDialog
   m_TagString: Untagged
@@ -3721,6 +3722,34 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3782696274387385914
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4462801523671380466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebd54ffce64ba4d1699495340405c5ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Ukai::Ukai.UI.ReplayDialogView
+  <SourceDropdown>k__BackingField: {fileID: 1444182096089847477}
+  <YamlFileDropdown>k__BackingField: {fileID: 3853742602073152722}
+  <DelayModeDropdown>k__BackingField: {fileID: 1681482314424784190}
+  <FinderTimeoutInputField>k__BackingField: {fileID: 2509576820036043911}
+  <FastReplayPercentInputField>k__BackingField: {fileID: 3530949104986748940}
+  <FastReplayTimeScaleInputField>k__BackingField: {fileID: 1527237753683376495}
+  <FastReplayEnabledToggle>k__BackingField: {fileID: 3140349248671337696}
+  <LogExceptionToggle>k__BackingField: {fileID: 1791879881755159876}
+  <VerboseLogToggle>k__BackingField: {fileID: 1677101072457534759}
+  <VisualiserToggle>k__BackingField: {fileID: 4588929475025580759}
+  <CloseButton>k__BackingField: {fileID: 4756879976058981512}
+  <StartButton>k__BackingField: {fileID: 9037270355567433081}
+  <EditMetadataButton>k__BackingField: {fileID: 6433486517725426794}
+  <ReplayTabLayout>k__BackingField: {fileID: 6436027238653908285}
+  <CustomPropertiesLayout>k__BackingField: {fileID: 4685253455788563986}
+  <DialogBodyLayout>k__BackingField: {fileID: 7278246935990694903}
 --- !u!1 &4565413334377471580
 GameObject:
   m_ObjectHideFlags: 0

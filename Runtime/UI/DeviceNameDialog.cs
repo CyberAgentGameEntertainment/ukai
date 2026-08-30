@@ -23,9 +23,9 @@ namespace Ukai.UI
     internal sealed class DeviceNameDialog : IDisposable
     {
         private readonly GameObject _dialogRoot;
-        private readonly InputField _deviceNameInputField = null!;
-        private readonly Button _saveButton = null!;
-        private readonly Button _cancelButton = null!;
+        private readonly InputField _deviceNameInputField;
+        private readonly Button _saveButton;
+        private readonly Button _cancelButton;
 
         private readonly Config _config;
         private readonly bool _hasBackend;
@@ -39,34 +39,10 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DeviceNameDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (inputField.name)
-                {
-                    case "DeviceName":
-                        _deviceNameInputField = inputField;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown InputField: {inputField.name}");
-                        break;
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "SaveButton":
-                        _saveButton = button;
-                        break;
-                    case "CancelButton":
-                        _cancelButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
+            var view = _dialogRoot.GetComponent<DeviceNameDialogView>();
+            _deviceNameInputField = view.DeviceNameInputField;
+            _saveButton = view.SaveButton;
+            _cancelButton = view.CancelButton;
 
             SetButtonsInteractable(true);
         }

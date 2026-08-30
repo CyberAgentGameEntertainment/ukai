@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using Ukai.UI;
 using Ukai.UI.Common;
@@ -131,6 +132,14 @@ namespace Ukai.Editor.UI
             return prefab;
         }
 
+        // DeclaredOnly: plain GetProperties() would also enumerate inherited MonoBehaviour
+        // properties (useGUILayout, enabled, ...), whose values cannot be UnityEngine.Object.
+        private static PropertyInfo[] GetViewProperties(string prefabName)
+        {
+            return s_viewTypes[prefabName].GetProperties(
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        }
+
         private static Component GetViewComponent(string prefabName)
         {
             Assume.That(LoadPrefab(prefabName).TryGetComponent(s_viewTypes[prefabName], out var view), Is.True);
@@ -170,7 +179,7 @@ namespace Ukai.Editor.UI
         {
             var view = GetViewComponent(prefabName);
 
-            var unassignedMembers = s_viewTypes[prefabName].GetProperties()
+            var unassignedMembers = GetViewProperties(prefabName)
                 .Where(property => (UnityEngine.Object?)property.GetValue(view) == null)
                 .Select(property => property.Name);
 
@@ -193,7 +202,7 @@ namespace Ukai.Editor.UI
 
             // Comparing whole dictionaries (member name -> target GameObject name) also catches a view
             // member that has no expected entry, which a per-member lookup would silently skip.
-            var actualTargetNames = s_viewTypes[prefabName].GetProperties().ToDictionary(
+            var actualTargetNames = GetViewProperties(prefabName).ToDictionary(
                 property => property.Name,
                 property => (property.GetValue(view) as Component)?.gameObject.name);
 

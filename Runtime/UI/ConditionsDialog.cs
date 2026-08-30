@@ -32,11 +32,11 @@ namespace Ukai.UI
         private static readonly Color InvalidDateColor = new(1f, 0.75f, 0.75f);
 
         private readonly GameObject _dialogRoot;
-        private readonly Dropdown _deviceDropdown = null!;
-        private readonly InputField _fromDateInputField = null!;
-        private readonly InputField _toDateInputField = null!;
-        private readonly Button _okButton = null!;
-        private readonly Button _cancelButton = null!;
+        private readonly Dropdown _deviceDropdown;
+        private readonly InputField _fromDateInputField;
+        private readonly InputField _toDateInputField;
+        private readonly Button _okButton;
+        private readonly Button _cancelButton;
         private readonly TagFlow _tagFlow;
         private readonly Color _dateFieldNormalColor;
 
@@ -51,50 +51,12 @@ namespace Ukai.UI
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ConditionsDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
-            foreach (var dropdown in ComponentSearchBuffer<Dropdown>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (dropdown.name)
-                {
-                    case "Device":
-                        _deviceDropdown = dropdown;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Dropdown: {dropdown.name}");
-                        break;
-                }
-            }
-
-            foreach (var inputField in ComponentSearchBuffer<InputField>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (inputField.name)
-                {
-                    case "FromDate":
-                        _fromDateInputField = inputField;
-                        break;
-                    case "ToDate":
-                        _toDateInputField = inputField;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown InputField: {inputField.name}");
-                        break;
-                }
-            }
-
-            foreach (var button in ComponentSearchBuffer<Button>.GetComponentsInChildren(_dialogRoot))
-            {
-                switch (button.name)
-                {
-                    case "OkButton":
-                        _okButton = button;
-                        break;
-                    case "CancelButton":
-                        _cancelButton = button;
-                        break;
-                    default:
-                        Debug.LogError($"Unknown Button: {button.name}");
-                        break;
-                }
-            }
+            var view = _dialogRoot.GetComponent<ConditionsDialogView>();
+            _deviceDropdown = view.DeviceDropdown;
+            _fromDateInputField = view.FromDateInputField;
+            _toDateInputField = view.ToDateInputField;
+            _okButton = view.OkButton;
+            _cancelButton = view.CancelButton;
 
             // Captured once from the prefab so OnDateTextChanged can restore it as a single stored color.
             _dateFieldNormalColor = _fromDateInputField.image!.color;
@@ -103,9 +65,6 @@ namespace Ukai.UI
             _fromDateInputField.onEndEdit.AddListener(_ => NormalizeDateField(_fromDateInputField));
             _toDateInputField.onEndEdit.AddListener(_ => NormalizeDateField(_toDateInputField));
 
-            // Built after the three name-scan loops above: TagFlow instantiates its own "AddTagButton"
-            // under this prefab's hierarchy, and building it earlier would make the Button scan loop's
-            // GetComponentsInChildren<Button>() snapshot pick it up as an "Unknown Button".
             _tagFlow = TagFlow.AttachTo(_dialogRoot);
         }
 
