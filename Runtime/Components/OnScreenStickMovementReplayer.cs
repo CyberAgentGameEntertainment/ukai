@@ -215,8 +215,12 @@ namespace Ukai.Components
 
             while (!cancellationToken.IsCancellationRequested)
             {
+                // THP4001 (do not use scaled time) does not fit: scaled time is deliberate so that
+                // stuck detection does not fire while the game is paused (timeScale 0), when the
+                // moving object legitimately stands still.
+#pragma warning disable THP4001
                 await UniTask.Delay(TimeSpan.FromSeconds(StuckDetectionInterval), cancellationToken: cancellationToken);
-                // Note: Not specifying ignoreTimeScale, so do not detect if timeScale is 0.
+#pragma warning restore THP4001
 
                 if (this == null || movingObject == null)
                 {

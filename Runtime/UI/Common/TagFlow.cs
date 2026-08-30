@@ -192,6 +192,7 @@ namespace Ukai.UI.Common
             var buttons = ListPool<Button>.Get();
             try
             {
+                buttons.Clear(); // ListPool returns cleared lists today, but GetComponentsInChildren appends since Unity 6000.5
                 _flowRoot.gameObject.GetComponentsInChildren(true, buttons);
                 foreach (var button in buttons)
                 {

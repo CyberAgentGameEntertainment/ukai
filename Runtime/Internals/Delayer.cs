@@ -137,6 +137,10 @@ namespace Ukai.Internals
                     break;
                 }
 
+                // THP4001 (do not use scaled time) does not fit: ignoreTimeScale: false is deliberate
+                // so that fast replay, which raises Time.timeScale, also shortens these waits; pause is
+                // handled by the Paused polling loop above, not by the delay itself.
+#pragma warning disable THP4001
                 if (timeDiff > 1f)
                 {
                     await UniTask.Delay(TimeSpan.FromSeconds(1D), ignoreTimeScale: false,
@@ -147,6 +151,7 @@ namespace Ukai.Internals
                     await UniTask.Delay(TimeSpan.FromSeconds(timeDiff), ignoreTimeScale: false,
                         cancellationToken: cancellationToken);
                 }
+#pragma warning restore THP4001
 
                 timeDiff -= 1f;
             }
