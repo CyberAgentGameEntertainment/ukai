@@ -27,7 +27,6 @@ namespace Ukai.UI
         private readonly Button _saveButton;
         private readonly Button _saveAndReplayButton;
         private readonly Button _cancelButton;
-        private readonly Text _dialogTitleText;
 
         private readonly Metadata _metadata;
         private readonly Config _config;
@@ -48,7 +47,6 @@ namespace Ukai.UI
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var view = _dialogRoot.GetComponent<MetadataDialogView>();
-            _dialogTitleText = view.DialogTitleText;
             _titleInputField = view.TitleInputField;
             _titleInputField.text = metadata.Title;
             _descriptionInputField = view.DescriptionInputField;
@@ -59,7 +57,7 @@ namespace Ukai.UI
             _cancelButton = view.CancelButton;
 
             _saveAndReplayButton.gameObject.SetActive(_mode == MetadataDialogMode.New);
-            _dialogTitleText.text = HeaderTextFor(_mode);
+            view.DialogTitleText.text = HeaderTextFor(_mode);
 
             var hasBackend = _config.Backend != null;
             _uploadToggle.gameObject.SetActive(hasBackend);

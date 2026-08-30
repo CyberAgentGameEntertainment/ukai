@@ -26,8 +26,6 @@ namespace Ukai.UI
         private readonly GameObject _dialogRoot;
         private readonly Dropdown _sourceDropdown;
         private readonly ListView _yamlFileListView;
-        private readonly Button _selectAllButton;
-        private readonly Button _deselectAllButton;
         private readonly Button _editButton;
         private readonly Button _deleteButton;
         private readonly Button _closeButton;
@@ -51,16 +49,14 @@ namespace Ukai.UI
             var view = _dialogRoot.GetComponent<ManageDialogView>();
             _sourceDropdown = view.SourceDropdown;
             _sourceDropdown.onValueChanged.AddListener(_ => DrawYamlFileList());
-            _selectAllButton = view.SelectAllButton;
-            _deselectAllButton = view.DeselectAllButton;
             _editButton = view.EditButton;
             _deleteButton = view.DeleteButton;
             _closeButton = view.CloseButton;
 
             _yamlFileListView = ListView.AttachTo(_dialogRoot, "YamlFileScroll");
             _yamlFileListView.CheckedChanged = RefreshActionButtons;
-            _selectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(true));
-            _deselectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(false));
+            view.SelectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(true));
+            view.DeselectAllButton.onClick.AddListener(() => _yamlFileListView.SetAllChecked(false));
         }
 
         public void Dispose()

@@ -7,7 +7,6 @@
 using System.Linq;
 using NUnit.Framework;
 using Ukai.Internals;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,9 +15,7 @@ namespace Ukai.Editor.UI
     [TestFixture]
     public class TagFlowPrefabConsistencyTest
     {
-        private static GameObject LoadPrefab(string name) =>
-            AssetDatabase.LoadAssetAtPath<GameObject>(
-                $"Packages/jp.co.cyberagent.ukai/Resources/jp.co.cyberagent.ukai/Prefabs/{name}.prefab");
+        private static GameObject LoadPrefab(string name) => PrefabAssets.Load(name);
 
         private static Transform FindTagFlow(GameObject hostPrefab) =>
             hostPrefab.GetComponentsInChildren<Transform>(true).First(t => t.name == "TagFlow");

@@ -7,7 +7,6 @@
 using System.Linq;
 using NUnit.Framework;
 using Ukai.UI.Common;
-using UnityEditor;
 using UnityEngine;
 
 namespace Ukai.Editor.UI.Common
@@ -15,9 +14,7 @@ namespace Ukai.Editor.UI.Common
     [TestFixture]
     public class ListViewPrefabConsistencyTest
     {
-        private static GameObject LoadListViewCellPrefab() =>
-            AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Packages/jp.co.cyberagent.ukai/Resources/jp.co.cyberagent.ukai/Prefabs/ListViewCell.prefab");
+        private static GameObject LoadListViewCellPrefab() => PrefabAssets.Load("ListViewCell");
 
         private static RectTransform FindLabel(GameObject cellPrefab, string labelName) =>
             (RectTransform)cellPrefab.GetComponentsInChildren<Transform>(true).First(t => t.name == labelName);

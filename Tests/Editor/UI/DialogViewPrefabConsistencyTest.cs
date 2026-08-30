@@ -11,7 +11,6 @@ using System.Reflection;
 using NUnit.Framework;
 using Ukai.UI;
 using Ukai.UI.Common;
-using UnityEditor;
 using UnityEngine;
 
 namespace Ukai.Editor.UI
@@ -19,6 +18,10 @@ namespace Ukai.Editor.UI
     [TestFixture]
     public class DialogViewPrefabConsistencyTest
     {
+        // Driving every test from this dictionary's keys keeps the dialog roster in one place;
+        // a hand-copied [TestCase] list per test would silently drop coverage for a forgotten entry.
+        private static IEnumerable<string> PrefabNames => s_viewTypes.Keys;
+
         private static readonly Dictionary<string, Type> s_viewTypes = new()
         {
             { "CaptureDialog", typeof(CaptureDialogView) },
@@ -33,6 +36,9 @@ namespace Ukai.Editor.UI
             { "AddTagDialog", typeof(AddTagDialogView) },
         };
 
+        // These GameObject names stay load-bearing even after the serialized-reference refactor:
+        // the Play Mode tests drive dialogs through TestHelper.UI's GameObjectFinder by name, so a
+        // "cosmetic" rename in a prefab breaks them. This table deliberately pins the names.
         private static readonly Dictionary<string, Dictionary<string, string>> s_expectedTargetNames = new()
         {
             ["CaptureDialog"] = new Dictionary<string, string>
@@ -126,8 +132,7 @@ namespace Ukai.Editor.UI
 
         private static GameObject LoadPrefab(string name)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                $"Packages/jp.co.cyberagent.ukai/Resources/jp.co.cyberagent.ukai/Prefabs/{name}.prefab");
+            var prefab = PrefabAssets.Load(name);
             Assume.That(prefab, Is.Not.Null);
             return prefab;
         }
@@ -147,16 +152,7 @@ namespace Ukai.Editor.UI
         }
 
         [Category("Acceptance")]
-        [TestCase("CaptureDialog")]
-        [TestCase("ConditionsDialog")]
-        [TestCase("ConfirmDialog")]
-        [TestCase("DeviceNameDialog")]
-        [TestCase("DownloadDialog")]
-        [TestCase("ErrorDialog")]
-        [TestCase("ManageDialog")]
-        [TestCase("MetadataDialog")]
-        [TestCase("ReplayDialog")]
-        [TestCase("AddTagDialog")]
+        [TestCaseSource(nameof(PrefabNames))]
         public void DialogPrefab_RootHasDialogViewComponent(string prefabName)
         {
             var prefab = LoadPrefab(prefabName);
@@ -165,16 +161,7 @@ namespace Ukai.Editor.UI
         }
 
         [Category("Acceptance")]
-        [TestCase("CaptureDialog")]
-        [TestCase("ConditionsDialog")]
-        [TestCase("ConfirmDialog")]
-        [TestCase("DeviceNameDialog")]
-        [TestCase("DownloadDialog")]
-        [TestCase("ErrorDialog")]
-        [TestCase("ManageDialog")]
-        [TestCase("MetadataDialog")]
-        [TestCase("ReplayDialog")]
-        [TestCase("AddTagDialog")]
+        [TestCaseSource(nameof(PrefabNames))]
         public void DialogPrefab_AllViewReferencesAreAssigned(string prefabName)
         {
             var view = GetViewComponent(prefabName);
@@ -186,16 +173,7 @@ namespace Ukai.Editor.UI
             Assert.That(unassignedMembers, Is.Empty);
         }
 
-        [TestCase("CaptureDialog")]
-        [TestCase("ConditionsDialog")]
-        [TestCase("ConfirmDialog")]
-        [TestCase("DeviceNameDialog")]
-        [TestCase("DownloadDialog")]
-        [TestCase("ErrorDialog")]
-        [TestCase("ManageDialog")]
-        [TestCase("MetadataDialog")]
-        [TestCase("ReplayDialog")]
-        [TestCase("AddTagDialog")]
+        [TestCaseSource(nameof(PrefabNames))]
         public void DialogPrefab_EachViewReferenceTargetsItsNamedGameObject(string prefabName)
         {
             var view = GetViewComponent(prefabName);
@@ -204,7 +182,9 @@ namespace Ukai.Editor.UI
             // member that has no expected entry, which a per-member lookup would silently skip.
             var actualTargetNames = GetViewProperties(prefabName).ToDictionary(
                 property => property.Name,
-                property => (property.GetValue(view) as Component)?.gameObject.name);
+                property => property.GetValue(view) is Component target && target != null
+                    ? target.gameObject.name
+                    : null);
 
             Assert.That(actualTargetNames, Is.EqualTo(s_expectedTargetNames[prefabName]));
         }
