@@ -4,9 +4,10 @@
 
 #nullable enable
 
+using System;
 using System.Text;
-using Ukai.Components;
 using TestHelper.UI.GameObjectMatchers;
+using Ukai.Components;
 using UnityEngine;
 
 namespace Ukai.GameObjectMatchers
@@ -16,6 +17,9 @@ namespace Ukai.GameObjectMatchers
     /// </summary>
     internal class MovementReplayerMatcher : IGameObjectMatcher
     {
+        /// <inheritdoc/>
+        public Type ComponentType { get; } = typeof(MovementReplayer);
+
         /// <inheritdoc/>
         public override string ToString()
         {
