@@ -1,3 +1,7 @@
+// --------------------------------------------------------------
+// Copyright 2026 CyberAgent, Inc.
+// --------------------------------------------------------------
+
 #nullable enable
 
 using System;
@@ -535,7 +539,11 @@ duration: \d+\.\d+
             await CaptureController.Instance.StopCaptureAsync();
             await Awaitable.NextFrameAsync();
 
+#if UNITY_6000_4_OR_NEWER
+            var titleFields = UnityEngine.Object.FindObjectsByType<InputField>(FindObjectsInactive.Exclude);
+#else
             var titleFields = UnityEngine.Object.FindObjectsByType<InputField>(FindObjectsSortMode.None);
+#endif
             var hasTitle = titleFields.Any(f => f.name == "Title");
             Assert.That(hasTitle, Is.False, "MetadataDialog must not be shown by StopCaptureAsync");
         }
