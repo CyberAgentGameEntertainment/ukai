@@ -16,6 +16,10 @@ using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Paginators;
 using UnityEngine;
 
+#if UNITY_6000_5_OR_NEWER
+using UnityEngine.Assemblies;
+#endif
+
 namespace Ukai.ReplayableActions.Utils
 {
     /// <summary>
@@ -31,7 +35,11 @@ namespace Ukai.ReplayableActions.Utils
         {
             PageablePaginatorDictionary.Clear();
 
+#if UNITY_6000_5_OR_NEWER
+            foreach (var assembly in CurrentAssemblies.GetLoadedAssemblies())
+#else
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+#endif
             {
                 Type?[] types;
                 try

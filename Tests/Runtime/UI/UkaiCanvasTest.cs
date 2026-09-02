@@ -93,7 +93,11 @@ namespace Ukai.UI
         {
             UkaiCanvas.GetInstance(0);
 
+#if UNITY_6000_4_OR_NEWER
+            var eventSystems = Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Exclude);
+#else
             var eventSystems = Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+#endif
             Assert.That(eventSystems, Has.Length.EqualTo(1));
         }
 
@@ -105,7 +109,11 @@ namespace Ukai.UI
 
             UkaiCanvas.GetInstance(0);
 
+#if UNITY_6000_4_OR_NEWER
+            var eventSystems = Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Exclude);
+#else
             var eventSystems = Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+#endif
             Assert.That(eventSystems, Has.Length.EqualTo(1));
             Assert.That(eventSystems[0], Is.SameAs(existing));
         }
