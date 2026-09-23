@@ -259,6 +259,8 @@ screenshot: null
             var config = new Config
             {
                 DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                FilePath = path, // Pin the replay target; the shared temporaryCachePath directory can hold
+                                 // other tests' leftover YAML files, which the dropdown otherwise defaults to.
                 ShowActionSequenceWindow = false,
             };
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
@@ -282,7 +284,12 @@ screenshot: null
         {
             var path = CreateTempYamlFile();
             var config = new Config
-                { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, ShowActionSequenceWindow = false };
+            {
+                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                FilePath = path, // Pin the replay target; the shared temporaryCachePath directory can hold
+                                 // other tests' leftover YAML files, which the dropdown otherwise defaults to.
+                ShowActionSequenceWindow = false,
+            };
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
             await Awaitable.NextFrameAsync();
 
@@ -404,6 +411,8 @@ screenshot: null
             var config = new Config
             {
                 DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                FilePath = path, // Pin the replay target; the shared temporaryCachePath directory can hold
+                                 // other tests' leftover YAML files, which the dropdown otherwise defaults to.
                 DelayMode = DelayMode.DelayByFrameCount,
                 ShowActionSequenceWindow = false,
             };
