@@ -454,6 +454,10 @@ duration: \d+\.\d+
             var controller = CaptureController.Instance;
             var stoppedCount = 0;
             controller.CaptureStopped += (_, _) => stoppedCount++;
+
+            // The stop callback suspends before the channel lock is taken, which is the window in which a
+            // second stop passes the lookup that precedes it.
+            controller.RegisterStopCallbacks(new FakeCaptureCallbacksCapturingAction());
             LogAssert.Expect(LogType.Warning, "CaptureController: Capture is not in progress on channel 0.");
 
             await controller.StartCaptureAsync(config);
