@@ -27,7 +27,7 @@ namespace Ukai.ReplayableActions
         public async Task ConstructorAndSerialize_Additive_WriteSerializedYaml()
         {
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
@@ -53,7 +53,7 @@ screenshot: null
         public async Task ConstructorAndSerialize_Single_WriteSerializedYaml()
         {
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
@@ -88,7 +88,7 @@ screenshot: null
         public async Task RoundTripTest_DoesNothing()
         {
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;

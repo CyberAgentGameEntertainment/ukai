@@ -15,7 +15,12 @@ namespace Ukai.Editor
         [RuntimeInitializeOnLoadMethod]
         public static void RuntimeInitializeOnLoad()
         {
+            // The obsolete synchronous DisposeInstance rather than DisposeInstanceAsync: a
+            // RuntimeInitializeOnLoadMethod cannot await, and on a fresh domain there is no capture write
+            // in flight for the asynchronous variant to wait for.
+#pragma warning disable CS0618
             CaptureController.DisposeInstance();
+#pragma warning restore CS0618
             ReplayController.DisposeInstance();
             UkaiCanvas.DisposeInstance();
             UiController.DisposeInstance();

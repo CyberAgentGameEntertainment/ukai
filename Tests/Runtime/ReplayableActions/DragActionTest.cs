@@ -118,7 +118,7 @@ namespace Ukai.ReplayableActions
             var duration = 0.2f;
 
             // Serialize strat
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;

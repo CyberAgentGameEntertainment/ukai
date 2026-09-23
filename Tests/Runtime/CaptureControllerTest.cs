@@ -26,9 +26,9 @@ namespace Ukai
     public class CaptureControllerTest
     {
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ParallelActionHelper.ResetActionId();
         }
 

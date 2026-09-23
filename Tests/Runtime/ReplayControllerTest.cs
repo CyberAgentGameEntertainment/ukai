@@ -83,9 +83,9 @@ screenshot: null
         }
 
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
         }
 
@@ -290,7 +290,7 @@ clickPosition: [2, 3]
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
@@ -342,7 +342,7 @@ clickPosition: [2, 3]
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;

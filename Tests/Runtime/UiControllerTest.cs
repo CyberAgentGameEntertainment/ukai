@@ -31,18 +31,18 @@ namespace Ukai
         private static readonly GameObjectFinder s_finder = new();
 
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
             UiController.DisposeInstance();
             UI.UkaiCanvas.DisposeInstance();
         }
 
         [TearDown]
-        public void TearDown()
+        public async Task TearDown()
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
             UiController.DisposeInstance();
             UI.UkaiCanvas.DisposeInstance();

@@ -47,13 +47,13 @@ namespace Ukai
         }
 
         [UnitySetUp]
-        public IEnumerator SetUp()
+        public IEnumerator SetUp() => UniTask.ToCoroutine(async () =>
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
             System.GC.Collect();
-            yield return null;
-        }
+            await UniTask.NextFrame();
+        });
 
         // ReplayController reads from Config.FilePath, but in a player build the loaded fixture is an
         // in-memory TextAsset with no backing file. Materialize it to a temporary file so the

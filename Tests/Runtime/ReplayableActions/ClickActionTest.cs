@@ -184,7 +184,7 @@ namespace Ukai.ReplayableActions
             var action = new ClickAction(spy.gameObject, new Vector2(2f, 3f));
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;

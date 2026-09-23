@@ -29,13 +29,32 @@ namespace Ukai
         /// </summary>
         public static CaptureController Instance => s_instance ??= new CaptureController();
 
+        /// <summary>
+        /// Disposing the singleton instance, after any capture write in flight completes.
+        /// </summary>
+        /// <param name="cancellationToken">A token to observe while waiting for the write in flight.</param>
+        internal static async UniTask DisposeInstanceAsync(CancellationToken cancellationToken = default)
+        {
+            if (s_instance != null)
+            {
+                await s_instance.DisposeAsync(cancellationToken);
+            }
+
+            s_instance = null;
+        }
+
+        /// <summary>
+        /// Disposing the singleton instance without waiting for a capture write in flight.
+        /// </summary>
+        /// <remarks>
+        /// Carries the race described on <see cref="Dispose"/>: a write suspended mid-loop throws when it
+        /// resumes into a cleared channel collection and a disposed semaphore.
+        /// </remarks>
+        [Obsolete("Use DisposeInstanceAsync instead. This cannot wait for a capture write in flight, " +
+                  "so a write suspended mid-loop throws when it resumes.")]
         internal static void DisposeInstance()
         {
-            // The obsolete synchronous Dispose rather than DisposeAsync: this runs from synchronous test
-            // teardown, which has nowhere to await. A test that leaves a write in flight must await it first.
-#pragma warning disable CS0618
             s_instance?.Dispose();
-#pragma warning restore CS0618
             s_instance = null;
         }
 
@@ -57,6 +76,8 @@ namespace Ukai
 
         private readonly Dictionary<int, CaptureChannel> _channels = new Dictionary<int, CaptureChannel>();
         private readonly SceneEventCapturer _sceneEventCapturer = new SceneEventCapturer();
+
+        private bool _disposed;
 
         private readonly List<ICaptureStartCallbacks> _captureStartCallbacks = new List<ICaptureStartCallbacks>();
         private readonly List<ICaptureStopCallbacks> _captureStopCallbacks = new List<ICaptureStopCallbacks>();
@@ -134,6 +155,11 @@ namespace Ukai
         /// <param name="cancellationToken">A token to observe while waiting for the write in flight.</param>
         public async UniTask DisposeAsync(CancellationToken cancellationToken = default)
         {
+            if (_disposed)
+            {
+                return;
+            }
+
             await _channelsSemaphore.WaitAsync(cancellationToken);
             try
             {
@@ -148,6 +174,7 @@ namespace Ukai
             {
                 // Disposed while still held, rather than released first: the controller is finished, and
                 // releasing would only let a queued write reach channels that are already disposed.
+                _disposed = true;
                 _channelsSemaphore.Dispose();
                 _sceneEventCapturer.Dispose();
             }
@@ -168,12 +195,18 @@ namespace Ukai
                   "so a write suspended mid-loop throws when it resumes.")]
         public void Dispose()
         {
+            if (_disposed)
+            {
+                return;
+            }
+
             foreach (var channel in _channels.Values)
             {
                 channel.Dispose();
             }
 
             _channels.Clear();
+            _disposed = true;
             _channelsSemaphore.Dispose();
             _sceneEventCapturer.Dispose();
         }

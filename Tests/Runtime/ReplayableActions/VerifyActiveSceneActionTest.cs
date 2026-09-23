@@ -24,7 +24,7 @@ namespace Ukai.ReplayableActions
         public async Task RoundTripTest_NoError()
         {
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
@@ -43,7 +43,7 @@ namespace Ukai.ReplayableActions
         public async Task RoundTripTest_MismatchActiveScene_ThrowException()
         {
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
