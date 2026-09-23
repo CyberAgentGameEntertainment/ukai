@@ -423,6 +423,28 @@ duration: \d+\.\d+
 
         [Test]
         [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task DisposeAsync_WriteInFlight_DisposesAfterTheWriteCompletes()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            var action = new NoteAction("test note");
+
+            await controller.StartCaptureAsync(config);
+
+            var writing = controller.CaptureActionAsync(action); // suspends while writing to channel 0
+            await controller.DisposeAsync();                     // disposes while the write is in flight
+
+            await writing;
+            Assert.That(controller.IsCapturing, Is.False);
+
+            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
+            Assert.That(yaml, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        [Timeout(5000)]
         public async Task CaptureActionAsync_TwoWritesOverlap_BothActionsAreWrittenToEveryChannel()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");

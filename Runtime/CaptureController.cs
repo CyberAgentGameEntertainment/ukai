@@ -31,7 +31,11 @@ namespace Ukai
 
         internal static void DisposeInstance()
         {
+            // The obsolete synchronous Dispose rather than DisposeAsync: this runs from synchronous test
+            // teardown, which has nowhere to await. A test that leaves a write in flight must await it first.
+#pragma warning disable CS0618
             s_instance?.Dispose();
+#pragma warning restore CS0618
             s_instance = null;
         }
 
@@ -125,8 +129,43 @@ namespace Ukai
         }
 
         /// <summary>
-        /// Disposing channel resources.
+        /// Disposing channel resources, after any capture write in flight completes.
         /// </summary>
+        /// <param name="cancellationToken">A token to observe while waiting for the write in flight.</param>
+        public async UniTask DisposeAsync(CancellationToken cancellationToken = default)
+        {
+            await _channelsSemaphore.WaitAsync(cancellationToken);
+            try
+            {
+                foreach (var channel in _channels.Values)
+                {
+                    channel.Dispose();
+                }
+
+                _channels.Clear();
+            }
+            finally
+            {
+                // Disposed while still held, rather than released first: the controller is finished, and
+                // releasing would only let a queued write reach channels that are already disposed.
+                _channelsSemaphore.Dispose();
+                _sceneEventCapturer.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Disposing channel resources without waiting for a capture write in flight.
+        /// </summary>
+        /// <remarks>
+        /// Racy by construction: when a <see cref="CaptureActionAsync(IReplayableAction,bool,CancellationToken)"/>
+        /// is suspended mid-write, clearing the channel collection invalidates the enumerator that write resumes
+        /// into, so it throws <see cref="InvalidOperationException"/>, and its release of the semaphore disposed
+        /// here throws <see cref="ObjectDisposedException"/> on top. Waiting for the write is what
+        /// <see cref="DisposeAsync"/> does, and a synchronous wait cannot be added here because the write's
+        /// continuation needs the main thread this call would block.
+        /// </remarks>
+        [Obsolete("Use DisposeAsync instead. This cannot wait for a capture write in flight, " +
+                  "so a write suspended mid-loop throws when it resumes.")]
         public void Dispose()
         {
             foreach (var channel in _channels.Values)
