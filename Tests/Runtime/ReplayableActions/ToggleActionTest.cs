@@ -149,7 +149,7 @@ namespace Ukai.ReplayableActions
             var action = new ToggleAction(toggle);
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;

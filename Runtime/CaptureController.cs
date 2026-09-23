@@ -29,6 +29,29 @@ namespace Ukai
         /// </summary>
         public static CaptureController Instance => s_instance ??= new CaptureController();
 
+        /// <summary>
+        /// Disposing the singleton instance, after any capture write in flight completes.
+        /// </summary>
+        /// <param name="cancellationToken">A token to observe while waiting for the write in flight.</param>
+        internal static async UniTask DisposeInstanceAsync(CancellationToken cancellationToken = default)
+        {
+            if (s_instance != null)
+            {
+                await s_instance.DisposeAsync(cancellationToken);
+            }
+
+            s_instance = null;
+        }
+
+        /// <summary>
+        /// Disposing the singleton instance without waiting for a capture write in flight.
+        /// </summary>
+        /// <remarks>
+        /// Carries the limitation described on <see cref="Dispose"/>: an instance with a capture write in
+        /// flight keeps its channels open.
+        /// </remarks>
+        [Obsolete("Use DisposeInstanceAsync instead. This cannot wait for a capture write in flight, " +
+                  "so it leaves the channels open when one is.")]
         internal static void DisposeInstance()
         {
             s_instance?.Dispose();
@@ -45,9 +68,16 @@ namespace Ukai
         /// </summary>
         public bool IsCapturingChannel(int channel) => _channels.ContainsKey(channel);
 
+        /// <summary>
+        /// Guards <see cref="_channels"/>. Held across every enumeration of it and across every open and
+        /// close, so that a channel can neither appear nor disappear while an action is being written.
+        /// </summary>
         private readonly SemaphoreSlim _channelsSemaphore = new SemaphoreSlim(1, 1);
+
         private readonly Dictionary<int, CaptureChannel> _channels = new Dictionary<int, CaptureChannel>();
         private readonly SceneEventCapturer _sceneEventCapturer = new SceneEventCapturer();
+
+        private bool _disposed;
 
         private readonly List<ICaptureStartCallbacks> _captureStartCallbacks = new List<ICaptureStartCallbacks>();
         private readonly List<ICaptureStopCallbacks> _captureStopCallbacks = new List<ICaptureStopCallbacks>();
@@ -120,16 +150,81 @@ namespace Ukai
         }
 
         /// <summary>
-        /// Disposing channel resources.
+        /// Disposing channel resources, after any capture write in flight completes.
         /// </summary>
+        /// <param name="cancellationToken">A token to observe while waiting for the write in flight.</param>
+        public async UniTask DisposeAsync(CancellationToken cancellationToken = default)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            // Claim the disposal before the wait, not after it: a second call would otherwise pass the
+            // guard above while this one waits, and then wait on a semaphore this one is about to dispose.
+            _disposed = true;
+            try
+            {
+                await _channelsSemaphore.WaitAsync(cancellationToken);
+            }
+            catch
+            {
+                _disposed = false;
+                throw;
+            }
+
+            try
+            {
+                foreach (var channel in _channels.Values)
+                {
+                    channel.Dispose();
+                }
+
+                _channels.Clear();
+            }
+            finally
+            {
+                // Disposed while still held, rather than released first: the controller is finished, and
+                // releasing would only let a queued write reach channels that are already disposed.
+                _channelsSemaphore.Dispose();
+                _sceneEventCapturer.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Disposing channel resources without waiting for a capture write in flight.
+        /// </summary>
+        /// <remarks>
+        /// Incomplete by construction: a capture write in flight cannot be waited for here, because its
+        /// continuation needs the thread a synchronous wait would hold, so this leaves the channels open
+        /// and logs a warning instead. <see cref="DisposeAsync"/> is the variant that waits.
+        /// </remarks>
+        [Obsolete("Use DisposeAsync instead. This cannot wait for a capture write in flight, " +
+                  "so it leaves the channels open when one is.")]
         public void Dispose()
         {
+            if (_disposed)
+            {
+                return;
+            }
+
+            // Skip the teardown rather than tearing down anyway: a write resuming into a cleared channel
+            // collection and a disposed semaphore throws, and leaving the channels to the garbage
+            // collector is the lesser fault.
+            if (!_channelsSemaphore.Wait(0))
+            {
+                Debug.LogWarning("CaptureController: Disposed while a capture write was in flight, " +
+                                 "so its channels stay open. Use DisposeAsync to wait for the write.");
+                return;
+            }
+
             foreach (var channel in _channels.Values)
             {
                 channel.Dispose();
             }
 
             _channels.Clear();
+            _disposed = true;
             _channelsSemaphore.Dispose();
             _sceneEventCapturer.Dispose();
         }
@@ -151,36 +246,56 @@ namespace Ukai
         [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP003:Dispose previous before re-assigning")]
         public async UniTask StartCaptureAsync(Config config, CancellationToken cancellationToken = default)
         {
-            if (_channels.ContainsKey(config.Channel))
-            {
-                throw new InvalidOperationException(
-                    $"Capture is already in progress on channel {config.Channel.ToString()}.");
-            }
-
-            if (ReplayController.Instance.IsReplaying)
-            {
-                throw new InvalidOperationException("Replay is in progress.");
-            }
-
-            var channel = new CaptureChannel(config);
-            channel.Initialize(() =>
-            {
-                // ReSharper disable once MethodSupportsCancellation
-                Instance.StopCaptureAsync(config.Channel).Forget();
-            });
-
+            var initAction = new InitializeAction(1D);
+            await _channelsSemaphore.WaitAsync(cancellationToken);
+            CaptureChannel? channel = null;
             try
             {
-                await _channelsSemaphore.WaitAsync(cancellationToken);
+                // Check inside the lock rather than before taking it: the wait lasts as long as a write
+                // in flight, which is long enough for a concurrent start to slip between the check and
+                // the Add and leave an output file open that nothing owns.
+                if (_channels.ContainsKey(config.Channel))
+                {
+                    throw new InvalidOperationException(
+                        $"Capture is already in progress on channel {config.Channel.ToString()}.");
+                }
+
+                if (ReplayController.Instance.IsReplaying)
+                {
+                    throw new InvalidOperationException("Replay is in progress.");
+                }
+
+                channel = new CaptureChannel(config);
+                channel.Initialize(() =>
+                {
+                    // ReSharper disable once MethodSupportsCancellation
+                    Instance.StopCaptureAsync(config.Channel).Forget();
+                });
+
                 _channels.Add(config.Channel, channel);
+
+                // Write the header while still holding the lock, instead of releasing right after Add:
+                // a write loop queued on the semaphore would otherwise reach the new channel first and
+                // put its action ahead of the InitializeAction.
+                await CaptureActionAsync(initAction, channel, true, cancellationToken);
+            }
+            catch
+            {
+                // Unregister and dispose rather than letting the channel escape: its output file is
+                // opened with FileShare.None, so an orphan keeps the path locked for the whole session.
+                if (channel != null)
+                {
+                    _channels.Remove(config.Channel);
+                    channel.Dispose();
+                }
+
+                throw;
             }
             finally
             {
                 _channelsSemaphore.Release();
             }
 
-            var initAction = new InitializeAction(1D);
-            await CaptureActionAsync(initAction, channel, true, cancellationToken);
             channel.Metadata.CaptureConditions = initAction;
 
             // Insertion sort instead of List.Sort: the OrderBy this replaces was stable, so callbacks
@@ -207,10 +322,11 @@ namespace Ukai
 
         /// <summary>
         /// Stops capturing on the specified channel.
+        /// A stop issued for a channel another stop is already closing logs a warning and returns.
         /// </summary>
         /// <param name="channel">Channel number to stop</param>
         /// <param name="cancellationToken"></param>
-        /// <exception cref="InvalidOperationException"></exception>
+        /// <exception cref="InvalidOperationException">Thrown when the channel is not capturing.</exception>
         public async UniTask StopCaptureAsync(int channel = 0, CancellationToken cancellationToken = default)
         {
             if (!_channels.TryGetValue(channel, out var captureChannel))
@@ -239,12 +355,26 @@ namespace Ukai
                 await callbacks.BeforeStopAsync(channel, cancellationToken);
             }
 
-            await captureChannel.CloseAsync(cancellationToken);
-
+            await _channelsSemaphore.WaitAsync(cancellationToken);
             try
             {
-                await _channelsSemaphore.WaitAsync(cancellationToken);
+                // Claim the channel by identity before closing, rather than by key: the lookup above ran
+                // before the callbacks awaited, so another stop may have closed that channel and a later
+                // start may have registered a replacement under the same key, which removing by key alone
+                // would unregister while this call closes the channel it is already holding.
+                if (!_channels.TryGetValue(channel, out var registeredChannel) ||
+                    !ReferenceEquals(registeredChannel, captureChannel))
+                {
+                    Debug.LogWarning(
+                        $"CaptureController: Capture is not in progress on channel {channel.ToString()}.");
+                    return;
+                }
+
                 _channels.Remove(channel);
+
+                // Close under the lock rather than before taking it: a write loop already in flight
+                // must finish before the stream is closed out from under it.
+                await captureChannel.CloseAsync(cancellationToken);
             }
             finally
             {
@@ -274,9 +404,19 @@ namespace Ukai
                 return;
             }
 
-            foreach (var channel in _channels.Values)
+            // Hold the lock for the whole loop rather than enumerating a snapshot copy: a snapshot would
+            // survive the mutation but still write to a channel that is already closing.
+            await _channelsSemaphore.WaitAsync(cancellationToken);
+            try
             {
-                await CaptureActionAsync(action, channel, takeScreenshot, cancellationToken);
+                foreach (var channel in _channels.Values)
+                {
+                    await CaptureActionAsync(action, channel, takeScreenshot, cancellationToken);
+                }
+            }
+            finally
+            {
+                _channelsSemaphore.Release();
             }
         }
 
@@ -290,10 +430,22 @@ namespace Ukai
         public async UniTask CaptureActionAsync(IReplayableAction action, int channel, bool takeScreenshot = true,
             CancellationToken cancellationToken = default)
         {
-            if (!IsCapturing || !_channels.TryGetValue(channel, out var captureChannel))
-                return;
+            // Take the lock here too, not only on the all-channels overload: a close landing between the
+            // lookup and the write would otherwise drop the action on the floor.
+            await _channelsSemaphore.WaitAsync(cancellationToken);
+            try
+            {
+                if (!_channels.TryGetValue(channel, out var captureChannel))
+                {
+                    return;
+                }
 
-            await CaptureActionAsync(action, captureChannel, takeScreenshot, cancellationToken);
+                await CaptureActionAsync(action, captureChannel, takeScreenshot, cancellationToken);
+            }
+            finally
+            {
+                _channelsSemaphore.Release();
+            }
         }
 
         private static async UniTask CaptureActionAsync(IReplayableAction action, CaptureChannel channel,

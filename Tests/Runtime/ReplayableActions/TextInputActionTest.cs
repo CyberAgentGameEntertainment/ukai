@@ -132,7 +132,7 @@ namespace Ukai.ReplayableActions
             var action = new TextInputAction(inputField);
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
@@ -168,7 +168,7 @@ namespace Ukai.ReplayableActions
             var action = new TextInputAction(inputField);
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;

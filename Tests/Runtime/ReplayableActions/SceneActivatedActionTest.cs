@@ -36,7 +36,7 @@ namespace Ukai.ReplayableActions
             }
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;
@@ -68,7 +68,7 @@ screenshot: null
             }
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;

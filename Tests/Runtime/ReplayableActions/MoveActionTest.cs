@@ -23,9 +23,9 @@ namespace Ukai.ReplayableActions
         private static readonly GameObjectFinder s_finder = new();
 
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
             // Note: Startでインスタンスを保持しているので、テストシーンのロード直後に破棄
         }

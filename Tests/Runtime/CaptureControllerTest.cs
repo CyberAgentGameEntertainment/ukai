@@ -18,6 +18,7 @@ using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
 
 namespace Ukai
@@ -26,9 +27,9 @@ namespace Ukai
     public class CaptureControllerTest
     {
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ParallelActionHelper.ResetActionId();
         }
 
@@ -353,6 +354,295 @@ duration: \d+\.\d+
 
             var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(NoteAction));
             Assert.That(yaml1, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_StartCaptureAsyncIssuedWhileWriting_NewChannelOpensAfterWrite()
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var controller = CaptureController.Instance;
+            var action = new NoteAction("test note");
+
+            await controller.StartCaptureAsync(config0);
+
+            var writing = controller.CaptureActionAsync(action); // suspends while writing to channel 0
+            await controller.StartCaptureAsync(config1);         // opens another channel while the write is in flight
+
+            await writing;
+            Assert.That(controller.IsCapturingChannel(0), Is.True);
+            Assert.That(controller.IsCapturingChannel(1), Is.True);
+
+            // teardown
+            await controller.StopCaptureAsync(channel: 0);
+            await controller.StopCaptureAsync(channel: 1);
+
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(NoteAction));
+            Assert.That(yaml0, Has.Count.EqualTo(1));
+
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(NoteAction));
+            Assert.That(yaml1, Is.Empty);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_StopCaptureAsyncIssuedWhileWriting_StoppedChannelClosesAfterWrite(
+            int stoppedChannel)
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var controller = CaptureController.Instance;
+            var action = new NoteAction("test note");
+
+            await controller.StartCaptureAsync(config0);
+            await controller.StartCaptureAsync(config1);
+
+            var writing = controller.CaptureActionAsync(action);        // suspends while writing to channel 0
+            await controller.StopCaptureAsync(channel: stoppedChannel); // closes a channel while the write is in flight
+
+            await writing;
+            Assert.That(controller.IsCapturingChannel(stoppedChannel), Is.False);
+
+            var remainingChannel = stoppedChannel == 0 ? 1 : 0;
+            Assert.That(controller.IsCapturingChannel(remainingChannel), Is.True);
+
+            // teardown
+            await controller.StopCaptureAsync(channel: remainingChannel);
+
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(NoteAction));
+            Assert.That(yaml0, Has.Count.EqualTo(1));
+
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(NoteAction));
+            Assert.That(yaml1, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task DisposeAsync_WriteInFlight_DisposesAfterTheWriteCompletes()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            var action = new NoteAction("test note");
+
+            await controller.StartCaptureAsync(config);
+
+            var writing = controller.CaptureActionAsync(action); // suspends while writing to channel 0
+            await controller.DisposeAsync();                     // disposes while the write is in flight
+
+            await writing;
+            Assert.That(controller.IsCapturing, Is.False);
+
+            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
+            Assert.That(yaml, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task StopCaptureAsync_IssuedTwiceForSameChannel_ClosesOnce()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            var stoppedCount = 0;
+            controller.CaptureStopped += (_, _) => stoppedCount++;
+
+            // The stop callback suspends before the channel lock is taken, which is the window in which a
+            // second stop passes the lookup that precedes it.
+            controller.RegisterStopCallbacks(new FakeCaptureCallbacksCapturingAction());
+            LogAssert.Expect(LogType.Warning, "CaptureController: Capture is not in progress on channel 0.");
+
+            await controller.StartCaptureAsync(config);
+
+            var stoppingFirst = controller.StopCaptureAsync(channel: 0);
+            var stoppingSecond = controller.StopCaptureAsync(channel: 0); // issued while the first is closing
+            await stoppingFirst;
+            await stoppingSecond;
+
+            Assert.That(controller.IsCapturingChannel(0), Is.False);
+            Assert.That(stoppedCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task StopCaptureAsync_ChannelReopenedWhileStopping_LeavesTheReopenedChannelCapturing()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var reopenedPath = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var reopenedConfig = new Config { OutputPath = reopenedPath, Channel = 0 };
+            var controller = CaptureController.Instance;
+            var blocking = new BlockingCaptureStopCallbacks();
+            controller.RegisterStopCallbacks(blocking);
+            LogAssert.Expect(LogType.Warning, "CaptureController: Capture is not in progress on channel 0.");
+
+            await controller.StartCaptureAsync(config);
+
+            var stoppingBlocked = controller.StopCaptureAsync(channel: 0); // suspends inside the callback
+            controller.UnregisterStopCallbacks(blocking);                  // later stops must not block
+
+            await controller.StopCaptureAsync(channel: 0);      // closes the channel the blocked stop still holds
+            await controller.StartCaptureAsync(reopenedConfig); // reopens channel 0 with another channel
+
+            blocking.Release();
+            await stoppingBlocked;
+
+            Assert.That(controller.IsCapturingChannel(0), Is.True);
+
+            // teardown
+            await controller.StopCaptureAsync(channel: 0);
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task Dispose_WriteInFlight_KeepsChannelsOpenWithoutFaultingTheWrite()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            LogAssert.Expect(LogType.Warning, "CaptureController: Disposed while a capture write was in flight, " +
+                                              "so its channels stay open. Use DisposeAsync to wait for the write.");
+
+            await controller.StartCaptureAsync(config);
+
+            var writing = controller.CaptureActionAsync(new NoteAction("test note"));
+#pragma warning disable CS0618
+            controller.Dispose(); // the obsolete synchronous path, as the editor initializer calls it
+#pragma warning restore CS0618
+
+            await writing;
+            Assert.That(controller.IsCapturing, Is.True);
+
+            // teardown
+            await controller.DisposeAsync();
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task DisposeAsync_IssuedTwiceWhileWriting_DisposesOnce()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+
+            await controller.StartCaptureAsync(config);
+
+            var writing = controller.CaptureActionAsync(new NoteAction("test note"));
+            var disposingFirst = controller.DisposeAsync();  // waits for the write
+            var disposingSecond = controller.DisposeAsync(); // issued while the first is waiting
+
+            await writing;
+            await disposingFirst;
+            await disposingSecond;
+
+            Assert.That(controller.IsCapturing, Is.False);
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task StartCaptureAsync_IssuedTwiceForSameChannelWhileWriting_ThrowsInvalidOperationException()
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path2 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var config2 = new Config { OutputPath = path2, Channel = 1 };
+            var controller = CaptureController.Instance;
+
+            await controller.StartCaptureAsync(config0);
+
+            var writing = controller.CaptureActionAsync(new NoteAction("test note")); // holds the channel lock
+            var startingFirst = controller.StartCaptureAsync(config1); // waits for the write
+            var startingSecond = controller.StartCaptureAsync(config2); // same channel, waits behind the first
+
+            await writing;
+            await startingFirst;
+
+            var exception = await AsyncAssert.CatchAsync<InvalidOperationException>(() => startingSecond);
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception!.Message, Does.Contain("already in progress on channel 1"));
+            Assert.That(File.Exists(path2), Is.False, "the losing start must not have opened an output file");
+
+            // teardown
+            await controller.StopCaptureAsync(channel: 0);
+            await controller.StopCaptureAsync(channel: 1);
+        }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task CaptureActionAsync_TwoWritesOverlap_BothActionsAreWrittenToEveryChannel()
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var controller = CaptureController.Instance;
+
+            await controller.StartCaptureAsync(config0);
+            await controller.StartCaptureAsync(config1);
+
+            var writingFirst = controller.CaptureActionAsync(new NoteAction("first"));
+            var writingSecond = controller.CaptureActionAsync(new NoteAction("second"));
+            await writingFirst;
+            await writingSecond;
+
+            await controller.StopCaptureAsync(channel: 0);
+            await controller.StopCaptureAsync(channel: 1);
+
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(NoteAction));
+            Assert.That(yaml0, Has.Count.EqualTo(2));
+
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(NoteAction));
+            Assert.That(yaml1, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task StartCaptureAsync_AfterStartCallbackCapturesAction_ActionFollowsInitializeAction()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            controller.RegisterStartCallbacks(new FakeCaptureCallbacksCapturingAction());
+
+            await controller.StartCaptureAsync(config);
+            await controller.StopCaptureAsync(channel: 0);
+
+            var entries = await YamlUtils.ReadActionFromYamlAsync(path, nameof(InitializeAction), nameof(NoteAction));
+            Assert.That(entries, Has.Count.EqualTo(2));
+            Assert.That(entries[0], Does.StartWith($"!{nameof(InitializeAction)}"));
+            Assert.That(entries[1], Does.StartWith($"!{nameof(NoteAction)}"));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task StopCaptureAsync_BeforeStopCallbackCapturesAction_ActionIsWrittenBeforeClose()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            controller.RegisterStopCallbacks(new FakeCaptureCallbacksCapturingAction());
+
+            await controller.StartCaptureAsync(config);
+            await controller.StopCaptureAsync(channel: 0);
+
+            Assert.That(controller.IsCapturingChannel(0), Is.False);
+
+            var entries = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
+            Assert.That(entries, Has.Count.EqualTo(1));
         }
 
         [Test]

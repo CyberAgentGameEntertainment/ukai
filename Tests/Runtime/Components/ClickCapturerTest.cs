@@ -22,9 +22,9 @@ namespace Ukai.Components
         private const string TestScene = "../../Scenes/ClickCapturerTest.unity";
 
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
             // Note: Startでインスタンスを保持しているので、テストシーンのロード直後に破棄
         }

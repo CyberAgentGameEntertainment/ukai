@@ -74,7 +74,7 @@ namespace Ukai.ReplayableActions
             var action = new SwipeAction(swipeTarget, beginPosition, endPosition, duration, durationFrames);
 
             // Serialize
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { OutputPath = path };
             var captureController = CaptureController.Instance;

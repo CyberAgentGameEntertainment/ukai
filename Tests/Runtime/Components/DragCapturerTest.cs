@@ -29,9 +29,9 @@ namespace Ukai.Components
         private const string TestScene = "../../Scenes/DragCapturerTest.unity";
 
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            CaptureController.DisposeInstance();
+            await CaptureController.DisposeInstanceAsync();
             ParallelActionHelper.ResetActionId();
             ReplayController.DisposeInstance();
             // Note: Startでインスタンスを保持しているので、テストシーンのロード直後に破棄
