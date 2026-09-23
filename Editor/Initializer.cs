@@ -16,8 +16,9 @@ namespace Ukai.Editor
         public static void RuntimeInitializeOnLoad()
         {
             // The obsolete synchronous DisposeInstance rather than DisposeInstanceAsync: a
-            // RuntimeInitializeOnLoadMethod cannot await, and on a fresh domain there is no capture write
-            // in flight for the asynchronous variant to wait for.
+            // RuntimeInitializeOnLoadMethod cannot await. This project disables domain reload, so a
+            // controller left by an earlier Play Mode session can still be here, and the synchronous path
+            // leaves that instance alone rather than faulting a write that session left in flight.
 #pragma warning disable CS0618
             CaptureController.DisposeInstance();
 #pragma warning restore CS0618

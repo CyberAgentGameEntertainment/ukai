@@ -47,11 +47,11 @@ namespace Ukai
         /// Disposing the singleton instance without waiting for a capture write in flight.
         /// </summary>
         /// <remarks>
-        /// Carries the race described on <see cref="Dispose"/>: a write suspended mid-loop throws when it
-        /// resumes into a cleared channel collection and a disposed semaphore.
+        /// Carries the limitation described on <see cref="Dispose"/>: an instance with a capture write in
+        /// flight keeps its channels open.
         /// </remarks>
         [Obsolete("Use DisposeInstanceAsync instead. This cannot wait for a capture write in flight, " +
-                  "so a write suspended mid-loop throws when it resumes.")]
+                  "so it leaves the channels open when one is.")]
         internal static void DisposeInstance()
         {
             s_instance?.Dispose();
@@ -160,7 +160,19 @@ namespace Ukai
                 return;
             }
 
-            await _channelsSemaphore.WaitAsync(cancellationToken);
+            // Claim the disposal before the wait, not after it: a second call would otherwise pass the
+            // guard above while this one waits, and then wait on a semaphore this one is about to dispose.
+            _disposed = true;
+            try
+            {
+                await _channelsSemaphore.WaitAsync(cancellationToken);
+            }
+            catch
+            {
+                _disposed = false;
+                throw;
+            }
+
             try
             {
                 foreach (var channel in _channels.Values)
@@ -174,7 +186,6 @@ namespace Ukai
             {
                 // Disposed while still held, rather than released first: the controller is finished, and
                 // releasing would only let a queued write reach channels that are already disposed.
-                _disposed = true;
                 _channelsSemaphore.Dispose();
                 _sceneEventCapturer.Dispose();
             }
@@ -184,19 +195,26 @@ namespace Ukai
         /// Disposing channel resources without waiting for a capture write in flight.
         /// </summary>
         /// <remarks>
-        /// Racy by construction: when a <see cref="CaptureActionAsync(IReplayableAction,bool,CancellationToken)"/>
-        /// is suspended mid-write, clearing the channel collection invalidates the enumerator that write resumes
-        /// into, so it throws <see cref="InvalidOperationException"/>, and its release of the semaphore disposed
-        /// here throws <see cref="ObjectDisposedException"/> on top. Waiting for the write is what
-        /// <see cref="DisposeAsync"/> does, and a synchronous wait cannot be added here because the write's
-        /// continuation needs the main thread this call would block.
+        /// Incomplete by construction: a capture write in flight cannot be waited for here, because its
+        /// continuation needs the thread a synchronous wait would hold, so this leaves the channels open
+        /// and logs a warning instead. <see cref="DisposeAsync"/> is the variant that waits.
         /// </remarks>
         [Obsolete("Use DisposeAsync instead. This cannot wait for a capture write in flight, " +
-                  "so a write suspended mid-loop throws when it resumes.")]
+                  "so it leaves the channels open when one is.")]
         public void Dispose()
         {
             if (_disposed)
             {
+                return;
+            }
+
+            // Skip the teardown rather than tearing down anyway: a write resuming into a cleared channel
+            // collection and a disposed semaphore throws, and leaving the channels to the garbage
+            // collector is the lesser fault.
+            if (!_channelsSemaphore.Wait(0))
+            {
+                Debug.LogWarning("CaptureController: Disposed while a capture write was in flight, " +
+                                 "so its channels stay open. Use DisposeAsync to wait for the write.");
                 return;
             }
 
@@ -340,15 +358,19 @@ namespace Ukai
             await _channelsSemaphore.WaitAsync(cancellationToken);
             try
             {
-                // Claim the channel by removing it before closing, and treat the removal as the right to
-                // close: a concurrent stop on the same channel passes the lookup above too, and closing a
-                // channel the winner has already disposed waits on a disposed semaphore.
-                if (!_channels.Remove(channel))
+                // Claim the channel by identity before closing, rather than by key: the lookup above ran
+                // before the callbacks awaited, so another stop may have closed that channel and a later
+                // start may have registered a replacement under the same key, which removing by key alone
+                // would unregister while this call closes the channel it is already holding.
+                if (!_channels.TryGetValue(channel, out var registeredChannel) ||
+                    !ReferenceEquals(registeredChannel, captureChannel))
                 {
                     Debug.LogWarning(
                         $"CaptureController: Capture is not in progress on channel {channel.ToString()}.");
                     return;
                 }
+
+                _channels.Remove(channel);
 
                 // Close under the lock rather than before taking it: a write loop already in flight
                 // must finish before the stream is closed out from under it.

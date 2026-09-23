@@ -474,6 +474,84 @@ duration: \d+\.\d+
         [Test]
         [Timeout(5000)]
         [Category("Acceptance")]
+        public async Task StopCaptureAsync_ChannelReopenedWhileStopping_LeavesTheReopenedChannelCapturing()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var reopenedPath = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var reopenedConfig = new Config { OutputPath = reopenedPath, Channel = 0 };
+            var controller = CaptureController.Instance;
+            var blocking = new BlockingCaptureStopCallbacks();
+            controller.RegisterStopCallbacks(blocking);
+            LogAssert.Expect(LogType.Warning, "CaptureController: Capture is not in progress on channel 0.");
+
+            await controller.StartCaptureAsync(config);
+
+            var stoppingBlocked = controller.StopCaptureAsync(channel: 0); // suspends inside the callback
+            controller.UnregisterStopCallbacks(blocking);                  // later stops must not block
+
+            await controller.StopCaptureAsync(channel: 0);      // closes the channel the blocked stop still holds
+            await controller.StartCaptureAsync(reopenedConfig); // reopens channel 0 with another channel
+
+            blocking.Release();
+            await stoppingBlocked;
+
+            Assert.That(controller.IsCapturingChannel(0), Is.True);
+
+            // teardown
+            await controller.StopCaptureAsync(channel: 0);
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task Dispose_WriteInFlight_KeepsChannelsOpenWithoutFaultingTheWrite()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            LogAssert.Expect(LogType.Warning, "CaptureController: Disposed while a capture write was in flight, " +
+                                              "so its channels stay open. Use DisposeAsync to wait for the write.");
+
+            await controller.StartCaptureAsync(config);
+
+            var writing = controller.CaptureActionAsync(new NoteAction("test note"));
+#pragma warning disable CS0618
+            controller.Dispose(); // the obsolete synchronous path, as the editor initializer calls it
+#pragma warning restore CS0618
+
+            await writing;
+            Assert.That(controller.IsCapturing, Is.True);
+
+            // teardown
+            await controller.DisposeAsync();
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task DisposeAsync_IssuedTwiceWhileWriting_DisposesOnce()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+
+            await controller.StartCaptureAsync(config);
+
+            var writing = controller.CaptureActionAsync(new NoteAction("test note"));
+            var disposingFirst = controller.DisposeAsync();  // waits for the write
+            var disposingSecond = controller.DisposeAsync(); // issued while the first is waiting
+
+            await writing;
+            await disposingFirst;
+            await disposingSecond;
+
+            Assert.That(controller.IsCapturing, Is.False);
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
         public async Task StartCaptureAsync_IssuedTwiceForSameChannelWhileWriting_ThrowsInvalidOperationException()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
