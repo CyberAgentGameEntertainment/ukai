@@ -424,7 +424,8 @@ screenshot: null
 
             await Click("StartButton");
 
-            await UniTask.WaitUntil(() => ReplayController.Instance.State == ReplayState.Replaying);
+            await UniTask.WaitUntil(() => ReplayController.Instance.State == ReplayState.Replaying)
+                .Timeout(TimeSpan.FromSeconds(5));
             ReplayController.Instance.Pause();
             ReplayController.Instance.Stop();
 

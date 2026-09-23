@@ -69,7 +69,7 @@ namespace Ukai.Backends.BigQuery
 
         [Test]
         [Category("Acceptance")]
-        public void DeleteAsync_ExecutorReturnsNoRows_CompletesSuccessfully()
+        public async Task DeleteAsync_ExecutorReturnsNoRows_CompletesSuccessfully()
         {
             var executor = new FakeQueryExecutor { Result = Array.Empty<QueryResultRow>() };
             var sut = CreateSystemUnderTest(executor);
@@ -82,7 +82,7 @@ namespace Ukai.Backends.BigQuery
                 },
             };
 
-            Assert.DoesNotThrowAsync(async () => await sut.DeleteAsync(metadata));
+            await sut.DeleteAsync(metadata);
 
             Assert.That(executor.WasCalled, Is.True, "DeleteAsync should issue a DELETE query to the executor");
         }

@@ -516,9 +516,9 @@ duration: \d+\.\d+
             await controller.StartCaptureAsync(config);
 
             var writing = controller.CaptureActionAsync(new NoteAction("test note"));
-#pragma warning disable CS0618
-            controller.Dispose(); // the obsolete synchronous path, as the editor initializer calls it
-#pragma warning restore CS0618
+#pragma warning disable CS0618, IDISP016
+            await controller.DisposeAsync(); // the obsolete synchronous path, as the editor initializer calls it
+#pragma warning restore CS0618, IDISP016
 
             await writing;
             Assert.That(controller.IsCapturing, Is.True);

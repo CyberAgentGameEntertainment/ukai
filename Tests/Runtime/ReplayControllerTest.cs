@@ -318,10 +318,10 @@ clickPosition: [2, 3]
             await UniTask.Yield();
             Assert.That(Time.timeScale, Is.EqualTo(FastReplayTimeScale));
 
-            await UniTask.WaitUntil(() => spy.ClickCount >= 1);
+            await UniTask.WaitUntil(() => spy.ClickCount >= 1).Timeout(TimeSpan.FromSeconds(5));
             Assert.That(Time.timeScale, Is.EqualTo(FastReplayTimeScale));
 
-            await UniTask.WaitUntil(() => spy.ClickCount >= 2);
+            await UniTask.WaitUntil(() => spy.ClickCount >= 2).Timeout(TimeSpan.FromSeconds(5));
             Assert.That(Time.timeScale, Is.EqualTo(2.0f)); // reverted
 
             await task; // tear down

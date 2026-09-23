@@ -10,8 +10,7 @@ using NUnit.Framework;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
-using UnityEditor.SceneManagement;
-using UnityEngine;
+using UnityEngine; // for AsyncOperationAwaitableExtensions
 using UnityEngine.SceneManagement;
 
 namespace Ukai.ReplayableActions
@@ -28,12 +27,8 @@ namespace Ukai.ReplayableActions
         [CreateScene(unloadOthers: true)]
         public async Task ConstructorAndSerialize_WriteSerializedYaml()
         {
-            var scene = EditorSceneManager.LoadSceneInPlayMode(ScenePath,
-                new LoadSceneParameters(LoadSceneMode.Additive));
-            while (!scene.isLoaded)
-            {
-                await Awaitable.NextFrameAsync();
-            }
+            await SceneManagerHelper.LoadSceneAsync(ScenePath, LoadSceneMode.Additive);
+            var scene = SceneManager.GetSceneByPath(ScenePath);
 
             // Serialize
             await CaptureController.DisposeInstanceAsync();
@@ -60,12 +55,8 @@ screenshot: null
         [MaxTime(5000)] // if show error dialog, delay 7 seconds
         public async Task RoundTripTest_DoesNothing()
         {
-            var scene = EditorSceneManager.LoadSceneInPlayMode(ScenePath2,
-                new LoadSceneParameters(LoadSceneMode.Additive));
-            while (!scene.isLoaded)
-            {
-                await Awaitable.NextFrameAsync();
-            }
+            await SceneManagerHelper.LoadSceneAsync(ScenePath2, LoadSceneMode.Additive);
+            var scene = SceneManager.GetSceneByPath(ScenePath2);
 
             // Serialize
             await CaptureController.DisposeInstanceAsync();
@@ -77,12 +68,7 @@ screenshot: null
             await captureController.StopCaptureAsync();
 
             // re-load initial scene
-            EditorSceneManager.LoadSceneInPlayMode(ScenePath,
-                new LoadSceneParameters(LoadSceneMode.Single));
-            while (!scene.isLoaded)
-            {
-                await Awaitable.NextFrameAsync();
-            }
+            await SceneManagerHelper.LoadSceneAsync(ScenePath); // LoadSceneMode.Single
 
             // Deserialize
             ReplayController.DisposeInstance();
