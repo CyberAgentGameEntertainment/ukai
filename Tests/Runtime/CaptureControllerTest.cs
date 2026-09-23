@@ -18,6 +18,7 @@ using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
 
 namespace Ukai
@@ -441,6 +442,61 @@ duration: \d+\.\d+
 
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
             Assert.That(yaml, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task StopCaptureAsync_IssuedTwiceForSameChannel_ClosesOnce()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            var stoppedCount = 0;
+            controller.CaptureStopped += (_, _) => stoppedCount++;
+            LogAssert.Expect(LogType.Warning, "CaptureController: Capture is not in progress on channel 0.");
+
+            await controller.StartCaptureAsync(config);
+
+            var stoppingFirst = controller.StopCaptureAsync(channel: 0);
+            var stoppingSecond = controller.StopCaptureAsync(channel: 0); // issued while the first is closing
+            await stoppingFirst;
+            await stoppingSecond;
+
+            Assert.That(controller.IsCapturingChannel(0), Is.False);
+            Assert.That(stoppedCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        [Category("Acceptance")]
+        public async Task StartCaptureAsync_IssuedTwiceForSameChannelWhileWriting_ThrowsInvalidOperationException()
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path2 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var config2 = new Config { OutputPath = path2, Channel = 1 };
+            var controller = CaptureController.Instance;
+
+            await controller.StartCaptureAsync(config0);
+
+            var writing = controller.CaptureActionAsync(new NoteAction("test note")); // holds the channel lock
+            var startingFirst = controller.StartCaptureAsync(config1); // waits for the write
+            var startingSecond = controller.StartCaptureAsync(config2); // same channel, waits behind the first
+
+            await writing;
+            await startingFirst;
+
+            var exception = await AsyncAssert.CatchAsync<InvalidOperationException>(() => startingSecond);
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception!.Message, Does.Contain("already in progress on channel 1"));
+            Assert.That(File.Exists(path2), Is.False, "the losing start must not have opened an output file");
+
+            // teardown
+            await controller.StopCaptureAsync(channel: 0);
+            await controller.StopCaptureAsync(channel: 1);
         }
 
         [Test]
