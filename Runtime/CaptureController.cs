@@ -45,7 +45,12 @@ namespace Ukai
         /// </summary>
         public bool IsCapturingChannel(int channel) => _channels.ContainsKey(channel);
 
+        /// <summary>
+        /// Guards <see cref="_channels"/>. Held across every enumeration of it and across every open and
+        /// close, so that a channel can neither appear nor disappear while an action is being written.
+        /// </summary>
         private readonly SemaphoreSlim _channelsSemaphore = new SemaphoreSlim(1, 1);
+
         private readonly Dictionary<int, CaptureChannel> _channels = new Dictionary<int, CaptureChannel>();
         private readonly SceneEventCapturer _sceneEventCapturer = new SceneEventCapturer();
 
@@ -279,9 +284,8 @@ namespace Ukai
                 return;
             }
 
-            // Hold the lock for the whole loop rather than enumerating a snapshot copy: a channel opened
-            // or closed mid-loop must wait for the write to finish, so that no action is written to a
-            // channel that is already closing and none is lost by a channel that opens meanwhile.
+            // Hold the lock for the whole loop rather than enumerating a snapshot copy: a snapshot would
+            // survive the mutation but still write to a channel that is already closing.
             await _channelsSemaphore.WaitAsync(cancellationToken);
             try
             {
@@ -306,10 +310,22 @@ namespace Ukai
         public async UniTask CaptureActionAsync(IReplayableAction action, int channel, bool takeScreenshot = true,
             CancellationToken cancellationToken = default)
         {
-            if (!IsCapturing || !_channels.TryGetValue(channel, out var captureChannel))
-                return;
+            // Take the lock here too, not only on the all-channels overload: a close landing between the
+            // lookup and the write would otherwise drop the action on the floor.
+            await _channelsSemaphore.WaitAsync(cancellationToken);
+            try
+            {
+                if (!_channels.TryGetValue(channel, out var captureChannel))
+                {
+                    return;
+                }
 
-            await CaptureActionAsync(action, captureChannel, takeScreenshot, cancellationToken);
+                await CaptureActionAsync(action, captureChannel, takeScreenshot, cancellationToken);
+            }
+            finally
+            {
+                _channelsSemaphore.Release();
+            }
         }
 
         private static async UniTask CaptureActionAsync(IReplayableAction action, CaptureChannel channel,

@@ -369,10 +369,9 @@ duration: \d+\.\d+
             await controller.StartCaptureAsync(config0);
 
             var writing = controller.CaptureActionAsync(action); // suspends while writing to channel 0
-            await controller.StartCaptureAsync(config1); // opens another channel while the write is in flight
+            await controller.StartCaptureAsync(config1);         // opens another channel while the write is in flight
 
-            var exception = await AsyncAssert.CatchAsync<InvalidOperationException>(() => writing);
-            Assert.That(exception, Is.Null);
+            await writing;
             Assert.That(controller.IsCapturingChannel(0), Is.True);
             Assert.That(controller.IsCapturingChannel(1), Is.True);
 
@@ -403,11 +402,10 @@ duration: \d+\.\d+
             await controller.StartCaptureAsync(config0);
             await controller.StartCaptureAsync(config1);
 
-            var writing = controller.CaptureActionAsync(action); // suspends while writing to channel 0
+            var writing = controller.CaptureActionAsync(action);        // suspends while writing to channel 0
             await controller.StopCaptureAsync(channel: stoppedChannel); // closes a channel while the write is in flight
 
-            var exception = await AsyncAssert.CatchAsync<InvalidOperationException>(() => writing);
-            Assert.That(exception, Is.Null);
+            await writing;
             Assert.That(controller.IsCapturingChannel(stoppedChannel), Is.False);
 
             var remainingChannel = stoppedChannel == 0 ? 1 : 0;
@@ -424,6 +422,7 @@ duration: \d+\.\d+
         }
 
         [Test]
+        [Timeout(5000)]
         public async Task CaptureActionAsync_TwoWritesOverlap_BothActionsAreWrittenToEveryChannel()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
