@@ -424,6 +424,69 @@ duration: \d+\.\d+
         }
 
         [Test]
+        public async Task CaptureActionAsync_TwoWritesOverlap_BothActionsAreWrittenToEveryChannel()
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var controller = CaptureController.Instance;
+
+            await controller.StartCaptureAsync(config0);
+            await controller.StartCaptureAsync(config1);
+
+            var writingFirst = controller.CaptureActionAsync(new NoteAction("first"));
+            var writingSecond = controller.CaptureActionAsync(new NoteAction("second"));
+            await writingFirst;
+            await writingSecond;
+
+            await controller.StopCaptureAsync(channel: 0);
+            await controller.StopCaptureAsync(channel: 1);
+
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(NoteAction));
+            Assert.That(yaml0, Has.Count.EqualTo(2));
+
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(NoteAction));
+            Assert.That(yaml1, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task StartCaptureAsync_AfterStartCallbackCapturesAction_ActionFollowsInitializeAction()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            controller.RegisterStartCallbacks(new FakeCaptureCallbacksCapturingAction());
+
+            await controller.StartCaptureAsync(config);
+            await controller.StopCaptureAsync(channel: 0);
+
+            var entries = await YamlUtils.ReadActionFromYamlAsync(path, nameof(InitializeAction), nameof(NoteAction));
+            Assert.That(entries, Has.Count.EqualTo(2));
+            Assert.That(entries[0], Does.StartWith($"!{nameof(InitializeAction)}"));
+            Assert.That(entries[1], Does.StartWith($"!{nameof(NoteAction)}"));
+        }
+
+        [Test]
+        [Timeout(5000)]
+        public async Task StopCaptureAsync_BeforeStopCallbackCapturesAction_ActionIsWrittenBeforeClose()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var config = new Config { OutputPath = path, Channel = 0 };
+            var controller = CaptureController.Instance;
+            controller.RegisterStopCallbacks(new FakeCaptureCallbacksCapturingAction());
+
+            await controller.StartCaptureAsync(config);
+            await controller.StopCaptureAsync(channel: 0);
+
+            Assert.That(controller.IsCapturingChannel(0), Is.False);
+
+            var entries = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
+            Assert.That(entries, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
         // exist when run in batch mode, which this attribute provides as a side effect.
         [GameViewResolution(GameViewResolution.WQVGA)]

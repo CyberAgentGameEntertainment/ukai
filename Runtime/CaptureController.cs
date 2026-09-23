@@ -169,18 +169,22 @@ namespace Ukai
                 Instance.StopCaptureAsync(config.Channel).Forget();
             });
 
+            var initAction = new InitializeAction(1D);
+            await _channelsSemaphore.WaitAsync(cancellationToken);
             try
             {
-                await _channelsSemaphore.WaitAsync(cancellationToken);
                 _channels.Add(config.Channel, channel);
+
+                // Write the header while still holding the lock, instead of releasing right after Add:
+                // a write loop queued on the semaphore would otherwise reach the new channel first and
+                // put its action ahead of the InitializeAction.
+                await CaptureActionAsync(initAction, channel, true, cancellationToken);
             }
             finally
             {
                 _channelsSemaphore.Release();
             }
 
-            var initAction = new InitializeAction(1D);
-            await CaptureActionAsync(initAction, channel, true, cancellationToken);
             channel.Metadata.CaptureConditions = initAction;
 
             // Insertion sort instead of List.Sort: the OrderBy this replaces was stable, so callbacks
@@ -239,11 +243,12 @@ namespace Ukai
                 await callbacks.BeforeStopAsync(channel, cancellationToken);
             }
 
-            await captureChannel.CloseAsync(cancellationToken);
-
+            await _channelsSemaphore.WaitAsync(cancellationToken);
             try
             {
-                await _channelsSemaphore.WaitAsync(cancellationToken);
+                // Close under the lock rather than before taking it: a write loop already in flight
+                // must finish before the stream is closed out from under it.
+                await captureChannel.CloseAsync(cancellationToken);
                 _channels.Remove(channel);
             }
             finally
@@ -274,9 +279,20 @@ namespace Ukai
                 return;
             }
 
-            foreach (var channel in _channels.Values)
+            // Hold the lock for the whole loop rather than enumerating a snapshot copy: a channel opened
+            // or closed mid-loop must wait for the write to finish, so that no action is written to a
+            // channel that is already closing and none is lost by a channel that opens meanwhile.
+            await _channelsSemaphore.WaitAsync(cancellationToken);
+            try
             {
-                await CaptureActionAsync(action, channel, takeScreenshot, cancellationToken);
+                foreach (var channel in _channels.Values)
+                {
+                    await CaptureActionAsync(action, channel, takeScreenshot, cancellationToken);
+                }
+            }
+            finally
+            {
+                _channelsSemaphore.Release();
             }
         }
 
