@@ -20,7 +20,7 @@ namespace Ukai.Internals
     /// </summary>
     internal sealed class CaptureChannel : IDisposable
     {
-        private readonly ReadOnlyMemory<byte> _yamlDocumentSeparator = new(Encoding.UTF8.GetBytes("---\n"));
+        private static readonly ReadOnlyMemory<byte> s_yamlDocumentSeparator = new(Encoding.UTF8.GetBytes("---\n"));
 
         private readonly SemaphoreSlim _semaphore = new SemaphoreSlim(1, 1);
         private FileStream? _stream;
@@ -84,7 +84,7 @@ namespace Ukai.Internals
                 await _semaphore.WaitAsync(cancellationToken);
                 acquired = true;
                 if (_stream == null) return;
-                await _stream.WriteAsync(_yamlDocumentSeparator, cancellationToken);
+                await _stream.WriteAsync(s_yamlDocumentSeparator, cancellationToken);
                 await _stream.WriteAsync(yamlBytes, cancellationToken);
                 await _stream.FlushAsync(cancellationToken);
                 Metadata.ActionCount++;
