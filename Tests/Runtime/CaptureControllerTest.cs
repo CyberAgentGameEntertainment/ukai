@@ -356,6 +356,74 @@ duration: \d+\.\d+
         }
 
         [Test]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_StartCaptureAsyncIssuedWhileWriting_NewChannelOpensAfterWrite()
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var controller = CaptureController.Instance;
+            var action = new NoteAction("test note");
+
+            await controller.StartCaptureAsync(config0);
+
+            var writing = controller.CaptureActionAsync(action); // suspends while writing to channel 0
+            await controller.StartCaptureAsync(config1); // opens another channel while the write is in flight
+
+            var exception = await AsyncAssert.CatchAsync<InvalidOperationException>(() => writing);
+            Assert.That(exception, Is.Null);
+            Assert.That(controller.IsCapturingChannel(0), Is.True);
+            Assert.That(controller.IsCapturingChannel(1), Is.True);
+
+            // teardown
+            await controller.StopCaptureAsync(channel: 0);
+            await controller.StopCaptureAsync(channel: 1);
+
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(NoteAction));
+            Assert.That(yaml0, Has.Count.EqualTo(1));
+
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(NoteAction));
+            Assert.That(yaml1, Is.Empty);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_StopCaptureAsyncIssuedWhileWriting_StoppedChannelClosesAfterWrite(
+            int stoppedChannel)
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var controller = CaptureController.Instance;
+            var action = new NoteAction("test note");
+
+            await controller.StartCaptureAsync(config0);
+            await controller.StartCaptureAsync(config1);
+
+            var writing = controller.CaptureActionAsync(action); // suspends while writing to channel 0
+            await controller.StopCaptureAsync(channel: stoppedChannel); // closes a channel while the write is in flight
+
+            var exception = await AsyncAssert.CatchAsync<InvalidOperationException>(() => writing);
+            Assert.That(exception, Is.Null);
+            Assert.That(controller.IsCapturingChannel(stoppedChannel), Is.False);
+
+            var remainingChannel = stoppedChannel == 0 ? 1 : 0;
+            Assert.That(controller.IsCapturingChannel(remainingChannel), Is.True);
+
+            // teardown
+            await controller.StopCaptureAsync(channel: remainingChannel);
+
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(NoteAction));
+            Assert.That(yaml0, Has.Count.EqualTo(1));
+
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(NoteAction));
+            Assert.That(yaml1, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
         // exist when run in batch mode, which this attribute provides as a side effect.
         [GameViewResolution(GameViewResolution.WQVGA)]
