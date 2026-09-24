@@ -116,7 +116,11 @@ namespace Ukai.Components
 
                 _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(),
                     cts.Token).Forget();
+                // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
+                // rather than by an observable state, so there is no condition to wait for.
+#pragma warning disable UTF4004
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false, cancellationToken: cts.Token);
+#pragma warning restore UTF4004
 
                 cts.Cancel();
                 // no exceptions and errors
@@ -133,7 +137,11 @@ namespace Ukai.Components
 
                 _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer())
                     .Forget();
+                // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
+                // rather than by an observable state, so there is no condition to wait for.
+#pragma warning disable UTF4004
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
+#pragma warning restore UTF4004
 
                 Object.DestroyImmediate(_sut);
                 // no exceptions and errors
@@ -150,7 +158,11 @@ namespace Ukai.Components
 
                 _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer())
                     .Forget();
+                // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
+                // rather than by an observable state, so there is no condition to wait for.
+#pragma warning disable UTF4004
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
+#pragma warning restore UTF4004
 
                 Object.DestroyImmediate(_capsule);
                 // no exceptions and errors
@@ -167,7 +179,11 @@ namespace Ukai.Components
 
                 _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer())
                     .Forget();
+                // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
+                // rather than by an observable state, so there is no condition to wait for.
+#pragma warning disable UTF4004
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
+#pragma warning restore UTF4004
 
                 var rabbitResult =
                     await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Rabbit)), reachable: false);
@@ -187,7 +203,11 @@ namespace Ukai.Components
                 var visualizer = new DebugMovementVisualizer();
 
                 _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, visualizer).Forget();
+                // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
+                // rather than by an observable state, so there is no condition to wait for.
+#pragma warning disable UTF4004
                 await UniTask.Delay((int)(duration * 500), ignoreTimeScale: false);
+#pragma warning restore UTF4004
 
                 await SceneManagerHelper.LoadSceneAsync(TestScene);
                 await SetUp();

@@ -291,7 +291,11 @@ namespace Ukai.Internals
             var action = CreateFakeAction(frameCount: 1, timestamp: 0.1f, delayType: delayType);
             var completed = false;
             var task = sut.WaitForNextActionAsync(action).ContinueWith(() => completed = true);
+            // Nothing is expected to happen here, so there is no condition to wait for; the window only
+            // gives the code under test its chance to act before the absence is asserted.
+#pragma warning disable UTF4004
             await Task.Delay(100);
+#pragma warning restore UTF4004
 
             Assert.That(completed, Is.False);
 

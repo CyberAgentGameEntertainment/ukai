@@ -198,7 +198,11 @@ screenshot: null
             var gameObject = new GameObject("ClickTargetGameObject");
             var action = new DragAction(gameObject, new Vector2(2f, 3f), "foo bar");
             await controller.CaptureActionAsync(action, false);
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
+#pragma warning restore UTF4004
 
             // End: pointer up
             action.EndAction(new Vector2(10f, 20f), "foo bar baz");
@@ -257,12 +261,20 @@ duration: \d+\.\d+
             await controller.CaptureActionAsync(action2, false);
 
             // End: pointer up 2
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
+#pragma warning restore UTF4004
             action2.EndAction(new Vector2(10f, 20f));
             await controller.CaptureActionAsync(action2, false);
 
             // End: pointer up 1
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
+#pragma warning restore UTF4004
             action.EndAction(new Vector2(30f, 40f));
             await controller.CaptureActionAsync(action, false);
             await controller.StopCaptureAsync();
@@ -442,6 +454,11 @@ duration: \d+\.\d+
 
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
             Assert.That(yaml, Has.Count.EqualTo(1));
+
+            // The counterpart of Dispose_WriteInFlight_KeepsChannelsOpenWithoutFaultingTheWrite: this path
+            // waits for the write, so it must not emit the "channels stay open" warning. Unity does not
+            // fail a test on an unexpected Warning by itself, so the absence needs asserting.
+            LogAssert.NoUnexpectedReceived();
         }
 
         [Test]
@@ -516,9 +533,13 @@ duration: \d+\.\d+
             await controller.StartCaptureAsync(config);
 
             var writing = controller.CaptureActionAsync(new NoteAction("test note"));
-#pragma warning disable CS0618
+            // IDISP007 and IDISP016 describe the very thing under test: the singleton is disposed
+            // through the obsolete synchronous path, and stays usable afterwards because that path
+            // leaves the channels open. Awaiting DisposeAsync here would silence them and test the
+            // other path instead.
+#pragma warning disable CS0618, IDISP007, IDISP016
             controller.Dispose(); // the obsolete synchronous path, as the editor initializer calls it
-#pragma warning restore CS0618
+#pragma warning restore CS0618, IDISP007, IDISP016
 
             await writing;
             Assert.That(controller.IsCapturing, Is.True);
