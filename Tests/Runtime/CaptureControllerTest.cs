@@ -454,6 +454,11 @@ duration: \d+\.\d+
 
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
             Assert.That(yaml, Has.Count.EqualTo(1));
+
+            // The counterpart of Dispose_WriteInFlight_KeepsChannelsOpenWithoutFaultingTheWrite: this path
+            // waits for the write, so it must not emit the "channels stay open" warning. Unity does not
+            // fail a test on an unexpected Warning by itself, so the absence needs asserting.
+            LogAssert.NoUnexpectedReceived();
         }
 
         [Test]
@@ -528,9 +533,13 @@ duration: \d+\.\d+
             await controller.StartCaptureAsync(config);
 
             var writing = controller.CaptureActionAsync(new NoteAction("test note"));
-#pragma warning disable CS0618, IDISP016
-            await controller.DisposeAsync(); // the obsolete synchronous path, as the editor initializer calls it
-#pragma warning restore CS0618, IDISP016
+            // IDISP007 and IDISP016 describe the very thing under test: the singleton is disposed
+            // through the obsolete synchronous path, and stays usable afterwards because that path
+            // leaves the channels open. Awaiting DisposeAsync here would silence them and test the
+            // other path instead.
+#pragma warning disable CS0618, IDISP007, IDISP016
+            controller.Dispose(); // the obsolete synchronous path, as the editor initializer calls it
+#pragma warning restore CS0618, IDISP007, IDISP016
 
             await writing;
             Assert.That(controller.IsCapturing, Is.True);
