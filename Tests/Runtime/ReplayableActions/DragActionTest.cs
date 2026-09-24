@@ -70,7 +70,11 @@ namespace Ukai.ReplayableActions
             var beginPosition = new Vector2(-200, -100);
             var sut = new DragAction(gameObject, beginPosition, "notes");
 
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(expectedDuration);
+#pragma warning restore UTF4004
             sut.EndAction(expectedPosition, expectedNotes);
 
             Assert.That(sut.EndPosition, Is.EqualTo(expectedPosition));
@@ -92,7 +96,11 @@ namespace Ukai.ReplayableActions
             var beginPosition = new Vector2(-200, -100);
             var sut = new DragAction(gameObject, beginPosition, expectedNotes);
 
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(expectedDuration);
+#pragma warning restore UTF4004
             sut.EndAction(expectedPosition); // without note
 
             Assert.That(sut.EndPosition, Is.EqualTo(expectedPosition));
@@ -126,7 +134,11 @@ namespace Ukai.ReplayableActions
             await captureController.CaptureActionAsync(action, false);
 
             // Serialize end
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(duration);
+#pragma warning restore UTF4004
             action.EndAction(endPosition);
             await captureController.CaptureActionAsync(action, false);
             await captureController.StopCaptureAsync();

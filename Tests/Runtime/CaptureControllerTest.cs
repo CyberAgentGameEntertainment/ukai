@@ -198,7 +198,11 @@ screenshot: null
             var gameObject = new GameObject("ClickTargetGameObject");
             var action = new DragAction(gameObject, new Vector2(2f, 3f), "foo bar");
             await controller.CaptureActionAsync(action, false);
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
+#pragma warning restore UTF4004
 
             // End: pointer up
             action.EndAction(new Vector2(10f, 20f), "foo bar baz");
@@ -257,12 +261,20 @@ duration: \d+\.\d+
             await controller.CaptureActionAsync(action2, false);
 
             // End: pointer up 2
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
+#pragma warning restore UTF4004
             action2.EndAction(new Vector2(10f, 20f));
             await controller.CaptureActionAsync(action2, false);
 
             // End: pointer up 1
+            // The elapsed time is the value under test: Duration is the wall clock between the action's
+            // construction and EndAction, so there is no transition to wait for.
+#pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
+#pragma warning restore UTF4004
             action.EndAction(new Vector2(30f, 40f));
             await controller.CaptureActionAsync(action, false);
             await controller.StopCaptureAsync();

@@ -109,11 +109,19 @@ duration: \d+\.?\d*
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
-            sut.transform.position = new Vector3(2f, 1f, 3f);                          // move
+            sut.transform.position = new Vector3(2f, 1f, 3f); // move
+            // The capture fires on the component's own interval and is not observable until
+            // StopCaptureAsync, so the interval is the only thing there is to wait on.
+#pragma warning disable UTF4004
             await Task.Delay(TimeSpan.FromSeconds(sut.CaptureIntervalSeconds * 1.1f)); // wait for capture interval
+#pragma warning restore UTF4004
 
-            sut.transform.position = new Vector3(5f, 1f, 7f);                          // move2
+            sut.transform.position = new Vector3(5f, 1f, 7f); // move2
+            // The capture fires on the component's own interval and is not observable until
+            // StopCaptureAsync, so the interval is the only thing there is to wait on.
+#pragma warning disable UTF4004
             await Task.Delay(TimeSpan.FromSeconds(sut.CaptureIntervalSeconds * 1.1f)); // wait for capture interval
+#pragma warning restore UTF4004
 
             await captureController.StopCaptureAsync();
 
@@ -227,7 +235,11 @@ duration: \d+\.?\d*
             await captureController.StartCaptureAsync(captureConfig);
 
             // not move
+            // Nothing is expected to happen here, so there is no condition to wait for; the window only
+            // gives the code under test its chance to act before the absence is asserted.
+#pragma warning disable UTF4004
             await Task.Delay(TimeSpan.FromSeconds(sut.CaptureIntervalSeconds * 1.1f)); // wait for capture interval
+#pragma warning restore UTF4004
 
             await captureController.StopCaptureAsync();
 
@@ -246,8 +258,12 @@ duration: \d+\.?\d*
             var sut = capsule.AddComponent<MovementCapturer>();
             sut.CaptureIntervalSeconds = 2;
 
-            sut.transform.position = new Vector3(2f, 1f, 3f);                          // move
+            sut.transform.position = new Vector3(2f, 1f, 3f); // move
+            // Nothing is expected to happen here, so there is no condition to wait for; the window only
+            // gives the code under test its chance to act before the absence is asserted.
+#pragma warning disable UTF4004
             await Task.Delay(TimeSpan.FromSeconds(sut.CaptureIntervalSeconds * 1.1f)); // wait for capture interval
+#pragma warning restore UTF4004
             // Not capturing, no error
         }
     }

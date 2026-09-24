@@ -102,7 +102,11 @@ duration: \d+\.\d+
             var @operator = new UguiDragAndDropOperator();
             _ = @operator.OperateAsync(result.GameObject, new Vector2(270f, 190f),
                 raycastResult: result.RaycastResult);
+            // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
+            // rather than by an observable state, so there is no condition to wait for.
+#pragma warning disable UTF4004
             await Task.Delay(100);
+#pragma warning restore UTF4004
             GameObject.Destroy(result.GameObject);
             await Awaitable.NextFrameAsync();
 
