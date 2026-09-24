@@ -40,7 +40,11 @@ namespace Ukai
                 await s_instance.DisposeAsync(cancellationToken);
             }
 
+            // IDISP003 does not recognize the UniTask-returning DisposeAsync above as disposal;
+            // it only knows Dispose() and IAsyncDisposable.DisposeAsync(), which returns ValueTask.
+#pragma warning disable IDISP003
             s_instance = null;
+#pragma warning restore IDISP003
         }
 
         /// <summary>
