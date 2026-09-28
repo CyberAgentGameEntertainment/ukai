@@ -188,5 +188,19 @@ namespace Ukai.ReplayableActions
 
             Assert.That(inputField.text, Is.EqualTo(EnterText));
         }
+
+        [Test]
+        [LoadScene("../../Scenes/InputFieldOnScrollView.unity")]
+        public async Task ConstructorWithInputField_InputFieldInsideScrollRect_PaginatorIsScrollViewObject()
+        {
+            var result =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField)), reachable: false);
+            var inputField = result.GameObject.GetComponent<InputField>();
+
+            var actual = new TextInputAction(inputField);
+
+            Assert.That(actual.Paginator, Is.Not.Null);
+            Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));
+        }
     }
 }

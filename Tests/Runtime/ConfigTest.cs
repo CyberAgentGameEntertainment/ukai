@@ -10,10 +10,12 @@ using System.Text;
 using NUnit.Framework;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI.Paginators;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
 using UnityEngine;
+using UnityEngine.UI;
 using VYaml.Serialization;
 
 namespace Ukai
@@ -49,6 +51,45 @@ namespace Ukai
 
             var expected = Path.Combine(Application.persistentDataPath, "Ukai", "MyDevice");
             Assert.That(sut.DirectoryPath, Is.EqualTo(expected));
+        }
+
+        [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public void Constructor_PaginatorPoolDefault_RentsScrollRectPaginatorForScrollRect()
+        {
+            var sut = new Config();
+            var scrollRect = new GameObject().AddComponent<ScrollRect>();
+            scrollRect.content = new GameObject().AddComponent<RectTransform>();
+
+            var actual = sut.PaginatorPool.Rent(scrollRect);
+
+            Assert.That(actual, Is.TypeOf<UguiScrollRectPaginator>());
+        }
+
+        [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public void Constructor_PaginatorPoolDefault_RentsScrollbarPaginatorForScrollbar()
+        {
+            var sut = new Config();
+            var scrollbar = new GameObject().AddComponent<Scrollbar>();
+
+            var actual = sut.PaginatorPool.Rent(scrollbar);
+
+            Assert.That(actual, Is.TypeOf<UguiScrollbarPaginator>());
+        }
+
+        [Test]
+        [CreateScene]
+        public void Constructor_PaginatorPoolDefault_CannotRentForUnregisteredComponent()
+        {
+            var sut = new Config();
+            var button = new GameObject().AddComponent<Button>();
+
+            var actual = sut.PaginatorPool.CanRent(button);
+
+            Assert.That(actual, Is.False);
         }
 
         [Test]
