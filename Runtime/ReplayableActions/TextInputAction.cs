@@ -7,7 +7,8 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
+using Ukai.Extensions;
+using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using TMPro;
@@ -88,7 +89,7 @@ namespace Ukai.ReplayableActions
         {
             InputTarget = new ReplayableObject(inputField.gameObject);
             Text = inputField.text;
-            Paginator = PaginatorHelper.FindPageableObjectInParent(inputField.gameObject);
+            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(inputField.gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
@@ -104,7 +105,7 @@ namespace Ukai.ReplayableActions
         {
             InputTarget = new ReplayableObject(inputField.gameObject);
             Text = inputField.text;
-            Paginator = PaginatorHelper.FindPageableObjectInParent(inputField.gameObject);
+            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(inputField.gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
@@ -117,9 +118,21 @@ namespace Ukai.ReplayableActions
         {
             var matcher = new ComponentMatcher(name: InputTarget.Name, path: InputTarget.Path);
             var finder = controller.Finder;
-            var paginator = await PaginatorHelper.FindPaginatorAsync(Paginator, finder, cancellationToken);
-            var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
-                cancellationToken: cancellationToken);
+            var paginatorPool = controller.Config.PaginatorPool;
+            var paginator = await paginatorPool.RentPaginatorAsync(Paginator, finder, cancellationToken);
+            GameObjectFinderResult result;
+            try
+            {
+                result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
+                    cancellationToken: cancellationToken);
+            }
+            finally
+            {
+                if (paginator != null)
+                {
+                    paginatorPool.Return(paginator);
+                }
+            }
 
             var @operator = controller.OperatorPool.Rent<UguiTextInputOperator>();
             try
