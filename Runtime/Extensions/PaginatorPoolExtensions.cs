@@ -4,10 +4,12 @@
 
 #nullable enable
 
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TestHelper.UI;
+using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Paginators;
 using Ukai.ReplayableActions.Objects;
 using UnityEngine;
@@ -16,6 +18,10 @@ namespace Ukai.Extensions
 {
     internal static class PaginatorPoolExtensions
     {
+        // A shared buffer instead of GetComponents<T>() which allocates an array per call; safe because Unity APIs
+        // are called on the main thread only.
+        private static readonly List<MonoBehaviour> s_components = new List<MonoBehaviour>();
+
         /// <summary>
         /// Find the nearest pageable or scrollable UI component (e.g., ScrollRect, Carousel, Paged dialog) in the parent hierarchy of the capture target object.
         /// Used during capture.
@@ -25,6 +31,17 @@ namespace Ukai.Extensions
         /// <returns>GameObject with the pageable component, or null if not found.</returns>
         public static IReplayableObject? FindPageableObjectInParent(this PaginatorPool pool, GameObject target)
         {
+            var current = target.transform;
+            while (current != null)
+            {
+                if (current.gameObject.activeInHierarchy && pool.TryGetPageableComponent(current.gameObject, out _))
+                {
+                    return new ReplayableObject(current.gameObject);
+                }
+
+                current = current.parent;
+            }
+
             return null;
         }
 
@@ -41,8 +58,16 @@ namespace Ukai.Extensions
             IReplayableObject? pageableObject, GameObjectFinder finder,
             CancellationToken cancellationToken = default)
         {
-            await UniTask.CompletedTask;
-            return null;
+            if (pageableObject == null)
+            {
+                return null;
+            }
+
+            var matcher = new ComponentMatcher(name: pageableObject.Name, path: pageableObject.Path);
+            var result = await finder.FindByMatcherAsync(matcher, reachable: false,
+                cancellationToken: cancellationToken);
+
+            return pool.TryGetPageableComponent(result.GameObject, out var component) ? pool.Rent(component) : null;
         }
 
         /// <summary>
@@ -55,8 +80,25 @@ namespace Ukai.Extensions
         public static bool TryGetPageableComponent(this PaginatorPool pool, GameObject gameObject,
             [NotNullWhen(true)] out MonoBehaviour? component)
         {
-            component = null;
-            return false;
+            gameObject.GetComponents(s_components);
+            try
+            {
+                foreach (var candidate in s_components)
+                {
+                    if (candidate.enabled && pool.CanRent(candidate))
+                    {
+                        component = candidate;
+                        return true;
+                    }
+                }
+
+                component = null;
+                return false;
+            }
+            finally
+            {
+                s_components.Clear(); // not to keep components alive
+            }
         }
     }
 }

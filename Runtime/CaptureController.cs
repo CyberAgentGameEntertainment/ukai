@@ -81,7 +81,27 @@ namespace Ukai
         /// <remarks>
         /// Channels are assumed to share paginator registrations.
         /// </remarks>
-        internal PaginatorPool PaginatorPool => null!;
+        internal PaginatorPool PaginatorPool
+        {
+            get
+            {
+                // Min key instead of the first entry: Dictionary enumeration order is not guaranteed.
+                CaptureChannel? lowest = null;
+                var lowestKey = int.MaxValue;
+                foreach (var (key, channel) in _channels)
+                {
+                    if (lowest == null || key < lowestKey)
+                    {
+                        lowest = channel;
+                        lowestKey = key;
+                    }
+                }
+
+                return lowest?.Config.PaginatorPool ?? (_defaultPaginatorPool ??= Config.CreateDefaultPaginatorPool());
+            }
+        }
+
+        private PaginatorPool? _defaultPaginatorPool;
 
         /// <summary>
         /// Guards <see cref="_channels"/>. Held across every enumeration of it and across every open and

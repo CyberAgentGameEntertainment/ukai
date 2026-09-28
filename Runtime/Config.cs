@@ -291,7 +291,9 @@ namespace Ukai
         /// </remarks>
         public PaginatorPool PaginatorPool { get; set; } = CreateDefaultPaginatorPool();
 
-        internal static PaginatorPool CreateDefaultPaginatorPool() => null!;
+        internal static PaginatorPool CreateDefaultPaginatorPool() => new PaginatorPool()
+            .Register<UguiScrollRectPaginator>()
+            .Register<UguiScrollbarPaginator>();
 
         /// <summary>
         /// Backend used to upload/download/search capture data and metadata.
