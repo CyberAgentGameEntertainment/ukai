@@ -90,7 +90,7 @@ namespace Ukai
                 var lowestKey = int.MaxValue;
                 foreach (var (key, channel) in _channels)
                 {
-                    if (lowest == null || key < lowestKey)
+                    if (key <= lowestKey)
                     {
                         lowest = channel;
                         lowestKey = key;

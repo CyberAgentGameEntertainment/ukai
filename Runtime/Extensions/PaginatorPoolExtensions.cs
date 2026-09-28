@@ -71,6 +71,37 @@ namespace Ukai.Extensions
         }
 
         /// <summary>
+        /// Find the object matched with <paramref name="matcher"/> using a paginator rented for <paramref name="pageableObject"/>,
+        /// and return the paginator to <paramref name="pool"/>.
+        /// Used during replay.
+        /// </summary>
+        /// <param name="pool">Pool to rent a paginator from.</param>
+        /// <param name="pageableObject">Pageable object captured.</param>
+        /// <param name="finder">Finder to find the pageable object and the target object.</param>
+        /// <param name="matcher">Matcher of the target object; it must be interactable.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Found result, and whether a paginator was used.</returns>
+        public static async UniTask<(GameObjectFinderResult result, bool paginated)> FindWithPaginatorAsync(
+            this PaginatorPool pool, IReplayableObject? pageableObject, GameObjectFinder finder,
+            IGameObjectMatcher matcher, CancellationToken cancellationToken = default)
+        {
+            var paginator = await pool.RentPaginatorAsync(pageableObject, finder, cancellationToken);
+            try
+            {
+                var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
+                    cancellationToken: cancellationToken);
+                return (result, paginator != null);
+            }
+            finally
+            {
+                if (paginator != null)
+                {
+                    pool.Return(paginator);
+                }
+            }
+        }
+
+        /// <summary>
         /// Get the enabled component on <paramref name="gameObject"/> that <paramref name="pool"/> can rent a paginator for.
         /// </summary>
         /// <param name="pool">Pool that the pageable component types are registered.</param>
@@ -80,6 +111,7 @@ namespace Ukai.Extensions
         public static bool TryGetPageableComponent(this PaginatorPool pool, GameObject gameObject,
             [NotNullWhen(true)] out MonoBehaviour? component)
         {
+            s_components.Clear(); // GetComponents appends to the list since Unity 6000.5
             gameObject.GetComponents(s_components);
             try
             {

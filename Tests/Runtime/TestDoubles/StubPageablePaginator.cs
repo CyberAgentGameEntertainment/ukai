@@ -16,7 +16,7 @@ namespace Ukai.TestDoubles
     /// </summary>
     public class StubPageablePaginator : IPaginator<FakePageable>
     {
-        public MonoBehaviour? TargetComponent { private get; set; }
+        public MonoBehaviour? TargetComponent { set { } }
 
         public UniTask ResetAsync(CancellationToken cancellationToken = default) => UniTask.CompletedTask;
 

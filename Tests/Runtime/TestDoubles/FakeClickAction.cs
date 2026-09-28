@@ -10,7 +10,6 @@ using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
 using Ukai.Extensions;
-using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
@@ -136,24 +135,11 @@ namespace Ukai.TestDoubles
                 _ => throw new ArgumentException("Not supported type", nameof(ClickTarget))
             };
             var finder = controller.Finder;
-            var paginatorPool = controller.Config.PaginatorPool;
-            var paginator = await paginatorPool.RentPaginatorAsync(Paginator, finder, cancellationToken);
-            GameObjectFinderResult result;
-            try
-            {
-                result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
-                    cancellationToken: cancellationToken);
-            }
-            finally
-            {
-                if (paginator != null)
-                {
-                    paginatorPool.Return(paginator);
-                }
-            }
+            var (result, paginated) = await controller.Config.PaginatorPool.FindWithPaginatorAsync(Paginator, finder,
+                matcher, cancellationToken);
 
             RaycastResult raycastResult;
-            if (paginator == null && ClickPosition != default)
+            if (!paginated && ClickPosition != default)
             {
                 raycastResult = new RaycastResult()
                     { screenPosition = controller.GetScaledScreenPosition(ClickPosition) };

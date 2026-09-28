@@ -8,7 +8,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
 using Ukai.Extensions;
-using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using TMPro;
@@ -118,21 +117,8 @@ namespace Ukai.ReplayableActions
         {
             var matcher = new ComponentMatcher(name: InputTarget.Name, path: InputTarget.Path);
             var finder = controller.Finder;
-            var paginatorPool = controller.Config.PaginatorPool;
-            var paginator = await paginatorPool.RentPaginatorAsync(Paginator, finder, cancellationToken);
-            GameObjectFinderResult result;
-            try
-            {
-                result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
-                    cancellationToken: cancellationToken);
-            }
-            finally
-            {
-                if (paginator != null)
-                {
-                    paginatorPool.Return(paginator);
-                }
-            }
+            var (result, _) = await controller.Config.PaginatorPool.FindWithPaginatorAsync(Paginator, finder,
+                matcher, cancellationToken);
 
             var @operator = controller.OperatorPool.Rent<UguiTextInputOperator>();
             try

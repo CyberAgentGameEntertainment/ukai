@@ -16,7 +16,6 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.Extensions;
 using TestHelper.UI.GameObjectMatchers;
-using TestHelper.UI.Paginators;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -208,7 +207,8 @@ namespace Ukai.ReplayableActions
         [Test]
         [CreateScene]
         [Category("Acceptance")]
-        public async Task ConstructorWithButton_CustomPaginatorRegisteredInCaptureConfig_PaginatorIsCustomPageableObject()
+        public async Task
+            ConstructorWithButton_CustomPaginatorRegisteredInCaptureConfig_PaginatorIsCustomPageableObject()
         {
             var pageable = new GameObject("Custom Pageable", typeof(FakePageable));
             var button = new GameObject("Button").AddComponent<Button>();
