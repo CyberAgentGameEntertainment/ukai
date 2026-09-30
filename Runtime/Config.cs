@@ -286,7 +286,8 @@ namespace Ukai
         /// Paginators are selected by exact type match of the pageable component.
         /// </summary>
         /// <remarks>
-        /// During capture, the pool of the capturing channel with the lowest channel number is used for all channels.
+        /// During capture, the pool of the capturing channel with the lowest channel number is used for all channels,
+        /// so set the same paginators on all channels' configs.
         /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
         /// </remarks>
         public PaginatorPool PaginatorPool { get; set; } = CreateDefaultPaginatorPool();
