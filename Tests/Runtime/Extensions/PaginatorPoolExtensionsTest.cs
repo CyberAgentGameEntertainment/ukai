@@ -24,6 +24,8 @@ namespace Ukai.Extensions
     {
         private const string ScenePath = "../../Scenes/ButtonOnScrollView.unity";
         private const string ScrollViewPath = "/Canvas/Scroll View";
+        private const string MissingScriptScenePath = "../../Scenes/ButtonOnScrollViewWithMissingScript.unity";
+        private const string ContentPath = "/Canvas/Scroll View/Viewport/Content";
 
         private static readonly GameObjectFinder s_finder = new();
 
@@ -79,6 +81,17 @@ namespace Ukai.Extensions
             var gameObject = new GameObject(null, typeof(DerivedScrollRect));
 
             var actual = CreateSystemUnderTest().TryGetPageableComponent(gameObject, out _);
+
+            Assert.That(actual, Is.False);
+        }
+
+        [Test]
+        [LoadScene(MissingScriptScenePath)]
+        public async Task TryGetPageableComponent_MissingScriptWithoutPageableComponent_ReturnsFalse()
+        {
+            var content = await FindAsync(ContentPath);
+
+            var actual = CreateSystemUnderTest().TryGetPageableComponent(content, out _);
 
             Assert.That(actual, Is.False);
         }
