@@ -96,6 +96,18 @@ namespace Ukai.Extensions
             Assert.That(actual, Is.False);
         }
 
+        [Test]
+        [LoadScene(MissingScriptScenePath)]
+        public async Task TryGetPageableComponent_MissingScriptWithEnabledScrollRect_ReturnsTrueWithScrollRect()
+        {
+            var scrollView = await FindAsync(ScrollViewPath);
+
+            var actual = CreateSystemUnderTest().TryGetPageableComponent(scrollView, out var component);
+
+            Assert.That(actual, Is.True);
+            Assert.That(component, Is.SameAs(scrollView.GetComponent<ScrollRect>()));
+        }
+
         // --- FindPageableObjectInParent ---
 
         [Test]
@@ -171,6 +183,19 @@ namespace Ukai.Extensions
             Assert.That(actual, Is.Null);
         }
 
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(MissingScriptScenePath)]
+        public async Task FindPageableObjectInParent_AncestorHasMissingScript_ReturnsScrollViewObject()
+        {
+            var button = (await s_finder.FindByNameAsync("Button", reachable: false)).GameObject;
+
+            var actual = CreateSystemUnderTest().FindPageableObjectInParent(button);
+
+            Assert.That(actual, Is.Not.Null);
+            Assert.That(actual!.Name, Is.EqualTo("Scroll View"));
+        }
+
         // --- RentPaginatorAsync ---
 
         [Test]
@@ -206,6 +231,17 @@ namespace Ukai.Extensions
             blocker.transform.SetParent(canvas.transform);
             blocker.transform.localPosition = Vector3.zero;
             await UniTask.NextFrame();
+            var pageableObject = new ReplayableObject(name: "Scroll View", path: ScrollViewPath);
+
+            var actual = await CreateSystemUnderTest().RentPaginatorAsync(pageableObject, new GameObjectFinder(0.1));
+
+            Assert.That(actual, Is.TypeOf<UguiScrollRectPaginator>());
+        }
+
+        [Test]
+        [LoadScene(MissingScriptScenePath)]
+        public async Task RentPaginatorAsync_ScrollViewHasMissingScript_ReturnsScrollRectPaginator()
+        {
             var pageableObject = new ReplayableObject(name: "Scroll View", path: ScrollViewPath);
 
             var actual = await CreateSystemUnderTest().RentPaginatorAsync(pageableObject, new GameObjectFinder(0.1));

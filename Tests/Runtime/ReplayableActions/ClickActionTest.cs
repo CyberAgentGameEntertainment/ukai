@@ -185,6 +185,20 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [Category("Acceptance")]
+        [LoadScene("../../Scenes/ButtonOnScrollViewWithMissingScript.unity")]
+        public async Task ConstructorWithButton_AncestorHasMissingScript_PaginatorIsScrollViewObject()
+        {
+            var buttonResult = await s_finder.FindByNameAsync("Button", reachable: false);
+            var button = buttonResult.GameObject.GetComponent<Button>();
+
+            var actual = new ClickAction(button);
+
+            Assert.That(actual.Paginator, Is.Not.Null);
+            Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
         [LoadScene("../../Scenes/ButtonOnScrollView.unity")]
         public async Task ConstructorWithButton_CaptureConfigPoolIsEmpty_PaginatorIsNull()
         {

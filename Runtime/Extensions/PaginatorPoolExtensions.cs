@@ -117,7 +117,8 @@ namespace Ukai.Extensions
             {
                 foreach (var candidate in s_components)
                 {
-                    if (candidate.enabled && pool.CanRent(candidate))
+                    // A null entry is a Missing Script component.
+                    if (candidate != null && candidate.enabled && pool.CanRent(candidate))
                     {
                         component = candidate;
                         return true;
