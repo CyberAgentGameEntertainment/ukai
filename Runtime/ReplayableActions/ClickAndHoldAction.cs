@@ -10,7 +10,7 @@ using Cysharp.Threading.Tasks;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
+using Ukai.Extensions;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -125,7 +125,7 @@ namespace Ukai.ReplayableActions
             ClickTarget = new ReplayableButton(button);
             ClickPosition = clickPosition;
             Notes = notes;
-            Paginator = PaginatorHelper.FindPageableObjectInParent(button.gameObject);
+            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(button.gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
@@ -148,7 +148,7 @@ namespace Ukai.ReplayableActions
             ClickTarget = new ReplayableObject(gameObject);
             ClickPosition = clickPosition;
             Notes = notes;
-            Paginator = PaginatorHelper.FindPageableObjectInParent(gameObject);
+            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
@@ -171,12 +171,11 @@ namespace Ukai.ReplayableActions
             };
 
             var finder = controller.Finder;
-            var paginator = await PaginatorHelper.FindPaginatorAsync(Paginator, finder, cancellationToken);
-            var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
-                cancellationToken: cancellationToken);
+            var (result, paginated) = await controller.Config.PaginatorPool.FindWithPaginatorAsync(Paginator, finder,
+                matcher, cancellationToken);
 
             RaycastResult raycastResult;
-            if (paginator == null && ClickPosition != default)
+            if (!paginated && ClickPosition != default)
             {
                 raycastResult = new RaycastResult()
                     { screenPosition = controller.GetScaledScreenPosition(ClickPosition) };

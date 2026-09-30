@@ -12,6 +12,7 @@ using Cysharp.Threading.Tasks;
 using Ukai.Internals;
 using Ukai.ReplayableActions;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -71,6 +72,36 @@ namespace Ukai
         /// True if specify channel is capturing.
         /// </summary>
         public bool IsCapturingChannel(int channel) => _channels.ContainsKey(channel);
+
+        /// <summary>
+        /// Paginators used by capture-time action constructors:
+        /// <see cref="Config.PaginatorPool"/> of the capturing channel with the lowest channel number,
+        /// or the default registrations when not capturing.
+        /// </summary>
+        /// <remarks>
+        /// Channels are assumed to share paginator registrations.
+        /// </remarks>
+        internal PaginatorPool PaginatorPool
+        {
+            get
+            {
+                // Min key instead of the first entry: Dictionary enumeration order is not guaranteed.
+                CaptureChannel? lowest = null;
+                var lowestKey = int.MaxValue;
+                foreach (var (key, channel) in _channels)
+                {
+                    if (key <= lowestKey)
+                    {
+                        lowest = channel;
+                        lowestKey = key;
+                    }
+                }
+
+                return lowest?.Config.PaginatorPool ?? (_defaultPaginatorPool ??= Config.CreateDefaultPaginatorPool());
+            }
+        }
+
+        private PaginatorPool? _defaultPaginatorPool;
 
         /// <summary>
         /// Guards <see cref="_channels"/>. Held across every enumeration of it and across every open and

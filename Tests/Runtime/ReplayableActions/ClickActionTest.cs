@@ -171,6 +171,149 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [LoadScene("../../Scenes/ButtonOnScrollView.unity")]
+        public async Task ConstructorWithButton_ButtonInsideScrollRect_PaginatorIsScrollViewObject()
+        {
+            var buttonResult = await s_finder.FindByNameAsync("Button", reachable: false);
+            var button = buttonResult.GameObject.GetComponent<Button>();
+
+            var actual = new ClickAction(button);
+
+            Assert.That(actual.Paginator, Is.Not.Null);
+            Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene("../../Scenes/ButtonOnScrollViewWithMissingScript.unity")]
+        public async Task ConstructorWithButton_AncestorHasMissingScript_PaginatorIsScrollViewObject()
+        {
+            var buttonResult = await s_finder.FindByNameAsync("Button", reachable: false);
+            var button = buttonResult.GameObject.GetComponent<Button>();
+
+            var actual = new ClickAction(button);
+
+            Assert.That(actual.Paginator, Is.Not.Null);
+            Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene("../../Scenes/ButtonOnScrollView.unity")]
+        public async Task ConstructorWithButton_CaptureConfigPoolIsEmpty_PaginatorIsNull()
+        {
+            var buttonResult = await s_finder.FindByNameAsync("Button", reachable: false);
+            var button = buttonResult.GameObject.GetComponent<Button>();
+            await CaptureController.DisposeInstanceAsync();
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(new Config
+            {
+                OutputPath = PathHelper.CreateTemporaryFilePath("yaml"),
+                PaginatorPool = new PaginatorPool(),
+            });
+
+            var actual = new ClickAction(button);
+            await captureController.StopCaptureAsync(); // teardown
+
+            Assert.That(actual.Paginator, Is.Null);
+        }
+
+        [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public async Task
+            ConstructorWithButton_CustomPaginatorRegisteredInCaptureConfig_PaginatorIsCustomPageableObject()
+        {
+            var pageable = new GameObject("Custom Pageable", typeof(FakePageable));
+            var button = new GameObject("Button").AddComponent<Button>();
+            button.transform.SetParent(pageable.transform);
+            await CaptureController.DisposeInstanceAsync();
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(new Config
+            {
+                OutputPath = PathHelper.CreateTemporaryFilePath("yaml"),
+                PaginatorPool = new PaginatorPool().Register<StubPageablePaginator>(),
+            });
+
+            var actual = new ClickAction(button);
+            await captureController.StopCaptureAsync(); // teardown
+
+            Assert.That(actual.Paginator, Is.Not.Null);
+            Assert.That(actual.Paginator!.Name, Is.EqualTo(pageable.name));
+        }
+
+        private static ClickAction CreateActionClickingButtonOnScrollView(SpyButton button, ScrollRect scroller)
+        {
+            return new ClickAction(
+                clickTarget: new ReplayableButton(
+                    name: button.gameObject.name,
+                    path: button.gameObject.transform.GetPath(),
+                    text: null,
+                    texture: null),
+                clickPosition: new Vector2(2f, 3f),
+                notes: null,
+                paginator: new ReplayableObject(
+                    name: null!,
+                    path: scroller.gameObject.transform.GetPath()),
+                frameCount: 0,
+                unscaledTime: 0f,
+                screenshot: null);
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [LoadScene("../../Scenes/ButtonOnScrollView.unity")]
+        public async Task ReplayActionAsync_WithPaginator_ReturnsPaginatorToPool()
+        {
+            var buttonResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var button = buttonResult.GameObject.GetComponent<SpyButton>();
+            var scrollerResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
+            var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
+
+            var replayConfig = new Config { TimeoutSeconds = 0.1f };
+            var pooled = replayConfig.PaginatorPool.Rent(scroller);
+            replayConfig.PaginatorPool.Return(pooled);
+
+            var sut = CreateActionClickingButtonOnScrollView(button, scroller);
+            var controller = ReplayController.Instance;
+            controller.SetupTools(replayConfig);
+            await sut.ReplayActionAsync(controller);
+
+            var actual = replayConfig.PaginatorPool.Rent(scroller);
+            Assert.That(actual, Is.SameAs(pooled));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [LoadScene("../../Scenes/ButtonOnScrollView.unity")]
+        public async Task ReplayActionAsync_ReplayConfigPoolIsEmptyAndTargetOffscreen_ThrowsTimeoutException()
+        {
+            var buttonResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)), reachable: false);
+            var button = buttonResult.GameObject.GetComponent<SpyButton>();
+            var scrollerResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
+            var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
+
+            var sut = CreateActionClickingButtonOnScrollView(button, scroller);
+            var controller = ReplayController.Instance;
+            controller.SetupTools(new Config { TimeoutSeconds = 0.1f, PaginatorPool = new PaginatorPool() });
+            try
+            {
+                await sut.ReplayActionAsync(controller);
+                Assert.Fail("TimeoutException was not thrown");
+            }
+            catch (TimeoutException)
+            {
+                // expected
+            }
+        }
+
+        [Test]
         [Category("Integration")]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene("../../Scenes/ButtonTest.unity")]

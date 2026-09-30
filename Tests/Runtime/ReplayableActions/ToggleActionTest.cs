@@ -169,5 +169,19 @@ namespace Ukai.ReplayableActions
 
             Assert.That(toggle.isOn, Is.EqualTo(expected));
         }
+
+        [Test]
+        [LoadScene("../../Scenes/ToggleOnScrollView.unity")]
+        public async Task ConstructorWithToggle_ToggleInsideScrollRect_PaginatorIsScrollViewObject()
+        {
+            var result =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+            var toggle = result.GameObject.GetComponent<Toggle>();
+
+            var actual = new ToggleAction(toggle);
+
+            Assert.That(actual.Paginator, Is.Not.Null);
+            Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));
+        }
     }
 }

@@ -151,5 +151,19 @@ namespace Ukai.ReplayableActions
 
             Assert.That(spy.WasClicked, Is.True);
         }
+
+        [Test]
+        [LoadScene("../../Scenes/ButtonOnScrollView.unity")]
+        public async Task ConstructorWithButton_ButtonInsideScrollRect_PaginatorIsScrollViewObject()
+        {
+            var result =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Button)), reachable: false);
+            var button = result.GameObject.GetComponent<Button>();
+
+            var actual = new ClickAndHoldAction(button, 0.5f, 30, new Vector2(100, 60));
+
+            Assert.That(actual.Paginator, Is.Not.Null);
+            Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));
+        }
     }
 }

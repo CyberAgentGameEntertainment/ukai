@@ -8,7 +8,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
+using Ukai.Extensions;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
@@ -101,7 +101,7 @@ namespace Ukai.ReplayableActions
         {
             ToggleTarget = new ReplayableToggle(toggle);
             IsOn = toggle.isOn;
-            Paginator = PaginatorHelper.FindPageableObjectInParent(toggle.gameObject);
+            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(toggle.gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
@@ -120,9 +120,8 @@ namespace Ukai.ReplayableActions
             };
 
             var finder = controller.Finder;
-            var paginator = await PaginatorHelper.FindPaginatorAsync(Paginator, finder, cancellationToken);
-            var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
-                cancellationToken: cancellationToken);
+            var (result, _) = await controller.Config.PaginatorPool.FindWithPaginatorAsync(Paginator, finder,
+                matcher, cancellationToken);
 
             var @operator = controller.OperatorPool.Rent<UguiToggleOperator>();
             try

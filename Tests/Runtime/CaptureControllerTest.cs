@@ -17,6 +17,7 @@ using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI.Paginators;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -899,6 +900,114 @@ duration: \d+\.\d+
 
             await controller.StopCaptureAsync(channel: 1);
             Assert.That(controller.IsCapturing, Is.False);
+        }
+
+        // --- PaginatorPool ---
+
+        private static Config CreateChannelConfig(int channel) =>
+            new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = channel };
+
+        [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public void PaginatorPool_NotCapturing_RentsDefaultPaginators()
+        {
+            var scrollRect = new GameObject().AddComponent<ScrollRect>();
+            scrollRect.content = new GameObject().AddComponent<RectTransform>();
+            var scrollbar = new GameObject().AddComponent<Scrollbar>();
+
+            var actual = CaptureController.Instance.PaginatorPool;
+
+            Assert.That(actual.Rent(scrollRect), Is.TypeOf<UguiScrollRectPaginator>());
+            Assert.That(actual.Rent(scrollbar), Is.TypeOf<UguiScrollbarPaginator>());
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task PaginatorPool_Capturing_IsCapturingChannelConfigPool()
+        {
+            var config = CreateChannelConfig(0);
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(config);
+
+            var actual = controller.PaginatorPool;
+            await controller.StopCaptureAsync(); // teardown
+
+            Assert.That(actual, Is.Not.Null.And.SameAs(config.PaginatorPool));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task PaginatorPool_HigherChannelStartedBeforeLowerChannel_IsLowestChannelConfigPool()
+        {
+            var config0 = CreateChannelConfig(0);
+            var config1 = CreateChannelConfig(1);
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(config1);
+            await controller.StartCaptureAsync(config0);
+
+            var actual = controller.PaginatorPool;
+            await controller.StopCaptureAsync(channel: 0); // teardown
+            await controller.StopCaptureAsync(channel: 1);
+
+            Assert.That(actual, Is.Not.Null.And.SameAs(config0.PaginatorPool));
+        }
+
+        [Test]
+        public async Task PaginatorPool_LowestChannelStopped_IsRemainingChannelConfigPool()
+        {
+            var config0 = CreateChannelConfig(0);
+            var config1 = CreateChannelConfig(1);
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(config0);
+            await controller.StartCaptureAsync(config1);
+            await controller.StopCaptureAsync(channel: 0);
+
+            var actual = controller.PaginatorPool;
+            await controller.StopCaptureAsync(channel: 1); // teardown
+
+            Assert.That(actual, Is.Not.Null.And.SameAs(config1.PaginatorPool));
+        }
+
+        [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public async Task PaginatorPool_AllChannelsStopped_RentsDefaultPaginators()
+        {
+            var scrollRect = new GameObject().AddComponent<ScrollRect>();
+            scrollRect.content = new GameObject().AddComponent<RectTransform>();
+            var config = CreateChannelConfig(0);
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(config);
+            await controller.StopCaptureAsync();
+
+            var actual = controller.PaginatorPool;
+
+            Assert.That(actual, Is.Not.SameAs(config.PaginatorPool));
+            Assert.That(actual.Rent(scrollRect), Is.TypeOf<UguiScrollRectPaginator>());
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task PaginatorPool_SameChannelStartFailed_IsExistingChannelConfigPool()
+        {
+            var firstConfig = CreateChannelConfig(0);
+            var secondConfig = CreateChannelConfig(0);
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(firstConfig);
+            try
+            {
+                await controller.StartCaptureAsync(secondConfig);
+            }
+            catch (InvalidOperationException)
+            {
+                // expected: channel 0 is already capturing
+            }
+
+            var actual = controller.PaginatorPool;
+            await controller.StopCaptureAsync(); // teardown
+
+            Assert.That(actual, Is.Not.Null.And.SameAs(firstConfig.PaginatorPool));
         }
     }
 }

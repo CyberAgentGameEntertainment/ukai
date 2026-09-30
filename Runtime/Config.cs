@@ -19,6 +19,7 @@ using Ukai.ReplayableActions.Objects;
 using Ukai.UI;
 using Ukai.Visualizers;
 using TestHelper.UI;
+using TestHelper.UI.Paginators;
 using TestHelper.UI.Strategies;
 using TestHelper.UI.Visualizers;
 using UnityEngine;
@@ -278,6 +279,22 @@ namespace Ukai
         /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
         /// </remarks>
         public List<Type> ReplayableTypes { get; } = new(SerializerOptionsFactory.DefaultReplayableTypes);
+
+        /// <summary>
+        /// Paginators used to find objects on pageable or scrollable UI components during capture and replay.
+        /// Register custom <see cref="IPaginator{TComponent}"/> implementations here.
+        /// Paginators are selected by exact type match of the pageable component.
+        /// </summary>
+        /// <remarks>
+        /// During capture, the pool of the capturing channel with the lowest channel number is used for all channels,
+        /// so set the same paginators on all channels' configs.
+        /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
+        /// </remarks>
+        public PaginatorPool PaginatorPool { get; set; } = CreateDefaultPaginatorPool();
+
+        internal static PaginatorPool CreateDefaultPaginatorPool() => new PaginatorPool()
+            .Register<UguiScrollRectPaginator>()
+            .Register<UguiScrollbarPaginator>();
 
         /// <summary>
         /// Backend used to upload/download/search capture data and metadata.
