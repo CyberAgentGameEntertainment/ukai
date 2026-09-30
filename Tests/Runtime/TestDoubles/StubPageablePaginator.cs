@@ -8,6 +8,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using TestHelper.UI.Paginators;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace Ukai.TestDoubles
 {
@@ -16,6 +17,11 @@ namespace Ukai.TestDoubles
     /// </summary>
     public class StubPageablePaginator : IPaginator<FakePageable>
     {
+        [Preserve]
+        public StubPageablePaginator()
+        {
+        }
+
         public MonoBehaviour? TargetComponent { set { } }
 
         public UniTask ResetAsync(CancellationToken cancellationToken = default) => UniTask.CompletedTask;
