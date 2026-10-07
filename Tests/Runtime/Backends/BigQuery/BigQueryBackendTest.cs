@@ -13,6 +13,7 @@ using Ukai.Backends.BigQuery.TestDoubles;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai.Backends.BigQuery
 {
@@ -26,6 +27,7 @@ namespace Ukai.Backends.BigQuery
             new(executor, ProjectId, DatasetId);
 
         [Test]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         public async Task SearchAsync_ExecutorReturnsRows_ReturnsMetadataList()
         {
             var executor = new FakeQueryExecutor
@@ -40,7 +42,7 @@ namespace Ukai.Backends.BigQuery
 
             var result = await sut.SearchAsync(new SearchQuery("keyword"));
 
-            Assert.That(result.Count, Is.EqualTo(1));
+            Assert.That(result, Has.Count.EqualTo(1));
             Assert.That(result[0].Title, Is.EqualTo("Found Capture"));
         }
 

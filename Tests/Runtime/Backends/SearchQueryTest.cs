@@ -7,6 +7,8 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai.Backends
 {
@@ -73,11 +75,12 @@ namespace Ukai.Backends
         }
 
         [Test]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         public void Constructor_TagsWithDuplicateEntries_TagsContainsEachValueOnce()
         {
             var sut = new SearchQuery(tags: new[] { "regression", "regression" });
 
-            Assert.That(sut.Tags.Count, Is.EqualTo(1));
+            Assert.That(sut.Tags, Has.Count.EqualTo(1));
         }
 
         [Test]

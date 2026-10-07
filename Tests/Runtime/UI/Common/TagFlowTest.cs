@@ -73,7 +73,7 @@ namespace Ukai.UI.Common
             sut.Render(new[] { "regression", "ios" });
 
             var tagButtons = FindTagButtons(flowRoot);
-            Assert.That(tagButtons.Length, Is.EqualTo(2));
+            Assert.That(tagButtons, Has.Length.EqualTo(2));
             Assert.That(tagButtons.Select(b => b.GetComponentInChildren<Text>().text),
                 Is.EquivalentTo(new[] { "regression", "ios" }));
         }

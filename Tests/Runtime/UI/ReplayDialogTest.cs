@@ -545,7 +545,7 @@ namespace Ukai.UI
             var buttons = dialogActionsGo.GetComponentsInChildren<Button>(false);
             var buttonNames = buttons.Select(b => b.gameObject.name).ToArray();
 
-            Assert.That(buttonNames.Length, Is.EqualTo(2), "DialogActions should contain exactly 2 buttons");
+            Assert.That(buttonNames, Has.Length.EqualTo(2), "DialogActions should contain exactly 2 buttons");
             Assert.That(buttonNames, Does.Contain("CloseButton"), "CloseButton must be in DialogActions");
             Assert.That(buttonNames, Does.Contain("StartButton"), "StartButton must be in DialogActions");
 
@@ -614,7 +614,7 @@ namespace Ukai.UI
             var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
             var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
 
-            Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(3),
+            Assert.That(yamlFileDropdown.options, Has.Count.EqualTo(3),
                 "MyDevice source should list the 3 test entries");
 
             // teardown
@@ -650,7 +650,7 @@ namespace Ukai.UI
                 var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
                 var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
 
-                Assert.That(yamlFileDropdown.options.Count, Is.EqualTo(1),
+                Assert.That(yamlFileDropdown.options, Has.Count.EqualTo(1),
                     "Download source should list the downloaded entry");
 
                 // teardown

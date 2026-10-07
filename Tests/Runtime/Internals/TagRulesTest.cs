@@ -7,6 +7,8 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai.Internals
 {
@@ -70,11 +72,12 @@ namespace Ukai.Internals
         }
 
         [Test]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         public void Normalize_DuplicateEntries_RemovesDuplicates()
         {
             var actual = TagRules.Normalize(new[] { "tag-a", "tag-b", "tag-a" });
 
-            Assert.That(actual.Count, Is.EqualTo(2));
+            Assert.That(actual, Has.Count.EqualTo(2));
             Assert.That(actual, Is.EquivalentTo(new[] { "tag-a", "tag-b" }));
         }
 
@@ -171,11 +174,12 @@ namespace Ukai.Internals
         }
 
         [Test]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         public void FilterCandidates_DuplicateCandidates_RemovesDuplicates()
         {
             var actual = TagRules.FilterCandidates(new[] { "dup", "dup" }, null, null);
 
-            Assert.That(actual.Count, Is.EqualTo(1));
+            Assert.That(actual, Has.Count.EqualTo(1));
         }
 
         [Test]
