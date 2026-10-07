@@ -1084,7 +1084,7 @@ title: '{title}'
 
             var rows = await GetYamlFileRowsAsync();
 
-            Assert.That(rows.Count, Is.EqualTo(3), "MyDevice source should list the 3 test entries");
+            Assert.That(rows, Has.Count.EqualTo(3), "MyDevice source should list the 3 test entries");
 
             // teardown
             await Click("CloseButton");
@@ -1118,7 +1118,7 @@ title: '{title}'
 
                 var rows = await GetYamlFileRowsAsync();
 
-                Assert.That(rows.Count, Is.EqualTo(1), "Download source should list the downloaded entry");
+                Assert.That(rows, Has.Count.EqualTo(1), "Download source should list the downloaded entry");
 
                 // teardown
                 await Click("CloseButton");
