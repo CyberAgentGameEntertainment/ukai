@@ -9,5 +9,26 @@ dotnet_diagnostic.RS0030.severity = suggestion
 # VSTHRD003: Avoid awaiting foreign Tasks; Not for Unity
 dotnet_diagnostic.VSTHRD003.severity = none
 
+# NUnit2010: Use EqualConstraint for better assertion messages in case of failure
+dotnet_diagnostic.NUnit2010.severity = error
+
+# NUnit2011: Use ContainsConstraint for better assertion messages in case of failure
+dotnet_diagnostic.NUnit2011.severity = error
+
+# NUnit2012: Use StartsWithConstraint for better assertion messages in case of failure
+dotnet_diagnostic.NUnit2012.severity = error
+
+# NUnit2013: Use EndsWithConstraint for better assertion messages in case of failure
+dotnet_diagnostic.NUnit2013.severity = error
+
+# NUnit2014: Use SomeItemsConstraint for better assertion messages in case of failure
+dotnet_diagnostic.NUnit2014.severity = error
+
+# NUnit2043: Use ComparisonConstraint for better assertion messages in case of failure
+dotnet_diagnostic.NUnit2043.severity = error
+
+# NUnit2046: Use CollectionConstraint for better assertion messages in case of failure
+dotnet_diagnostic.NUnit2046.severity = error
+
 # UTF2006: Property constraints, Ordered.By, and List.Map(...).Property lookup properties that managed code stripping can remove
 dotnet_diagnostic.UTF2006.severity = warning
