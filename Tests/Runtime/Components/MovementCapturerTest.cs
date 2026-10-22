@@ -53,28 +53,28 @@ namespace Ukai.Components
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, "MoveAction");
             Assert.That(yaml, Has.Count.EqualTo(2));
             Assert.That(yaml[0], Does.Match(@"\!MoveAction
-movingObject: \!ReplayableObject
-  name: Capsule
-  path: /Capsule
-position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: start
 duration: 0
-"));
-            Assert.That(yaml[1], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
   name: Capsule
   path: /Capsule
-position: \[-?\d+\.?\d*, -?\d+\.?\d*, -?\d+\.?\d*\]
+position: \[0, 0, 0\]
+"));
+            Assert.That(yaml[1], Does.Match(@"\!MoveAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
 actionPhase: end
 duration: \d+\.?\d*
+movingObject: \!ReplayableObject
+  name: Capsule
+  path: /Capsule
+position: \[-?\d+\.?\d*, -?\d+\.?\d*, -?\d+\.?\d*\]
 "));
         }
 
@@ -128,41 +128,41 @@ duration: \d+\.?\d*
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, "MoveAction");
             Assert.That(yaml, Has.Count.EqualTo(4));
             Assert.That(yaml[0], Does.Match(@"\!MoveAction
-movingObject: \!ReplayableObject
-  name: Capsule
-  path: /Capsule
-position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: start
 duration: 0
-"));
-            Assert.That(yaml[1], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
   name: Capsule
   path: /Capsule
-position: \[2, 1, 3\]
+position: \[0, 0, 0\]
+"));
+            Assert.That(yaml[1], Does.Match(@"\!MoveAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
 actionPhase: end
 duration: 2\.?\d*
-")); // Note: move to (2,1,3), duration around 2 seconds
-
-            Assert.That(yaml[3], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
   name: Capsule
   path: /Capsule
-position: \[5, 1, 7\]
+position: \[2, 1, 3\]
+")); // Note: move to (2,1,3), duration around 2 seconds
+
+            Assert.That(yaml[3], Does.Match(@"\!MoveAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0003\.png
 actionId: 1
 actionPhase: end
 duration: 2\.?\d*
+movingObject: \!ReplayableObject
+  name: Capsule
+  path: /Capsule
+position: \[5, 1, 7\]
 ")); // Note: move to (5,1,7), duration around 2 seconds
         }
 
@@ -193,28 +193,28 @@ duration: 2\.?\d*
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, "MoveAction");
             Assert.That(yaml, Has.Count.EqualTo(2));
             Assert.That(yaml[0], Does.Match(@"\!MoveAction
-movingObject: \!ReplayableObject
-  name: Capsule
-  path: /Capsule
-position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: start
 duration: 0
-"));
-            Assert.That(yaml[1], Does.Match(@"\!MoveAction
 movingObject: \!ReplayableObject
   name: Capsule
   path: /Capsule
-position: \[2, 1, 3\]
+position: \[0, 0, 0\]
+"));
+            Assert.That(yaml[1], Does.Match(@"\!MoveAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
 actionPhase: end
 duration: \d+\.?\d*
+movingObject: \!ReplayableObject
+  name: Capsule
+  path: /Capsule
+position: \[2, 1, 3\]
 ")); // Note: move to (2,1,3), duration around 0 seconds
         }
 

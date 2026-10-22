@@ -30,7 +30,7 @@ namespace Ukai.Internals.Serialization
     {
         private static YamlSerializerOptions CreateOptions()
         {
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, Type>());
+            var actionFmt = new PolymorphicUnionFormatter<ReplayableAction>(new Dictionary<string, Type>());
             var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, Type>());
             var resolver = CompositeResolver.Create(new IYamlFormatterResolver[]
             {

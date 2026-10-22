@@ -13,7 +13,7 @@ namespace Ukai.Internals.Serialization
 {
     internal sealed class UkaiResolver : IYamlFormatterResolver
     {
-        private readonly PolymorphicUnionFormatter<IReplayableAction> _actionFormatter;
+        private readonly PolymorphicUnionFormatter<ReplayableAction> _actionFormatter;
         private readonly PolymorphicUnionFormatter<IReplayableObject> _objectFormatter;
         private readonly IYamlFormatter<Vector2> _vector2Formatter;
         private readonly IYamlFormatter<Vector3> _vector3Formatter;
@@ -21,7 +21,7 @@ namespace Ukai.Internals.Serialization
         private readonly IEnumFormatterFactory _enumFormatterFactory;
 
         public UkaiResolver(
-            PolymorphicUnionFormatter<IReplayableAction> actionFormatter,
+            PolymorphicUnionFormatter<ReplayableAction> actionFormatter,
             PolymorphicUnionFormatter<IReplayableObject> objectFormatter,
             IYamlFormatter<Vector2>? vector2Formatter = null,
             IYamlFormatter<Vector3>? vector3Formatter = null,
@@ -38,7 +38,7 @@ namespace Ukai.Internals.Serialization
 
         public IYamlFormatter<T>? GetFormatter<T>()
         {
-            if (typeof(T) == typeof(IReplayableAction))
+            if (typeof(T) == typeof(ReplayableAction))
                 return (IYamlFormatter<T>)(object)_actionFormatter;
 
             if (typeof(T) == typeof(IReplayableObject))

@@ -431,7 +431,7 @@ namespace Ukai
         /// <param name="action"></param>
         /// <param name="takeScreenshot"></param>
         /// <param name="cancellationToken"></param>
-        public async UniTask CaptureActionAsync(IReplayableAction action, bool takeScreenshot = true,
+        public async UniTask CaptureActionAsync(ReplayableAction action, bool takeScreenshot = true,
             CancellationToken cancellationToken = default)
         {
             if (!IsCapturing)
@@ -462,7 +462,7 @@ namespace Ukai
         /// <param name="channel">Target channel</param>
         /// <param name="takeScreenshot"></param>
         /// <param name="cancellationToken"></param>
-        public async UniTask CaptureActionAsync(IReplayableAction action, int channel, bool takeScreenshot = true,
+        public async UniTask CaptureActionAsync(ReplayableAction action, int channel, bool takeScreenshot = true,
             CancellationToken cancellationToken = default)
         {
             // Take the lock here too, not only on the all-channels overload: a close landing between the
@@ -483,7 +483,7 @@ namespace Ukai
             }
         }
 
-        private static async UniTask CaptureActionAsync(IReplayableAction action, CaptureChannel channel,
+        private static async UniTask CaptureActionAsync(ReplayableAction action, CaptureChannel channel,
             bool takeScreenshot = true, CancellationToken cancellationToken = default)
         {
             if (takeScreenshot && channel.Config.TakeScreenshot)

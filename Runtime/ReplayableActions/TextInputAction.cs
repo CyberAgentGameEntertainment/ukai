@@ -21,7 +21,7 @@ namespace Ukai.ReplayableActions
     /// Capture and replay that text input in <see cref="UnityEngine.UI.InputField"/> and <see cref="TMPro.TMP_InputField"/>.
     /// </summary>
     [YamlObject]
-    public partial class TextInputAction : IReplayableAction
+    public partial class TextInputAction : ReplayableAction
     {
         /// <summary>
         /// Text input target <c>GameObject</c>.
@@ -39,29 +39,12 @@ namespace Ukai.ReplayableActions
         public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string IconText => InputTarget.Name;
+        public override string IconText => InputTarget.Name;
 
         /// <summary>
         /// Constructor to used in tests.
@@ -112,7 +95,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             var matcher = new ComponentMatcher(name: InputTarget.Name, path: InputTarget.Path);

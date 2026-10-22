@@ -18,7 +18,7 @@ namespace Ukai.ReplayableActions
     /// It is mainly intended to capture the <c>Camera</c> position and angle.
     /// </summary>
     [YamlObject]
-    public partial class TransformAction : IReplayableAction
+    public partial class TransformAction : ReplayableAction
     {
         /// <summary>
         /// Transform target <c>GameObject</c>.
@@ -41,29 +41,12 @@ namespace Ukai.ReplayableActions
         public Vector3 Scale { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string IconText => TransformTarget.Name;
+        public override string IconText => TransformTarget.Name;
 
         /// <summary>
         /// Constructor to used in tests.
@@ -99,7 +82,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             var matcher = new ComponentMatcher(componentType: typeof(Transform), name: TransformTarget.Name,

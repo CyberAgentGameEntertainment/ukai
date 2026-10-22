@@ -21,7 +21,7 @@ namespace Ukai.ReplayableActions
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
     [YamlObject]
-    public partial class InitializeAction : IReplayableAction, IEquatable<InitializeAction>
+    public partial class InitializeAction : ReplayableAction, IEquatable<InitializeAction>
     {
         private const int CurrentSchemaVersion = 6;
 
@@ -94,30 +94,13 @@ namespace Ukai.ReplayableActions
         public double TimeoutSeconds { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
-
-        /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.NoDelay;
+        public override DelayType DelayType => DelayType.NoDelay;
 
         /// <inheritdoc/>
         /// <remarks>Not truncated when clipping</remarks>
         [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => true;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText => null;
+        public override bool IgnoreClipping => true;
 
         /// <summary>
         /// Constructor that leaves every property at its default value.
@@ -187,7 +170,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken = default)
+        public override UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken = default)
         {
             if (SchemaVersion != CurrentSchemaVersion)
             {

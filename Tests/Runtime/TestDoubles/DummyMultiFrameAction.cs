@@ -12,20 +12,17 @@ using DelayType = Ukai.ReplayableActions.DelayType;
 
 namespace Ukai.TestDoubles
 {
-    public struct DummyMultiFrameAction : IMultiFrameReplayableAction
+    public class DummyMultiFrameAction : MultiFrameReplayableAction
     {
-        public int FrameCount { get; set; }
-        public float UnscaledTime { get; set; }
-        public string? Screenshot { get; set; }
-        public DelayType DelayType { get; set; }
-        public bool IgnoreClipping => false;
-        public uint ReplaySequence { get; set; }
-        public string? IconText => null;
+        public override DelayType DelayType { get; }
 
-        public float Duration { get; set; }
-        public int DurationFrames { get; set; }
+        public DummyMultiFrameAction(DelayType delayType)
+        {
+            DelayType = delayType;
+        }
 
-        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken = default)
+        public override UniTask ReplayActionAsync(ReplayController controller,
+            CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }

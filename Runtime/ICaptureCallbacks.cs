@@ -24,7 +24,7 @@ namespace Ukai
         /// The capture file is open, ready to write information specific to your game title.
         /// </summary>
         /// <remarks>
-        /// If you capture any actions in this method, use the <see cref="CaptureController.CaptureActionAsync(IReplayableAction,int,bool,CancellationToken)"/> method with <see cref="channel"/>.
+        /// If you capture any actions in this method, use the <see cref="CaptureController.CaptureActionAsync(ReplayableAction,int,bool,CancellationToken)"/> method with <see cref="channel"/>.
         /// </remarks>
         UniTask AfterStartedAsync(int channel);
 
@@ -33,7 +33,7 @@ namespace Ukai
         /// The capture file is still open, allowing you to add information specific to your game title.
         /// </summary>
         /// <remarks>
-        /// If you capture any actions in this method, use the <see cref="CaptureController.CaptureActionAsync(IReplayableAction,int,bool,CancellationToken)"/> method with <see cref="channel"/>.
+        /// If you capture any actions in this method, use the <see cref="CaptureController.CaptureActionAsync(ReplayableAction,int,bool,CancellationToken)"/> method with <see cref="channel"/>.
         /// </remarks>
         UniTask BeforeStoppedAsync(int channel);
     }

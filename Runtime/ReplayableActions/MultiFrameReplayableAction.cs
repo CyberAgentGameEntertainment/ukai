@@ -5,21 +5,21 @@
 namespace Ukai.ReplayableActions
 {
     /// <summary>
-    /// Capture and replayable multi-frame action interface.
+    /// Base class of capture and replayable multi-frame actions.
     /// </summary>
     /// <remarks>
     /// The <c>FrameCount</c> and <c>UnscaledTime</c> properties set the **end time** of action.
     /// </remarks>
-    public interface IMultiFrameReplayableAction : IReplayableAction
+    public abstract class MultiFrameReplayableAction : ReplayableAction
     {
         /// <summary>
         /// Duration of the action (start to end) in seconds.
         /// </summary>
-        float Duration { get; }
+        public float Duration { get; set; }
 
         /// <summary>
         /// Duration of the action (start to end) in frames.
         /// </summary>
-        int DurationFrames { get; }
+        public int DurationFrames { get; set; }
     }
 }

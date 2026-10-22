@@ -20,7 +20,7 @@ namespace Ukai.ReplayableActions
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
     [YamlObject]
-    internal partial class SceneLoadedAction : IReplayableAction
+    internal partial class SceneLoadedAction : ReplayableAction
     {
         /// <summary>
         /// Loaded scene name.
@@ -42,29 +42,8 @@ namespace Ukai.ReplayableActions
         public string LoadSceneMode { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
-
-        /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.NoDelay;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText => null;
+        public override DelayType DelayType => DelayType.NoDelay;
 
         [YamlConstructor]
         internal SceneLoadedAction(string sceneName, string scenePath, string loadSceneMode, int frameCount,
@@ -99,7 +78,7 @@ namespace Ukai.ReplayableActions
         /// <remarks>
         /// No operation because this action is ignored during replays.
         /// </remarks>
-        public UniTask ReplayActionAsync(ReplayController _, CancellationToken __)
+        public override UniTask ReplayActionAsync(ReplayController _, CancellationToken __ = default)
         {
             return UniTask.CompletedTask;
         }

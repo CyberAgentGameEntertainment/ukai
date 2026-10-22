@@ -26,7 +26,7 @@ namespace Ukai
         /// The capture file is still open, allowing you to add information specific to your game title.
         /// </summary>
         /// <remarks>
-        /// If you capture any actions in this method, use the <see cref="CaptureController.CaptureActionAsync(IReplayableAction,int,bool,CancellationToken)"/> method.
+        /// If you capture any actions in this method, use the <see cref="CaptureController.CaptureActionAsync(ReplayableAction,int,bool,CancellationToken)"/> method.
         /// </remarks>
         /// <param name="channel">Target channel id</param>
         /// <param name="cancellationToken">Cancellation token</param>

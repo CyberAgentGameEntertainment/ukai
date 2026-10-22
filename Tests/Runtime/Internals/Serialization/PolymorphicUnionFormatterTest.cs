@@ -23,7 +23,7 @@ namespace Ukai.Internals.Serialization
         private static YamlSerializerOptions CreateOptions(
             IReadOnlyDictionary<string, Type> tagToType)
         {
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(tagToType);
+            var actionFmt = new PolymorphicUnionFormatter<ReplayableAction>(tagToType);
             var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(tagToType);
             var resolver = CompositeResolver.Create(
                 new IYamlFormatterResolver[]
@@ -50,7 +50,7 @@ namespace Ukai.Internals.Serialization
         {
             var registry = BuildRegistry();
 
-            Assert.That(() => new PolymorphicUnionFormatter<IReplayableAction>(registry),
+            Assert.That(() => new PolymorphicUnionFormatter<ReplayableAction>(registry),
                 Throws.Nothing);
         }
 
@@ -59,7 +59,7 @@ namespace Ukai.Internals.Serialization
         {
             // Verification is indirect: subsequent Serialize/Deserialize calls succeed
             var registry = BuildRegistry(typeof(ClickAction), typeof(ReplayableObject));
-            var sut = new PolymorphicUnionFormatter<IReplayableAction>(registry);
+            var sut = new PolymorphicUnionFormatter<ReplayableAction>(registry);
 
             Assert.That(sut, Is.Not.Null);
         }
@@ -72,7 +72,7 @@ namespace Ukai.Internals.Serialization
             var registry = BuildRegistry(typeof(ClickAction), typeof(ReplayableObject));
             var options = CreateOptions(registry);
 
-            var memory = YamlSerializer.Serialize<IReplayableAction>(null!, options);
+            var memory = YamlSerializer.Serialize<ReplayableAction>(null!, options);
             var yaml = Encoding.UTF8.GetString(memory.Span);
 
             Assert.That(yaml.Trim(), Is.EqualTo("null"));
@@ -89,7 +89,7 @@ namespace Ukai.Internals.Serialization
                 typeof(ReplayableButton));
             var options = CreateOptions(registry);
 
-            IReplayableAction action = new NoteAction("hello notes");
+            ReplayableAction action = new NoteAction("hello notes");
             var memory = YamlSerializer.Serialize(action, options);
             var yaml = Encoding.UTF8.GetString(memory.Span);
 
@@ -108,7 +108,7 @@ namespace Ukai.Internals.Serialization
             var options = CreateOptions(registry);
 
             var go = new GameObject("FakeTarget");
-            IReplayableAction action = new FakeClickAction(go, new Vector2(2f, 3f), "baz");
+            ReplayableAction action = new FakeClickAction(go, new Vector2(2f, 3f), "baz");
 
             var memory = YamlSerializer.Serialize(action, options);
             var yaml = Encoding.UTF8.GetString(memory.Span);
@@ -124,7 +124,7 @@ namespace Ukai.Internals.Serialization
             var options = CreateOptions(registry);
 
             var go = new GameObject("UnregisteredTarget");
-            IReplayableAction action = new ClickAction(go, Vector2.zero, "notes");
+            ReplayableAction action = new ClickAction(go, Vector2.zero, "notes");
 
             Assert.That(() => YamlSerializer.Serialize(action, options), Throws.Exception);
         }
@@ -138,7 +138,7 @@ namespace Ukai.Internals.Serialization
             var options = CreateOptions(registry);
 
             var bytes = Encoding.UTF8.GetBytes("null\n");
-            var actual = YamlSerializer.Deserialize<IReplayableAction>(bytes, options);
+            var actual = YamlSerializer.Deserialize<ReplayableAction>(bytes, options);
 
             Assert.That(actual, Is.Null);
         }
@@ -159,7 +159,7 @@ unscaledTime: 1.5
 screenshot:
 ";
             var bytes = Encoding.UTF8.GetBytes(yaml);
-            IReplayableAction actual = YamlSerializer.Deserialize<IReplayableAction>(bytes, options);
+            ReplayableAction actual = YamlSerializer.Deserialize<ReplayableAction>(bytes, options);
 
             Assert.That(actual, Is.InstanceOf<NoteAction>());
         }
@@ -186,7 +186,7 @@ unscaledTime: 0.1
 screenshot:
 ";
             var bytes = Encoding.UTF8.GetBytes(yaml);
-            IReplayableAction actual = YamlSerializer.Deserialize<IReplayableAction>(bytes, options);
+            ReplayableAction actual = YamlSerializer.Deserialize<ReplayableAction>(bytes, options);
 
             Assert.That(actual, Is.InstanceOf<FakeClickAction>());
         }
@@ -202,7 +202,7 @@ notes: test
 ";
             var bytes = Encoding.UTF8.GetBytes(yaml);
 
-            Assert.That(() => YamlSerializer.Deserialize<IReplayableAction>(bytes, options), Throws.Exception);
+            Assert.That(() => YamlSerializer.Deserialize<ReplayableAction>(bytes, options), Throws.Exception);
         }
 
         // --- Round-trip ---
@@ -219,10 +219,10 @@ notes: test
             var options = CreateOptions(registry);
 
             var go = new GameObject("TestBtn");
-            IReplayableAction original = new ClickAction(go, new Vector2(10f, 20f), "round-trip-notes");
+            ReplayableAction original = new ClickAction(go, new Vector2(10f, 20f), "round-trip-notes");
 
             var memory = YamlSerializer.Serialize(original, options);
-            IReplayableAction deserialized = YamlSerializer.Deserialize<IReplayableAction>(memory, options);
+            ReplayableAction deserialized = YamlSerializer.Deserialize<ReplayableAction>(memory, options);
 
             var actual = (ClickAction)deserialized;
             Assert.That(actual.ClickPosition, Is.EqualTo(new Vector2(10f, 20f)), "clickPosition");
@@ -236,7 +236,7 @@ notes: test
                 typeof(ReplayableButton),
                 typeof(ReplayableObject));
             var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(registry);
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(registry);
+            var actionFmt = new PolymorphicUnionFormatter<ReplayableAction>(registry);
             var resolver = CompositeResolver.Create(
                 new IYamlFormatterResolver[]
                 {
@@ -268,10 +268,10 @@ notes: test
             var options = CreateOptions(registry);
 
             var go = new GameObject("CrossAssemblyBtn");
-            IReplayableAction original = new FakeClickAction(go, new Vector2(5f, 7f), "cross-notes");
+            ReplayableAction original = new FakeClickAction(go, new Vector2(5f, 7f), "cross-notes");
 
             var memory = YamlSerializer.Serialize(original, options);
-            IReplayableAction deserialized = YamlSerializer.Deserialize<IReplayableAction>(memory, options);
+            ReplayableAction deserialized = YamlSerializer.Deserialize<ReplayableAction>(memory, options);
 
             Assert.That(deserialized, Is.InstanceOf<FakeClickAction>());
             var actual = (FakeClickAction)deserialized;

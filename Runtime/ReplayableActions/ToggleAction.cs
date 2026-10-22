@@ -21,7 +21,7 @@ namespace Ukai.ReplayableActions
     /// Capture and replay that value changed a <see cref="UnityEngine.UI.Toggle"/>.
     /// </summary>
     [YamlObject]
-    public partial class ToggleAction : IReplayableAction
+    public partial class ToggleAction : ReplayableAction
     {
         /// <summary>
         /// Toggle target <c>GameObject</c>.
@@ -39,29 +39,12 @@ namespace Ukai.ReplayableActions
         public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText
+        public override string? IconText
         {
             get
             {
@@ -109,7 +92,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             IGameObjectMatcher matcher = ToggleTarget switch

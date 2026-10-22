@@ -22,7 +22,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="DragAction"/> instead if you need parallel drag-and-drop action.
     /// </remarks>
     [YamlObject]
-    public partial class SwipeAction : IMultiFrameReplayableAction
+    public partial class SwipeAction : MultiFrameReplayableAction
     {
         /// <summary>
         /// Swipe target <c>GameObject</c>.
@@ -47,35 +47,12 @@ namespace Ukai.ReplayableActions
         public string? Notes { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
-
-        /// <inheritdoc/>
-        public float Duration { get; set; }
-
-        /// <inheritdoc/>
-        public int DurationFrames { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string IconText => SwipeTarget.Name;
+        public override string IconText => SwipeTarget.Name;
 
         [YamlConstructor]
         internal SwipeAction(IReplayableObject swipeTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
@@ -118,7 +95,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             IGameObjectMatcher matcher = new ComponentMatcher(name: SwipeTarget.Name, path: SwipeTarget.Path);

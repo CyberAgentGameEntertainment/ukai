@@ -37,14 +37,14 @@ namespace Ukai.Internals
             _lastTimestamp = 0f;
         }
 
-        public async UniTask WaitForNextActionAsync(IReplayableAction nextAction,
+        public async UniTask WaitForNextActionAsync(ReplayableAction nextAction,
             CancellationToken cancellationToken = default)
         {
             if (nextAction.DelayType == DelayType.NoDelay)
             {
                 await UniTask.Yield();
             }
-            else if (nextAction is IParallelReplayableAction parallelAction &&
+            else if (nextAction is ParallelReplayableAction parallelAction &&
                      parallelAction.ActionPhase != ParallelActionPhase.Start)
             {
                 await UniTask.Yield(); // only delay the Start phase of parallel actions
@@ -69,7 +69,7 @@ namespace Ukai.Internals
             }
         }
 
-        private async UniTask DelayByModeAsync(IReplayableAction nextAction, CancellationToken cancellationToken)
+        private async UniTask DelayByModeAsync(ReplayableAction nextAction, CancellationToken cancellationToken)
         {
             switch (_delayMode)
             {
@@ -87,10 +87,10 @@ namespace Ukai.Internals
             }
         }
 
-        private async UniTask DelayByFrameCountAsync(IReplayableAction nextAction, CancellationToken cancellationToken)
+        private async UniTask DelayByFrameCountAsync(ReplayableAction nextAction, CancellationToken cancellationToken)
         {
             var frameDiff = nextAction.FrameCount - _lastFrameCount;
-            if (nextAction is IMultiFrameReplayableAction multiFrameAction)
+            if (nextAction is MultiFrameReplayableAction multiFrameAction)
             {
                 frameDiff -= multiFrameAction.DurationFrames;
             }
@@ -115,10 +115,10 @@ namespace Ukai.Internals
             // Note: Negative values do not cause errors; not require strictness in YAML files.
         }
 
-        private async UniTask DelayByTimestampAsync(IReplayableAction nextAction, CancellationToken cancellationToken)
+        private async UniTask DelayByTimestampAsync(ReplayableAction nextAction, CancellationToken cancellationToken)
         {
             var timeDiff = nextAction.UnscaledTime - _lastTimestamp;
-            if (nextAction is IMultiFrameReplayableAction multiFrameAction)
+            if (nextAction is MultiFrameReplayableAction multiFrameAction)
             {
                 timeDiff -= multiFrameAction.Duration;
             }
@@ -153,10 +153,10 @@ namespace Ukai.Internals
             // Note: Negative values do not cause errors; not require strictness in YAML files.
         }
 
-        private void UpdateProgressMessageToReplaying(IReplayableAction nextAction)
+        private void UpdateProgressMessageToReplaying(ReplayableAction nextAction)
         {
             _actionSequenceWindow?.SetCountdownText(
-                nextAction is IParallelReplayableAction { ActionPhase: ParallelActionPhase.End }
+                nextAction is ParallelReplayableAction { ActionPhase: ParallelActionPhase.End }
                     ? "Waiting..."
                     : "Replaying...");
         }

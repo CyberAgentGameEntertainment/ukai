@@ -20,23 +20,22 @@ namespace Ukai.Internals
     [TestFixture]
     public class DelayerTest
     {
-        private static IReplayableAction CreateFakeAction(int frameCount = 0, float timestamp = 0f,
+        private static ReplayableAction CreateFakeAction(int frameCount = 0, float timestamp = 0f,
             DelayType delayType = DelayType.DelayBeforeAction)
         {
-            return new DummyAction
+            return new DummyAction(delayType)
             {
-                FrameCount = frameCount, UnscaledTime = timestamp, DelayType = delayType
+                FrameCount = frameCount, UnscaledTime = timestamp
             };
         }
 
-        private static IMultiFrameReplayableAction CreateFakeMultiFrameAction(int frameCount = 0,
+        private static MultiFrameReplayableAction CreateFakeMultiFrameAction(int frameCount = 0,
             float timestamp = 0f, float duration = 0f, int durationFrames = 0,
             DelayType delayType = DelayType.DelayBeforeAction)
         {
-            return new DummyMultiFrameAction
+            return new DummyMultiFrameAction(delayType)
             {
-                FrameCount = frameCount, UnscaledTime = timestamp, Duration = duration, DurationFrames = durationFrames,
-                DelayType = delayType
+                FrameCount = frameCount, UnscaledTime = timestamp, Duration = duration, DurationFrames = durationFrames
             };
         }
 

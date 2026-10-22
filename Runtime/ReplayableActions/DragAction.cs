@@ -24,7 +24,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="SwipeAction"/> instead if you need serial swipe/flick action.
     /// </remarks>
     [YamlObject]
-    public partial class DragAction : IParallelReplayableAction
+    public partial class DragAction : ParallelReplayableAction
     {
         /// <summary>
         /// Drag target <c>GameObject</c>.
@@ -49,42 +49,12 @@ namespace Ukai.ReplayableActions
         public string? Notes { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string IconText => DragTarget.Name;
-
-        /// <inheritdoc/>
-        public int ActionId { get; set; }
-
-        /// <inheritdoc/>
-        public ParallelActionPhase ActionPhase { get; set; }
-
-        /// <inheritdoc/>
-        public float Duration { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool Invalid { get; set; }
+        public override string IconText => DragTarget.Name;
 
         /// <summary>
         /// Constructor that leaves every property at its default value.
@@ -163,7 +133,7 @@ namespace Ukai.ReplayableActions
         /// </summary>
         /// <remarks>
         /// Use this instead of <see cref="EndAction"/> when the capture of this action is not awaited:
-        /// <see cref="CaptureController.CaptureActionAsync(IReplayableAction,bool,System.Threading.CancellationToken)"/>
+        /// <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,System.Threading.CancellationToken)"/>
         /// can serialize this action after <see cref="EndAction"/> has already overwritten it with the end state.
         /// </remarks>
         /// <param name="endPosition">End drag (drop) screen position</param>
@@ -177,16 +147,14 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public void CancelAction()
+        public override void CancelAction()
         {
             Notes = "Cancelled";
-            ActionPhase = ParallelActionPhase.Cancel;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
+            base.CancelAction();
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             UguiDragAndDropOperator? dragAndDropOperator = null;
@@ -228,7 +196,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public void CopyFrom(IParallelReplayableAction endAction)
+        public override void CopyFrom(ParallelReplayableAction endAction)
         {
             if (endAction is not DragAction endDragAction)
             {

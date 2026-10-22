@@ -69,7 +69,7 @@ namespace Ukai.Internals.Serialization
                 ["!ReplayableToggle"] = typeof(ReplayableToggle),
                 ["!Metadata"] = typeof(Metadata),
             };
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(tagToType);
+            var actionFmt = new PolymorphicUnionFormatter<ReplayableAction>(tagToType);
             var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(tagToType);
             var resolver = CompositeResolver.Create(new IYamlFormatterResolver[]
             {

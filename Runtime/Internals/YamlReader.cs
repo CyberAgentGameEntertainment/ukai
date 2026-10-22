@@ -28,7 +28,7 @@ namespace Ukai.Internals
         /// <summary>
         /// Read forward queue.
         /// </summary>
-        public Queue<IReplayableAction> ReadForwardQueue { get; } = new();
+        public Queue<ReplayableAction> ReadForwardQueue { get; } = new();
 
         public void Dispose() { }
 
@@ -79,17 +79,17 @@ namespace Ukai.Internals
 
                 var (offset, length) = _documents[_documentIndex++];
                 var docMemory = _bytes.AsMemory(offset, length);
-                var action = YamlSerializer.Deserialize<IReplayableAction>(docMemory, _options);
+                var action = YamlSerializer.Deserialize<ReplayableAction>(docMemory, _options);
                 action.ReplaySequence = _sequence++;
 
-                if (action is IParallelReplayableAction parallelAction)
+                if (action is ParallelReplayableAction parallelAction)
                     HandleParallelAction(parallelAction, ref depth);
 
                 ReadForwardQueue.Enqueue(action);
             }
         }
 
-        private void HandleParallelAction(IParallelReplayableAction parallelAction, ref int depth)
+        private void HandleParallelAction(ParallelReplayableAction parallelAction, ref int depth)
         {
             switch (parallelAction.ActionPhase)
             {
@@ -105,16 +105,16 @@ namespace Ukai.Internals
                     break;
                 case ParallelActionPhase.NotInitialized:
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(IParallelReplayableAction.ActionPhase),
+                    throw new ArgumentOutOfRangeException(nameof(ParallelReplayableAction.ActionPhase),
                         parallelAction.ActionPhase, "Invalid value in ParallelActionPhase enum.");
             }
         }
 
-        private bool PairEndActionWithStart(IParallelReplayableAction endAction, bool isCancel = false)
+        private bool PairEndActionWithStart(ParallelReplayableAction endAction, bool isCancel = false)
         {
             foreach (var action in ReadForwardQueue)
             {
-                if (action is IParallelReplayableAction startAction &&
+                if (action is ParallelReplayableAction startAction &&
                     startAction.ActionId == endAction.ActionId &&
                     startAction.ActionPhase == ParallelActionPhase.Start)
                 {
@@ -137,7 +137,7 @@ namespace Ukai.Internals
         {
             foreach (var action in ReadForwardQueue)
             {
-                if (action is IParallelReplayableAction parallelAction &&
+                if (action is ParallelReplayableAction parallelAction &&
                     parallelAction.ActionPhase == ParallelActionPhase.Start &&
                     parallelAction.Invalid)
                 {

@@ -24,12 +24,12 @@ namespace Ukai.UI
         /// <summary>
         /// The action associated with this icon.
         /// </summary>
-        public IReplayableAction? Action { get; set; }
+        public ReplayableAction? Action { get; set; }
 
         /// <summary>
         /// Invoked when the icon is clicked.
         /// </summary>
-        public event Action<IReplayableAction?>? OnClick;
+        public event Action<ReplayableAction?>? OnClick;
 
         /// <summary>
         /// Custom or default action icon <c>GameObject</c> to be displayed.

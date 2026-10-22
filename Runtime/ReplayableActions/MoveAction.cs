@@ -25,7 +25,7 @@ namespace Ukai.ReplayableActions
     /// <seealso cref="NavMeshMovementReplayer"/>
     /// <seealso cref="OnScreenStickMovementReplayer"/>
     [YamlObject]
-    public partial class MoveAction : IParallelReplayableAction
+    public partial class MoveAction : ParallelReplayableAction
     {
         /// <summary>
         /// Moving target <c>GameObject</c>.
@@ -38,42 +38,8 @@ namespace Ukai.ReplayableActions
         public Vector3 Position { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
-
-        /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText => null;
-
-        /// <inheritdoc/>
-        public int ActionId { get; set; }
-
-        /// <inheritdoc/>
-        public ParallelActionPhase ActionPhase { get; set; }
-
-        /// <inheritdoc/>
-        public float Duration { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool Invalid { get; set; }
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <summary>
         /// Constructor that leaves every property at its default value.
@@ -138,7 +104,7 @@ namespace Ukai.ReplayableActions
         /// </summary>
         /// <remarks>
         /// Use this instead of <see cref="EndAction"/> when the capture of this action is not awaited:
-        /// <see cref="CaptureController.CaptureActionAsync(IReplayableAction,bool,System.Threading.CancellationToken)"/>
+        /// <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,System.Threading.CancellationToken)"/>
         /// can serialize this action after <see cref="EndAction"/> has already overwritten it with the end state.
         /// </remarks>
         /// <param name="endPosition">End object position in the world space.</param>
@@ -151,15 +117,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public void CancelAction()
-        {
-            ActionPhase = ParallelActionPhase.Cancel;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
-        }
-
-        /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             try
@@ -189,7 +147,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public void CopyFrom(IParallelReplayableAction endAction)
+        public override void CopyFrom(ParallelReplayableAction endAction)
         {
             if (endAction is not MoveAction endMoveAction)
             {

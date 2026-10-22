@@ -24,7 +24,7 @@ namespace Ukai.UI
     /// </summary>
     internal sealed class ActionSequenceWindow : IDisposable
     {
-        private readonly Queue<IReplayableAction> _forwardQueue;
+        private readonly Queue<ReplayableAction> _forwardQueue;
         private readonly int _queueSize; // displayed count is 2x (forward and backward queue size) -1
 
         private readonly IReplayStateController _replayStateController;
@@ -46,7 +46,7 @@ namespace Ukai.UI
         private const float IconScrollDurationSeconds = 0.2f;
         private const float IconScrollUnitsPerSecond = IconSpacing / IconScrollDurationSeconds;
 
-        private readonly List<IParallelReplayableAction?> _parallelActionsLane = new() { null }; // 0 is non-parallel
+        private readonly List<ParallelReplayableAction?> _parallelActionsLane = new() { null }; // 0 is non-parallel
         private readonly Queue<int> _laneQueue = new(); // icons display lane, use for countdown text position
 
         private readonly ActionDetailWindow _detailWindow;
@@ -73,7 +73,7 @@ namespace Ukai.UI
         /// <param name="forwardQueue"></param>
         /// <param name="config"></param>
         /// <param name="controller"></param>
-        public ActionSequenceWindow(Queue<IReplayableAction> forwardQueue, Config config,
+        public ActionSequenceWindow(Queue<ReplayableAction> forwardQueue, Config config,
             IReplayStateController controller)
         {
             _forwardQueue = forwardQueue; // empty at the beginning
@@ -186,10 +186,10 @@ namespace Ukai.UI
             }
         }
 
-        private void RentIconForAction(IReplayableAction action, int y)
+        private void RentIconForAction(ReplayableAction action, int y)
         {
             var lane = 0;
-            if (action is IParallelReplayableAction parallelAction)
+            if (action is ParallelReplayableAction parallelAction)
             {
                 lane = parallelAction.ActionPhase == ParallelActionPhase.Start
                     ? AssignParallelActionLane(parallelAction)
@@ -219,7 +219,7 @@ namespace Ukai.UI
             _iconPool.Return(actionIcon);
         }
 
-        private void OnIconClicked(IReplayableAction? action)
+        private void OnIconClicked(ReplayableAction? action)
         {
             if (_replayStateController.State == ReplayState.Replaying)
             {
@@ -241,13 +241,13 @@ namespace Ukai.UI
         /// </summary>
         /// <param name="e">Exception to display</param>
         /// <param name="action">Action that caused the error</param>
-        public void OnError(Exception e, IReplayableAction action)
+        public void OnError(Exception e, ReplayableAction action)
         {
             if (_replayStateController.State == ReplayState.PausedOnError)
             {
                 ShowPauseMenu(true);
             }
-            else if (_replayStateController.State == ReplayState.Paused && action is IParallelReplayableAction)
+            else if (_replayStateController.State == ReplayState.Paused && action is ParallelReplayableAction)
             {
                 ShowPauseMenu(); // Note: errored parallel actions are not retryable and skippable.
             }
@@ -259,7 +259,7 @@ namespace Ukai.UI
             ShowDetailWindow(action, e);
         }
 
-        private void ShowDetailWindow(IReplayableAction action, Exception? e = null)
+        private void ShowDetailWindow(ReplayableAction action, Exception? e = null)
         {
             foreach (var actionIcon in _displayedIconQueue)
             {
@@ -300,7 +300,7 @@ namespace Ukai.UI
             _pauseMenu.SetActive(true);
         }
 
-        private int AssignParallelActionLane(IParallelReplayableAction action)
+        private int AssignParallelActionLane(ParallelReplayableAction action)
         {
             for (var i = 1; i < _parallelActionsLane.Count; i++)
             {
@@ -317,7 +317,7 @@ namespace Ukai.UI
             return _parallelActionsLane.Count - 1;
         }
 
-        private int FindAndReleaseParallelActionLane(IParallelReplayableAction action)
+        private int FindAndReleaseParallelActionLane(ParallelReplayableAction action)
         {
             for (var i = 1; i < _parallelActionsLane.Count; i++)
             {

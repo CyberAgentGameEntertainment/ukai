@@ -169,9 +169,9 @@ namespace Ukai
             var options = sut.GetOrCreateSerializerOptions();
 
             var go = new GameObject("TestBtn");
-            IReplayableAction action = new ClickAction(go, new Vector2(1f, 2f), "test");
+            ReplayableAction action = new ClickAction(go, new Vector2(1f, 2f), "test");
             var memory = YamlSerializer.Serialize(action, options);
-            IReplayableAction deserialized = YamlSerializer.Deserialize<IReplayableAction>(memory, options);
+            ReplayableAction deserialized = YamlSerializer.Deserialize<ReplayableAction>(memory, options);
 
             Assert.That(deserialized, Is.InstanceOf<ClickAction>());
         }
@@ -186,10 +186,10 @@ namespace Ukai
             var options = sut.GetOrCreateSerializerOptions();
 
             var go = new GameObject("RuntimeAddedTypeBtn");
-            IReplayableAction action = new FakeClickAction(go, new Vector2(3f, 4f), "runtime added");
+            ReplayableAction action = new FakeClickAction(go, new Vector2(3f, 4f), "runtime added");
 
             var memory = YamlSerializer.Serialize(action, options);
-            IReplayableAction deserialized = YamlSerializer.Deserialize<IReplayableAction>(memory, options);
+            ReplayableAction deserialized = YamlSerializer.Deserialize<ReplayableAction>(memory, options);
 
             Assert.That(deserialized, Is.InstanceOf<FakeClickAction>());
         }
@@ -198,11 +198,11 @@ namespace Ukai
 
         [Test]
         [CreateScene]
-        public void SerializeToString_InterfaceType_EmitsConcreteTypeTag()
+        public void SerializeToString_BaseClassType_EmitsConcreteTypeTag()
         {
             var sut = CreateSystemUnderTest();
             var go = new GameObject("SerializeBtn");
-            IReplayableAction action = new ClickAction(go, Vector2.zero, "tag test");
+            ReplayableAction action = new ClickAction(go, Vector2.zero, "tag test");
 
             var yaml = sut.SerializeToString(action);
 
@@ -210,7 +210,7 @@ namespace Ukai
         }
 
         [Test]
-        public void DeserializeFromString_InterfaceType_ReturnsConcreteType()
+        public void DeserializeFromString_BaseClassType_ReturnsConcreteType()
         {
             var sut = CreateSystemUnderTest();
             var yaml = @"!ClickAction
@@ -225,7 +225,7 @@ unscaledTime: 0.5
 screenshot:
 ";
 
-            IReplayableAction actual = sut.DeserializeFromString<IReplayableAction>(yaml);
+            ReplayableAction actual = sut.DeserializeFromString<ReplayableAction>(yaml);
 
             Assert.That(actual, Is.InstanceOf<ClickAction>());
         }
