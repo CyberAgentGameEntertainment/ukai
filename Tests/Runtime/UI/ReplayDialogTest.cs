@@ -17,6 +17,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -134,6 +135,20 @@ namespace Ukai.UI
             }
 
             PlayerPrefs.Save();
+        }
+
+        private static async Task<string> CreateBaseDirectoryWithDownloadedEntries(int count)
+        {
+            var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
+                "base-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
+            for (var i = 0; i < count; i++)
+            {
+                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", $"2026010100000000{i}.yaml"),
+                    "---\n!NoteAction\n");
+            }
+
+            return baseDirectory;
         }
 
         [Test]
@@ -708,20 +723,6 @@ namespace Ukai.UI
             }
         }
 
-        private static async Task<string> CreateBaseDirectoryWithDownloadedEntries(int count)
-        {
-            var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
-                "base-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
-            for (var i = 0; i < count; i++)
-            {
-                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", $"2026010100000000{i}.yaml"),
-                    "---\n!NoteAction\n");
-            }
-
-            return baseDirectory;
-        }
-
         [TestCase(3, 0, (int)YamlFileSource.MyDevice, (int)YamlFileSource.Download)]
         [TestCase(0, 1, (int)YamlFileSource.Download, (int)YamlFileSource.MyDevice)]
         [CreateScene(camera: true, unloadOthers: true)]
@@ -748,9 +749,7 @@ namespace Ukai.UI
                 var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
                 var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
                 var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
-                var startButtonMatcher = new ComponentMatcher(componentType: typeof(Button), name: "StartButton");
-                var startButtonResult = await s_finder.FindByMatcherAsync(startButtonMatcher);
-                var startButton = startButtonResult.GameObject.GetComponent<Button>();
+                var startButton = await ListViewTestUtils.FindButtonAsync("StartButton");
 
                 Assert.That(yamlFileDropdown.options, Is.Empty, "YamlFile has no options");
                 Assert.That(startButton.interactable, Is.False, "Start button is not interactable");
@@ -793,9 +792,7 @@ namespace Ukai.UI
                 yamlFileDropdown.value = 0;
                 await Awaitable.NextFrameAsync();
 
-                var startButtonMatcher = new ComponentMatcher(componentType: typeof(Button), name: "StartButton");
-                var startButtonResult = await s_finder.FindByMatcherAsync(startButtonMatcher);
-                var startButton = startButtonResult.GameObject.GetComponent<Button>();
+                var startButton = await ListViewTestUtils.FindButtonAsync("StartButton");
 
                 Assert.That(yamlFileDropdown.options, Has.Count.EqualTo(expectedOptionCount),
                     "YamlFile lists the destination source's entries");
