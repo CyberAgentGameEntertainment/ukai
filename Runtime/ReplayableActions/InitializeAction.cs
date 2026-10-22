@@ -5,6 +5,7 @@
 #nullable enable
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -20,7 +21,7 @@ namespace Ukai.ReplayableActions
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
     [YamlObject]
-    public partial struct InitializeAction : IReplayableAction, IEquatable<InitializeAction>
+    public partial class InitializeAction : IReplayableAction, IEquatable<InitializeAction>
     {
         private const int CurrentSchemaVersion = 6;
 
@@ -119,6 +120,17 @@ namespace Ukai.ReplayableActions
         public string? IconText => null;
 
         /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// Used when no capture condition is recorded.
+        /// </summary>
+        // Leave the strings null rather than string.Empty, the same values VYaml assigns for missing keys.
+#pragma warning disable CS8618
+        public InitializeAction()
+        {
+        }
+#pragma warning restore CS8618
+
+        /// <summary>
         /// Constructor to used in tests.
         /// </summary>
         [YamlConstructor]
@@ -188,7 +200,8 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public bool Equals(InitializeAction other) =>
+        public bool Equals(InitializeAction? other) =>
+            other is not null &&
             SchemaVersion == other.SchemaVersion &&
             CaptureDateTime.Equals(other.CaptureDateTime) &&
             DeviceUniqueIdentifier == other.DeviceUniqueIdentifier &&
@@ -203,12 +216,16 @@ namespace Ukai.ReplayableActions
             TimeoutSeconds.Equals(other.TimeoutSeconds) &&
             FrameCount == other.FrameCount &&
             UnscaledTime.Equals(other.UnscaledTime) &&
-            Screenshot == other.Screenshot;
+            Screenshot == other.Screenshot &&
+            ReplaySequence == other.ReplaySequence;
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) => obj is InitializeAction other && Equals(other);
 
         /// <inheritdoc/>
+        // Mutable members are hashed on purpose: nothing mutates the action after it is read for replay,
+        // so its hash stays stable while it is a dictionary key.
+        [SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
         public override int GetHashCode()
         {
             var hash = new HashCode();
@@ -227,11 +244,12 @@ namespace Ukai.ReplayableActions
             hash.Add(FrameCount);
             hash.Add(UnscaledTime);
             hash.Add(Screenshot);
+            hash.Add(ReplaySequence);
             return hash.ToHashCode();
         }
 
-        public static bool operator ==(InitializeAction left, InitializeAction right) => left.Equals(right);
+        public static bool operator ==(InitializeAction? left, InitializeAction? right) => Equals(left, right);
 
-        public static bool operator !=(InitializeAction left, InitializeAction right) => !left.Equals(right);
+        public static bool operator !=(InitializeAction? left, InitializeAction? right) => !Equals(left, right);
     }
 }

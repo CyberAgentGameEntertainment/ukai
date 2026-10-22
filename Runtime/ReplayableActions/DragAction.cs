@@ -24,7 +24,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="SwipeAction"/> instead if you need serial swipe/flick action.
     /// </remarks>
     [YamlObject]
-    public partial struct DragAction : IParallelReplayableAction
+    public partial class DragAction : IParallelReplayableAction
     {
         /// <summary>
         /// Drag target <c>GameObject</c>.
@@ -86,6 +86,15 @@ namespace Ukai.ReplayableActions
         [YamlIgnore] // Not serialized.
         public bool Invalid { get; set; }
 
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
+        public DragAction()
+        {
+        }
+#pragma warning restore CS8618
+
         [YamlConstructor]
         internal DragAction(IReplayableObject dragTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
             int frameCount, float unscaledTime, string? screenshot, int actionId, ParallelActionPhase actionPhase,
@@ -130,6 +139,9 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Set end drag state.
         /// </summary>
+        /// <remarks>
+        /// Use <see cref="CreateEndAction"/> instead when the capture of this action is not awaited.
+        /// </remarks>
         /// <param name="endPosition">End drag (drop) screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
         public void EndAction(Vector2 endPosition, string? notes = null)
@@ -144,6 +156,24 @@ namespace Ukai.ReplayableActions
             Duration = Time.unscaledTime - UnscaledTime;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
+        }
+
+        /// <summary>
+        /// Create the end drag action of this action, leaving this action unchanged.
+        /// </summary>
+        /// <remarks>
+        /// Use this instead of <see cref="EndAction"/> when the capture of this action is not awaited:
+        /// <see cref="CaptureController.CaptureActionAsync(IReplayableAction,bool,System.Threading.CancellationToken)"/>
+        /// can serialize this action after <see cref="EndAction"/> has already overwritten it with the end state.
+        /// </remarks>
+        /// <param name="endPosition">End drag (drop) screen position</param>
+        /// <param name="notes">Notes for the click object and/or position</param>
+        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ActionId"/></returns>
+        public DragAction CreateEndAction(Vector2 endPosition, string? notes = null)
+        {
+            var endAction = (DragAction)MemberwiseClone();
+            endAction.EndAction(endPosition, notes);
+            return endAction;
         }
 
         /// <inheritdoc/>

@@ -26,7 +26,7 @@ namespace Ukai.Components
         public float MovedThreshold { get; set; } = 0.1f;
 
         private CaptureController _captureController = null!;
-        private MoveAction _moveAction;
+        private MoveAction? _moveAction;
 
         internal Vector3 _lastCapturedPosition; // Note: last captured or startup position
         internal float _endCaptureTime;
@@ -36,7 +36,7 @@ namespace Ukai.Components
 
         private void OnEnable()
         {
-            _moveAction = default;
+            _moveAction = null;
             _lastCapturedPosition = gameObject.transform.position;
         }
 
@@ -47,12 +47,12 @@ namespace Ukai.Components
 
         private void Update()
         {
-            if (_moveAction.ActionPhase == ParallelActionPhase.NotInitialized && IsMoving)
+            if (_moveAction == null && IsMoving)
             {
                 StartCapture();
             }
 
-            if (_moveAction.ActionPhase == ParallelActionPhase.Start && Time.unscaledTime > _endCaptureTime)
+            if (_moveAction?.ActionPhase == ParallelActionPhase.Start && Time.unscaledTime > _endCaptureTime)
             {
                 EndCapture();
             }
@@ -82,17 +82,16 @@ namespace Ukai.Components
 
             // Capture the position
             var position = gameObject.transform.position;
-            _moveAction.EndAction(position);
-            _captureController.CaptureActionAsync(_moveAction).Forget();
+            _captureController.CaptureActionAsync(_moveAction!.CreateEndAction(position)).Forget();
 
             // Reset
-            _moveAction = default;
+            _moveAction = null;
             _lastCapturedPosition = position;
         }
 
         private void OnDisable()
         {
-            if (_moveAction.ActionPhase == ParallelActionPhase.NotInitialized)
+            if (_moveAction == null)
             {
                 return;
             }
@@ -103,7 +102,7 @@ namespace Ukai.Components
                 return;
             }
 
-            _moveAction.EndAction(gameObject.transform.position);
+            _moveAction = _moveAction.CreateEndAction(gameObject.transform.position);
             captureController.CaptureActionAsync(_moveAction).Forget();
         }
 
@@ -117,7 +116,7 @@ namespace Ukai.Components
                 return;
             }
 
-            if (_moveAction.ActionPhase == ParallelActionPhase.NotInitialized)
+            if (_moveAction == null)
             {
                 StartCapture();
             }

@@ -87,6 +87,32 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [CreateScene]
+        public void CreateEndAction_ReturnsEndActionOfSameActionId()
+        {
+            var expectedPosition = new Vector3(1f, 2f, 3f);
+            var sut = new MoveAction(new GameObject());
+
+            var actual = sut.CreateEndAction(expectedPosition);
+
+            Assert.That(actual.ActionId, Is.EqualTo(sut.ActionId), "ActionId");
+            Assert.That(actual.ActionPhase, Is.EqualTo(ParallelActionPhase.End), "ActionPhase");
+            Assert.That(actual.Position, Is.EqualTo(expectedPosition), "Position");
+        }
+
+        [Test]
+        [CreateScene]
+        public void CreateEndAction_DoesNotModifyStartAction()
+        {
+            var sut = new MoveAction(new GameObject());
+
+            sut.CreateEndAction(new Vector3(1f, 2f, 3f));
+
+            Assert.That(sut.ActionPhase, Is.EqualTo(ParallelActionPhase.Start), "ActionPhase");
+            Assert.That(sut.Position, Is.EqualTo(Vector3.zero), "Position");
+        }
+
+        [Test]
         [Category("Integration")]
         [LoadScene("../../Scenes/MoveOnFieldTest.unity")]
         [Timeout(5000)]

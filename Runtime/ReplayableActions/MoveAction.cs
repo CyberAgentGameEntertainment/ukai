@@ -25,7 +25,7 @@ namespace Ukai.ReplayableActions
     /// <seealso cref="NavMeshMovementReplayer"/>
     /// <seealso cref="OnScreenStickMovementReplayer"/>
     [YamlObject]
-    public partial struct MoveAction : IParallelReplayableAction
+    public partial class MoveAction : IParallelReplayableAction
     {
         /// <summary>
         /// Moving target <c>GameObject</c>.
@@ -75,6 +75,15 @@ namespace Ukai.ReplayableActions
         [YamlIgnore] // Not serialized.
         public bool Invalid { get; set; }
 
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
+        public MoveAction()
+        {
+        }
+#pragma warning restore CS8618
+
         [YamlConstructor]
         internal MoveAction(IReplayableObject movingObject, Vector3 position, int frameCount, float unscaledTime,
             string? screenshot, int actionId, ParallelActionPhase actionPhase, float duration)
@@ -111,6 +120,9 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Set end move state.
         /// </summary>
+        /// <remarks>
+        /// Use <see cref="CreateEndAction"/> instead when the capture of this action is not awaited.
+        /// </remarks>
         /// <param name="endPosition">End object position in the world space.</param>
         public void EndAction(Vector3 endPosition)
         {
@@ -119,6 +131,23 @@ namespace Ukai.ReplayableActions
             Duration = Time.unscaledTime - UnscaledTime;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
+        }
+
+        /// <summary>
+        /// Create the end move action of this action, leaving this action unchanged.
+        /// </summary>
+        /// <remarks>
+        /// Use this instead of <see cref="EndAction"/> when the capture of this action is not awaited:
+        /// <see cref="CaptureController.CaptureActionAsync(IReplayableAction,bool,System.Threading.CancellationToken)"/>
+        /// can serialize this action after <see cref="EndAction"/> has already overwritten it with the end state.
+        /// </remarks>
+        /// <param name="endPosition">End object position in the world space.</param>
+        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ActionId"/></returns>
+        public MoveAction CreateEndAction(Vector3 endPosition)
+        {
+            var endAction = (MoveAction)MemberwiseClone();
+            endAction.EndAction(endPosition);
+            return endAction;
         }
 
         /// <inheritdoc/>

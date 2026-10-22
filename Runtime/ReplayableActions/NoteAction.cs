@@ -16,7 +16,7 @@ namespace Ukai.ReplayableActions
     /// Does nothing during replay.
     /// </summary>
     [YamlObject]
-    public partial struct NoteAction : IReplayableAction
+    public partial class NoteAction : IReplayableAction
     {
         /// <summary>
         /// Notes.
@@ -47,6 +47,16 @@ namespace Ukai.ReplayableActions
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
         public string? IconText => null;
+
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
+        [YamlConstructor]
+        public NoteAction()
+        {
+        }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.

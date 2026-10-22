@@ -26,7 +26,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="DragAction"/> instead if you need to capture other actions while holding down.
     /// </remarks>
     [YamlObject]
-    public partial struct ClickAndHoldAction : IMultiFrameReplayableAction
+    public partial class ClickAndHoldAction : IMultiFrameReplayableAction
     {
         /// <summary>
         /// Click target <c>GameObject</c>.

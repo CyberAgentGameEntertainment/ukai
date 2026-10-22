@@ -18,7 +18,7 @@ namespace Ukai.Components
     [AddComponentMenu("Ukai/Drag Capturer")]
     public class DragCapturer : EventTrigger
     {
-        private DragAction _dragAction;
+        private DragAction? _dragAction;
 
         /// <inheritdoc/>
         public override void OnBeginDrag(PointerEventData eventData)
@@ -39,9 +39,9 @@ namespace Ukai.Components
         public override void OnEndDrag(PointerEventData eventData)
         {
             var captureController = CaptureController.Instance;
-            if (captureController.IsCapturing)
+            if (captureController.IsCapturing && _dragAction != null)
             {
-                _dragAction.EndAction(eventData.position);
+                _dragAction = _dragAction.CreateEndAction(eventData.position);
                 captureController.CaptureActionAsync(_dragAction).Forget();
             }
 
@@ -52,7 +52,7 @@ namespace Ukai.Components
 
         private void OnDestroy()
         {
-            if (_dragAction.ActionPhase == ParallelActionPhase.NotInitialized)
+            if (_dragAction == null)
             {
                 return;
             }
@@ -63,7 +63,7 @@ namespace Ukai.Components
                 return;
             }
 
-            _dragAction.EndAction(Vector2.zero, "Drag canceled due to destroy GameObject");
+            _dragAction = _dragAction.CreateEndAction(Vector2.zero, "Drag canceled due to destroy GameObject");
             captureController.CaptureActionAsync(_dragAction).Forget();
         }
     }

@@ -91,7 +91,7 @@ namespace Ukai
         private IVisualizer? _uguiVisualizer; // for dispose
 
         private CancellationTokenSource? _cancelByStopButtonTokenSource;
-        private InitializeAction _initialCondition;
+        private InitializeAction _initialCondition = new();
         private float _screenLongSideRatio;
         private float _screenShortSideRatio;
 
