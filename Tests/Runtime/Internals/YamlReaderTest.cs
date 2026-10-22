@@ -135,40 +135,104 @@ namespace Ukai.Internals
             // 6: serial action (not read in this test)
         }
 
-        // TODO: update for VYaml in Step 3 — YAML fixture format changes with VYaml
-        [Test]
-        public void ReadForward_ParallelActionNested_CopyEndPropertiesToStart()
+        private static string DragDocument(int actionId, ParallelActionPhase phase, int frameCount,
+            float unscaledTime, string endPosition, string notes, float duration)
         {
-            var config = new Config
-            {
-                FilePath = Materialize(_parallelActionTestNested),
-                ReadForwardQueueSize = 3,
-            };
-
-            using var sut = new YamlReader(config);
-            sut.ReadForward();
-
-            Assume.That(sut.ReadForwardQueue, Has.Count.EqualTo(6));
-
-            var actions = sut.ReadForwardQueue.ToArray();
-            var dragStart = (DragAction)actions[2];
-            Assume.That(dragStart.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(dragStart.Invalid, Is.False, "dragStart.Invalid");
-            Assert.That(dragStart.EndPosition, Is.EqualTo(new Vector2(529, 400)), "dragStart.EndPosition");
-            Assert.That(dragStart.Notes, Is.EqualTo("drag end notes"), "dragStart.Notes");
-            Assert.That(dragStart.Duration, Is.EqualTo(1.0f), "dragStart.Duration");
-
-            var dragStart2 = (DragAction)actions[3];
-            Assume.That(dragStart2.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(dragStart2.Invalid, Is.False, "dragStart2.Invalid");
-            Assert.That(dragStart2.EndPosition, Is.EqualTo(new Vector2(300, 200)), "dragStart2.EndPosition");
-            Assert.That(dragStart2.Notes, Is.EqualTo("click end notes"), "dragStart2.Notes");
-            Assert.That(dragStart2.Duration, Is.EqualTo(2.0f), "dragStart2.Duration");
+            return FormattableString.Invariant($@"!DragAction
+dragTarget: !ReplayableObject
+  name: DraggableImage
+  path: /Canvas/DraggableImage
+beginPosition: [70, 66]
+endPosition: {endPosition}
+notes: {notes}
+frameCount: {frameCount}
+unscaledTime: {unscaledTime}
+screenshot: null
+actionId: {actionId}
+actionPhase: {phase.ToString().ToLowerInvariant()}
+duration: {duration}
+");
         }
 
-        // TODO: update for VYaml in Step 3 — YAML fixture format changes with VYaml
+        [TestCase(ParallelActionPhase.End)]
+        [TestCase(ParallelActionPhase.Cancel)]
+        [Category("Acceptance")]
+        [Category("Internal")]
+        public void ReadForward_ParallelAction_StartAndClosingEntryArePaired(ParallelActionPhase closingPhase)
+        {
+            var bytes = BuildMultiDocumentBytes(new[]
+            {
+                DragDocument(0, ParallelActionPhase.Start, 10, 1.0f, "[0, 0]", "start", 0f),
+                DragDocument(0, closingPhase, 20, 2.0f, "[529, 400]", "closing", 1.0f),
+            });
+
+            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
+            sut.ReadForward();
+
+            Assume.That(sut.ReadForwardQueue, Has.Count.EqualTo(2));
+            var actions = sut.ReadForwardQueue.ToArray();
+            var start = (DragAction)actions[0];
+            var closing = (DragAction)actions[1];
+            Assert.That(start.PairedAction, Is.SameAs(closing), "start.PairedAction");
+            Assert.That(closing.PairedAction, Is.SameAs(start), "closing.PairedAction");
+        }
+
         [Test]
-        public void ReadForward_ParallelActionNoEnd_MarkStartEntryAsInvalid()
+        [Category("Internal")]
+        public void ReadForward_ParallelActionNested_EachStartIsPairedWithEndOfSameActionId()
+        {
+            var bytes = BuildMultiDocumentBytes(new[]
+            {
+                DragDocument(0, ParallelActionPhase.Start, 10, 1.0f, "[0, 0]", "start0", 0f),
+                DragDocument(1, ParallelActionPhase.Start, 11, 1.1f, "[0, 0]", "start1", 0f),
+                DragDocument(1, ParallelActionPhase.End, 20, 2.0f, "[300, 200]", "end1", 2.0f),
+                DragDocument(0, ParallelActionPhase.End, 21, 2.1f, "[529, 400]", "end0", 1.0f),
+            });
+
+            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
+            sut.ReadForward();
+
+            Assume.That(sut.ReadForwardQueue, Has.Count.EqualTo(4));
+            var actions = sut.ReadForwardQueue.ToArray();
+            var start0 = (DragAction)actions[0];
+            var start1 = (DragAction)actions[1];
+            var end1 = (DragAction)actions[2];
+            var end0 = (DragAction)actions[3];
+            Assert.That(start0.PairedAction, Is.SameAs(end0), "start0.PairedAction");
+            Assert.That(start1.PairedAction, Is.SameAs(end1), "start1.PairedAction");
+            Assert.That(end0.PairedAction, Is.SameAs(start0), "end0.PairedAction");
+            Assert.That(end1.PairedAction, Is.SameAs(start1), "end1.PairedAction");
+        }
+
+        [TestCase(ParallelActionPhase.End)]
+        [TestCase(ParallelActionPhase.Cancel)]
+        [Category("Acceptance")]
+        [Category("Internal")]
+        public void ReadForward_ParallelAction_PairedStartKeepsItsOwnValues(ParallelActionPhase closingPhase)
+        {
+            var bytes = BuildMultiDocumentBytes(new[]
+            {
+                DragDocument(0, ParallelActionPhase.Start, 10, 1.5f, "[0, 0]", "start", 0f),
+                DragDocument(0, closingPhase, 20, 2.5f, "[529, 400]", "closing", 1.0f),
+            });
+
+            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
+            sut.ReadForward();
+
+            Assume.That(sut.ReadForwardQueue, Has.Count.EqualTo(2));
+            var start = (DragAction)sut.ReadForwardQueue.Peek();
+            Assert.That(start.ActionPhase, Is.EqualTo(ParallelActionPhase.Start), "ActionPhase");
+            Assert.That(start.FrameCount, Is.EqualTo(10), "FrameCount");
+            Assert.That(start.UnscaledTime, Is.EqualTo(1.5f), "UnscaledTime");
+            Assert.That(start.EndPosition, Is.EqualTo(Vector2.zero), "EndPosition");
+            Assert.That(start.Notes, Is.EqualTo("start"), "Notes");
+            Assert.That(start.Duration, Is.EqualTo(0f), "Duration");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [Category("Internal")]
+        public void ReadForward_ParallelActionNoEnd_StartHasNoPair()
         {
             var config = new Config
             {
@@ -179,22 +243,36 @@ namespace Ukai.Internals
             using var sut = new YamlReader(config);
             sut.ReadForward();
 
-            Assert.That(sut.ReadForwardQueue, Has.Count.EqualTo(5)); // read until EOF
+            var actions = sut.ReadForwardQueue.ToArray();
+            var dragStart = (DragAction)actions[2];
+            Assume.That(dragStart.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
+            Assert.That(dragStart.PairedAction, Is.Null);
+        }
+
+        [Test]
+        public void ReadForward_ParallelActionNoEnd_ReadUntilEof()
+        {
+            var config = new Config
+            {
+                FilePath = Materialize(_parallelActionTestInvalidNoEnd),
+                ReadForwardQueueSize = 3,
+            };
+
+            using var sut = new YamlReader(config);
+            sut.ReadForward();
+
+            Assert.That(sut.ReadForwardQueue, Has.Count.EqualTo(5));
             // 0: serial action
             // 1: serial action
             // 2: parallel action (0) start (no end)
             // 3: serial action
             // 4: serial action
-
-            var actions = sut.ReadForwardQueue.ToArray();
-            var dragStart = (DragAction)actions[2];
-            Assume.That(dragStart.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(dragStart.Invalid, Is.True);
         }
 
-        // TODO: update for VYaml in Step 3 — YAML fixture format changes with VYaml
         [Test]
-        public void ReadForward_ParallelActionNoStart_MarkEndEntryAsInvalid()
+        [Category("Acceptance")]
+        [Category("Internal")]
+        public void ReadForward_ParallelActionNoStart_EndHasNoPair()
         {
             var config = new Config
             {
@@ -205,22 +283,14 @@ namespace Ukai.Internals
             using var sut = new YamlReader(config);
             sut.ReadForward();
 
-            Assert.That(sut.ReadForwardQueue, Has.Count.EqualTo(3));
-            // 0: serial action
-            // 1: serial action
-            // 2: parallel end (0) start (no start)
-            // 3: serial action (not read in this test)
-            // 4: serial action (not read in this test)
-
             var actions = sut.ReadForwardQueue.ToArray();
             var dragEnd = (DragAction)actions[2];
             Assume.That(dragEnd.ActionPhase, Is.EqualTo(ParallelActionPhase.End));
-            Assert.That(dragEnd.Invalid, Is.True);
+            Assert.That(dragEnd.PairedAction, Is.Null);
         }
 
-        // TODO: update for VYaml in Step 3 — YAML fixture format changes with VYaml
         [Test]
-        public void ReadForward_ParallelActionCancel_MarkStartAndEndEntryAsInvalid()
+        public void ReadForward_ParallelActionCancel_ReadUntilCancelEntry()
         {
             var config = new Config
             {
@@ -231,22 +301,15 @@ namespace Ukai.Internals
             using var sut = new YamlReader(config);
             sut.ReadForward();
 
-            Assume.That(sut.ReadForwardQueue, Has.Count.EqualTo(5));
+            Assert.That(sut.ReadForwardQueue, Has.Count.EqualTo(5));
             // 0: serial action
             // 1: serial action
             // 2: parallel action (0) start
             // 3: serial action
             // 4: parallel action (0) cancel
             // 5: serial action (not read in this test)
-
-            var actions = sut.ReadForwardQueue.ToArray();
-            var dragStart = (DragAction)actions[2];
-            Assume.That(dragStart.ActionPhase, Is.EqualTo(ParallelActionPhase.Cancel));
-            Assert.That(dragStart.Invalid, Is.False);
-
-            var dragCancel = (DragAction)actions[4];
-            Assume.That(dragCancel.ActionPhase, Is.EqualTo(ParallelActionPhase.Cancel));
-            Assert.That(dragCancel.Invalid, Is.False);
+            var last = (DragAction)sut.ReadForwardQueue.ToArray()[4];
+            Assert.That(last.ActionPhase, Is.EqualTo(ParallelActionPhase.Cancel));
         }
 
         // --- New streaming guarantee tests (VYaml migration) ---

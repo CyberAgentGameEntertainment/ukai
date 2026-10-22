@@ -136,6 +136,47 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public async Task CreateCancelAction_AfterFramesAdvanced_ReturnsCancelActionOfSameActionIdAtCurrentFrame()
+        {
+            var sut = new DragAction(new GameObject(), new Vector2(-200, -100), "notes");
+            await Awaitable.NextFrameAsync();
+            await Awaitable.NextFrameAsync();
+
+            var actual = sut.CreateCancelAction();
+
+            Assert.That(actual, Is.TypeOf<DragAction>());
+            var actualDrag = (DragAction)actual;
+            Assert.That(actualDrag.ActionId, Is.EqualTo(sut.ActionId), "ActionId");
+            Assert.That(actualDrag.ActionPhase, Is.EqualTo(ParallelActionPhase.Cancel), "ActionPhase");
+            Assert.That(actualDrag.FrameCount, Is.EqualTo(Time.frameCount), "FrameCount");
+            Assert.That(actualDrag.UnscaledTime, Is.EqualTo(Time.unscaledTime), "UnscaledTime");
+            Assert.That(actualDrag.DragTarget, Is.EqualTo(sut.DragTarget), "DragTarget");
+            Assert.That(actualDrag.BeginPosition, Is.EqualTo(sut.BeginPosition), "BeginPosition");
+            Assert.That(actualDrag.Notes, Is.EqualTo(sut.Notes), "Notes");
+        }
+
+        [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public async Task CreateCancelAction_AfterFramesAdvanced_DoesNotModifyStartAction()
+        {
+            var sut = new DragAction(new GameObject(), new Vector2(-200, -100), "notes");
+            var expectedFrameCount = sut.FrameCount;
+            var expectedUnscaledTime = sut.UnscaledTime;
+            await Awaitable.NextFrameAsync();
+            await Awaitable.NextFrameAsync();
+
+            sut.CreateCancelAction();
+
+            Assert.That(sut.ActionPhase, Is.EqualTo(ParallelActionPhase.Start), "ActionPhase");
+            Assert.That(sut.FrameCount, Is.EqualTo(expectedFrameCount), "FrameCount");
+            Assert.That(sut.UnscaledTime, Is.EqualTo(expectedUnscaledTime), "UnscaledTime");
+            Assert.That(sut.Notes, Is.EqualTo("notes"), "Notes");
+        }
+
+        [Test]
         [Category("Integration")]
         [GameViewResolution(GameViewResolution.VGA)]
         [LoadScene("../../Scenes/DragTest.unity")]

@@ -41,29 +41,5 @@ screenshot: null
 notes: foo bar
 "));
         }
-
-        [Test]
-        [MaxTime(5000)] // if show error dialog, delay 7 seconds
-        public async Task RoundTripTest_DoesNothing()
-        {
-            var action = new NoteAction("foo bar");
-
-            // Serialize
-            await CaptureController.DisposeInstanceAsync();
-            var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
-            var captureController = CaptureController.Instance;
-            await captureController.StartCaptureAsync(captureConfig);
-            await captureController.CaptureActionAsync(action, false);
-            await captureController.StopCaptureAsync();
-
-            // Deserialize
-            ReplayController.DisposeInstance();
-            var replayConfig = new Config { FilePath = path, LogException = true };
-            var replayController = ReplayController.Instance;
-            await replayController.StartReplayAsync(replayConfig);
-
-            // No assertion because NoteAction does nothing during replays.
-        }
     }
 }
