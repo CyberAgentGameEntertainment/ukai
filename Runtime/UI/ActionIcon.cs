@@ -63,7 +63,7 @@ namespace Ukai.UI
         /// Key used to identify the icon, which are passed to <c>ActionIconPool</c> when requesting an icon <c>GameObject</c>.
         /// <c>null</c> for default icon.
         /// </summary>
-        public string? CustomIconKey { get; set; }
+        public (string, string?)? CustomIconKey { get; set; }
 
         /// <summary>
         /// Should show a highlight border.

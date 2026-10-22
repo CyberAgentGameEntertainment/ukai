@@ -146,6 +146,51 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
+        public void Rent_KeysJoinedSameAsKeyWithoutCustomIcon_ReturnsCustomIcon()
+        {
+            var expected = new GameObject("CustomIcon");
+            var customIcons = new Dictionary<string, GameObject> { ["Bar__Baz"] = expected };
+            var config = new Config { GetCustomIcon = (_, key2) => customIcons.GetValueOrDefault(key2!) };
+            var sut = new ActionIconPool(config);
+            sut.Rent("Foo__Bar", "Baz");
+
+            var actual = sut.Rent("Foo", "Bar__Baz");
+            Assert.That(actual.Icon, Is.SameAs(expected));
+        }
+
+        [Test]
+        [CreateScene]
+        public void Rent_KeysJoinedSameAsPooledCustomIcon_ReturnsOwnCustomIcon()
+        {
+            var config = new Config { GetCustomIcon = (key1, key2) => new GameObject($"CustomIcon_{key1}_{key2}") };
+            var sut = new ActionIconPool(config);
+            sut.Return(sut.Rent("Foo__Bar", "Baz"));
+
+            var actual = sut.Rent("Foo", "Bar__Baz");
+            Assert.That(actual.Icon!.name, Is.EqualTo("CustomIcon_Foo_Bar__Baz"));
+        }
+
+        [Test]
+        [CreateScene]
+        public void Rent_Key2IsEmpty_CallsGetCustomIconWithNullKey2()
+        {
+            var spyKey2 = "not called";
+            var config = new Config
+            {
+                GetCustomIcon = (_, key2) =>
+                {
+                    spyKey2 = key2;
+                    return null;
+                }
+            };
+            var sut = new ActionIconPool(config);
+
+            sut.Rent("Foo", string.Empty);
+            Assert.That(spyKey2, Is.Null);
+        }
+
+        [Test]
+        [CreateScene]
         public void Rent_SameKeyCustomIconInPool_ReturnsPooledInstance()
         {
             var config = new Config { GetCustomIcon = (_, _) => new GameObject("CustomIcon") };

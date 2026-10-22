@@ -231,7 +231,7 @@ namespace Ukai
         /// Parameters:
         /// <list type="bullet">
         ///   <item>string: Primary key that name of action class or structure.</item>
-        ///   <item>string: Secondary key, e.g., name of operation target <c>GameObject</c>, can be null.</item>
+        ///   <item>string: Secondary key, e.g., name of operation target <c>GameObject</c>, can be null. <see cref="string.Empty"/> is treated as null.</item>
         /// </list>
         /// <p/>
         /// Returns: Action icon <c>GameObject</c>. If returns null, default icon will be used.
