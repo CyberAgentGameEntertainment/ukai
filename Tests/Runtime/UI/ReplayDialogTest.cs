@@ -664,6 +664,52 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SwitchBackToMyDeviceFromDownloadWithNoEntriesAndSelectEntry_StartButtonIsInteractable()
+        {
+            var originalBaseDirectory = Config.BaseDirectory;
+            try
+            {
+                var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
+                    "base-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(baseDirectory);
+                Config.BaseDirectory = baseDirectory;
+
+                using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+                sut.ShowDialogAsync().Forget();
+                await Awaitable.NextFrameAsync();
+
+                var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+                var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+                var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+                sourceDropdown.value = 1; // Download
+                await Awaitable.NextFrameAsync();
+                sourceDropdown.value = 0; // MyDevice
+                await Awaitable.NextFrameAsync();
+
+                var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+                var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
+                var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
+                yamlFileDropdown.value = 1;
+                await Awaitable.NextFrameAsync();
+
+                var startButtonMatcher = new ComponentMatcher(componentType: typeof(Button), name: "StartButton");
+                var startButtonResult = await s_finder.FindByMatcherAsync(startButtonMatcher);
+                var startButton = startButtonResult.GameObject.GetComponent<Button>();
+
+                Assert.That(yamlFileDropdown.options, Has.Count.EqualTo(3), "YamlFile lists the MyDevice entries");
+                Assert.That(startButton.interactable, Is.True, "Start button is interactable");
+
+                // teardown
+                await Click("CloseButton");
+            }
+            finally
+            {
+                Config.BaseDirectory = originalBaseDirectory;
+            }
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task SourceSelection_IsNotPersistedToPlayerPrefs()
         {
             const string PlayerPrefsKeySource = PlayerPrefsKeyPrefix + "source";
