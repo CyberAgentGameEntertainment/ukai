@@ -27,8 +27,9 @@ namespace Ukai.UI
         private static readonly GameObject s_defaultIconPrefab =
             Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ActionIconDefault");
 
-        private readonly Dictionary<string, Stack<ActionIcon>> _customIconPool = new();
+        private readonly Dictionary<(string, string?), Stack<ActionIcon>> _customIconPool = new();
         private readonly Stack<ActionIcon> _defaultIconPool = new();
+        private readonly HashSet<(string, string?)> _keysWithoutCustomIcon = new();
 
         private readonly Func<string, string?, GameObject?> _getCustomIcon;
 
@@ -44,7 +45,7 @@ namespace Ukai.UI
         /// Rent an action icon instance.
         /// </summary>
         /// <param name="key1">Primary key that name of action class or structure.</param>
-        /// <param name="key2">Secondary key, e.g., name of operation target <c>GameObject</c>, can be null.</param>
+        /// <param name="key2">Secondary key, e.g., name of operation target <c>GameObject</c>, can be null. Empty is treated as null.</param>
         /// <returns>Action icon instance</returns>
         public ActionIcon Rent(string key1, string? key2 = null)
         {
@@ -53,7 +54,9 @@ namespace Ukai.UI
                 throw new ArgumentNullException(nameof(key1), "Primary key cannot be null or empty.");
             }
 
-            var iconKey = CreateCompositeKey(key1, key2);
+            // Joined strings are not used as pool keys because different key pairs can join into the same string.
+            key2 = string.IsNullOrEmpty(key2) ? null : key2;
+            var iconKey = (key1, key2);
 
             if (_customIconPool.TryGetValue(iconKey, out var customIconStack))
             {
@@ -64,6 +67,21 @@ namespace Ukai.UI
                 }
             }
 
+            if (!_keysWithoutCustomIcon.Contains(iconKey))
+            {
+                var customIcon = _getCustomIcon.Invoke(key1, key2);
+                if (customIcon != null)
+                {
+                    var customActionIcon = CreateActionIconBase();
+                    customActionIcon.Icon = customIcon;
+                    customActionIcon.CustomIconKey = iconKey;
+                    customActionIcon.name = CreateIconName(key1, key2);
+                    return customActionIcon;
+                }
+
+                _keysWithoutCustomIcon.Add(iconKey);
+            }
+
             if (_defaultIconPool.Count > 0)
             {
                 var defaultActionIcon = _defaultIconPool.Pop();
@@ -71,21 +89,11 @@ namespace Ukai.UI
                 return defaultActionIcon;
             }
 
-            var customIcon = _getCustomIcon.Invoke(key1, key2);
-            if (customIcon != null)
-            {
-                var customActionIcon = CreateActionIconBase();
-                customActionIcon.Icon = customIcon;
-                customActionIcon.CustomIconKey = iconKey;
-                customActionIcon.name = iconKey;
-                return customActionIcon;
-            }
-
             var newDefaultActionIcon = CreateActionIconBase();
             newDefaultActionIcon.Icon = Object.Instantiate(s_defaultIconPrefab);
             PaintDefaultIcon(newDefaultActionIcon.Icon!, key1, key2);
             newDefaultActionIcon.CustomIconKey = null;
-            newDefaultActionIcon.name = iconKey;
+            newDefaultActionIcon.name = CreateIconName(key1, key2);
             return newDefaultActionIcon;
         }
 
@@ -102,25 +110,25 @@ namespace Ukai.UI
 
             actionIcon.gameObject.SetActive(false);
 
-            if (string.IsNullOrEmpty(actionIcon.CustomIconKey))
+            if (actionIcon.CustomIconKey is not { } customIconKey)
             {
                 _defaultIconPool.Push(actionIcon);
             }
             else
             {
-                if (!_customIconPool.TryGetValue(actionIcon.CustomIconKey, out var stack))
+                if (!_customIconPool.TryGetValue(customIconKey, out var stack))
                 {
                     stack = new Stack<ActionIcon>();
-                    _customIconPool.Add(actionIcon.CustomIconKey, stack);
+                    _customIconPool.Add(customIconKey, stack);
                 }
 
                 stack.Push(actionIcon);
             }
         }
 
-        private static string CreateCompositeKey(string key1, string? key2)
+        private static string CreateIconName(string key1, string? key2)
         {
-            return string.IsNullOrEmpty(key2)
+            return key2 == null
                 ? $"ActionIcon__{key1}"
                 : $"ActionIcon__{key1}__{key2}";
         }
