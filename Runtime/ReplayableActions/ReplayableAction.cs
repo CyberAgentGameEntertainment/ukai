@@ -22,7 +22,7 @@ namespace Ukai.ReplayableActions
     /// <p/>
     /// Ukai holds each action as a single instance, and identifies it by <see cref="ReplaySequence"/>.
     /// <p/>
-    /// Pitfalls of an implementation:
+    /// Pitfalls:
     /// <list type="bullet">
     ///   <item>Do not mutate an instance until <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> completes, because it serializes the instance after waiting for preceding captures.
     ///     When not awaiting it, create a new instance for the next capture, e.g., <c>CreateEndAction</c> or <see cref="ParallelReplayableAction.CreateCancelAction"/> for a <see cref="ParallelReplayableAction"/>.</item>

@@ -15,7 +15,7 @@ namespace Ukai.ReplayableActions
     /// Base class of capture and replayable parallel actions.
     /// <p/>
     /// Parallel actions write capture data twice: once for the start phase and once for the end phase.
-    /// At first, set <see cref="ParallelActionPhase"/> to <c>Start</c> in the constructor. and capture it with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
+    /// At first, set <see cref="ParallelActionPhase"/> to <c>Start</c> in the constructor, and capture it with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
     /// Once the action is complete, create a new action in the <c>End</c> phase and capture it with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
     /// For example, <see cref="DragAction"/> start in <c>OnBeginDrag</c> event and end in <c>OnEndDrag</c> event.
     /// We recommend implementing the <c>CreateEndAction</c> method that clones this action and transitions it to the end phase.
@@ -26,7 +26,7 @@ namespace Ukai.ReplayableActions
     /// However, if the drop occurs outside a permitted area, it would be better to be able to reproduce the drag ending at those coordinates. (The game title will cancel the operation.)
     /// <p/>
     /// In replay time, <c>ReplayActionAsync</c> of the <c>Start</c> phase action is called.
-    /// Read the end phase values from <see cref="PairedAction"/> cast to its own type; the pairing guarantees the same type.
+    /// Read the end phase values from <see cref="PairedAction"/> cast to its own type; a paired entry has the same <see cref="ActionId"/>, so it is expected to be the same type.
     /// <p/>
     /// If an error occurs within the <c>ReplayActionAsync</c> method, you can pause the replay and display exception information by calling the <see cref="ReplayController.OnError"/> method.
     /// If throwing an exception, an error will be displayed in the End phase of the action.

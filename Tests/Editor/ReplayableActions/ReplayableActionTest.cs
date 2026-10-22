@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
 using UnityEditor;
@@ -40,11 +39,12 @@ namespace Ukai.Editor.ReplayableActions
         private static bool IsYamlIgnored(PropertyInfo property) =>
             Attribute.IsDefined(property, typeof(YamlIgnoreAttribute));
 
-        private static YamlSerializerOptions CreateOptions() =>
-            SerializerOptionsFactory.Create(SerializerOptionsFactory.DefaultReplayableTypes
-                .Concat(s_actionTypes)
-                .Distinct()
-                .ToList());
+        private static YamlSerializerOptions CreateOptions()
+        {
+            var config = new Config();
+            config.ReplayableTypes.AddRange(s_actionTypes.Except(config.ReplayableTypes));
+            return config.GetOrCreateSerializerOptions();
+        }
 
         private static ReplayableAction CreateAction(Type actionType)
         {
