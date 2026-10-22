@@ -203,7 +203,8 @@ namespace Ukai.ReplayableActions
             TimeoutSeconds.Equals(other.TimeoutSeconds) &&
             FrameCount == other.FrameCount &&
             UnscaledTime.Equals(other.UnscaledTime) &&
-            Screenshot == other.Screenshot;
+            Screenshot == other.Screenshot &&
+            ReplaySequence == other.ReplaySequence;
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) => obj is InitializeAction other && Equals(other);
@@ -227,6 +228,7 @@ namespace Ukai.ReplayableActions
             hash.Add(FrameCount);
             hash.Add(UnscaledTime);
             hash.Add(Screenshot);
+            hash.Add(ReplaySequence);
             return hash.ToHashCode();
         }
 
