@@ -62,7 +62,6 @@ namespace Ukai.ReplayableActions
             ActionId = actionId;
             ActionPhase = actionPhase;
             Duration = duration;
-            Invalid = false;
             ReplaySequence = 0;
         }
 
@@ -80,7 +79,6 @@ namespace Ukai.ReplayableActions
             ActionId = ParallelActionHelper.GetNextActionId();
             ActionPhase = ParallelActionPhase.Start;
             Duration = 0f; // Set in EndMove method.
-            Invalid = false;
         }
 
         /// <summary>
@@ -122,6 +120,12 @@ namespace Ukai.ReplayableActions
         {
             try
             {
+                if (PairedAction is not MoveAction endAction)
+                {
+                    throw new InvalidOperationException(
+                        $"Must be paired with an End entry of type {nameof(MoveAction)}, but was {PairedAction?.GetType().Name ?? "null"}.");
+                }
+
                 var matcher = new ComponentMatcher(name: MovingObject.Name, path: MovingObject.Path);
                 var finder = controller.Finder;
                 var finderResult = await finder.FindByMatcherAsync(matcher, reachable: false, interactable: false,
@@ -132,8 +136,8 @@ namespace Ukai.ReplayableActions
                     reachable: false, interactable: false, cancellationToken: cancellationToken);
                 var replayer = finderResult.GameObject.GetComponent<MovementReplayer>();
 
-                controller.Logger.Log($"Move to {Position.ToString()} using {replayer.GetType().Name}.");
-                await replayer.MoveToAsync(gameObject, Position, Duration, controller.VerboseLogger,
+                controller.Logger.Log($"Move to {endAction.Position.ToString()} using {replayer.GetType().Name}.");
+                await replayer.MoveToAsync(gameObject, endAction.Position, endAction.Duration, controller.VerboseLogger,
                     controller.MovementVisualizer, cancellationToken);
             }
             catch (OperationCanceledException)
@@ -144,18 +148,6 @@ namespace Ukai.ReplayableActions
             {
                 controller.OnError(e, this); // instead of throwing an exception
             }
-        }
-
-        /// <inheritdoc/>
-        public override void CopyFrom(ParallelReplayableAction endAction)
-        {
-            if (endAction is not MoveAction endMoveAction)
-            {
-                throw new ArgumentException($"Must be of type {nameof(MoveAction)}", nameof(endAction));
-            }
-
-            Position = endMoveAction.Position;
-            Duration = endMoveAction.Duration;
         }
     }
 }

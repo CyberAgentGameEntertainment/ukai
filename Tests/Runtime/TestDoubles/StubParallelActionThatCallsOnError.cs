@@ -25,10 +25,5 @@ namespace Ukai.TestDoubles
             await UniTask.NextFrame();
             controller.OnError(new ApplicationException("Throw exception in ReplayActionAsync"), this);
         }
-
-        public override void CopyFrom(ParallelReplayableAction endAction)
-        {
-            // nop
-        }
     }
 }

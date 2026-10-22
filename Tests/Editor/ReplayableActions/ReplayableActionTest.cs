@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
@@ -36,12 +35,6 @@ namespace Ukai.Editor.ReplayableActions
             from type in s_actionTypes
             from property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             where property.CanRead && property.SetMethod is { IsPublic: true } && !IsYamlIgnored(property)
-            select new TestCaseData(type, property.Name).SetName($"{{m}}({type.Name},{property.Name})");
-
-        private static IEnumerable<TestCaseData> IgnoredMembers =>
-            from type in s_actionTypes
-            from property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            where IsYamlIgnored(property)
             select new TestCaseData(type, property.Name).SetName($"{{m}}({type.Name},{property.Name})");
 
         private static bool IsYamlIgnored(PropertyInfo property) =>
@@ -117,20 +110,6 @@ namespace Ukai.Editor.ReplayableActions
 
             Assert.That(actual, Is.TypeOf(actionType));
             Assert.That(property.GetValue(actual), Is.EqualTo(expected), yaml);
-        }
-
-        // Temporary: verifies VYaml honors [YamlIgnore] on members declared in the abstract base classes.
-        // Delete after the verification.
-        [TestCaseSource(nameof(IgnoredMembers))]
-        [Category("Internal")]
-        public void SerializeToString_AnyAction_EmitsNoIgnoredMemberKey(Type actionType, string member)
-        {
-            var action = CreateAction(actionType);
-            var key = char.ToLowerInvariant(member[0]) + member.Substring(1);
-
-            var actual = YamlSerializer.SerializeToString<ReplayableAction>(action, CreateOptions());
-
-            Assert.That(Regex.IsMatch(actual, $"(?m)^{key}:"), Is.False, actual);
         }
     }
 }

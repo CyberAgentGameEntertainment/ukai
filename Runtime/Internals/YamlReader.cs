@@ -94,14 +94,11 @@ namespace Ukai.Internals
             switch (parallelAction.ActionPhase)
             {
                 case ParallelActionPhase.Start:
-                    parallelAction.Invalid = true;
                     depth++;
                     break;
                 case ParallelActionPhase.End:
-                    if (PairEndActionWithStart(parallelAction)) depth--;
-                    break;
                 case ParallelActionPhase.Cancel:
-                    if (PairEndActionWithStart(parallelAction, isCancel: true)) depth--;
+                    if (PairEndActionWithStart(parallelAction)) depth--;
                     break;
                 case ParallelActionPhase.NotInitialized:
                 default:
@@ -110,7 +107,7 @@ namespace Ukai.Internals
             }
         }
 
-        private bool PairEndActionWithStart(ParallelReplayableAction endAction, bool isCancel = false)
+        private bool PairEndActionWithStart(ParallelReplayableAction endAction)
         {
             foreach (var action in ReadForwardQueue)
             {
@@ -118,18 +115,14 @@ namespace Ukai.Internals
                     startAction.ActionId == endAction.ActionId &&
                     startAction.ActionPhase == ParallelActionPhase.Start)
                 {
-                    if (isCancel)
-                        startAction.CancelAction();
-
-                    startAction.CopyFrom(endAction);
-                    startAction.Invalid = false;
+                    startAction.PairedAction = endAction;
+                    endAction.PairedAction = startAction;
                     return true;
                 }
             }
 
             Debug.LogWarning(
                 $"End action without matching Start. name: {endAction.GetType().Name} id: {endAction.ActionId.ToString()}");
-            endAction.Invalid = true;
             return false;
         }
 
@@ -139,7 +132,7 @@ namespace Ukai.Internals
             {
                 if (action is ParallelReplayableAction parallelAction &&
                     parallelAction.ActionPhase == ParallelActionPhase.Start &&
-                    parallelAction.Invalid)
+                    parallelAction.PairedAction == null)
                 {
                     Debug.LogWarning(
                         $"Start action without matching End. name: {parallelAction.GetType().Name} id: {parallelAction.ActionId.ToString()}");

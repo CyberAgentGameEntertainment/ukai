@@ -80,7 +80,6 @@ namespace Ukai.ReplayableActions
             ActionId = actionId;
             ActionPhase = actionPhase;
             Duration = duration;
-            Invalid = false;
             ReplaySequence = 0;
         }
 
@@ -103,7 +102,6 @@ namespace Ukai.ReplayableActions
             ActionId = ParallelActionHelper.GetNextActionId();
             ActionPhase = ParallelActionPhase.Start;
             Duration = 0f; // Set in EndDrag method.
-            Invalid = false;
         }
 
         /// <summary>
@@ -147,13 +145,6 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public override void CancelAction()
-        {
-            Notes = "Cancelled";
-            base.CancelAction();
-        }
-
-        /// <inheritdoc/>
         public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
@@ -161,15 +152,21 @@ namespace Ukai.ReplayableActions
 
             try
             {
+                if (PairedAction is not DragAction endAction)
+                {
+                    throw new InvalidOperationException(
+                        $"Must be paired with an End entry of type {nameof(DragAction)}, but was {PairedAction?.GetType().Name ?? "null"}.");
+                }
+
                 IGameObjectMatcher matcher = new ComponentMatcher(name: DragTarget.Name, path: DragTarget.Path);
                 var finder = controller.Finder;
                 var result = await finder.FindByMatcherAsync(matcher, interactable: true,
                     cancellationToken: cancellationToken);
 
                 var scaledBeginPosition = controller.GetScaledScreenPosition(BeginPosition);
-                var scaledEndPosition = controller.GetScaledScreenPosition(EndPosition);
+                var scaledEndPosition = controller.GetScaledScreenPosition(endAction.EndPosition);
                 var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
-                var dragSpeed = distance / Duration;
+                var dragSpeed = distance / endAction.Duration;
                 var beginPositionRaycastResult = new RaycastResult()
                 {
                     gameObject = result.GameObject,
@@ -193,19 +190,6 @@ namespace Ukai.ReplayableActions
             {
                 controller.OperatorPool.Return(dragAndDropOperator);
             }
-        }
-
-        /// <inheritdoc/>
-        public override void CopyFrom(ParallelReplayableAction endAction)
-        {
-            if (endAction is not DragAction endDragAction)
-            {
-                throw new ArgumentException($"Must be of type {nameof(DragAction)}", nameof(endAction));
-            }
-
-            EndPosition = endDragAction.EndPosition;
-            Notes = endDragAction.Notes;
-            Duration = endDragAction.Duration;
         }
     }
 }

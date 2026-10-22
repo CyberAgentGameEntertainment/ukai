@@ -253,7 +253,9 @@ namespace Ukai
         private async UniTask ReplayParallelActionAsync(ParallelReplayableAction parallelAction,
             Dictionary<int, UniTask> parallelActionTasks, CancellationTokenSource linkedTokenSource)
         {
-            if (parallelAction.Invalid)
+            // A Start paired with a Cancel entry is an operation cancelled while capturing, so it is not replayed.
+            if (parallelAction.PairedAction == null ||
+                parallelAction.PairedAction.ActionPhase == ParallelActionPhase.Cancel)
             {
                 return;
             }

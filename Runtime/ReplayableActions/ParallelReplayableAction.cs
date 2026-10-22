@@ -66,34 +66,16 @@ namespace Ukai.ReplayableActions
         public ParallelReplayableAction? PairedAction { get; set; }
 
         /// <summary>
-        /// Marks whether the action is invalid.
-        /// </summary>
-        [YamlIgnore] // Not serialized.
-        public bool Invalid { get; set; }
-
-        /// <summary>
         /// Create the cancel action of this action, leaving this action unchanged.
         /// </summary>
         /// <returns>A new action in the <c>Cancel</c> phase with the same <see cref="ActionId"/> at the current frame</returns>
         public ParallelReplayableAction CreateCancelAction()
         {
-            return null!;
+            var cancelAction = (ParallelReplayableAction)MemberwiseClone();
+            cancelAction.ActionPhase = ParallelActionPhase.Cancel;
+            cancelAction.FrameCount = Time.frameCount;
+            cancelAction.UnscaledTime = Time.unscaledTime;
+            return cancelAction;
         }
-
-        /// <summary>
-        /// Transition to the <see cref="ParallelActionPhase.Cancel"/> phase.
-        /// </summary>
-        public virtual void CancelAction()
-        {
-            ActionPhase = ParallelActionPhase.Cancel;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
-        }
-
-        /// <summary>
-        /// Copy properties from <c>End</c> phase action to this (<c>Start</c> phase) action.
-        /// </summary>
-        /// <param name="endAction"></param>
-        public abstract void CopyFrom(ParallelReplayableAction endAction);
     }
 }

@@ -194,7 +194,7 @@ namespace Ukai.UI
                 lane = parallelAction.ActionPhase == ParallelActionPhase.Start
                     ? AssignParallelActionLane(parallelAction)
                     : FindAndReleaseParallelActionLane(parallelAction);
-                // Note: cases where lane == 0: End without starting, Cancel
+                // Note: cases where lane == 0: End or Cancel without Start
             }
 
             var key1 = action.GetType().Name;
@@ -330,7 +330,7 @@ namespace Ukai.UI
                 return i;
             }
 
-            return 0; // Note: cases where lane == 0: End without starting, Cancel
+            return 0; // Note: cases where lane == 0: End or Cancel without Start
         }
 
         /// <summary>
