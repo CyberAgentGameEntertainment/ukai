@@ -64,13 +64,6 @@ namespace Ukai.UI
                 }
             }
 
-            if (_defaultIconPool.Count > 0)
-            {
-                var defaultActionIcon = _defaultIconPool.Pop();
-                PaintDefaultIcon(defaultActionIcon.Icon!, key1, key2);
-                return defaultActionIcon;
-            }
-
             var customIcon = _getCustomIcon.Invoke(key1, key2);
             if (customIcon != null)
             {
@@ -79,6 +72,13 @@ namespace Ukai.UI
                 customActionIcon.CustomIconKey = iconKey;
                 customActionIcon.name = iconKey;
                 return customActionIcon;
+            }
+
+            if (_defaultIconPool.Count > 0)
+            {
+                var defaultActionIcon = _defaultIconPool.Pop();
+                PaintDefaultIcon(defaultActionIcon.Icon!, key1, key2);
+                return defaultActionIcon;
             }
 
             var newDefaultActionIcon = CreateActionIconBase();

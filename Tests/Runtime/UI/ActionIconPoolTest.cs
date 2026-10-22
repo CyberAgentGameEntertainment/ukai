@@ -23,6 +23,7 @@ namespace Ukai.UI
     public class ActionIconPoolTest
     {
         [Test]
+        [CreateScene]
         public void Rent_NotExistKeyInPool_CreateDefaultIcon()
         {
             var sut = new ActionIconPool(new Config());
@@ -33,6 +34,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void Rent_NotExistKeyInPool_OmitKey2_CreateDefaultIcon([Values(null, "")] string? key2)
         {
             var sut = new ActionIconPool(new Config());
@@ -43,6 +45,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void Rent_Key1IsNullOrEmpty_ThrowsException([Values(null, "")] string? key1)
         {
             var sut = new ActionIconPool(new Config());
@@ -52,6 +55,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void Rent_PoolIsEmpty_CreateAnotherInstance()
         {
             var sut = new ActionIconPool(new Config());
@@ -65,6 +69,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void Rent_ExistInPool_ReturnsFromPool()
         {
             var sut = new ActionIconPool(new Config());
@@ -79,6 +84,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public async Task Return_ExistKey_NotDestroy()
         {
             var sut = new ActionIconPool(new Config());
@@ -104,6 +110,58 @@ namespace Ukai.UI
 
             var actual = sut.Rent("Custom", key2);
             Assert.That(actual.Icon, Is.SameAs(expected));
+        }
+
+        [Test]
+        [CreateScene]
+        public void Rent_CustomIconProvided_ReturnsCustomIcon([Values(null, "Bar")] string? key2)
+        {
+            var expected = new GameObject("CustomIcon");
+            var config = new Config { GetCustomIcon = (_, _) => expected };
+            var sut = new ActionIconPool(config);
+
+            var actual = sut.Rent("Custom", key2);
+            Assert.That(actual.Icon, Is.SameAs(expected));
+        }
+
+        [Test]
+        [CreateScene]
+        public void Rent_SameKeyCustomIconInPool_ReturnsPooledInstance()
+        {
+            var config = new Config { GetCustomIcon = (_, _) => new GameObject("CustomIcon") };
+            var sut = new ActionIconPool(config);
+            var returned = sut.Rent("Custom", "Bar");
+            sut.Return(returned);
+
+            var actual = sut.Rent("Custom", "Bar");
+            Assert.That(actual, Is.SameAs(returned));
+        }
+
+        [TestCase("Other", "Bar")]
+        [TestCase("Custom", "Baz")]
+        [TestCase("Custom", null)]
+        [CreateScene]
+        public void Rent_OtherKeyCustomIconInPool_ReturnsOwnCustomIcon(string otherKey1, string? otherKey2)
+        {
+            var config = new Config { GetCustomIcon = (key1, key2) => new GameObject($"CustomIcon_{key1}_{key2}") };
+            var sut = new ActionIconPool(config);
+            sut.Return(sut.Rent(otherKey1, otherKey2));
+
+            var actual = sut.Rent("Custom", "Bar");
+            Assert.That(actual.Icon!.name, Is.EqualTo("CustomIcon_Custom_Bar"));
+        }
+
+        [Test]
+        [CreateScene]
+        public void Rent_CustomIconInPoolAndRequestedKeyHasNoCustomIcon_ReturnsDefaultIcon()
+        {
+            var customIcons = new Dictionary<string, GameObject> { ["Custom"] = new("CustomIcon") };
+            var config = new Config { GetCustomIcon = (key1, _) => customIcons.GetValueOrDefault(key1) };
+            var sut = new ActionIconPool(config);
+            sut.Return(sut.Rent("Custom", "Bar"));
+
+            var actual = sut.Rent("Default", "Bar");
+            Assert.That(actual.Icon!.name, Is.EqualTo("ActionIconDefault(Clone)"));
         }
 
         #region Internal Methods Tests
@@ -145,6 +203,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void CreateDefaultIcon_RandomKey1_RandomHue()
         {
             var sampleSpace = Experiment.Run(
@@ -161,6 +220,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void CreateDefaultIcon_RandomKey2_RandomSaturation()
         {
             var sampleSpace = Experiment.Run(
@@ -176,6 +236,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void CreateDefaultIcon_SameKey_ReturnsSameColor([Values(null, "", "Bar")] string? key2)
         {
             var sut = new ActionIconPool(new Config());
@@ -187,6 +248,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void CreateDefaultIcon_SpecifyKey2_TextIsFirstTwoLettersFromKey2()
         {
             var sut = new ActionIconPool(new Config());
@@ -197,6 +259,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void CreateDefaultIcon_SpecifyKey2UnderTwoCharacters_TextIsKey2()
         {
             var sut = new ActionIconPool(new Config());
@@ -207,6 +270,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void CreateDefaultIcon_OmitKey2_TextIsFirstTwoLettersFromKey1([Values(null, "")] string? key2)
         {
             var sut = new ActionIconPool(new Config());
@@ -217,6 +281,7 @@ namespace Ukai.UI
         }
 
         [Test]
+        [CreateScene]
         public void CreateDefaultIcon_OmitKey2AndKey1UnderTwoCharacters_TextIsKey1([Values(null, "")] string? key2)
         {
             var sut = new ActionIconPool(new Config());
