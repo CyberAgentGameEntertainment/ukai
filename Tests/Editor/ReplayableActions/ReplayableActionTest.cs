@@ -103,8 +103,7 @@ namespace Ukai.Editor.ReplayableActions
             property.SetValue(action, expected);
             var options = CreateOptions();
 
-            // Without the explicit type argument, the concrete type is inferred and bypasses the polymorphic formatter.
-            var yaml = YamlSerializer.SerializeToString<ReplayableAction>(action, options);
+            var yaml = YamlSerializer.SerializeToString(action, options);
             var actual = YamlSerializer.Deserialize<ReplayableAction>(System.Text.Encoding.UTF8.GetBytes(yaml),
                 options);
 

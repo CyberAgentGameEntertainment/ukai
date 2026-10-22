@@ -136,7 +136,7 @@ namespace Ukai.ReplayableActions
         /// </remarks>
         /// <param name="endPosition">End drag (drop) screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
-        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ActionId"/></returns>
+        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ParallelReplayableAction.ActionId"/></returns>
         public DragAction CreateEndAction(Vector2 endPosition, string? notes = null)
         {
             var endAction = (DragAction)MemberwiseClone();

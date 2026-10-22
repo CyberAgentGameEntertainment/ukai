@@ -106,7 +106,7 @@ namespace Ukai.ReplayableActions
         /// can serialize this action after <see cref="EndAction"/> has already overwritten it with the end state.
         /// </remarks>
         /// <param name="endPosition">End object position in the world space.</param>
-        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ActionId"/></returns>
+        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ParallelReplayableAction.ActionId"/></returns>
         public MoveAction CreateEndAction(Vector3 endPosition)
         {
             var endAction = (MoveAction)MemberwiseClone();

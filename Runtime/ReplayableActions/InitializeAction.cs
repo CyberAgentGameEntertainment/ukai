@@ -170,7 +170,8 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public override UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken = default)
+        public override UniTask ReplayActionAsync(ReplayController controller,
+            CancellationToken cancellationToken = default)
         {
             if (SchemaVersion != CurrentSchemaVersion)
             {
