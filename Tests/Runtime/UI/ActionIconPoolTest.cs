@@ -5,8 +5,10 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using TestHelper.Attributes;
 using TestHelper.Constraints;
 using TestHelper.Statistics;
 using UnityEngine;
@@ -88,6 +90,20 @@ namespace Ukai.UI
             Assert.That(returned, Is.Not.Destroyed());
 
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        [CreateScene]
+        public void Rent_DefaultIconInPoolAndCustomIconProvided_ReturnsCustomIcon([Values(null, "Bar")] string? key2)
+        {
+            var expected = new GameObject("CustomIcon");
+            var customIcons = new Dictionary<string, GameObject> { ["Custom"] = expected };
+            var config = new Config { GetCustomIcon = (key1, _) => customIcons.GetValueOrDefault(key1) };
+            var sut = new ActionIconPool(config);
+            sut.Return(sut.Rent("Default", key2));
+
+            var actual = sut.Rent("Custom", key2);
+            Assert.That(actual.Icon, Is.SameAs(expected));
         }
 
         #region Internal Methods Tests
