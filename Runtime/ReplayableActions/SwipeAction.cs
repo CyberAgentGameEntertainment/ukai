@@ -22,7 +22,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="DragAction"/> instead if you need parallel drag-and-drop action.
     /// </remarks>
     [YamlObject]
-    public partial struct SwipeAction : IMultiFrameReplayableAction
+    public partial class SwipeAction : IMultiFrameReplayableAction
     {
         /// <summary>
         /// Swipe target <c>GameObject</c>.

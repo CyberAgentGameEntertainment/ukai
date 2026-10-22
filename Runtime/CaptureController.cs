@@ -501,6 +501,12 @@ namespace Ukai
                 //  Considering that there will be at most two channels and screenshots will not be taken in the background,
                 //  we decided not to optimize.
             }
+            else
+            {
+                // Clear rather than keep the current value: the same instance is written to the other channels
+                // and can be captured again, so a filename from another channel or an earlier capture would leak.
+                action.Screenshot = null;
+            }
 
             var yamlBytes = channel.Config.SerializeToBytes(action);
             await channel.WriteAsync(yamlBytes, cancellationToken);

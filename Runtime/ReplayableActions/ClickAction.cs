@@ -25,7 +25,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="ClickAndHoldAction"/> instead if you need parallel click-and-hold action.
     /// </remarks>
     [YamlObject]
-    public partial struct ClickAction : IReplayableAction
+    public partial class ClickAction : IReplayableAction
     {
         /// <summary>
         /// Click target <c>GameObject</c>.

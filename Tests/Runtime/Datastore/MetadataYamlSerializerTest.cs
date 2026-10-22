@@ -65,6 +65,16 @@ namespace Ukai.Datastore
         }
 
         [Test]
+        public void Deserialize_YamlWithoutCaptureConditionsKey_CaptureConditionsIsNotNull()
+        {
+            const string yaml = "title: No conditions\n";
+
+            var deserialized = MetadataYamlSerializer.Deserialize(yaml);
+
+            Assert.That(deserialized.CaptureConditions, Is.Not.Null);
+        }
+
+        [Test]
         public void Deserialize_LegacyYamlWithUnknownKeys_LoadsRemainingFields()
         {
             const string legacyYaml =

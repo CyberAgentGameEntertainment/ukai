@@ -21,7 +21,7 @@ namespace Ukai.ReplayableActions
     /// Capture and replay that value changed a <see cref="UnityEngine.UI.Toggle"/>.
     /// </summary>
     [YamlObject]
-    public partial struct ToggleAction : IReplayableAction
+    public partial class ToggleAction : IReplayableAction
     {
         /// <summary>
         /// Toggle target <c>GameObject</c>.

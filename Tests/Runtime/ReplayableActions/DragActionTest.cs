@@ -110,6 +110,32 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [CreateScene]
+        public void CreateEndAction_ReturnsEndActionOfSameActionId()
+        {
+            var expectedPosition = new Vector2(100, 200);
+            var sut = new DragAction(new GameObject(), new Vector2(-200, -100));
+
+            var actual = sut.CreateEndAction(expectedPosition);
+
+            Assert.That(actual.ActionId, Is.EqualTo(sut.ActionId), "ActionId");
+            Assert.That(actual.ActionPhase, Is.EqualTo(ParallelActionPhase.End), "ActionPhase");
+            Assert.That(actual.EndPosition, Is.EqualTo(expectedPosition), "EndPosition");
+        }
+
+        [Test]
+        [CreateScene]
+        public void CreateEndAction_DoesNotModifyStartAction()
+        {
+            var sut = new DragAction(new GameObject(), new Vector2(-200, -100));
+
+            sut.CreateEndAction(new Vector2(100, 200));
+
+            Assert.That(sut.ActionPhase, Is.EqualTo(ParallelActionPhase.Start), "ActionPhase");
+            Assert.That(sut.EndPosition, Is.EqualTo(default(Vector2)), "EndPosition");
+        }
+
+        [Test]
         [Category("Integration")]
         [GameViewResolution(GameViewResolution.VGA)]
         [LoadScene("../../Scenes/DragTest.unity")]

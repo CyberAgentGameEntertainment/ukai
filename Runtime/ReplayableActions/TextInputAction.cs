@@ -21,7 +21,7 @@ namespace Ukai.ReplayableActions
     /// Capture and replay that text input in <see cref="UnityEngine.UI.InputField"/> and <see cref="TMPro.TMP_InputField"/>.
     /// </summary>
     [YamlObject]
-    public partial struct TextInputAction : IReplayableAction
+    public partial class TextInputAction : IReplayableAction
     {
         /// <summary>
         /// Text input target <c>GameObject</c>.

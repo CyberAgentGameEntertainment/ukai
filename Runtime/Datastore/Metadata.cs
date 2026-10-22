@@ -34,7 +34,18 @@ namespace Ukai.Datastore
         /// <summary>
         /// Conditions at the start of capture.
         /// </summary>
-        public InitializeAction CaptureConditions { get; set; }
+        /// <remarks>
+        /// Coalesces null in the setter rather than relying on a field initializer: the VYaml 1.3 source generator
+        /// assigns <c>default(InitializeAction)!</c> for a missing key, which would overwrite the initializer with null.
+        /// </remarks>
+        public InitializeAction CaptureConditions
+        {
+            get => _captureConditions;
+            // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+            set => _captureConditions = value ?? new InitializeAction();
+        }
+
+        private InitializeAction _captureConditions = new();
 
         /// <summary>
         /// Active scene name at the last of capture.

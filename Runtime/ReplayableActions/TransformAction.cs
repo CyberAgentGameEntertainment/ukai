@@ -18,7 +18,7 @@ namespace Ukai.ReplayableActions
     /// It is mainly intended to capture the <c>Camera</c> position and angle.
     /// </summary>
     [YamlObject]
-    public partial struct TransformAction : IReplayableAction
+    public partial class TransformAction : IReplayableAction
     {
         /// <summary>
         /// Transform target <c>GameObject</c>.
