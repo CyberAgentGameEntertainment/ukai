@@ -19,6 +19,28 @@ namespace Ukai.ReplayableActions
     /// <remarks>
     /// Use <see cref="IMultiFrameReplayableAction"/> for multi-frame actions.
     /// Use <see cref="IParallelReplayableAction"/> for parallel actions.
+    /// <p/>
+    /// Implementations can be either a struct or a class.
+    /// Ukai holds each action as a single <see cref="IReplayableAction"/> instance (a boxed copy for a struct),
+    /// mutates it only through this interface, and identifies it by <see cref="ReplaySequence"/>.
+    /// <p/>
+    /// Pitfalls of a struct implementation:
+    /// <list type="bullet">
+    ///   <item>Passing an action to <see cref="CaptureController.CaptureActionAsync(IReplayableAction,bool,CancellationToken)"/> boxes a copy, so the caller's variable does not get the <see cref="Screenshot"/> set by the method.</item>
+    ///   <item>An <c>async</c> <see cref="ReplayActionAsync"/> runs on a copy of <c>this</c>, so mutations of its own members there are lost.
+    ///     For a parallel action, the mutated <c>this</c> passed to <see cref="ReplayController.OnError(System.Exception,IParallelReplayableAction)"/> no longer equals the action, so its error details disappear when its icon is selected again.</item>
+    ///   <item>Casting out of the interface (e.g., <c>action is MyStructAction myAction</c>) yields a copy, so mutating it does not affect the original.</item>
+    /// </list>
+    /// <p/>
+    /// Pitfalls of a class implementation:
+    /// <list type="bullet">
+    ///   <item>Do not mutate an instance until <see cref="CaptureController.CaptureActionAsync(IReplayableAction,bool,CancellationToken)"/> completes, because it serializes the instance after waiting for preceding captures.
+    ///     When not awaiting it, create a new instance for the next capture, e.g., for the <c>End</c> phase of an <see cref="IParallelReplayableAction"/>.</item>
+    ///   <item>Mutations of its own members in <see cref="ReplayActionAsync"/> carry over when the action is retried.</item>
+    /// </list>
+    /// <p/>
+    /// When overriding <see cref="object.Equals(object)"/> with value equality, include <see cref="ReplaySequence"/>;
+    /// otherwise, different actions with equal values share error details in the <see cref="ActionSequenceWindow"/>.
     /// </remarks>
     public interface IReplayableAction
     {
