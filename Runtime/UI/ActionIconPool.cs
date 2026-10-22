@@ -29,6 +29,7 @@ namespace Ukai.UI
 
         private readonly Dictionary<string, Stack<ActionIcon>> _customIconPool = new();
         private readonly Stack<ActionIcon> _defaultIconPool = new();
+        private readonly HashSet<string> _keysWithoutCustomIcon = new();
 
         private readonly Func<string, string?, GameObject?> _getCustomIcon;
 
@@ -64,14 +65,19 @@ namespace Ukai.UI
                 }
             }
 
-            var customIcon = _getCustomIcon.Invoke(key1, key2);
-            if (customIcon != null)
+            if (!_keysWithoutCustomIcon.Contains(iconKey))
             {
-                var customActionIcon = CreateActionIconBase();
-                customActionIcon.Icon = customIcon;
-                customActionIcon.CustomIconKey = iconKey;
-                customActionIcon.name = iconKey;
-                return customActionIcon;
+                var customIcon = _getCustomIcon.Invoke(key1, key2);
+                if (customIcon != null)
+                {
+                    var customActionIcon = CreateActionIconBase();
+                    customActionIcon.Icon = customIcon;
+                    customActionIcon.CustomIconKey = iconKey;
+                    customActionIcon.name = iconKey;
+                    return customActionIcon;
+                }
+
+                _keysWithoutCustomIcon.Add(iconKey);
             }
 
             if (_defaultIconPool.Count > 0)

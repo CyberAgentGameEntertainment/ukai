@@ -235,6 +235,11 @@ namespace Ukai
         /// </list>
         /// <p/>
         /// Returns: Action icon <c>GameObject</c>. If returns null, default icon will be used.
+        /// Return an instantiated <c>GameObject</c>, not a prefab asset.
+        /// The returned instance is used as is, so return a new instance on each call.
+        /// <p/>
+        /// Must return the same result (a custom icon or null) for the same pair of keys every time,
+        /// because custom action icon instances are pooled per pair of keys.
         /// </summary>
         public Func<string, string?, GameObject?> GetCustomIcon { get; set; } = (_, _) => null;
 

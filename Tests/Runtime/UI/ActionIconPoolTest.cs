@@ -126,6 +126,26 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
+        public void Rent_SameKeyWithoutCustomIconTwice_CallsGetCustomIconOnce()
+        {
+            var spyCallCount = 0;
+            var config = new Config
+            {
+                GetCustomIcon = (_, _) =>
+                {
+                    spyCallCount++;
+                    return null;
+                }
+            };
+            var sut = new ActionIconPool(config);
+            sut.Return(sut.Rent("Default", "Bar"));
+
+            sut.Rent("Default", "Bar");
+            Assert.That(spyCallCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        [CreateScene]
         public void Rent_SameKeyCustomIconInPool_ReturnsPooledInstance()
         {
             var config = new Config { GetCustomIcon = (_, _) => new GameObject("CustomIcon") };
