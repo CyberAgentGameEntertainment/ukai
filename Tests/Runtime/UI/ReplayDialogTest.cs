@@ -17,6 +17,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -134,6 +135,20 @@ namespace Ukai.UI
             }
 
             PlayerPrefs.Save();
+        }
+
+        private static async Task<string> CreateBaseDirectoryWithDownloadedEntries(int count)
+        {
+            var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
+                "base-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(baseDirectory, "device-a"));
+            for (var i = 0; i < count; i++)
+            {
+                await File.WriteAllTextAsync(Path.Combine(baseDirectory, "device-a", $"2026010100000000{i}.yaml"),
+                    "---\n!NoteAction\n");
+            }
+
+            return baseDirectory;
         }
 
         [Test]
@@ -652,6 +667,136 @@ namespace Ukai.UI
 
                 Assert.That(yamlFileDropdown.options, Has.Count.EqualTo(1),
                     "Download source should list the downloaded entry");
+
+                // teardown
+                await Click("CloseButton");
+            }
+            finally
+            {
+                Config.BaseDirectory = originalBaseDirectory;
+            }
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SwitchBackToMyDeviceFromDownloadWithNoEntriesAndSelectEntry_StartButtonIsInteractable()
+        {
+            var originalBaseDirectory = Config.BaseDirectory;
+            try
+            {
+                var baseDirectory = Path.Combine(Path.GetDirectoryName(PathHelper.CreateTemporaryFilePath("yaml"))!,
+                    "base-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(baseDirectory);
+                Config.BaseDirectory = baseDirectory;
+
+                using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+                sut.ShowDialogAsync().Forget();
+                await Awaitable.NextFrameAsync();
+
+                var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+                var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+                var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+                sourceDropdown.value = 1; // Download
+                await Awaitable.NextFrameAsync();
+                sourceDropdown.value = 0; // MyDevice
+                await Awaitable.NextFrameAsync();
+
+                var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+                var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
+                var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
+                yamlFileDropdown.value = 1;
+                await Awaitable.NextFrameAsync();
+
+                var startButtonMatcher = new ComponentMatcher(componentType: typeof(Button), name: "StartButton");
+                var startButtonResult = await s_finder.FindByMatcherAsync(startButtonMatcher);
+                var startButton = startButtonResult.GameObject.GetComponent<Button>();
+
+                Assert.That(yamlFileDropdown.options, Has.Count.EqualTo(3), "YamlFile lists the MyDevice entries");
+                Assert.That(startButton.interactable, Is.True, "Start button is interactable");
+
+                // teardown
+                await Click("CloseButton");
+            }
+            finally
+            {
+                Config.BaseDirectory = originalBaseDirectory;
+            }
+        }
+
+        [TestCase(3, 0, (int)YamlFileSource.MyDevice, (int)YamlFileSource.Download)]
+        [TestCase(0, 1, (int)YamlFileSource.Download, (int)YamlFileSource.MyDevice)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SwitchToSourceWithNoEntries_StartButtonIsNotInteractable(
+            int myDeviceEntryCount, int downloadEntryCount, int from, int to)
+        {
+            var originalBaseDirectory = Config.BaseDirectory;
+            try
+            {
+                Config.BaseDirectory = await CreateBaseDirectoryWithDownloadedEntries(downloadEntryCount);
+
+                using var sut = new ReplayDialog(_config, TestYamlEntities().Take(myDeviceEntryCount).ToList());
+                sut.ShowDialogAsync().Forget();
+                await Awaitable.NextFrameAsync();
+
+                var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+                var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+                var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+                sourceDropdown.value = from;
+                await Awaitable.NextFrameAsync();
+                sourceDropdown.value = to;
+                await Awaitable.NextFrameAsync();
+
+                var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+                var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
+                var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
+                var startButton = await ListViewTestUtils.FindButtonAsync("StartButton");
+
+                Assert.That(yamlFileDropdown.options, Is.Empty, "YamlFile has no options");
+                Assert.That(startButton.interactable, Is.False, "Start button is not interactable");
+
+                // teardown
+                await Click("CloseButton");
+            }
+            finally
+            {
+                Config.BaseDirectory = originalBaseDirectory;
+            }
+        }
+
+        [TestCase((int)YamlFileSource.MyDevice, (int)YamlFileSource.Download, 1)]
+        [TestCase((int)YamlFileSource.Download, (int)YamlFileSource.MyDevice, 3)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SwitchToSourceWithEntriesAndSelectEntry_StartButtonIsInteractable(
+            int from, int to, int expectedOptionCount)
+        {
+            var originalBaseDirectory = Config.BaseDirectory;
+            try
+            {
+                Config.BaseDirectory = await CreateBaseDirectoryWithDownloadedEntries(1);
+
+                using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+                sut.ShowDialogAsync().Forget();
+                await Awaitable.NextFrameAsync();
+
+                var sourceMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "Source");
+                var sourceResult = await s_finder.FindByMatcherAsync(sourceMatcher);
+                var sourceDropdown = sourceResult.GameObject.GetComponent<Dropdown>();
+                sourceDropdown.value = from;
+                await Awaitable.NextFrameAsync();
+                sourceDropdown.value = to;
+                await Awaitable.NextFrameAsync();
+
+                var yamlFileMatcher = new ComponentMatcher(componentType: typeof(Dropdown), name: "YamlFile");
+                var yamlFileResult = await s_finder.FindByMatcherAsync(yamlFileMatcher);
+                var yamlFileDropdown = yamlFileResult.GameObject.GetComponent<Dropdown>();
+                yamlFileDropdown.value = 0;
+                await Awaitable.NextFrameAsync();
+
+                var startButton = await ListViewTestUtils.FindButtonAsync("StartButton");
+
+                Assert.That(yamlFileDropdown.options, Has.Count.EqualTo(expectedOptionCount),
+                    "YamlFile lists the destination source's entries");
+                Assert.That(startButton.interactable, Is.True, "Start button is interactable");
 
                 // teardown
                 await Click("CloseButton");

@@ -238,12 +238,12 @@ namespace Ukai.UI
         private void DrawYamlFileDropdown()
         {
             _yamlEntities = YamlEntity.Resolve(_sourceDropdown, _testYamlEntities, _config);
+            _startButton.interactable = _yamlEntities.Count > 0;
             if (_yamlEntities.Count == 0)
             {
                 Debug.LogWarning($"No YAML files found.");
                 _yamlFileDropdown.ClearOptions();
                 _yamlFileDropdown.RefreshShownValue();
-                _startButton.interactable = false;
                 return;
             }
 
