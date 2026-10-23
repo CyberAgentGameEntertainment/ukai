@@ -1,7 +1,7 @@
 {
   "name": "jp.co.cyberagent.ukai",
   "description": "Capture and replay framework for games made with Unity",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "author": "CyberAgent, Inc.",
   "dependencies": {
     "com.cysharp.unitask": "2.5.1",
