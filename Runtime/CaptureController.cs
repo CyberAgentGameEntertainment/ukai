@@ -486,24 +486,11 @@ namespace Ukai
         private static async UniTask CaptureActionAsync(ReplayableAction action, CaptureChannel channel,
             bool takeScreenshot = true, CancellationToken cancellationToken = default)
         {
-            if (action is ParallelReplayableAction parallelAction)
+            // Drop instead of writing an unpaired entry for replay to warn about: its Start was never written to this
+            // channel (captured while not capturing, in a previous capture, or before this channel started).
+            if (action is ParallelReplayableAction parallelAction && !channel.TryPairParallelAction(parallelAction))
             {
-                switch (parallelAction.ActionPhase)
-                {
-                    case ParallelActionPhase.Start:
-                        channel.OpenParallelActionIds.Add(parallelAction.ActionId);
-                        break;
-                    case ParallelActionPhase.End or ParallelActionPhase.Cancel:
-                        // Drop instead of writing an unpaired entry for replay to warn about: its Start was never
-                        // written to this channel (captured while not capturing, in a previous capture, or before
-                        // this channel started).
-                        if (!channel.OpenParallelActionIds.Remove(parallelAction.ActionId))
-                        {
-                            return;
-                        }
-
-                        break;
-                }
+                return;
             }
 
             if (takeScreenshot && channel.Config.TakeScreenshot)

@@ -410,15 +410,15 @@ notes: null
             Assert.That(yaml[1], Does.Contain("actionId: 0\nactionPhase: cancel\n"), "cancel entry");
         }
 
-        private static readonly TestCaseData[] s_previousCaptureCases =
+        private static readonly TestCaseData[] s_closingActionCases =
         {
             new TestCaseData((Func<ParallelReplayableAction, ParallelReplayableAction>)(x => x.CreateEndAction()))
-                .SetName("CaptureActionAsync_ParallelActionStartedInPreviousCapture_DoesNotWriteToCurrentCapture(End)"),
+                .SetName("{m}(End)"),
             new TestCaseData((Func<ParallelReplayableAction, ParallelReplayableAction>)(x => x.CreateCancelAction()))
-                .SetName("CaptureActionAsync_ParallelActionStartedInPreviousCapture_DoesNotWriteToCurrentCapture(Cancel)"),
+                .SetName("{m}(Cancel)")
         };
 
-        [TestCaseSource(nameof(s_previousCaptureCases))]
+        [TestCaseSource(nameof(s_closingActionCases))]
         [Category("Acceptance")]
         public async Task CaptureActionAsync_ParallelActionStartedInPreviousCapture_DoesNotWriteToCurrentCapture(
             Func<ParallelReplayableAction, ParallelReplayableAction> createClosingAction)
@@ -442,23 +442,13 @@ notes: null
             Assert.That(yaml, Is.Empty);
         }
 
-        private static readonly TestCaseData[] s_anotherChannelCases =
-        {
-            new TestCaseData((Func<ParallelReplayableAction, ParallelReplayableAction>)(x => x.CreateEndAction()))
-                .SetName("CaptureActionAsync_ParallelActionStartedBeforeAnotherChannelStarted_WritesOnlyToFirstChannel(End)"),
-            new TestCaseData((Func<ParallelReplayableAction, ParallelReplayableAction>)(x => x.CreateCancelAction()))
-                .SetName("CaptureActionAsync_ParallelActionStartedBeforeAnotherChannelStarted_WritesOnlyToFirstChannel(Cancel)"),
-        };
-
-        [TestCaseSource(nameof(s_anotherChannelCases))]
+        [TestCaseSource(nameof(s_closingActionCases))]
         [Category("Acceptance")]
         public async Task CaptureActionAsync_ParallelActionStartedBeforeAnotherChannelStarted_WritesOnlyToFirstChannel(
             Func<ParallelReplayableAction, ParallelReplayableAction> createClosingAction)
         {
-            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
-            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new Config { OutputPath = path0, Channel = 0 };
-            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var config0 = CreateChannelConfig(0);
+            var config1 = CreateChannelConfig(1);
             config0.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
             config1.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
             var controller = CaptureController.Instance;
@@ -471,8 +461,10 @@ notes: null
             await controller.StopCaptureAsync(channel: 1);
             await controller.StopCaptureAsync(channel: 0);
 
-            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(StubParallelActionThatThrowsException));
-            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(StubParallelActionThatThrowsException));
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(config0.OutputPath,
+                nameof(StubParallelActionThatThrowsException));
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(config1.OutputPath,
+                nameof(StubParallelActionThatThrowsException));
             Assert.That(yaml0, Has.Count.EqualTo(2), "channel 0 has start and closing entries");
             Assert.That(yaml1, Is.Empty, "channel 1 has no entry");
         }
