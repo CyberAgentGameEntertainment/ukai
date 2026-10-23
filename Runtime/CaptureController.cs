@@ -427,6 +427,7 @@ namespace Ukai
 
         /// <summary>
         /// Captures an action and writes it to all open channels.
+        /// An <c>End</c> or <c>Cancel</c> entry of a <see cref="ParallelReplayableAction"/> is not written to a channel that its <c>Start</c> entry was not written to.
         /// </summary>
         /// <param name="action"></param>
         /// <param name="takeScreenshot"></param>
