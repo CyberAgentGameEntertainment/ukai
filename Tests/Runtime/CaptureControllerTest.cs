@@ -102,34 +102,19 @@ namespace Ukai
         }
 
         [Test]
-        public async Task StopCaptureAsync_LastChannelStopped_RestartsActionIdFromZero()
+        public async Task StartCaptureAsync_AfterPreviousCaptureStopped_DoesNotReuseActionIdOfPreviousCapture()
         {
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(new Config());
-            _ = new StubParallelActionThatThrowsException();
-
+            var previous = new StubParallelActionThatThrowsException();
             await controller.StopCaptureAsync();
 
+            await controller.StartCaptureAsync(new Config());
             var actual = new StubParallelActionThatThrowsException();
-            Assert.That(actual.ActionId, Is.EqualTo(0u));
-        }
 
-        [Test]
-        public async Task StopCaptureAsync_OtherChannelStillCapturing_ContinuesActionIdNumbering()
-        {
-            var config0 = new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 0 };
-            var config1 = new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 1 };
-            var controller = CaptureController.Instance;
-            await controller.StartCaptureAsync(config0);
-            await controller.StartCaptureAsync(config1);
-            _ = new StubParallelActionThatThrowsException();
+            Assert.That(actual.ActionId, Is.Not.EqualTo(previous.ActionId));
 
-            await controller.StopCaptureAsync(channel: 1);
-
-            var actual = new StubParallelActionThatThrowsException();
-            Assert.That(actual.ActionId, Is.EqualTo(1u));
-
-            await controller.StopCaptureAsync(channel: 0); // teardown
+            await controller.StopCaptureAsync(); // teardown
         }
 
         [Test]

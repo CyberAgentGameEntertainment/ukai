@@ -32,6 +32,8 @@ namespace Ukai.ReplayableActions
     /// </summary>
     public abstract class ParallelReplayableAction : ReplayableAction
     {
+        // Not reset when a capture stops: a capturer can still hold a Start of the stopped capture and write its End
+        // into the next capture, where a reused id would pair that End with an unrelated Start.
         private static uint s_nextActionId;
 
         /// <summary>
@@ -39,7 +41,7 @@ namespace Ukai.ReplayableActions
         /// Assigned in the constructor, so it does not need to be set by the derived class or the game title.
         /// </summary>
         /// <remarks>
-        /// This id is a sequential number unique within a capture session.
+        /// This id is a sequential number unique within the process.
         /// The order of the numbers is not significant. The only requirement is that it be unique within the YAML file and that start and end are a pair.
         /// </remarks>
         public uint ActionId { get; set; }
@@ -78,11 +80,9 @@ namespace Ukai.ReplayableActions
             ActionId = s_nextActionId++;
         }
 
-        /// <summary>
-        /// Restarts <see cref="ActionId"/> numbering from zero.
-        /// Called when all capture sessions stop.
-        /// </summary>
+#if UNITY_INCLUDE_TESTS
         internal static void ResetActionId() => s_nextActionId = 0;
+#endif
 
         /// <summary>
         /// Create the end action of this action, leaving this action unchanged.

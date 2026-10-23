@@ -406,10 +406,6 @@ namespace Ukai
                 }
 
                 _channels.Remove(channel);
-                if (_channels.Count == 0)
-                {
-                    ParallelReplayableAction.ResetActionId();
-                }
 
                 // Close under the lock rather than before taking it: a write loop already in flight
                 // must finish before the stream is closed out from under it.
