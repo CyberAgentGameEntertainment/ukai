@@ -17,10 +17,10 @@ namespace Ukai.Internals.Serialization
     public class UkaiResolverTest
     {
         private static UkaiResolver CreateSystemUnderTest(
-            out PolymorphicUnionFormatter<IReplayableAction> actionFormatter,
+            out PolymorphicUnionFormatter<ReplayableAction> actionFormatter,
             out PolymorphicUnionFormatter<IReplayableObject> objectFormatter)
         {
-            actionFormatter = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, System.Type>());
+            actionFormatter = new PolymorphicUnionFormatter<ReplayableAction>(new Dictionary<string, System.Type>());
             objectFormatter = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, System.Type>());
             return new UkaiResolver(actionFormatter, objectFormatter);
         }
@@ -32,7 +32,7 @@ namespace Ukai.Internals.Serialization
             IEnumFormatterFactory? enumFormatterFactory = null)
         {
             var actionFormatter =
-                new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, System.Type>());
+                new PolymorphicUnionFormatter<ReplayableAction>(new Dictionary<string, System.Type>());
             var objectFormatter =
                 new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, System.Type>());
             return new UkaiResolver(actionFormatter, objectFormatter,
@@ -43,11 +43,11 @@ namespace Ukai.Internals.Serialization
         }
 
         [Test]
-        public void GetFormatter_IReplayableAction_ReturnsActionFormatter()
+        public void GetFormatter_ReplayableAction_ReturnsActionFormatter()
         {
             var sut = CreateSystemUnderTest(out var actionFormatter, out _);
 
-            var actual = sut.GetFormatter<IReplayableAction>();
+            var actual = sut.GetFormatter<ReplayableAction>();
 
             Assert.That(actual, Is.SameAs(actionFormatter));
         }

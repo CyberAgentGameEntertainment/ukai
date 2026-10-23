@@ -172,7 +172,7 @@ namespace Ukai
                 State = ReplayState.Replaying;
 
                 var delayer = new Delayer(config.DelayMode, this, _actionSequenceWindow);
-                var parallelActionTasks = new Dictionary<int, UniTask>();
+                var parallelActionTasks = new Dictionary<uint, UniTask>();
 
                 await RunReplayLoopAsync(yamlReader, delayer, fastReplayController, parallelActionTasks,
                     linkedTokenSource);
@@ -204,12 +204,12 @@ namespace Ukai
             }
         }
 
-        private async UniTask ReplayActionAsync(IReplayableAction action, CancellationToken cancellationToken)
+        private async UniTask ReplayActionAsync(ReplayableAction action, CancellationToken cancellationToken)
         {
             while (await TryReplayActionOnceAsync(action, cancellationToken)) { }
         }
 
-        private async UniTask<bool> TryReplayActionOnceAsync(IReplayableAction action,
+        private async UniTask<bool> TryReplayActionOnceAsync(ReplayableAction action,
             CancellationToken cancellationToken)
         {
             try
@@ -232,7 +232,7 @@ namespace Ukai
             return State == ReplayState.Retrying; // true = retry, false = skip
         }
 
-        private bool TryHandleActionError(Exception e, IReplayableAction action)
+        private bool TryHandleActionError(Exception e, ReplayableAction action)
         {
             var yaml = Config.SerializeToString(action);
             Logger.LogWarning(nameof(ReplayController), $"Not completed action: {e.Message}\n{yaml}");
@@ -250,10 +250,12 @@ namespace Ukai
             return true;
         }
 
-        private async UniTask ReplayParallelActionAsync(IParallelReplayableAction parallelAction,
-            Dictionary<int, UniTask> parallelActionTasks, CancellationTokenSource linkedTokenSource)
+        private async UniTask ReplayParallelActionAsync(ParallelReplayableAction parallelAction,
+            Dictionary<uint, UniTask> parallelActionTasks, CancellationTokenSource linkedTokenSource)
         {
-            if (parallelAction.Invalid)
+            // A Start paired with a Cancel entry is an operation cancelled while capturing, so it is not replayed.
+            if (parallelAction.PairedAction == null ||
+                parallelAction.PairedAction.ActionPhase == ParallelActionPhase.Cancel)
             {
                 return;
             }
@@ -273,13 +275,13 @@ namespace Ukai
 
                 case ParallelActionPhase.NotInitialized:
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(IParallelReplayableAction.ActionPhase),
+                    throw new ArgumentOutOfRangeException(nameof(ParallelReplayableAction.ActionPhase),
                         parallelAction.ActionPhase, "Invalid value in ParallelActionPhase enum.");
             }
         }
 
         private async UniTask RunReplayLoopAsync(YamlReader yamlReader, Delayer delayer,
-            FastReplayController? fastReplayController, Dictionary<int, UniTask> parallelActionTasks,
+            FastReplayController? fastReplayController, Dictionary<uint, UniTask> parallelActionTasks,
             CancellationTokenSource linkedTokenSource)
         {
             while (true)
@@ -296,14 +298,14 @@ namespace Ukai
 
                 await delayer.WaitForNextActionAsync(action, linkedTokenSource.Token);
 
-                if (action is IParallelReplayableAction parallelAction)
+                if (action is ParallelReplayableAction parallelAction)
                     await ReplayParallelActionAsync(parallelAction, parallelActionTasks, linkedTokenSource);
                 else
                     await ReplayActionAsync(action, linkedTokenSource.Token);
             }
         }
 
-        private void LogNextAction(IReplayableAction action)
+        private void LogNextAction(ReplayableAction action)
         {
             if (VerboseLogger == null) return;
             try
@@ -318,8 +320,8 @@ namespace Ukai
             }
         }
 
-        private async UniTask AwaitParallelActionEndAsync(IParallelReplayableAction parallelAction,
-            Dictionary<int, UniTask> parallelActionTasks)
+        private async UniTask AwaitParallelActionEndAsync(ParallelReplayableAction parallelAction,
+            Dictionary<uint, UniTask> parallelActionTasks)
         {
             if (!parallelActionTasks.TryGetValue(parallelAction.ActionId, out var startedTask)) return;
 
@@ -467,7 +469,7 @@ namespace Ukai
             State = ReplayState.Replaying;
         }
 
-        private void OnError(Exception e, IReplayableAction action)
+        private void OnError(Exception e, ReplayableAction action)
         {
             if (State != ReplayState.Replaying && State != ReplayState.Stepping && State != ReplayState.Retrying)
             {
@@ -487,11 +489,11 @@ namespace Ukai
         /// </summary>
         /// <param name="e">Exception occurred in parallel action</param>
         /// <param name="action">Errored parallel action</param>
-        public void OnError(Exception e, IParallelReplayableAction action)
+        public void OnError(Exception e, ParallelReplayableAction action)
         {
             // Note: no transition state check for parallel action errors.
 
-            var yaml = Config.SerializeToString<IReplayableAction>(action);
+            var yaml = Config.SerializeToString<ReplayableAction>(action);
             Logger.LogWarning(nameof(ReplayController), $"Not completed parallel action: {e.Message}\n{yaml}");
 
             if (_actionSequenceWindow == null)

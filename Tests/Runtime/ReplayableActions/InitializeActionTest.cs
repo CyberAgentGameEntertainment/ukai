@@ -49,16 +49,5 @@ namespace Ukai.ReplayableActions
             Assert.That(replayController.InitialCondition.FrameCount, Is.EqualTo(frameCount));
             Assert.That(replayController.InitialCondition.UnscaledTime, Is.EqualTo(unscaledTime).Within(0.001));
         }
-
-        [Test]
-        public void Equals_DifferentReplaySequence_ReturnsFalse()
-        {
-            var sut = new InitializeAction { ReplaySequence = 1 };
-            var other = new InitializeAction { ReplaySequence = 2 };
-
-            var actual = sut.Equals(other);
-
-            Assert.That(actual, Is.False);
-        }
     }
 }

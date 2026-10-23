@@ -84,13 +84,11 @@ namespace Ukai.ReplayableActions
             var toggle = toggleResult.GameObject.GetComponent<Toggle>();
             Assume.That(toggle.isOn, Is.False);
 
-            var sut = new ToggleAction(
-                toggleTarget: toggleTargetFactory(toggle.gameObject),
-                isOn: true,
-                paginator: null,
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
+            var sut = new ToggleAction
+            {
+                ToggleTarget = toggleTargetFactory(toggle.gameObject),
+                IsOn = true
+            };
             var controller = ReplayController.Instance;
             controller.SetupTools(new Config { TimeoutSeconds = 0.1f });
             await sut.ReplayActionAsync(controller);
@@ -112,18 +110,17 @@ namespace Ukai.ReplayableActions
                 await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
             var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
 
-            var sut = new ToggleAction(
-                toggleTarget: new ReplayableToggle(
+            var sut = new ToggleAction
+            {
+                ToggleTarget = new ReplayableToggle(
                     name: toggle.gameObject.name,
                     path: toggle.gameObject.transform.GetPath(),
                     text: null),
-                isOn: true,
-                paginator: new ReplayableObject(
+                IsOn = true,
+                Paginator = new ReplayableObject(
                     name: null!,
-                    path: scroller.gameObject.transform.GetPath()),
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
+                    path: scroller.gameObject.transform.GetPath())
+            };
             var controller = ReplayController.Instance;
             controller.SetupTools(new Config { TimeoutSeconds = 0.1f });
             await sut.ReplayActionAsync(controller);

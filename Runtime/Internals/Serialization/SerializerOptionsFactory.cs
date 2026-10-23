@@ -52,7 +52,7 @@ namespace Ukai.Internals.Serialization
             foreach (var type in replayableTypes)
                 tagToType["!" + type.Name] = type;
 
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(tagToType);
+            var actionFmt = new PolymorphicUnionFormatter<ReplayableAction>(tagToType);
             var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(tagToType);
             var resolver = CompositeResolver.Create(new IYamlFormatterResolver[]
             {

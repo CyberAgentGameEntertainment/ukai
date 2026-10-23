@@ -21,7 +21,7 @@ using DelayType = Ukai.ReplayableActions.DelayType;
 namespace Ukai.TestDoubles
 {
     [YamlObject]
-    public partial struct FakeClickAction : IReplayableAction
+    public partial class FakeClickAction : ReplayableAction
     {
         /// <summary>
         /// Click target <c>GameObject</c>.
@@ -46,46 +46,26 @@ namespace Ukai.TestDoubles
         public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
+        public override bool IgnoreClipping => false;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string IconText => ClickTarget.Name;
+        public override string IconText => ClickTarget.Name;
 
         /// <summary>
-        /// Constructor to use when replaying an action.
+        /// Constructor that leaves every property at its default value.
         /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        public FakeClickAction(IReplayableObject clickTarget, Vector2 clickPosition, string notes,
-            IReplayableObject paginator, int frameCount, float unscaledTime, string screenshot)
+        public FakeClickAction()
         {
-            ClickTarget = clickTarget;
-            ClickPosition = clickPosition;
-            Notes = notes;
-            Paginator = paginator;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            ReplaySequence = 0;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.
@@ -102,7 +82,6 @@ namespace Ukai.TestDoubles
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;
-            ReplaySequence = 0;
         }
 
         /// <summary>
@@ -120,11 +99,10 @@ namespace Ukai.TestDoubles
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;
-            ReplaySequence = 0;
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             IGameObjectMatcher matcher = ClickTarget switch

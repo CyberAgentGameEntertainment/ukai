@@ -6,7 +6,7 @@
 
 using System.Threading.Tasks;
 using NUnit.Framework;
-using Ukai.ReplayableActions.Utils;
+using Ukai.ReplayableActions;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
@@ -32,7 +32,7 @@ namespace Ukai.Components
         public async Task SetUp()
         {
             await CaptureController.DisposeInstanceAsync();
-            ParallelActionHelper.ResetActionId();
+            ParallelReplayableAction.ResetActionId();
             ReplayController.DisposeInstance();
             // Note: Startでインスタンスを保持しているので、テストシーンのロード直後に破棄
         }
@@ -58,32 +58,32 @@ namespace Ukai.Components
             var actual = await YamlUtils.ReadActionFromYamlAsync(path, "DragAction");
             Assert.That(actual, Has.Count.EqualTo(2));
             Assert.That(actual[0], Does.Match(@"!DragAction
-dragTarget: !ReplayableObject
-  name: Image
-  path: /Canvas/Image
-beginPosition: \[50, 50\]
-endPosition: \[0, 0\]
-notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: start
 duration: 0
-"));
-            Assert.That(actual[1], Does.Match(@"!DragAction
 dragTarget: !ReplayableObject
   name: Image
   path: /Canvas/Image
 beginPosition: \[50, 50\]
-endPosition: \[270, 190\]
+endPosition: \[0, 0\]
 notes: null
+"));
+            Assert.That(actual[1], Does.Match(@"!DragAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+
+dragTarget: !ReplayableObject
+  name: Image
+  path: /Canvas/Image
+beginPosition: \[50, 50\]
+endPosition: \[270, 190\]
+notes: null
 "));
         }
 
@@ -115,32 +115,32 @@ duration: \d+\.\d+
             var actual = await YamlUtils.ReadActionFromYamlAsync(path, "DragAction");
             Assert.That(actual, Has.Count.EqualTo(2));
             Assert.That(actual[0], Does.Match(@"!DragAction
-dragTarget: !ReplayableObject
-  name: Image
-  path: /Canvas/Image
-beginPosition: \[50, 50\]
-endPosition: \[0, 0\]
-notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: start
 duration: 0
-"));
-            Assert.That(actual[1], Does.Match(@"!DragAction
 dragTarget: !ReplayableObject
   name: Image
   path: /Canvas/Image
 beginPosition: \[50, 50\]
 endPosition: \[0, 0\]
-notes: Drag canceled due to destroy GameObject
+notes: null
+"));
+            Assert.That(actual[1], Does.Match(@"!DragAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+
+dragTarget: !ReplayableObject
+  name: Image
+  path: /Canvas/Image
+beginPosition: \[50, 50\]
+endPosition: \[0, 0\]
+notes: Drag canceled due to destroy GameObject
 "));
         }
     }

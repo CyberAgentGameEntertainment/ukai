@@ -9,7 +9,7 @@ namespace Ukai.ReplayableActions
     /// <summary>
     /// Parallel action phase.
     /// </summary>
-    /// <seealso cref="IParallelReplayableAction"/>
+    /// <seealso cref="ParallelReplayableAction"/>
     public enum ParallelActionPhase
     {
         NotInitialized = 0,

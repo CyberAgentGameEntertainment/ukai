@@ -26,7 +26,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="DragAction"/> instead if you need to capture other actions while holding down.
     /// </remarks>
     [YamlObject]
-    public partial class ClickAndHoldAction : IMultiFrameReplayableAction
+    public partial class ClickAndHoldAction : MultiFrameReplayableAction
     {
         /// <summary>
         /// Click target <c>GameObject</c>.
@@ -51,29 +51,16 @@ namespace Ukai.ReplayableActions
         public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
+        public override bool IgnoreClipping => false;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText
+        public override string? IconText
         {
             get
             {
@@ -88,28 +75,15 @@ namespace Ukai.ReplayableActions
             }
         }
 
-        /// <inheritdoc/>
-        public float Duration { get; set; }
-
-        /// <inheritdoc/>
-        public int DurationFrames { get; set; }
-
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        internal ClickAndHoldAction(IReplayableObject clickTarget, Vector2 clickPosition, string? notes,
-            IReplayableObject? paginator, int frameCount, float unscaledTime, string? screenshot,
-            float duration, int durationFrames)
+        public ClickAndHoldAction()
         {
-            ClickTarget = clickTarget;
-            ClickPosition = clickPosition;
-            Notes = notes;
-            Paginator = paginator;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            Duration = duration;
-            DurationFrames = durationFrames;
-            ReplaySequence = 0;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.
@@ -128,8 +102,7 @@ namespace Ukai.ReplayableActions
             Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(button.gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
             Duration = duration;
             DurationFrames = durationFrames;
         }
@@ -151,14 +124,13 @@ namespace Ukai.ReplayableActions
             Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
             Duration = duration;
             DurationFrames = durationFrames;
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             IGameObjectMatcher matcher = ClickTarget switch

@@ -16,7 +16,7 @@ namespace Ukai.ReplayableActions
     /// Does nothing during replay.
     /// </summary>
     [YamlObject]
-    public partial class NoteAction : IReplayableAction
+    public partial class NoteAction : ReplayableAction
     {
         /// <summary>
         /// Notes.
@@ -24,29 +24,12 @@ namespace Ukai.ReplayableActions
         public string Notes { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.NoDelay;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.NoDelay;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText => null;
+        public override bool IgnoreClipping => false;
 
         /// <summary>
         /// Constructor that leaves every property at its default value.
@@ -67,15 +50,15 @@ namespace Ukai.ReplayableActions
             Notes = notes;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <inheritdoc/>
         /// <remarks>
         /// No operation because this action is ignored during replays.
         /// </remarks>
-        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken)
+        public override UniTask ReplayActionAsync(ReplayController controller,
+            CancellationToken cancellationToken = default)
         {
             controller.VerboseLogger?.Log($"Note: {Notes}");
             return UniTask.CompletedTask;

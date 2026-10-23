@@ -7,6 +7,7 @@
 #if ENABLE_PERFORMANCE_TESTING
 using System.Collections;
 using System.IO;
+using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
@@ -46,14 +47,14 @@ namespace Ukai
             LoadAssetAttribute.LoadAssets(this);
         }
 
-        [UnitySetUp]
-        public IEnumerator SetUp() => UniTask.ToCoroutine(async () =>
+        [SetUp]
+        public async Task SetUp()
         {
             await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
             System.GC.Collect();
             await UniTask.NextFrame();
-        });
+        }
 
         // ReplayController reads from Config.FilePath, but in a player build the loaded fixture is an
         // in-memory TextAsset with no backing file. Materialize it to a temporary file so the

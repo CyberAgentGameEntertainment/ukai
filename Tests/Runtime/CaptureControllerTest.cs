@@ -12,7 +12,6 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
-using Ukai.ReplayableActions.Utils;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
@@ -31,7 +30,7 @@ namespace Ukai
         public async Task SetUp()
         {
             await CaptureController.DisposeInstanceAsync();
-            ParallelActionHelper.ResetActionId();
+            ParallelReplayableAction.ResetActionId();
         }
 
         [Test]
@@ -103,6 +102,22 @@ namespace Ukai
         }
 
         [Test]
+        public async Task StartCaptureAsync_AfterPreviousCaptureStopped_DoesNotReuseActionIdOfPreviousCapture()
+        {
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(new Config());
+            var previous = new StubParallelActionThatThrowsException();
+            await controller.StopCaptureAsync();
+
+            await controller.StartCaptureAsync(new Config());
+            var actual = new StubParallelActionThatThrowsException();
+
+            Assert.That(actual.ActionId, Is.Not.EqualTo(previous.ActionId));
+
+            await controller.StopCaptureAsync(); // teardown
+        }
+
+        [Test]
         public async Task CaptureActionAsync_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
@@ -118,6 +133,9 @@ namespace Ukai
             var yaml = await File.ReadAllTextAsync(path);
             Assert.That(yaml, Does.Match(@"---
 \!InitializeAction
+frameCount: \d+
+unscaledTime: \d+\.\d+
+screenshot: Capture_0001\.png
 schemaVersion: 6
 captureDateTime: .+
 deviceUniqueIdentifier: .+
@@ -130,26 +148,23 @@ applicationVersion: .+
 unityVersion: .+
 activeSceneName: .+
 timeoutSeconds: 1
-frameCount: \d+
-unscaledTime: \d+\.\d+
-screenshot: Capture_0001\.png
 ---
 \!VerifyActiveSceneAction
-activeSceneName: .+
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+activeSceneName: .+
 ---
 \!ClickAction
+frameCount: \d+
+unscaledTime: \d+\.\d+
+screenshot: null
 clickTarget: \!ReplayableObject
   name: ClickTargetGameObject
   path: /ClickTargetGameObject
 clickPosition: \[2, 3\]
 notes: foo bar
 paginator: null
-frameCount: \d+
-unscaledTime: \d+\.\d+
-screenshot: null
 "));
 // Note: 抽象を指定しているのでタグの形で型が出力されている（ClickAction, Button）
 // Note: Vector2はUnityResolverで処理される（flow sequence [x, y] として出力される）
@@ -175,15 +190,15 @@ screenshot: null
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(FakeClickAction));
             Assert.That(yaml, Has.Count.EqualTo(1));
             Assert.That(yaml[0], Does.Match(@"\!FakeClickAction
+frameCount: \d+
+unscaledTime: \d+\.\d+
+screenshot: null
 clickTarget: \!ReplayableObject
   name: ClickTargetGameObject
   path: /ClickTargetGameObject
 clickPosition: \[2, 3\]
 notes: baz qux
 paginator: null
-frameCount: \d+
-unscaledTime: \d+\.\d+
-screenshot: null
 "));
         }
 
@@ -200,46 +215,45 @@ screenshot: null
             var action = new DragAction(gameObject, new Vector2(2f, 3f), "foo bar");
             await controller.CaptureActionAsync(action, false);
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
 #pragma warning restore UTF4004
 
             // End: pointer up
-            action.EndAction(new Vector2(10f, 20f), "foo bar baz");
-            await controller.CaptureActionAsync(action, false);
+            await controller.CaptureActionAsync(action.CreateEndAction(new Vector2(10f, 20f), "foo bar baz"), false);
             await controller.StopCaptureAsync();
 
             // Verify YAML content
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(DragAction));
             Assert.That(yaml, Has.Count.EqualTo(2));
             Assert.That(yaml[0], Does.Match(@"\!DragAction
-dragTarget: \!ReplayableObject
-  name: ClickTargetGameObject
-  path: /ClickTargetGameObject
-beginPosition: \[2, 3\]
-endPosition: \[0, 0\]
-notes: foo bar
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: start
 duration: 0
-"));
-            Assert.That(yaml[1], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
   name: ClickTargetGameObject
   path: /ClickTargetGameObject
 beginPosition: \[2, 3\]
-endPosition: \[10, 20\]
-notes: foo bar baz
+endPosition: \[0, 0\]
+notes: foo bar
+"));
+            Assert.That(yaml[1], Does.Match(@"\!DragAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+
+dragTarget: \!ReplayableObject
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+beginPosition: \[2, 3\]
+endPosition: \[10, 20\]
+notes: foo bar baz
 "));
         }
 
@@ -263,81 +277,79 @@ duration: \d+\.\d+
 
             // End: pointer up 2
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
 #pragma warning restore UTF4004
-            action2.EndAction(new Vector2(10f, 20f));
-            await controller.CaptureActionAsync(action2, false);
+            await controller.CaptureActionAsync(action2.CreateEndAction(new Vector2(10f, 20f)), false);
 
             // End: pointer up 1
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
 #pragma warning restore UTF4004
-            action.EndAction(new Vector2(30f, 40f));
-            await controller.CaptureActionAsync(action, false);
+            await controller.CaptureActionAsync(action.CreateEndAction(new Vector2(30f, 40f)), false);
             await controller.StopCaptureAsync();
 
             // Verify YAML content
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(DragAction));
             Assert.That(yaml, Has.Count.EqualTo(4));
             Assert.That(yaml[0], Does.Match(@"\!DragAction
-dragTarget: \!ReplayableObject
-  name: ClickTargetGameObject
-  path: /ClickTargetGameObject
-beginPosition: \[2, 3\]
-endPosition: \[0, 0\]
-notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: start
 duration: 0
-"));
-            Assert.That(yaml[1], Does.Match(@"\!DragAction
 dragTarget: \!ReplayableObject
-  name: ClickTarget2
-  path: /ClickTarget2
-beginPosition: \[4, 5\]
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+beginPosition: \[2, 3\]
 endPosition: \[0, 0\]
 notes: null
+"));
+            Assert.That(yaml[1], Does.Match(@"\!DragAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 1
 actionPhase: start
 duration: 0
+dragTarget: \!ReplayableObject
+  name: ClickTarget2
+  path: /ClickTarget2
+beginPosition: \[4, 5\]
+endPosition: \[0, 0\]
+notes: null
 "));
             Assert.That(yaml[2], Does.Match(@"\!DragAction
+frameCount: \d+
+unscaledTime: \d+\.\d+
+screenshot: null
+actionId: 1
+actionPhase: end
+duration: \d+\.\d+
 dragTarget: \!ReplayableObject
   name: ClickTarget2
   path: /ClickTarget2
 beginPosition: \[4, 5\]
 endPosition: \[10, 20\]
 notes: null
-frameCount: \d+
-unscaledTime: \d+\.\d+
-screenshot: null
-actionId: 1
-actionPhase: end
-duration: \d+\.\d+
 "));
             Assert.That(yaml[3], Does.Match(@"\!DragAction
-dragTarget: \!ReplayableObject
-  name: ClickTargetGameObject
-  path: /ClickTargetGameObject
-beginPosition: \[2, 3\]
-endPosition: \[30, 40\]
-notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+
+dragTarget: \!ReplayableObject
+  name: ClickTargetGameObject
+  path: /ClickTargetGameObject
+beginPosition: \[2, 3\]
+endPosition: \[30, 40\]
+notes: null
 "));
         }
 

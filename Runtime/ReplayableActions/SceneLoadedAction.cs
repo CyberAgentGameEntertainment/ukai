@@ -20,7 +20,7 @@ namespace Ukai.ReplayableActions
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
     [YamlObject]
-    internal partial class SceneLoadedAction : IReplayableAction
+    internal partial class SceneLoadedAction : ReplayableAction
     {
         /// <summary>
         /// Loaded scene name.
@@ -42,42 +42,22 @@ namespace Ukai.ReplayableActions
         public string LoadSceneMode { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.NoDelay;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.NoDelay;
+        public override bool IgnoreClipping => false;
 
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText => null;
-
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        internal SceneLoadedAction(string sceneName, string scenePath, string loadSceneMode, int frameCount,
-            float unscaledTime, string? screenshot)
+        public SceneLoadedAction()
         {
-            SceneName = sceneName;
-            ScenePath = scenePath;
-            LoadSceneMode = loadSceneMode;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            ReplaySequence = 0;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.
@@ -91,15 +71,14 @@ namespace Ukai.ReplayableActions
             LoadSceneMode = mode.ToString();
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <inheritdoc/>
         /// <remarks>
         /// No operation because this action is ignored during replays.
         /// </remarks>
-        public UniTask ReplayActionAsync(ReplayController _, CancellationToken __)
+        public override UniTask ReplayActionAsync(ReplayController _, CancellationToken __ = default)
         {
             return UniTask.CompletedTask;
         }

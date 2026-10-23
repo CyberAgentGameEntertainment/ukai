@@ -4,10 +4,10 @@
 
 #nullable enable
 
+using System;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
@@ -23,7 +23,7 @@ namespace Ukai.ReplayableActions
         [CreateScene]
         public void Constructor_PropertiesSets()
         {
-            ParallelActionHelper.ResetActionId();
+            ParallelReplayableAction.ResetActionId();
 
             var frameCount = Time.frameCount;
             var unscaledTime = Time.unscaledTime;
@@ -60,6 +60,7 @@ namespace Ukai.ReplayableActions
         [Test]
         [CreateScene]
         [Category("IgnoreCI")]
+        [Obsolete]
         public async Task EndAction_WithNote_ModProperties()
         {
             var expectedPosition = new Vector2(100, 200);
@@ -71,7 +72,7 @@ namespace Ukai.ReplayableActions
             var sut = new DragAction(gameObject, beginPosition, "notes");
 
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(expectedDuration);
 #pragma warning restore UTF4004
@@ -86,6 +87,7 @@ namespace Ukai.ReplayableActions
         [Test]
         [CreateScene]
         [Category("IgnoreCI")]
+        [Obsolete]
         public async Task EndAction_WithoutNote_ModProperties()
         {
             var expectedPosition = new Vector2(100, 200);
@@ -97,7 +99,7 @@ namespace Ukai.ReplayableActions
             var sut = new DragAction(gameObject, beginPosition, expectedNotes);
 
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(expectedDuration);
 #pragma warning restore UTF4004
@@ -136,6 +138,15 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [CreateScene]
+        public void CreateEndAction_WithoutEndPosition_ThrowsInvalidOperationException()
+        {
+            var sut = new DragAction(new GameObject(), new Vector2(-200, -100));
+
+            Assert.That(() => sut.CreateEndAction(), Throws.TypeOf<InvalidOperationException>());
+        }
+
+        [Test]
         [Category("Integration")]
         [GameViewResolution(GameViewResolution.VGA)]
         [LoadScene("../../Scenes/DragTest.unity")]
@@ -161,12 +172,11 @@ namespace Ukai.ReplayableActions
 
             // Serialize end
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(duration);
 #pragma warning restore UTF4004
-            action.EndAction(endPosition);
-            await captureController.CaptureActionAsync(action, false);
+            await captureController.CaptureActionAsync(action.CreateEndAction(endPosition), false);
             await captureController.StopCaptureAsync();
 
             // Deserialize

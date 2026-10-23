@@ -8,7 +8,6 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
@@ -24,7 +23,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="SwipeAction"/> instead if you need serial swipe/flick action.
     /// </remarks>
     [YamlObject]
-    public partial class DragAction : IParallelReplayableAction
+    public partial class DragAction : ParallelReplayableAction
     {
         /// <summary>
         /// Drag target <c>GameObject</c>.
@@ -49,70 +48,26 @@ namespace Ukai.ReplayableActions
         public string? Notes { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
+        public override bool IgnoreClipping => false;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string IconText => DragTarget.Name;
-
-        /// <inheritdoc/>
-        public int ActionId { get; set; }
-
-        /// <inheritdoc/>
-        public ParallelActionPhase ActionPhase { get; set; }
-
-        /// <inheritdoc/>
-        public float Duration { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public bool Invalid { get; set; }
+        public override string IconText => DragTarget.Name;
 
         /// <summary>
         /// Constructor that leaves every property at its default value.
         /// </summary>
 #pragma warning disable CS8618
+        [YamlConstructor]
         public DragAction()
         {
         }
 #pragma warning restore CS8618
-
-        [YamlConstructor]
-        internal DragAction(IReplayableObject dragTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
-            int frameCount, float unscaledTime, string? screenshot, int actionId, ParallelActionPhase actionPhase,
-            float duration)
-        {
-            DragTarget = dragTarget;
-            BeginPosition = beginPosition;
-            EndPosition = endPosition;
-            Notes = notes;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            ActionId = actionId;
-            ActionPhase = actionPhase;
-            Duration = duration;
-            Invalid = false;
-            ReplaySequence = 0;
-        }
 
         /// <summary>
         /// Constructor to use when capturing an action.
@@ -124,26 +79,21 @@ namespace Ukai.ReplayableActions
         {
             DragTarget = new ReplayableObject(gameObject);
             BeginPosition = beginPosition;
-            EndPosition = default; // Set in EndDrag method.
+            EndPosition = default; // Set in CreateEndAction method.
             Notes = notes;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
-            ActionId = ParallelActionHelper.GetNextActionId();
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
             ActionPhase = ParallelActionPhase.Start;
-            Duration = 0f; // Set in EndDrag method.
-            Invalid = false;
+            Duration = 0f; // Set in CreateEndAction method.
         }
 
         /// <summary>
         /// Set end drag state.
         /// </summary>
-        /// <remarks>
-        /// Use <see cref="CreateEndAction"/> instead when the capture of this action is not awaited.
-        /// </remarks>
         /// <param name="endPosition">End drag (drop) screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
+        [Obsolete("Use CreateEndAction(Vector2, string) instead. This overwrites the action, which may still be waiting to be captured.")]
         public void EndAction(Vector2 endPosition, string? notes = null)
         {
             EndPosition = endPosition;
@@ -159,49 +109,55 @@ namespace Ukai.ReplayableActions
         }
 
         /// <summary>
+        /// Not supported because the end drag action needs the end position.
+        /// Use <see cref="CreateEndAction(Vector2,string)"/> instead.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Always thrown.</exception>
+        public override ParallelReplayableAction CreateEndAction() =>
+            throw new InvalidOperationException($"Use {nameof(CreateEndAction)}({nameof(Vector2)}, string) instead.");
+
+        /// <summary>
         /// Create the end drag action of this action, leaving this action unchanged.
         /// </summary>
-        /// <remarks>
-        /// Use this instead of <see cref="EndAction"/> when the capture of this action is not awaited:
-        /// <see cref="CaptureController.CaptureActionAsync(IReplayableAction,bool,System.Threading.CancellationToken)"/>
-        /// can serialize this action after <see cref="EndAction"/> has already overwritten it with the end state.
-        /// </remarks>
         /// <param name="endPosition">End drag (drop) screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
-        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ActionId"/></returns>
+        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ParallelReplayableAction.ActionId"/></returns>
+        /// <seealso cref="ParallelReplayableAction.CreateEndAction"/>
         public DragAction CreateEndAction(Vector2 endPosition, string? notes = null)
         {
-            var endAction = (DragAction)MemberwiseClone();
-            endAction.EndAction(endPosition, notes);
+            var endAction = (DragAction)base.CreateEndAction();
+            endAction.EndPosition = endPosition;
+            if (!string.IsNullOrEmpty(notes))
+            {
+                endAction.Notes = notes;
+            }
+
             return endAction;
         }
 
         /// <inheritdoc/>
-        public void CancelAction()
-        {
-            Notes = "Cancelled";
-            ActionPhase = ParallelActionPhase.Cancel;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
-        }
-
-        /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             UguiDragAndDropOperator? dragAndDropOperator = null;
 
             try
             {
+                if (PairedAction is not DragAction endAction)
+                {
+                    throw new InvalidOperationException(
+                        $"Must be paired with an End entry of type {nameof(DragAction)}, but was {PairedAction?.GetType().Name ?? "null"}.");
+                }
+
                 IGameObjectMatcher matcher = new ComponentMatcher(name: DragTarget.Name, path: DragTarget.Path);
                 var finder = controller.Finder;
                 var result = await finder.FindByMatcherAsync(matcher, interactable: true,
                     cancellationToken: cancellationToken);
 
                 var scaledBeginPosition = controller.GetScaledScreenPosition(BeginPosition);
-                var scaledEndPosition = controller.GetScaledScreenPosition(EndPosition);
+                var scaledEndPosition = controller.GetScaledScreenPosition(endAction.EndPosition);
                 var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
-                var dragSpeed = distance / Duration;
+                var dragSpeed = distance / endAction.Duration;
                 var beginPositionRaycastResult = new RaycastResult()
                 {
                     gameObject = result.GameObject,
@@ -225,19 +181,6 @@ namespace Ukai.ReplayableActions
             {
                 controller.OperatorPool.Return(dragAndDropOperator);
             }
-        }
-
-        /// <inheritdoc/>
-        public void CopyFrom(IParallelReplayableAction endAction)
-        {
-            if (endAction is not DragAction endDragAction)
-            {
-                throw new ArgumentException($"Must be of type {nameof(DragAction)}", nameof(endAction));
-            }
-
-            EndPosition = endDragAction.EndPosition;
-            Notes = endDragAction.Notes;
-            Duration = endDragAction.Duration;
         }
     }
 }

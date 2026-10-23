@@ -32,7 +32,7 @@ namespace Ukai.Internals.Serialization
     {
         private static YamlSerializerOptions CreateOptions(ILegacyVectorScalarParser? scalarParser = null)
         {
-            var actionFmt = new PolymorphicUnionFormatter<IReplayableAction>(new Dictionary<string, Type>());
+            var actionFmt = new PolymorphicUnionFormatter<ReplayableAction>(new Dictionary<string, Type>());
             var objectFmt = new PolymorphicUnionFormatter<IReplayableObject>(new Dictionary<string, Type>());
             var vector2Fmt = new LegacyCompatibleVector2Formatter(scalarParser);
             var resolver = CompositeResolver.Create(new IYamlFormatterResolver[]

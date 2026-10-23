@@ -68,16 +68,15 @@ namespace Ukai.ReplayableActions
             var obj = new GameObject();
             obj.transform.SetParent(parent.transform);
 
-            var sut = new TransformAction(
-                transformTarget: new ReplayableObject(
+            var sut = new TransformAction
+            {
+                TransformTarget = new ReplayableObject(
                     name: obj.name,
                     path: obj.transform.GetPath()),
-                position: _position,
-                rotation: _rotation,
-                scale: _scale,
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
+                Position = _position,
+                Rotation = _rotation,
+                Scale = _scale
+            };
             var controller = ReplayController.Instance;
             controller.SetupTools(new Config { TimeoutSeconds = 0.1f });
             await sut.ReplayActionAsync(controller);

@@ -20,7 +20,7 @@ namespace Ukai.ReplayableActions
     /// This action is not explicitly captured in the game title code.
     /// </remarks>
     [YamlObject]
-    public partial class VerifyActiveSceneAction : IReplayableAction, ICaptureStartCallbacks
+    public partial class VerifyActiveSceneAction : ReplayableAction, ICaptureStartCallbacks
     {
         /// <summary>
         /// Active scene name.
@@ -28,30 +28,13 @@ namespace Ukai.ReplayableActions
         public string ActiveSceneName { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
-
-        /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.NoDelay;
+        public override DelayType DelayType => DelayType.NoDelay;
 
         /// <inheritdoc/>
         /// <remarks>Not truncated when clipping</remarks>
         [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => true;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText => null;
+        public override bool IgnoreClipping => true;
 
         /// <summary>
         /// Default constructor to use when capturing an action.
@@ -65,7 +48,8 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken = default)
+        public override UniTask ReplayActionAsync(ReplayController controller,
+            CancellationToken cancellationToken = default)
         {
             var currentActiveSceneName = SceneManager.GetActiveScene().name;
             if (ActiveSceneName != currentActiveSceneName)
@@ -82,7 +66,7 @@ namespace Ukai.ReplayableActions
         public int CallbackOrder => 10000; // Ensure this runs after other start callbacks.
 
         /// <inheritdoc/>
-        public async UniTask AfterStartAsync(int channel, CancellationToken cancellationToken)
+        public async UniTask AfterStartAsync(int channel, CancellationToken cancellationToken = default)
         {
             var action = new VerifyActiveSceneAction();
             await CaptureController.Instance.CaptureActionAsync(action, channel, false, cancellationToken);

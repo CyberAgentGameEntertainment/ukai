@@ -6,7 +6,8 @@
         "UnityEditor.TestRunner",
         "Ukai",
         "Ukai.Editor",
-        "Ukai.Tests"
+        "Ukai.Tests",
+        "VYaml.Core"
     ],
     "includePlatforms": [
         "Editor"
@@ -15,7 +16,9 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "VYaml.Annotations.dll",
+        "VYaml.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

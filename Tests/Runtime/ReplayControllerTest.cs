@@ -121,8 +121,7 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, "", "", "", "", 600, 480,
-                "", "", "", 0, 0, 0f, null); // longRatio=0.667 x shortRatio=0.5
+            sut.InitialCondition = new InitializeAction { ScreenWidth = 600, ScreenHeight = 480 }; // longRatio=0.667 x shortRatio=0.5
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
@@ -139,8 +138,7 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, "", "", "", "", 480, 600,
-                "", "", "", 0, 0, 0f, null); // portrait capture: longSide=600, shortSide=480
+            sut.InitialCondition = new InitializeAction { ScreenWidth = 480, ScreenHeight = 600 }; // portrait capture: longSide=600, shortSide=480
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
@@ -157,8 +155,7 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, "", "", "", "", 400, 400,
-                "", "", "", 0, 0, 0f, null); // square capture: longSide=shortSide=400
+            sut.InitialCondition = new InitializeAction { ScreenWidth = 400, ScreenHeight = 400 }; // square capture: longSide=shortSide=400
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(200f, 60.0f))
@@ -175,8 +172,7 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, "", "", "", "", 400, 240,
-                "", "", "", 0, 0, 0f, null); // WQVGA capture: longSide=400, shortSide=240
+            sut.InitialCondition = new InitializeAction { ScreenWidth = 400, ScreenHeight = 240 }; // WQVGA capture: longSide=400, shortSide=240
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(200f, 100f))
@@ -518,6 +514,127 @@ clickPosition: [2, 3]
             Assert.That(spyButton1.WasClicked, Is.True); // click is played
             Assert.That(spyButton2.WasClicked, Is.True); // click is played
             LogAssert.Expect(LogType.Warning, "End action without matching Start. name: DragAction id: 456");
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [LoadScene("../Scenes/ParallelActionTest.unity")]
+        [Category("IgnoreCI")]
+        public async Task StartReplayAsync_DragStartPairedWithEnd_DragLastsEndEntryDuration()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+
+            var spyDragResult =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyDrag)), reachable: false);
+            var spyDrag = spyDragResult.GameObject.GetComponent<SpyDrag>();
+
+            // The End duration is long enough to tell apart from the 1200 px/s fallback speed
+            // that the drag operator uses when it reads the Start entry's own duration (0).
+            const float EndDuration = 2.0f;
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, @"---
+!InitializeAction
+schemaVersion: 5
+captureDateTime: 2026-01-10T18:49:07.3969940+09:00
+deviceUniqueIdentifier: DAE711DC-2998-5A3D-B203-5EF55B4634FA
+deviceName: CA-20027163
+deviceModel: Mac14,6
+operatingSystem: Mac OS X 15.4.1
+screenWidth: 640
+screenHeight: 480
+applicationVersion: 0.1.0
+unityVersion: 6000.0.35f1
+activeSceneName: ParallelActionTest
+timeoutSeconds: 1
+frameCount: 100
+unscaledTime: 1.0
+screenshot: null
+---
+!DragAction
+dragTarget: !ReplayableObject
+  name: DraggableImage
+  path: /Canvas/DraggableImage
+beginPosition: [70, 66]
+endPosition: [0, 0]
+notes: null
+frameCount: 101
+unscaledTime: 1.01
+screenshot: null
+actionId: 0
+actionPhase: start
+duration: 0
+---
+!DragAction
+dragTarget: !ReplayableObject
+  name: DraggableImage
+  path: /Canvas/DraggableImage
+beginPosition: [70, 66]
+endPosition: [529, 400]
+notes: null
+frameCount: 101
+unscaledTime: 1.01
+screenshot: null
+actionId: 0
+actionPhase: end
+duration: 2.0
+");
+            ReplayController.DisposeInstance();
+            var replayConfig = new Config { FilePath = path, TimeoutSeconds = 0.1f, LogException = true };
+            var replayController = ReplayController.Instance;
+            replayController.SetupTools(replayConfig);
+
+            await replayController.StartReplayAsync(replayConfig);
+
+            var actual = spyDrag.DragEndTime - spyDrag.DragStartTime;
+            Assert.That(actual, Is.EqualTo(EndDuration).Within(0.5f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene]
+        public async Task StartReplayAsync_MoveStartPairedWithEnd_MovesToEndEntryPositionOverEndEntryDuration()
+        {
+            var player = new GameObject("Player");
+            var spyMovementReplayer = new GameObject("MovementReplayer").AddComponent<SpyMovementReplayer>();
+
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, @"---
+!MoveAction
+movingObject: !ReplayableObject
+  name: Player
+  path: /Player
+position: [0, 0, 0]
+frameCount: 101
+unscaledTime: 1.0
+screenshot: null
+actionId: 0
+actionPhase: start
+duration: 0
+---
+!MoveAction
+movingObject: !ReplayableObject
+  name: Player
+  path: /Player
+position: [1.5, 0, 2.5]
+frameCount: 101
+unscaledTime: 1.0
+screenshot: null
+actionId: 0
+actionPhase: end
+duration: 0.5
+");
+            ReplayController.DisposeInstance();
+            var replayConfig = new Config { FilePath = path, LogException = true };
+            var replayController = ReplayController.Instance;
+
+            await replayController.StartReplayAsync(replayConfig);
+
+            Assert.That(spyMovementReplayer.LastMovingObject, Is.SameAs(player), "movingObject");
+            Assert.That(spyMovementReplayer.LastDestination, Is.EqualTo(new Vector3(1.5f, 0f, 2.5f)), "destination");
+            Assert.That(spyMovementReplayer.LastDuration, Is.EqualTo(0.5f), "duration");
         }
 
         [Test]

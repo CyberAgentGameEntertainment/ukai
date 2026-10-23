@@ -33,7 +33,7 @@ namespace Ukai.UI
         private readonly RectTransform _detailContent;
         private readonly ScrollRect _detailScrollRect;
 
-        private readonly Dictionary<IReplayableAction, Exception> _errorDictionary = new();
+        private readonly Dictionary<ReplayableAction, Exception> _errorDictionary = new();
 
         private const float ScreenshotMaxWidth = 600f;
 
@@ -68,7 +68,7 @@ namespace Ukai.UI
             _detailScrollRect = _detailContent.GetComponentInParent<ScrollRect>(true);
         }
 
-        public void DisplayActionDetail(IReplayableAction action, Exception? e = null)
+        public void DisplayActionDetail(ReplayableAction action, Exception? e = null)
         {
             if (_errorDictionary.TryGetValue(action, out var knownException))
             {

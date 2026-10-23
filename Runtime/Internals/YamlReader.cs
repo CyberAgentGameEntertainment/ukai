@@ -23,12 +23,10 @@ namespace Ukai.Internals
         private readonly List<(int Offset, int Length)> _documents;
         private int _documentIndex;
 
-        private uint _sequence;
-
         /// <summary>
         /// Read forward queue.
         /// </summary>
-        public Queue<IReplayableAction> ReadForwardQueue { get; } = new();
+        public Queue<ReplayableAction> ReadForwardQueue { get; } = new();
 
         public void Dispose() { }
 
@@ -79,57 +77,49 @@ namespace Ukai.Internals
 
                 var (offset, length) = _documents[_documentIndex++];
                 var docMemory = _bytes.AsMemory(offset, length);
-                var action = YamlSerializer.Deserialize<IReplayableAction>(docMemory, _options);
-                action.ReplaySequence = _sequence++;
+                var action = YamlSerializer.Deserialize<ReplayableAction>(docMemory, _options);
 
-                if (action is IParallelReplayableAction parallelAction)
+                if (action is ParallelReplayableAction parallelAction)
                     HandleParallelAction(parallelAction, ref depth);
 
                 ReadForwardQueue.Enqueue(action);
             }
         }
 
-        private void HandleParallelAction(IParallelReplayableAction parallelAction, ref int depth)
+        private void HandleParallelAction(ParallelReplayableAction parallelAction, ref int depth)
         {
             switch (parallelAction.ActionPhase)
             {
                 case ParallelActionPhase.Start:
-                    parallelAction.Invalid = true;
                     depth++;
                     break;
                 case ParallelActionPhase.End:
-                    if (PairEndActionWithStart(parallelAction)) depth--;
-                    break;
                 case ParallelActionPhase.Cancel:
-                    if (PairEndActionWithStart(parallelAction, isCancel: true)) depth--;
+                    if (PairEndActionWithStart(parallelAction)) depth--;
                     break;
                 case ParallelActionPhase.NotInitialized:
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(IParallelReplayableAction.ActionPhase),
+                    throw new ArgumentOutOfRangeException(nameof(ParallelReplayableAction.ActionPhase),
                         parallelAction.ActionPhase, "Invalid value in ParallelActionPhase enum.");
             }
         }
 
-        private bool PairEndActionWithStart(IParallelReplayableAction endAction, bool isCancel = false)
+        private bool PairEndActionWithStart(ParallelReplayableAction endAction)
         {
             foreach (var action in ReadForwardQueue)
             {
-                if (action is IParallelReplayableAction startAction &&
+                if (action is ParallelReplayableAction startAction &&
                     startAction.ActionId == endAction.ActionId &&
                     startAction.ActionPhase == ParallelActionPhase.Start)
                 {
-                    if (isCancel)
-                        startAction.CancelAction();
-
-                    startAction.CopyFrom(endAction);
-                    startAction.Invalid = false;
+                    startAction.PairedAction = endAction;
+                    endAction.PairedAction = startAction;
                     return true;
                 }
             }
 
             Debug.LogWarning(
                 $"End action without matching Start. name: {endAction.GetType().Name} id: {endAction.ActionId.ToString()}");
-            endAction.Invalid = true;
             return false;
         }
 
@@ -137,9 +127,9 @@ namespace Ukai.Internals
         {
             foreach (var action in ReadForwardQueue)
             {
-                if (action is IParallelReplayableAction parallelAction &&
+                if (action is ParallelReplayableAction parallelAction &&
                     parallelAction.ActionPhase == ParallelActionPhase.Start &&
-                    parallelAction.Invalid)
+                    parallelAction.PairedAction == null)
                 {
                     Debug.LogWarning(
                         $"Start action without matching End. name: {parallelAction.GetType().Name} id: {parallelAction.ActionId.ToString()}");

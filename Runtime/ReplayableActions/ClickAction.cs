@@ -25,7 +25,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="ClickAndHoldAction"/> instead if you need parallel click-and-hold action.
     /// </remarks>
     [YamlObject]
-    public partial class ClickAction : IReplayableAction
+    public partial class ClickAction : ReplayableAction
     {
         /// <summary>
         /// Click target <c>GameObject</c>.
@@ -50,29 +50,16 @@ namespace Ukai.ReplayableActions
         public IReplayableObject? Paginator { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
+        public override bool IgnoreClipping => false;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string? IconText
+        public override string? IconText
         {
             get
             {
@@ -88,21 +75,14 @@ namespace Ukai.ReplayableActions
         }
 
         /// <summary>
-        /// Constructor to used in tests.
+        /// Constructor that leaves every property at its default value.
         /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        public ClickAction(IReplayableObject clickTarget, Vector2 clickPosition, string? notes,
-            IReplayableObject? paginator, int frameCount, float unscaledTime, string? screenshot)
+        public ClickAction()
         {
-            ClickTarget = clickTarget;
-            ClickPosition = clickPosition;
-            Notes = notes;
-            Paginator = paginator;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            ReplaySequence = 0; // Set in replay time.
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.
@@ -118,8 +98,7 @@ namespace Ukai.ReplayableActions
             Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(button.gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <summary>
@@ -136,12 +115,11 @@ namespace Ukai.ReplayableActions
             Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             IGameObjectMatcher matcher = ClickTarget switch

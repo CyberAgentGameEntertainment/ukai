@@ -30,12 +30,12 @@ namespace Ukai.UI
         private const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
         private const string ActionDetailWindowName = "ActionDetailWindow(Clone)";
 
-        private static Queue<IReplayableAction> CreateQueue(int count)
+        private static Queue<ReplayableAction> CreateQueue(int count)
         {
-            var queue = new Queue<IReplayableAction>();
+            var queue = new Queue<ReplayableAction>();
             for (var i = 1; i <= count; i++)
             {
-                queue.Enqueue(new DummyAction { IconText = i.ToString("00") });
+                queue.Enqueue(new DummyAction(iconText: i.ToString("00")));
             }
 
             return queue;
@@ -82,7 +82,7 @@ namespace Ukai.UI
             await sut.NextActionAsync(); // first call to create icons
 
             queue.Dequeue();
-            queue.Enqueue(new DummyAction { IconText = "Enqueued" });
+            queue.Enqueue(new DummyAction(iconText: "Enqueued"));
             await sut.NextActionAsync();
 
             var actionIcons = await GetActionIcons();
@@ -115,7 +115,7 @@ namespace Ukai.UI
             for (var i = 0; i < 10; i++)
             {
                 queue.Dequeue();
-                queue.Enqueue(new DummyAction { IconText = $"E{i}" });
+                queue.Enqueue(new DummyAction(iconText: $"E{i}"));
                 await sut.NextActionAsync();
             }
 

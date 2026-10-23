@@ -14,25 +14,30 @@ using DelayType = Ukai.ReplayableActions.DelayType;
 namespace Ukai.TestDoubles
 {
     [YamlObject]
-    public partial struct DummyAction : IReplayableAction
+    public partial class DummyAction : ReplayableAction
     {
-        public int FrameCount { get; set; }
-        public float UnscaledTime { get; set; }
-        public string? Screenshot { get; set; }
+        [YamlIgnore]
+        public override DelayType DelayType { get; }
 
         [YamlIgnore]
-        public DelayType DelayType { get; set; }
+        public override bool IgnoreClipping => false;
 
         [YamlIgnore]
-        public bool IgnoreClipping => false;
+        public override string? IconText { get; }
 
-        [YamlIgnore]
-        public uint ReplaySequence { get; set; }
+        [YamlConstructor]
+        public DummyAction()
+        {
+        }
 
-        [YamlIgnore]
-        public string IconText { get; set; }
+        public DummyAction(DelayType delayType = DelayType.NoDelay, string? iconText = null)
+        {
+            DelayType = delayType;
+            IconText = iconText;
+        }
 
-        public UniTask ReplayActionAsync(ReplayController controller, CancellationToken cancellationToken = default)
+        public override UniTask ReplayActionAsync(ReplayController controller,
+            CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }

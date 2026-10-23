@@ -20,7 +20,6 @@ namespace Ukai.ReplayableActions
     public class SceneActivatedActionTest
     {
         private const string ScenePath = "Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity";
-        private const string ScenePath2 = "Packages/jp.co.cyberagent.ukai/Tests/Scenes/ToggleTest.unity";
 
         [Test]
         [GameViewResolution(GameViewResolution.WQVGA)]
@@ -42,41 +41,12 @@ namespace Ukai.ReplayableActions
             // Verify YAML content
             var yaml = await YamlUtils.ReadActionFromYamlAsync(path, "SceneActivatedAction");
             Assert.That(yaml[0], Does.Match(@"\!SceneActivatedAction
-sceneName: ButtonTest
-scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+sceneName: ButtonTest
+scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 "));
-        }
-
-        [Test]
-        [LoadScene(ScenePath)]
-        [MaxTime(5000)] // if show error dialog, delay 7 seconds
-        public async Task RoundTripTest_DoesNothing()
-        {
-            await SceneManagerHelper.LoadSceneAsync(ScenePath2, LoadSceneMode.Additive);
-            var scene = SceneManager.GetSceneByPath(ScenePath2);
-
-            // Serialize
-            await CaptureController.DisposeInstanceAsync();
-            var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
-            var captureController = CaptureController.Instance;
-            await captureController.StartCaptureAsync(captureConfig);
-            SceneManager.SetActiveScene(scene);
-            await captureController.StopCaptureAsync();
-
-            // re-load initial scene
-            await SceneManagerHelper.LoadSceneAsync(ScenePath); // LoadSceneMode.Single
-
-            // Deserialize
-            ReplayController.DisposeInstance();
-            var replayConfig = new Config { FilePath = path, LogException = true };
-            var replayController = ReplayController.Instance;
-            await replayController.StartReplayAsync(replayConfig);
-
-            // No assertion because NoteAction does nothing during replays.
         }
     }
 }

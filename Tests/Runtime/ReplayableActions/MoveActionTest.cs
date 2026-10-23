@@ -4,11 +4,11 @@
 
 #nullable enable
 
+using System;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.Components;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
@@ -34,7 +34,7 @@ namespace Ukai.ReplayableActions
         [CreateScene]
         public void Constructor_PropertiesSets()
         {
-            ParallelActionHelper.ResetActionId();
+            ParallelReplayableAction.ResetActionId();
 
             var frameCount = Time.frameCount;
             var unscaledTime = Time.unscaledTime;
@@ -66,6 +66,7 @@ namespace Ukai.ReplayableActions
         [Test]
         [CreateScene]
         [Category("IgnoreCI")]
+        [Obsolete]
         public async Task EndAction_ModProperties()
         {
             var expectedPosition = new Vector3(1f, 2f, 3f);
@@ -75,7 +76,7 @@ namespace Ukai.ReplayableActions
             var sut = new MoveAction(gameObject);
 
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(expectedDuration);
 #pragma warning restore UTF4004
@@ -113,6 +114,15 @@ namespace Ukai.ReplayableActions
         }
 
         [Test]
+        [CreateScene]
+        public void CreateEndAction_WithoutEndPosition_ThrowsInvalidOperationException()
+        {
+            var sut = new MoveAction(new GameObject());
+
+            Assert.That(() => sut.CreateEndAction(), Throws.TypeOf<InvalidOperationException>());
+        }
+
+        [Test]
         [Category("Integration")]
         [LoadScene("../../Scenes/MoveOnFieldTest.unity")]
         [Timeout(5000)]
@@ -138,12 +148,11 @@ namespace Ukai.ReplayableActions
 
             // Serialize end
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
 #pragma warning restore UTF4004
-            action.EndAction(expectedPosition);
-            await captureController.CaptureActionAsync(action, false);
+            await captureController.CaptureActionAsync(action.CreateEndAction(expectedPosition), false);
             await captureController.StopCaptureAsync();
 
             // Put another position

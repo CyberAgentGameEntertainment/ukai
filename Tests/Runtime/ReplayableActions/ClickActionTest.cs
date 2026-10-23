@@ -120,14 +120,11 @@ namespace Ukai.ReplayableActions
             var button = buttonResult.GameObject.GetComponent<SpyButton>();
             Assume.That(button.WasClicked, Is.False);
 
-            var sut = new ClickAction(
-                clickTarget: clickTargetFactory(button.gameObject),
-                clickPosition: Vector2.zero, // raycast position is used
-                notes: null,
-                paginator: null,
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
+            var sut = new ClickAction
+            {
+                ClickTarget = clickTargetFactory(button.gameObject),
+                ClickPosition = Vector2.zero // raycast position is used
+            };
             var controller = ReplayController.Instance;
             controller.SetupTools(new Config { TimeoutSeconds = 0.1f });
             await sut.ReplayActionAsync(controller);
@@ -149,20 +146,18 @@ namespace Ukai.ReplayableActions
                 await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
             var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
 
-            var sut = new ClickAction(
-                clickTarget: new ReplayableButton(
+            var sut = new ClickAction
+            {
+                ClickTarget = new ReplayableButton(
                     name: button.gameObject.name,
                     path: button.gameObject.transform.GetPath(),
                     text: null,
                     texture: null),
-                clickPosition: new Vector2(2f, 3f), // paginator is used, so raycast position is used
-                notes: null,
-                paginator: new ReplayableObject(
+                ClickPosition = new Vector2(2f, 3f), // paginator is used, so raycast position is used
+                Paginator = new ReplayableObject(
                     name: null!,
-                    path: scroller.gameObject.transform.GetPath()),
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
+                    path: scroller.gameObject.transform.GetPath())
+            };
             var controller = ReplayController.Instance;
             controller.SetupTools(new Config { TimeoutSeconds = 0.1f });
             await sut.ReplayActionAsync(controller);
@@ -244,20 +239,18 @@ namespace Ukai.ReplayableActions
 
         private static ClickAction CreateActionClickingButtonOnScrollView(SpyButton button, ScrollRect scroller)
         {
-            return new ClickAction(
-                clickTarget: new ReplayableButton(
+            return new ClickAction
+            {
+                ClickTarget = new ReplayableButton(
                     name: button.gameObject.name,
                     path: button.gameObject.transform.GetPath(),
                     text: null,
                     texture: null),
-                clickPosition: new Vector2(2f, 3f),
-                notes: null,
-                paginator: new ReplayableObject(
+                ClickPosition = new Vector2(2f, 3f),
+                Paginator = new ReplayableObject(
                     name: null!,
-                    path: scroller.gameObject.transform.GetPath()),
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
+                    path: scroller.gameObject.transform.GetPath())
+            };
         }
 
         [Test]

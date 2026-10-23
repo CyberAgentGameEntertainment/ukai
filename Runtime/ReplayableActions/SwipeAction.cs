@@ -22,7 +22,7 @@ namespace Ukai.ReplayableActions
     /// Use <see cref="DragAction"/> instead if you need parallel drag-and-drop action.
     /// </remarks>
     [YamlObject]
-    public partial class SwipeAction : IMultiFrameReplayableAction
+    public partial class SwipeAction : MultiFrameReplayableAction
     {
         /// <summary>
         /// Swipe target <c>GameObject</c>.
@@ -47,51 +47,26 @@ namespace Ukai.ReplayableActions
         public string? Notes { get; set; }
 
         /// <inheritdoc/>
-        public int FrameCount { get; set; }
-
-        /// <inheritdoc/>
-        public float UnscaledTime { get; set; }
-
-        /// <inheritdoc/>
-        public string? Screenshot { get; set; }
-
-        /// <inheritdoc/>
-        public float Duration { get; set; }
-
-        /// <inheritdoc/>
-        public int DurationFrames { get; set; }
+        [YamlIgnore] // Not serialized.
+        public override DelayType DelayType => DelayType.DelayBeforeAction;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public DelayType DelayType => DelayType.DelayBeforeAction;
+        public override bool IgnoreClipping => false;
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public bool IgnoreClipping => false;
+        public override string IconText => SwipeTarget.Name;
 
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
-
-        /// <inheritdoc/>
-        [YamlIgnore] // Not serialized.
-        public string IconText => SwipeTarget.Name;
-
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        internal SwipeAction(IReplayableObject swipeTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
-            int frameCount, float unscaledTime, string? screenshot, float duration, int durationFrames)
+        public SwipeAction()
         {
-            SwipeTarget = swipeTarget;
-            BeginPosition = beginPosition;
-            EndPosition = endPosition;
-            Notes = notes;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            Duration = duration;
-            DurationFrames = durationFrames;
-            ReplaySequence = 0;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.
@@ -113,12 +88,11 @@ namespace Ukai.ReplayableActions
             Notes = notes;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <inheritdoc/>
-        public async UniTask ReplayActionAsync(ReplayController controller,
+        public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             IGameObjectMatcher matcher = new ComponentMatcher(name: SwipeTarget.Name, path: SwipeTarget.Path);

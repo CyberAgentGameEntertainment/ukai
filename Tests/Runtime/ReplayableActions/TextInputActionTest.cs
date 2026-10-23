@@ -68,15 +68,13 @@ namespace Ukai.ReplayableActions
             var inputField = inputFieldResult.GameObject.GetComponent<InputField>();
             Assume.That(inputField.text, Is.EqualTo(string.Empty));
 
-            var sut = new TextInputAction(
-                inputTarget: new ReplayableObject(
+            var sut = new TextInputAction
+            {
+                InputTarget = new ReplayableObject(
                     name: inputField.gameObject.name,
                     path: inputField.gameObject.transform.GetPath()),
-                text: EnterText,
-                paginator: null,
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
+                Text = EnterText
+            };
             var controller = ReplayController.Instance;
             controller.SetupTools(new Config { TimeoutSeconds = 0.1f });
             await sut.ReplayActionAsync(controller);
@@ -98,18 +96,17 @@ namespace Ukai.ReplayableActions
                 await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(ScrollRect)), reachable: false);
             var scroller = scrollerResult.GameObject.GetComponent<ScrollRect>();
 
-            var sut = new TextInputAction(
-                inputTarget: new ReplayableToggle(
+            var sut = new TextInputAction
+            {
+                InputTarget = new ReplayableToggle(
                     name: inputField.gameObject.name,
                     path: inputField.gameObject.transform.GetPath(),
                     text: null),
-                text: EnterText,
-                paginator: new ReplayableObject(
+                Text = EnterText,
+                Paginator = new ReplayableObject(
                     name: null!,
-                    path: scroller.gameObject.transform.GetPath()),
-                frameCount: 0,
-                unscaledTime: 0f,
-                screenshot: null);
+                    path: scroller.gameObject.transform.GetPath())
+            };
             var controller = ReplayController.Instance;
             controller.SetupTools(new Config { TimeoutSeconds = 0.1f });
             await sut.ReplayActionAsync(controller);

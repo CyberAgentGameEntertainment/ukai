@@ -278,7 +278,7 @@ namespace Ukai
         // --- Shared properties ---
 
         /// <summary>
-        /// List of supported <see cref="IReplayableAction"/> and <see cref="IReplayableObject"/> types.
+        /// List of supported <see cref="ReplayableAction"/> and <see cref="IReplayableObject"/> types.
         /// </summary>
         /// <remarks>
         /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
