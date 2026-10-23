@@ -53,20 +53,14 @@ namespace Ukai.ReplayableActions
         public override string IconText => TransformTarget.Name;
 
         /// <summary>
-        /// Constructor to used in tests.
+        /// Constructor that leaves every property at its default value.
         /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        public TransformAction(IReplayableObject transformTarget, Vector3 position, Quaternion rotation, Vector3 scale,
-            int frameCount, float unscaledTime, string? screenshot)
+        public TransformAction()
         {
-            TransformTarget = transformTarget;
-            Position = position;
-            Rotation = rotation;
-            Scale = scale;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.

@@ -75,21 +75,15 @@ namespace Ukai.ReplayableActions
             }
         }
 
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        internal ClickAndHoldAction(IReplayableObject clickTarget, Vector2 clickPosition, string? notes,
-            IReplayableObject? paginator, int frameCount, float unscaledTime, string? screenshot,
-            float duration, int durationFrames)
+        public ClickAndHoldAction()
         {
-            ClickTarget = clickTarget;
-            ClickPosition = clickPosition;
-            Notes = notes;
-            Paginator = paginator;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            Duration = duration;
-            DurationFrames = durationFrames;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.

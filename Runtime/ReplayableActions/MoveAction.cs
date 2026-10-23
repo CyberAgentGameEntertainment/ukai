@@ -48,24 +48,11 @@ namespace Ukai.ReplayableActions
         /// Constructor that leaves every property at its default value.
         /// </summary>
 #pragma warning disable CS8618
+        [YamlConstructor]
         public MoveAction()
         {
         }
 #pragma warning restore CS8618
-
-        [YamlConstructor]
-        internal MoveAction(IReplayableObject movingObject, Vector3 position, int frameCount, float unscaledTime,
-            string? screenshot, uint actionId, ParallelActionPhase actionPhase, float duration)
-        {
-            MovingObject = movingObject;
-            Position = position;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            ActionId = actionId;
-            ActionPhase = actionPhase;
-            Duration = duration;
-        }
 
         /// <summary>
         /// Constructor to use when capturing an action.

@@ -75,20 +75,14 @@ namespace Ukai.ReplayableActions
         }
 
         /// <summary>
-        /// Constructor to used in tests.
+        /// Constructor that leaves every property at its default value.
         /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        public ClickAction(IReplayableObject clickTarget, Vector2 clickPosition, string? notes,
-            IReplayableObject? paginator, int frameCount, float unscaledTime, string? screenshot)
+        public ClickAction()
         {
-            ClickTarget = clickTarget;
-            ClickPosition = clickPosition;
-            Notes = notes;
-            Paginator = paginator;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.

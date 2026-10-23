@@ -107,36 +107,11 @@ namespace Ukai.ReplayableActions
         /// </summary>
         // Leave the strings null rather than string.Empty, the same values VYaml assigns for missing keys.
 #pragma warning disable CS8618
+        [YamlConstructor]
         public InitializeAction()
         {
         }
 #pragma warning restore CS8618
-
-        /// <summary>
-        /// Constructor to used in tests.
-        /// </summary>
-        [YamlConstructor]
-        internal InitializeAction(int schemaVersion, DateTime captureDateTime, string deviceUniqueIdentifier,
-            string deviceName, string deviceModel, string operatingSystem,
-            int screenWidth, int screenHeight, string applicationVersion, string unityVersion, string activeSceneName,
-            double timeoutSeconds, int frameCount, float unscaledTime, string? screenshot)
-        {
-            SchemaVersion = schemaVersion;
-            CaptureDateTime = captureDateTime;
-            DeviceUniqueIdentifier = deviceUniqueIdentifier;
-            DeviceName = deviceName;
-            DeviceModel = deviceModel;
-            OperatingSystem = operatingSystem;
-            ScreenWidth = screenWidth;
-            ScreenHeight = screenHeight;
-            ApplicationVersion = applicationVersion;
-            UnityVersion = unityVersion;
-            ActiveSceneName = activeSceneName;
-            TimeoutSeconds = timeoutSeconds;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-        }
 
         /// <summary>
         /// Constructor to use when capturing an action.

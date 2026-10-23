@@ -58,20 +58,15 @@ namespace Ukai.ReplayableActions
         [YamlIgnore] // Not serialized.
         public override string IconText => SwipeTarget.Name;
 
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        internal SwipeAction(IReplayableObject swipeTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
-            int frameCount, float unscaledTime, string? screenshot, float duration, int durationFrames)
+        public SwipeAction()
         {
-            SwipeTarget = swipeTarget;
-            BeginPosition = beginPosition;
-            EndPosition = endPosition;
-            Notes = notes;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            Duration = duration;
-            DurationFrames = durationFrames;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.

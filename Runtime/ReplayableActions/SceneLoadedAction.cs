@@ -49,17 +49,15 @@ namespace Ukai.ReplayableActions
         [YamlIgnore] // Not serialized.
         public override bool IgnoreClipping => false;
 
+        /// <summary>
+        /// Constructor that leaves every property at its default value.
+        /// </summary>
+#pragma warning disable CS8618
         [YamlConstructor]
-        internal SceneLoadedAction(string sceneName, string scenePath, string loadSceneMode, int frameCount,
-            float unscaledTime, string? screenshot)
+        public SceneLoadedAction()
         {
-            SceneName = sceneName;
-            ScenePath = scenePath;
-            LoadSceneMode = loadSceneMode;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
         }
+#pragma warning restore CS8618
 
         /// <summary>
         /// Constructor to use when capturing an action.

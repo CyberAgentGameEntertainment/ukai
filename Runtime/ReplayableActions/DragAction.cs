@@ -63,27 +63,11 @@ namespace Ukai.ReplayableActions
         /// Constructor that leaves every property at its default value.
         /// </summary>
 #pragma warning disable CS8618
+        [YamlConstructor]
         public DragAction()
         {
         }
 #pragma warning restore CS8618
-
-        [YamlConstructor]
-        internal DragAction(IReplayableObject dragTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
-            int frameCount, float unscaledTime, string? screenshot, uint actionId, ParallelActionPhase actionPhase,
-            float duration)
-        {
-            DragTarget = dragTarget;
-            BeginPosition = beginPosition;
-            EndPosition = endPosition;
-            Notes = notes;
-            FrameCount = frameCount;
-            UnscaledTime = unscaledTime;
-            Screenshot = screenshot;
-            ActionId = actionId;
-            ActionPhase = actionPhase;
-            Duration = duration;
-        }
 
         /// <summary>
         /// Constructor to use when capturing an action.

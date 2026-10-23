@@ -121,8 +121,7 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, "", "", "", "", 600, 480,
-                "", "", "", 0, 0, 0f, null); // longRatio=0.667 x shortRatio=0.5
+            sut.InitialCondition = new InitializeAction { ScreenWidth = 600, ScreenHeight = 480 }; // longRatio=0.667 x shortRatio=0.5
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
@@ -139,8 +138,7 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, "", "", "", "", 480, 600,
-                "", "", "", 0, 0, 0f, null); // portrait capture: longSide=600, shortSide=480
+            sut.InitialCondition = new InitializeAction { ScreenWidth = 480, ScreenHeight = 600 }; // portrait capture: longSide=600, shortSide=480
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
@@ -157,8 +155,7 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, "", "", "", "", 400, 400,
-                "", "", "", 0, 0, 0f, null); // square capture: longSide=shortSide=400
+            sut.InitialCondition = new InitializeAction { ScreenWidth = 400, ScreenHeight = 400 }; // square capture: longSide=shortSide=400
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(200f, 60.0f))
@@ -175,8 +172,7 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction(0, DateTime.MinValue, "", "", "", "", 400, 240,
-                "", "", "", 0, 0, 0f, null); // WQVGA capture: longSide=400, shortSide=240
+            sut.InitialCondition = new InitializeAction { ScreenWidth = 400, ScreenHeight = 240 }; // WQVGA capture: longSide=400, shortSide=240
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(200f, 100f))
