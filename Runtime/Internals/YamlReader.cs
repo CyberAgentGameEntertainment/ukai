@@ -23,8 +23,6 @@ namespace Ukai.Internals
         private readonly List<(int Offset, int Length)> _documents;
         private int _documentIndex;
 
-        private uint _sequence;
-
         /// <summary>
         /// Read forward queue.
         /// </summary>
@@ -80,7 +78,6 @@ namespace Ukai.Internals
                 var (offset, length) = _documents[_documentIndex++];
                 var docMemory = _bytes.AsMemory(offset, length);
                 var action = YamlSerializer.Deserialize<ReplayableAction>(docMemory, _options);
-                action.ReplaySequence = _sequence++;
 
                 if (action is ParallelReplayableAction parallelAction)
                     HandleParallelAction(parallelAction, ref depth);

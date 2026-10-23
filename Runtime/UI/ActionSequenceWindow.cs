@@ -263,7 +263,7 @@ namespace Ukai.UI
         {
             foreach (var actionIcon in _displayedIconQueue)
             {
-                if (actionIcon.Action!.ReplaySequence == action.ReplaySequence)
+                if (actionIcon.Action == action)
                 {
                     actionIcon.OnHighlight = true;
                     if (e != null)

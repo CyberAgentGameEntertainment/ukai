@@ -51,6 +51,10 @@ namespace Ukai.TestDoubles
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
+        public override bool IgnoreClipping => false;
+
+        /// <inheritdoc/>
+        [YamlIgnore] // Not serialized.
         public override string IconText => ClickTarget.Name;
 
         /// <summary>
@@ -67,7 +71,6 @@ namespace Ukai.TestDoubles
             FrameCount = frameCount;
             UnscaledTime = unscaledTime;
             Screenshot = screenshot;
-            ReplaySequence = 0;
         }
 
         /// <summary>
@@ -85,7 +88,6 @@ namespace Ukai.TestDoubles
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;
-            ReplaySequence = 0;
         }
 
         /// <summary>
@@ -103,7 +105,6 @@ namespace Ukai.TestDoubles
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null;
-            ReplaySequence = 0;
         }
 
         /// <inheritdoc/>

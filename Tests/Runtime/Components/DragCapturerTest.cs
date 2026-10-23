@@ -6,7 +6,7 @@
 
 using System.Threading.Tasks;
 using NUnit.Framework;
-using Ukai.ReplayableActions.Utils;
+using Ukai.ReplayableActions;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
@@ -32,7 +32,7 @@ namespace Ukai.Components
         public async Task SetUp()
         {
             await CaptureController.DisposeInstanceAsync();
-            ParallelActionHelper.ResetActionId();
+            ParallelReplayableAction.ResetActionId();
             ReplayController.DisposeInstance();
             // Note: Startでインスタンスを保持しているので、テストシーンのロード直後に破棄
         }

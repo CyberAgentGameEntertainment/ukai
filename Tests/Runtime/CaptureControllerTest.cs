@@ -12,7 +12,6 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.Datastore;
 using Ukai.ReplayableActions;
-using Ukai.ReplayableActions.Utils;
 using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
@@ -31,7 +30,7 @@ namespace Ukai
         public async Task SetUp()
         {
             await CaptureController.DisposeInstanceAsync();
-            ParallelActionHelper.ResetActionId();
+            ParallelReplayableAction.ResetActionId();
         }
 
         [Test]
@@ -100,6 +99,37 @@ namespace Ukai
             await controller.StopCaptureAsync();
 
             Assert.That(spy.WasBeforeStopAsyncCalled, Is.True);
+        }
+
+        [Test]
+        public async Task StopCaptureAsync_LastChannelStopped_RestartsActionIdFromZero()
+        {
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(new Config());
+            _ = new StubParallelActionThatThrowsException();
+
+            await controller.StopCaptureAsync();
+
+            var actual = new StubParallelActionThatThrowsException();
+            Assert.That(actual.ActionId, Is.EqualTo(0u));
+        }
+
+        [Test]
+        public async Task StopCaptureAsync_OtherChannelStillCapturing_ContinuesActionIdNumbering()
+        {
+            var config0 = new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 0 };
+            var config1 = new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 1 };
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(config0);
+            await controller.StartCaptureAsync(config1);
+            _ = new StubParallelActionThatThrowsException();
+
+            await controller.StopCaptureAsync(channel: 1);
+
+            var actual = new StubParallelActionThatThrowsException();
+            Assert.That(actual.ActionId, Is.EqualTo(1u));
+
+            await controller.StopCaptureAsync(channel: 0); // teardown
         }
 
         [Test]
@@ -200,14 +230,13 @@ paginator: null
             var action = new DragAction(gameObject, new Vector2(2f, 3f), "foo bar");
             await controller.CaptureActionAsync(action, false);
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
 #pragma warning restore UTF4004
 
             // End: pointer up
-            action.EndAction(new Vector2(10f, 20f), "foo bar baz");
-            await controller.CaptureActionAsync(action, false);
+            await controller.CaptureActionAsync(action.CreateEndAction(new Vector2(10f, 20f), "foo bar baz"), false);
             await controller.StopCaptureAsync();
 
             // Verify YAML content
@@ -263,21 +292,19 @@ notes: foo bar baz
 
             // End: pointer up 2
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
 #pragma warning restore UTF4004
-            action2.EndAction(new Vector2(10f, 20f));
-            await controller.CaptureActionAsync(action2, false);
+            await controller.CaptureActionAsync(action2.CreateEndAction(new Vector2(10f, 20f)), false);
 
             // End: pointer up 1
             // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and EndAction, so there is no transition to wait for.
+            // construction and CreateEndAction, so there is no transition to wait for.
 #pragma warning disable UTF4004
             await Awaitable.WaitForSecondsAsync(0.2f);
 #pragma warning restore UTF4004
-            action.EndAction(new Vector2(30f, 40f));
-            await controller.CaptureActionAsync(action, false);
+            await controller.CaptureActionAsync(action.CreateEndAction(new Vector2(30f, 40f)), false);
             await controller.StopCaptureAsync();
 
             // Verify YAML content

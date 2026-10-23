@@ -10,7 +10,6 @@ using Cysharp.Threading.Tasks;
 using Ukai.Components;
 using Ukai.GameObjectMatchers;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
 using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
 using VYaml.Annotations;
@@ -41,6 +40,10 @@ namespace Ukai.ReplayableActions
         [YamlIgnore] // Not serialized.
         public override DelayType DelayType => DelayType.DelayBeforeAction;
 
+        /// <inheritdoc/>
+        [YamlIgnore] // Not serialized.
+        public override bool IgnoreClipping => false;
+
         /// <summary>
         /// Constructor that leaves every property at its default value.
         /// </summary>
@@ -52,7 +55,7 @@ namespace Ukai.ReplayableActions
 
         [YamlConstructor]
         internal MoveAction(IReplayableObject movingObject, Vector3 position, int frameCount, float unscaledTime,
-            string? screenshot, int actionId, ParallelActionPhase actionPhase, float duration)
+            string? screenshot, uint actionId, ParallelActionPhase actionPhase, float duration)
         {
             MovingObject = movingObject;
             Position = position;
@@ -62,7 +65,6 @@ namespace Ukai.ReplayableActions
             ActionId = actionId;
             ActionPhase = actionPhase;
             Duration = duration;
-            ReplaySequence = 0;
         }
 
         /// <summary>
@@ -71,23 +73,19 @@ namespace Ukai.ReplayableActions
         public MoveAction(GameObject moveTarget)
         {
             MovingObject = new ReplayableObject(moveTarget);
-            Position = default; // Set in EndMove method.
+            Position = default; // Set in CreateEndAction method.
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
-            ActionId = ParallelActionHelper.GetNextActionId();
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
             ActionPhase = ParallelActionPhase.Start;
-            Duration = 0f; // Set in EndMove method.
+            Duration = 0f; // Set in CreateEndAction method.
         }
 
         /// <summary>
         /// Set end move state.
         /// </summary>
-        /// <remarks>
-        /// Use <see cref="CreateEndAction"/> instead when the capture of this action is not awaited.
-        /// </remarks>
         /// <param name="endPosition">End object position in the world space.</param>
+        [Obsolete("Use CreateEndAction(Vector3) instead. This overwrites the action, which may still be waiting to be captured.")]
         public void EndAction(Vector3 endPosition)
         {
             Position = endPosition;
@@ -98,19 +96,23 @@ namespace Ukai.ReplayableActions
         }
 
         /// <summary>
+        /// Not supported because the end move action needs the end position.
+        /// Use <see cref="CreateEndAction(Vector3)"/> instead.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Always thrown.</exception>
+        public override ParallelReplayableAction CreateEndAction() =>
+            throw new InvalidOperationException($"Use {nameof(CreateEndAction)}({nameof(Vector3)}) instead.");
+
+        /// <summary>
         /// Create the end move action of this action, leaving this action unchanged.
         /// </summary>
-        /// <remarks>
-        /// Use this instead of <see cref="EndAction"/> when the capture of this action is not awaited:
-        /// <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,System.Threading.CancellationToken)"/>
-        /// can serialize this action after <see cref="EndAction"/> has already overwritten it with the end state.
-        /// </remarks>
         /// <param name="endPosition">End object position in the world space.</param>
         /// <returns>A new action in the <c>End</c> phase with the same <see cref="ParallelReplayableAction.ActionId"/></returns>
+        /// <seealso cref="ParallelReplayableAction.CreateEndAction"/>
         public MoveAction CreateEndAction(Vector3 endPosition)
         {
-            var endAction = (MoveAction)MemberwiseClone();
-            endAction.EndAction(endPosition);
+            var endAction = (MoveAction)base.CreateEndAction();
+            endAction.Position = endPosition;
             return endAction;
         }
 

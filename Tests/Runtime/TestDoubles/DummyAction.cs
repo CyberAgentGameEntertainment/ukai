@@ -20,6 +20,9 @@ namespace Ukai.TestDoubles
         public override DelayType DelayType { get; }
 
         [YamlIgnore]
+        public override bool IgnoreClipping => false;
+
+        [YamlIgnore]
         public override string? IconText { get; }
 
         [YamlConstructor]

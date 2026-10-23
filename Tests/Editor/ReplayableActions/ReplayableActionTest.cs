@@ -27,8 +27,13 @@ namespace Ukai.Editor.ReplayableActions
     {
         // A hand-written [TestCase] list per action would silently drop coverage for a newly added action or member.
         private static readonly Type[] s_actionTypes = TypeCache.GetTypesDerivedFrom<ReplayableAction>()
-            .Where(type => !type.IsAbstract && type.IsDefined(typeof(YamlObjectAttribute), false))
+            .Where(type => !type.IsAbstract && type.IsDefined(typeof(YamlObjectAttribute), false) &&
+                           !IsInTestAssembly(type))
             .ToArray();
+
+        // Test doubles are not actions that users capture, so their members need no round-trip validation.
+        private static bool IsInTestAssembly(Type type) =>
+            type.Assembly.GetName().Name.EndsWith(".Tests", StringComparison.Ordinal);
 
         private static IEnumerable<TestCaseData> SerializedMembers =>
             from type in s_actionTypes

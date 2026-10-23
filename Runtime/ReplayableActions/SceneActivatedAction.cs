@@ -36,6 +36,10 @@ namespace Ukai.ReplayableActions
         [YamlIgnore] // Not serialized.
         public override DelayType DelayType => DelayType.NoDelay;
 
+        /// <inheritdoc/>
+        [YamlIgnore] // Not serialized.
+        public override bool IgnoreClipping => false;
+
         [YamlConstructor]
         internal SceneActivatedAction(string sceneName, string scenePath, int frameCount, float unscaledTime,
             string? screenshot)
@@ -45,7 +49,6 @@ namespace Ukai.ReplayableActions
             FrameCount = frameCount;
             UnscaledTime = unscaledTime;
             Screenshot = screenshot;
-            ReplaySequence = 0;
         }
 
         /// <summary>
@@ -58,8 +61,7 @@ namespace Ukai.ReplayableActions
             ScenePath = scene.path;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <inheritdoc/>

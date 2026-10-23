@@ -5,7 +5,6 @@
 #nullable enable
 
 using System.Threading;
-using Ukai.ReplayableActions.Utils;
 using UnityEngine;
 using VYaml.Annotations;
 
@@ -16,10 +15,10 @@ namespace Ukai.ReplayableActions
     /// <p/>
     /// Parallel actions write capture data twice: once for the start phase and once for the end phase.
     /// At first, set <see cref="ParallelActionPhase"/> to <c>Start</c> in the constructor, and capture it with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
-    /// Once the action is complete, create a new action in the <c>End</c> phase and capture it with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
+    /// Once the action is complete, capture the action created by <see cref="CreateEndAction"/> with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
     /// For example, <see cref="DragAction"/> start in <c>OnBeginDrag</c> event and end in <c>OnEndDrag</c> event.
-    /// We recommend implementing the <c>CreateEndAction</c> method that clones this action and transitions it to the end phase.
-    /// In the end phase action, update the <c>FrameCount</c> and <c>UnscaledTime</c> to the current time and set the <c>Duration</c> from start to end.
+    /// If the end phase needs its own values, such as the drop position, override <see cref="CreateEndAction"/> to throw <see cref="System.InvalidOperationException"/>,
+    /// and add an overload that takes those values and sets them on the action returned by <c>base.CreateEndAction()</c>; see <see cref="DragAction.CreateEndAction(Vector2,string)"/>.
     /// <p/>
     /// If the started operation is canceled, capture the action created by <see cref="CreateCancelAction"/> with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
     /// This is mainly used on a PC when a drag is canceled by pressing the `Esc` key or by dragging outside the window.
@@ -33,26 +32,28 @@ namespace Ukai.ReplayableActions
     /// </summary>
     public abstract class ParallelReplayableAction : ReplayableAction
     {
+        private static uint s_nextActionId;
+
         /// <summary>
         /// An identifier for associating the start and end phases.
-        /// This property must be set in the constructor.
+        /// Assigned in the constructor, so it does not need to be set by the derived class or the game title.
         /// </summary>
         /// <remarks>
-        /// This id is a sequential number unique within a single capture session.
+        /// This id is a sequential number unique within a capture session.
         /// The order of the numbers is not significant. The only requirement is that it be unique within the YAML file and that start and end are a pair.
-        /// You can use <see cref="ParallelActionHelper.GetNextActionId"/> to get a unique action ID.
         /// </remarks>
-        public int ActionId { get; set; }
+        public uint ActionId { get; set; }
 
         /// <summary>
         /// Parallel action phase.
-        /// This property must be set to <c>Start</c> in the constructor and to <c>End</c> when capturing the end of the action.
+        /// This property must be set to <c>Start</c> in the constructor.
+        /// <see cref="CreateEndAction"/> and <see cref="CreateCancelAction"/> set it to <c>End</c> and <c>Cancel</c>.
         /// </summary>
         public ParallelActionPhase ActionPhase { get; set; }
 
         /// <summary>
         /// Duration of the parallel action (start to end) in seconds.
-        /// This property must be set when the end of the action.
+        /// Set in <see cref="CreateEndAction"/>.
         /// </summary>
         public float Duration { get; set; }
 
@@ -60,14 +61,56 @@ namespace Ukai.ReplayableActions
         /// The paired action: the <c>End</c> or <c>Cancel</c> entry for a <c>Start</c> entry, and the <c>Start</c> entry for an <c>End</c> or <c>Cancel</c> entry.
         /// <c>null</c> when capturing, and when the entry has no paired entry.
         /// <p/>
-        /// Set when reading capture data for replay, so it does not need to be set by the constructor or the game title.
+        /// Set and used by <see cref="ReplayController"/> at replay time, so it does not need to be set by the constructor or the game title.
         /// </summary>
         [YamlIgnore] // Not serialized.
         public ParallelReplayableAction? PairedAction { get; set; }
 
         /// <summary>
+        /// Assigns a new <see cref="ActionId"/>.
+        /// </summary>
+        /// <remarks>
+        /// Deserialization also runs this constructor and consumes an id before overwriting it with the captured one;
+        /// the gap does no harm because only uniqueness matters.
+        /// </remarks>
+        protected ParallelReplayableAction()
+        {
+            ActionId = s_nextActionId++;
+        }
+
+        /// <summary>
+        /// Restarts <see cref="ActionId"/> numbering from zero.
+        /// Called when all capture sessions stop.
+        /// </summary>
+        internal static void ResetActionId() => s_nextActionId = 0;
+
+        /// <summary>
+        /// Create the end action of this action, leaving this action unchanged.
+        /// </summary>
+        /// <remarks>
+        /// Clones this action instead of transitioning it to the end phase in place,
+        /// because when the capture of the start phase is not awaited, <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/>
+        /// can serialize this action after it has already been overwritten with the end phase values.
+        /// </remarks>
+        /// <returns>A new action in the <c>End</c> phase with the same <see cref="ActionId"/> at the current frame, and <see cref="Duration"/> from this action</returns>
+        public virtual ParallelReplayableAction CreateEndAction()
+        {
+            var endAction = (ParallelReplayableAction)MemberwiseClone();
+            endAction.ActionPhase = ParallelActionPhase.End;
+            endAction.Duration = Time.unscaledTime - UnscaledTime;
+            endAction.FrameCount = Time.frameCount;
+            endAction.UnscaledTime = Time.unscaledTime;
+            return endAction;
+        }
+
+        /// <summary>
         /// Create the cancel action of this action, leaving this action unchanged.
         /// </summary>
+        /// <remarks>
+        /// Clones this action instead of transitioning it to the cancel phase in place,
+        /// because when the capture of the start phase is not awaited, <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/>
+        /// can serialize this action after it has already been overwritten with the cancel phase values.
+        /// </remarks>
         /// <returns>A new action in the <c>Cancel</c> phase with the same <see cref="ActionId"/> at the current frame</returns>
         public ParallelReplayableAction CreateCancelAction()
         {

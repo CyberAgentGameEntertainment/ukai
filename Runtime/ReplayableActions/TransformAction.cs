@@ -46,6 +46,10 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
+        public override bool IgnoreClipping => false;
+
+        /// <inheritdoc/>
+        [YamlIgnore] // Not serialized.
         public override string IconText => TransformTarget.Name;
 
         /// <summary>
@@ -62,7 +66,6 @@ namespace Ukai.ReplayableActions
             FrameCount = frameCount;
             UnscaledTime = unscaledTime;
             Screenshot = screenshot;
-            ReplaySequence = 0;
         }
 
         /// <summary>
@@ -77,8 +80,7 @@ namespace Ukai.ReplayableActions
             Scale = transform.localScale;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <inheritdoc/>

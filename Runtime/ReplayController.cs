@@ -172,7 +172,7 @@ namespace Ukai
                 State = ReplayState.Replaying;
 
                 var delayer = new Delayer(config.DelayMode, this, _actionSequenceWindow);
-                var parallelActionTasks = new Dictionary<int, UniTask>();
+                var parallelActionTasks = new Dictionary<uint, UniTask>();
 
                 await RunReplayLoopAsync(yamlReader, delayer, fastReplayController, parallelActionTasks,
                     linkedTokenSource);
@@ -251,7 +251,7 @@ namespace Ukai
         }
 
         private async UniTask ReplayParallelActionAsync(ParallelReplayableAction parallelAction,
-            Dictionary<int, UniTask> parallelActionTasks, CancellationTokenSource linkedTokenSource)
+            Dictionary<uint, UniTask> parallelActionTasks, CancellationTokenSource linkedTokenSource)
         {
             // A Start paired with a Cancel entry is an operation cancelled while capturing, so it is not replayed.
             if (parallelAction.PairedAction == null ||
@@ -281,7 +281,7 @@ namespace Ukai
         }
 
         private async UniTask RunReplayLoopAsync(YamlReader yamlReader, Delayer delayer,
-            FastReplayController? fastReplayController, Dictionary<int, UniTask> parallelActionTasks,
+            FastReplayController? fastReplayController, Dictionary<uint, UniTask> parallelActionTasks,
             CancellationTokenSource linkedTokenSource)
         {
             while (true)
@@ -321,7 +321,7 @@ namespace Ukai
         }
 
         private async UniTask AwaitParallelActionEndAsync(ParallelReplayableAction parallelAction,
-            Dictionary<int, UniTask> parallelActionTasks)
+            Dictionary<uint, UniTask> parallelActionTasks)
         {
             if (!parallelActionTasks.TryGetValue(parallelAction.ActionId, out var startedTask)) return;
 

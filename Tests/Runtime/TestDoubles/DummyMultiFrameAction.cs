@@ -16,6 +16,8 @@ namespace Ukai.TestDoubles
     {
         public override DelayType DelayType { get; }
 
+        public override bool IgnoreClipping => false;
+
         public DummyMultiFrameAction(DelayType delayType)
         {
             DelayType = delayType;

@@ -19,6 +19,9 @@ namespace Ukai.TestDoubles
         [YamlIgnore]
         public override DelayType DelayType => default;
 
+        [YamlIgnore]
+        public override bool IgnoreClipping => false;
+
         public override UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {

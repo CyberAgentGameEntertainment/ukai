@@ -20,17 +20,12 @@ namespace Ukai.ReplayableActions
     /// Derive from <see cref="MultiFrameReplayableAction"/> for multi-frame actions.
     /// Derive from <see cref="ParallelReplayableAction"/> for parallel actions.
     /// <p/>
-    /// Ukai holds each action as a single instance, and identifies it by <see cref="ReplaySequence"/>.
-    /// <p/>
     /// Pitfalls:
     /// <list type="bullet">
     ///   <item>Do not mutate an instance until <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> completes, because it serializes the instance after waiting for preceding captures.
-    ///     When not awaiting it, create a new instance for the next capture, e.g., <c>CreateEndAction</c> or <see cref="ParallelReplayableAction.CreateCancelAction"/> for a <see cref="ParallelReplayableAction"/>.</item>
+    ///     When not awaiting it, create a new instance for the next capture, e.g., <see cref="ParallelReplayableAction.CreateEndAction"/> or <see cref="ParallelReplayableAction.CreateCancelAction"/> for a <see cref="ParallelReplayableAction"/>.</item>
     ///   <item>Mutations of its own members in <see cref="ReplayActionAsync"/> carry over when the action is retried.</item>
     /// </list>
-    /// <p/>
-    /// When overriding <see cref="object.Equals(object)"/> with value equality, include <see cref="ReplaySequence"/>;
-    /// otherwise, different actions with equal values share error details in the <see cref="ActionSequenceWindow"/>.
     /// </remarks>
     public abstract class ReplayableAction
     {
@@ -73,14 +68,7 @@ namespace Ukai.ReplayableActions
         /// Example of an action to set to <c>true</c>: <see cref="InitializeAction"/>.
         /// </summary>
         [YamlIgnore] // Not serialized.
-        public virtual bool IgnoreClipping => false;
-
-        /// <summary>
-        /// Sequence number in replay time.
-        /// It is assigned when reading from YAML. It is used to uniquely identify actions in the <c>ActionSequenceWindow</c>.
-        /// </summary>
-        [YamlIgnore] // Not serialized.
-        public uint ReplaySequence { get; set; }
+        public abstract bool IgnoreClipping { get; }
 
         /// <summary>
         /// Returns the text label of the icon to display in the <see cref="ActionSequenceWindow"/>.

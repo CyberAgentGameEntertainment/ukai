@@ -27,6 +27,10 @@ namespace Ukai.ReplayableActions
         [YamlIgnore] // Not serialized.
         public override DelayType DelayType => DelayType.NoDelay;
 
+        /// <inheritdoc/>
+        [YamlIgnore] // Not serialized.
+        public override bool IgnoreClipping => false;
+
         /// <summary>
         /// Constructor that leaves every property at its default value.
         /// </summary>
@@ -46,8 +50,7 @@ namespace Ukai.ReplayableActions
             Notes = notes;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <inheritdoc/>

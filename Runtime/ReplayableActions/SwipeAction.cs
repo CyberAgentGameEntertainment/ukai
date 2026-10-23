@@ -52,6 +52,10 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
+        public override bool IgnoreClipping => false;
+
+        /// <inheritdoc/>
+        [YamlIgnore] // Not serialized.
         public override string IconText => SwipeTarget.Name;
 
         [YamlConstructor]
@@ -67,7 +71,6 @@ namespace Ukai.ReplayableActions
             Screenshot = screenshot;
             Duration = duration;
             DurationFrames = durationFrames;
-            ReplaySequence = 0;
         }
 
         /// <summary>
@@ -90,8 +93,7 @@ namespace Ukai.ReplayableActions
             Notes = notes;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
         /// <inheritdoc/>

@@ -8,7 +8,6 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
-using Ukai.ReplayableActions.Utils;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using UnityEngine;
@@ -54,6 +53,10 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
+        public override bool IgnoreClipping => false;
+
+        /// <inheritdoc/>
+        [YamlIgnore] // Not serialized.
         public override string IconText => DragTarget.Name;
 
         /// <summary>
@@ -67,7 +70,7 @@ namespace Ukai.ReplayableActions
 
         [YamlConstructor]
         internal DragAction(IReplayableObject dragTarget, Vector2 beginPosition, Vector2 endPosition, string? notes,
-            int frameCount, float unscaledTime, string? screenshot, int actionId, ParallelActionPhase actionPhase,
+            int frameCount, float unscaledTime, string? screenshot, uint actionId, ParallelActionPhase actionPhase,
             float duration)
         {
             DragTarget = dragTarget;
@@ -80,7 +83,6 @@ namespace Ukai.ReplayableActions
             ActionId = actionId;
             ActionPhase = actionPhase;
             Duration = duration;
-            ReplaySequence = 0;
         }
 
         /// <summary>
@@ -93,25 +95,21 @@ namespace Ukai.ReplayableActions
         {
             DragTarget = new ReplayableObject(gameObject);
             BeginPosition = beginPosition;
-            EndPosition = default; // Set in EndDrag method.
+            EndPosition = default; // Set in CreateEndAction method.
             Notes = notes;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
-            Screenshot = null;  // Set in CaptureController.CaptureActionAsync method.
-            ReplaySequence = 0; // Set in replay time.
-            ActionId = ParallelActionHelper.GetNextActionId();
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
             ActionPhase = ParallelActionPhase.Start;
-            Duration = 0f; // Set in EndDrag method.
+            Duration = 0f; // Set in CreateEndAction method.
         }
 
         /// <summary>
         /// Set end drag state.
         /// </summary>
-        /// <remarks>
-        /// Use <see cref="CreateEndAction"/> instead when the capture of this action is not awaited.
-        /// </remarks>
         /// <param name="endPosition">End drag (drop) screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
+        [Obsolete("Use CreateEndAction(Vector2, string) instead. This overwrites the action, which may still be waiting to be captured.")]
         public void EndAction(Vector2 endPosition, string? notes = null)
         {
             EndPosition = endPosition;
@@ -127,20 +125,29 @@ namespace Ukai.ReplayableActions
         }
 
         /// <summary>
+        /// Not supported because the end drag action needs the end position.
+        /// Use <see cref="CreateEndAction(Vector2,string)"/> instead.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Always thrown.</exception>
+        public override ParallelReplayableAction CreateEndAction() =>
+            throw new InvalidOperationException($"Use {nameof(CreateEndAction)}({nameof(Vector2)}, string) instead.");
+
+        /// <summary>
         /// Create the end drag action of this action, leaving this action unchanged.
         /// </summary>
-        /// <remarks>
-        /// Use this instead of <see cref="EndAction"/> when the capture of this action is not awaited:
-        /// <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,System.Threading.CancellationToken)"/>
-        /// can serialize this action after <see cref="EndAction"/> has already overwritten it with the end state.
-        /// </remarks>
         /// <param name="endPosition">End drag (drop) screen position</param>
         /// <param name="notes">Notes for the click object and/or position</param>
         /// <returns>A new action in the <c>End</c> phase with the same <see cref="ParallelReplayableAction.ActionId"/></returns>
+        /// <seealso cref="ParallelReplayableAction.CreateEndAction"/>
         public DragAction CreateEndAction(Vector2 endPosition, string? notes = null)
         {
-            var endAction = (DragAction)MemberwiseClone();
-            endAction.EndAction(endPosition, notes);
+            var endAction = (DragAction)base.CreateEndAction();
+            endAction.EndPosition = endPosition;
+            if (!string.IsNullOrEmpty(notes))
+            {
+                endAction.Notes = notes;
+            }
+
             return endAction;
         }
 
