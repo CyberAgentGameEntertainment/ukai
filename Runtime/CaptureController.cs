@@ -427,6 +427,7 @@ namespace Ukai
 
         /// <summary>
         /// Captures an action and writes it to all open channels.
+        /// An <c>End</c> or <c>Cancel</c> entry of a <see cref="ParallelReplayableAction"/> is not written to a channel that its <c>Start</c> entry was not written to.
         /// </summary>
         /// <param name="action"></param>
         /// <param name="takeScreenshot"></param>
@@ -486,6 +487,13 @@ namespace Ukai
         private static async UniTask CaptureActionAsync(ReplayableAction action, CaptureChannel channel,
             bool takeScreenshot = true, CancellationToken cancellationToken = default)
         {
+            // Drop instead of writing an unpaired entry for replay to warn about: its Start was never written to this
+            // channel (captured while not capturing, in a previous capture, or before this channel started).
+            if (action is ParallelReplayableAction parallelAction && !channel.TryPairParallelAction(parallelAction))
+            {
+                return;
+            }
+
             if (takeScreenshot && channel.Config.TakeScreenshot)
             {
                 action.Screenshot = channel.Config.ScreenshotFilenameStrategy.GetFilename();

@@ -16,6 +16,11 @@ namespace Ukai.TestDoubles
     [YamlObject]
     public partial class StubParallelActionThatThrowsException : ParallelReplayableAction
     {
+        public StubParallelActionThatThrowsException()
+        {
+            ActionPhase = ParallelActionPhase.Start;
+        }
+
         [YamlIgnore]
         public override DelayType DelayType => default;
 

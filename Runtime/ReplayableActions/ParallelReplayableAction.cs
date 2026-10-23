@@ -32,8 +32,8 @@ namespace Ukai.ReplayableActions
     /// </summary>
     public abstract class ParallelReplayableAction : ReplayableAction
     {
-        // Not reset when a capture stops: a capturer can still hold a Start of the stopped capture and write its End
-        // into the next capture, where a reused id would pair that End with an unrelated Start.
+        // Not reset when a capture stops: a capturer can still hold a Start of the stopped capture, and a reused id
+        // would let its End pass as the End of an unrelated Start written in the next capture.
         private static uint s_nextActionId;
 
         /// <summary>

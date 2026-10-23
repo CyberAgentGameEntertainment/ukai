@@ -5,12 +5,14 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
+using Ukai.ReplayableActions;
 using Ukai.UI;
 
 namespace Ukai.Internals
@@ -35,6 +37,9 @@ namespace Ukai.Internals
         /// Metadata for this channel's capture session.
         /// </summary>
         internal Metadata Metadata { get; } = new Metadata();
+
+        // ActionIds of the Start entries written to this channel whose End or Cancel entry has not been written yet.
+        private readonly HashSet<uint> _openParallelActionIds = new();
 
         /// <summary>
         /// Constructor for CaptureChannel.
@@ -68,6 +73,25 @@ namespace Ukai.Internals
             {
                 _capturingWindow = new CapturingWindow(stopButtonCallback, Config.CanvasSortingOrder);
                 _capturingWindow.ProgressMessage = "Capturing...";
+            }
+        }
+
+        /// <summary>
+        /// Pair a parallel action entry with the entries written to this channel.
+        /// </summary>
+        /// <param name="action">Parallel action to be written.</param>
+        /// <returns><c>false</c> if the action is an <c>End</c> or <c>Cancel</c> entry whose <c>Start</c> entry was not written to this channel</returns>
+        public bool TryPairParallelAction(ParallelReplayableAction action)
+        {
+            switch (action.ActionPhase)
+            {
+                case ParallelActionPhase.Start:
+                    _openParallelActionIds.Add(action.ActionId);
+                    return true;
+                case ParallelActionPhase.End or ParallelActionPhase.Cancel:
+                    return _openParallelActionIds.Remove(action.ActionId);
+                default:
+                    return true;
             }
         }
 
