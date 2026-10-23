@@ -372,6 +372,112 @@ notes: null
         }
 
         [Test]
+        public async Task CaptureActionAsync_CancelOfParallelActionStartedWhileNotCapturing_WritesNothing()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new Config { OutputPath = path };
+            captureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            var controller = CaptureController.Instance;
+            var action = new StubParallelActionThatThrowsException();
+            await controller.CaptureActionAsync(action, false); // not capturing
+
+            await controller.StartCaptureAsync(captureConfig);
+            await controller.CaptureActionAsync(action.CreateCancelAction(), false);
+            await controller.StopCaptureAsync();
+
+            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(StubParallelActionThatThrowsException));
+            Assert.That(yaml, Is.Empty);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_CancelOfParallelActionStartedInSameCapture_WritesStartAndCancel()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new Config { OutputPath = path };
+            captureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(captureConfig);
+
+            var action = new StubParallelActionThatThrowsException();
+            await controller.CaptureActionAsync(action, false);
+            await controller.CaptureActionAsync(action.CreateCancelAction(), false);
+            await controller.StopCaptureAsync();
+
+            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(StubParallelActionThatThrowsException));
+            Assert.That(yaml, Has.Count.EqualTo(2));
+            Assert.That(yaml[0], Does.Contain("actionId: 0\nactionPhase: start\n"), "start entry");
+            Assert.That(yaml[1], Does.Contain("actionId: 0\nactionPhase: cancel\n"), "cancel entry");
+        }
+
+        private static readonly TestCaseData[] s_previousCaptureCases =
+        {
+            new TestCaseData((Func<ParallelReplayableAction, ParallelReplayableAction>)(x => x.CreateEndAction()))
+                .SetName("CaptureActionAsync_ParallelActionStartedInPreviousCapture_DoesNotWriteToCurrentCapture(End)"),
+            new TestCaseData((Func<ParallelReplayableAction, ParallelReplayableAction>)(x => x.CreateCancelAction()))
+                .SetName("CaptureActionAsync_ParallelActionStartedInPreviousCapture_DoesNotWriteToCurrentCapture(Cancel)"),
+        };
+
+        [TestCaseSource(nameof(s_previousCaptureCases))]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_ParallelActionStartedInPreviousCapture_DoesNotWriteToCurrentCapture(
+            Func<ParallelReplayableAction, ParallelReplayableAction> createClosingAction)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new Config { OutputPath = path };
+            captureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            var previousCaptureConfig = new Config();
+            previousCaptureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(previousCaptureConfig);
+            var action = new StubParallelActionThatThrowsException();
+            await controller.CaptureActionAsync(action, false);
+            await controller.StopCaptureAsync();
+
+            await controller.StartCaptureAsync(captureConfig);
+            await controller.CaptureActionAsync(createClosingAction(action), false);
+            await controller.StopCaptureAsync();
+
+            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(StubParallelActionThatThrowsException));
+            Assert.That(yaml, Is.Empty);
+        }
+
+        private static readonly TestCaseData[] s_anotherChannelCases =
+        {
+            new TestCaseData((Func<ParallelReplayableAction, ParallelReplayableAction>)(x => x.CreateEndAction()))
+                .SetName("CaptureActionAsync_ParallelActionStartedBeforeAnotherChannelStarted_WritesOnlyToFirstChannel(End)"),
+            new TestCaseData((Func<ParallelReplayableAction, ParallelReplayableAction>)(x => x.CreateCancelAction()))
+                .SetName("CaptureActionAsync_ParallelActionStartedBeforeAnotherChannelStarted_WritesOnlyToFirstChannel(Cancel)"),
+        };
+
+        [TestCaseSource(nameof(s_anotherChannelCases))]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_ParallelActionStartedBeforeAnotherChannelStarted_WritesOnlyToFirstChannel(
+            Func<ParallelReplayableAction, ParallelReplayableAction> createClosingAction)
+        {
+            var path0 = PathHelper.CreateTemporaryFilePath("yaml");
+            var path1 = PathHelper.CreateTemporaryFilePath("yaml");
+            var config0 = new Config { OutputPath = path0, Channel = 0 };
+            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            config0.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            config1.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(config0);
+            var action = new StubParallelActionThatThrowsException();
+            await controller.CaptureActionAsync(action, false); // write to channel 0 only
+
+            await controller.StartCaptureAsync(config1);
+            await controller.CaptureActionAsync(createClosingAction(action), false);
+            await controller.StopCaptureAsync(channel: 1);
+            await controller.StopCaptureAsync(channel: 0);
+
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(path0, nameof(StubParallelActionThatThrowsException));
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(path1, nameof(StubParallelActionThatThrowsException));
+            Assert.That(yaml0, Has.Count.EqualTo(2), "channel 0 has start and closing entries");
+            Assert.That(yaml1, Is.Empty, "channel 1 has no entry");
+        }
+
+        [Test]
         public async Task CaptureActionAsync_MultipleChannels_WritesToAllChannels()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
