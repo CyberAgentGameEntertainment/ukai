@@ -354,6 +354,24 @@ notes: null
         }
 
         [Test]
+        public async Task CaptureActionAsync_EndOfParallelActionStartedWhileNotCapturing_WritesNothing()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureConfig = new Config { OutputPath = path };
+            captureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            var controller = CaptureController.Instance;
+            var action = new StubParallelActionThatThrowsException();
+            await controller.CaptureActionAsync(action, false); // not capturing
+
+            await controller.StartCaptureAsync(captureConfig);
+            await controller.CaptureActionAsync(action.CreateEndAction(), false);
+            await controller.StopCaptureAsync();
+
+            var yaml = await YamlUtils.ReadActionFromYamlAsync(path, nameof(StubParallelActionThatThrowsException));
+            Assert.That(yaml, Is.Empty);
+        }
+
+        [Test]
         public async Task CaptureActionAsync_MultipleChannels_WritesToAllChannels()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
