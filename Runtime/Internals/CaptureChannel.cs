@@ -5,6 +5,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
@@ -35,6 +36,12 @@ namespace Ukai.Internals
         /// Metadata for this channel's capture session.
         /// </summary>
         internal Metadata Metadata { get; } = new Metadata();
+
+        /// <summary>
+        /// <see cref="Ukai.ReplayableActions.ParallelReplayableAction.ActionId"/>s of the <c>Start</c> entries written to this channel
+        /// whose <c>End</c> or <c>Cancel</c> entry has not been written yet.
+        /// </summary>
+        internal HashSet<uint> OpenParallelActionIds { get; } = new();
 
         /// <summary>
         /// Constructor for CaptureChannel.
