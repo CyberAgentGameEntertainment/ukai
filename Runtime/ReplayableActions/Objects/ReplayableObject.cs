@@ -23,10 +23,10 @@ namespace Ukai.ReplayableActions.Objects
         public string Path { get; set; }
 
         /// <summary>
-        /// Constructor to use when replaying an action.
+        /// Constructor used when deserializing from YAML.
         /// </summary>
-        /// <param name="name"></param>
-        /// <param name="path"></param>
+        /// <param name="name"><c>GameObject</c> name</param>
+        /// <param name="path"><c>GameObject</c> hierarchy path in the scene</param>
         [YamlConstructor]
         public ReplayableObject(string name, string path)
         {
@@ -37,7 +37,7 @@ namespace Ukai.ReplayableActions.Objects
         /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
-        /// <param name="src"></param>
+        /// <param name="src">Target <see cref="UnityEngine.GameObject"/></param>
         public ReplayableObject(GameObject src)
         {
             Name = src.name;

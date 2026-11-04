@@ -13,7 +13,7 @@ using VYaml.Annotations;
 namespace Ukai.ReplayableActions.Objects
 {
     /// <summary>
-    /// Serializable object of the <see cref="UnityEngine.UI.Button"/> with any component.
+    /// Serializable object of the <see cref="UnityEngine.UI.Button"/>.
     /// </summary>
     [YamlObject]
     public partial struct ReplayableButton : IReplayableObject
@@ -25,22 +25,22 @@ namespace Ukai.ReplayableActions.Objects
         public string Path { get; set; }
 
         /// <summary>
-        /// <c>Text</c> of <see cref="UnityEngine.UI.Button"/>.
+        /// Text of the <see cref="UnityEngine.UI.Text"/> or <see cref="TMPro.TextMeshProUGUI"/> in the children of the <see cref="UnityEngine.UI.Button"/>.
         /// </summary>
         public string? Text { get; set; }
 
         /// <summary>
-        /// <c>Texture</c> file name of <see cref="UnityEngine.UI.Button"/>.
+        /// Sprite name of the <see cref="UnityEngine.UI.Image"/> on the <see cref="UnityEngine.UI.Button"/>.
         /// </summary>
         public string? Texture { get; set; }
 
         /// <summary>
-        /// Constructor to use when replaying an action.
+        /// Constructor used when deserializing from YAML.
         /// </summary>
-        /// <param name="name"></param>
-        /// <param name="path"></param>
-        /// <param name="text"></param>
-        /// <param name="texture"></param>
+        /// <param name="name"><c>GameObject</c> name</param>
+        /// <param name="path"><c>GameObject</c> hierarchy path in the scene</param>
+        /// <param name="text">Text of the <c>Text</c> or <c>TextMeshProUGUI</c> in the children</param>
+        /// <param name="texture">Sprite name of the <c>Image</c></param>
         [YamlConstructor]
         public ReplayableButton(string name, string path, string? text, string? texture)
         {
@@ -53,7 +53,7 @@ namespace Ukai.ReplayableActions.Objects
         /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
-        /// <param name="src"></param>
+        /// <param name="src">Target <see cref="UnityEngine.UI.Button"/></param>
         public ReplayableButton(Button src)
         {
             Name = src.gameObject.name;
