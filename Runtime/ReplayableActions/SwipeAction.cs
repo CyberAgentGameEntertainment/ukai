@@ -70,13 +70,14 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
+        /// You must call it when the swipe ends, because <c>FrameCount</c> and <c>UnscaledTime</c> are the end time of the action.
         /// </summary>
         /// <param name="gameObject">Swipe target <see cref="UnityEngine.GameObject"/></param>
         /// <param name="beginPosition">Begin swipe screen position</param>
         /// <param name="endPosition">End swipe (drop) screen position</param>
-        /// <param name="duration">Duration of the swipe action (begin to end) in seconds</param>
-        /// <param name="durationFrames">Duration of the swipe action (begin to end) in frames</param>
-        /// <param name="notes">Notes for the click object and/or position</param>
+        /// <param name="duration">Duration of the action (start to end) in seconds.</param>
+        /// <param name="durationFrames">Duration of the action (start to end) in frames.</param>
+        /// <param name="notes">Notes for the swipe object and/or position</param>
         public SwipeAction(GameObject gameObject, Vector2 beginPosition, Vector2 endPosition, float duration,
             int durationFrames, string? notes = null)
         {

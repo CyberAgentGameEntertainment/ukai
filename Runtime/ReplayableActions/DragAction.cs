@@ -71,10 +71,11 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
+        /// You must call it from <c>OnBeginDrag</c>, and capture the action created by <see cref="CreateEndAction(Vector2,string)"/> in <c>OnEndDrag</c>.
         /// </summary>
         /// <param name="gameObject">Drag target <see cref="UnityEngine.GameObject"/></param>
         /// <param name="beginPosition">Begin drag screen position</param>
-        /// <param name="notes">Notes for the click object and/or position</param>
+        /// <param name="notes">Notes for the drag object and/or position</param>
         public DragAction(GameObject gameObject, Vector2 beginPosition, string? notes = null)
         {
             DragTarget = new ReplayableObject(gameObject);
@@ -92,7 +93,7 @@ namespace Ukai.ReplayableActions
         /// Set end drag state.
         /// </summary>
         /// <param name="endPosition">End drag (drop) screen position</param>
-        /// <param name="notes">Notes for the click object and/or position</param>
+        /// <param name="notes">Notes for the drag object and/or position</param>
         [Obsolete("Use CreateEndAction(Vector2, string) instead. This overwrites the action, which may still be waiting to be captured.")]
         public void EndAction(Vector2 endPosition, string? notes = null)
         {
@@ -120,7 +121,7 @@ namespace Ukai.ReplayableActions
         /// Create the end drag action of this action, leaving this action unchanged.
         /// </summary>
         /// <param name="endPosition">End drag (drop) screen position</param>
-        /// <param name="notes">Notes for the click object and/or position</param>
+        /// <param name="notes">Notes for the drag object and/or position</param>
         /// <returns>A new action in the <c>End</c> phase with the same <see cref="ParallelReplayableAction.ActionId"/></returns>
         /// <seealso cref="ParallelReplayableAction.CreateEndAction"/>
         public DragAction CreateEndAction(Vector2 endPosition, string? notes = null)

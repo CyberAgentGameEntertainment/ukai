@@ -75,7 +75,7 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
-        /// You must call it from <c>OnValueChanged</c> instead of <c>OnClick</c>. Pass the changed value to <see cref="Toggle.isOn"/>.
+        /// You must call it from <see cref="Toggle.onValueChanged"/> instead of <c>OnPointerClick</c>. Pass the changed value to <see cref="Toggle.isOn"/>.
         /// </summary>
         /// <param name="toggle">Toggle target <c>GameObject</c> with a <see cref="UnityEngine.UI.Toggle"/></param>
         public ToggleAction(Toggle toggle)

@@ -53,7 +53,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
-        /// <param name="scene"></param>
+        /// <param name="scene">Activated scene</param>
         public SceneActivatedAction(Scene scene)
         {
             SceneName = scene.name;
