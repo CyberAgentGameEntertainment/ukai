@@ -86,6 +86,7 @@ namespace Ukai.UI
             {
                 var defaultActionIcon = _defaultIconPool.Pop();
                 PaintDefaultIcon(defaultActionIcon.Icon!, key1, key2);
+                defaultActionIcon.name = CreateIconName(key1, key2);
                 return defaultActionIcon;
             }
 
