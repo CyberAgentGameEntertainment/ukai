@@ -83,6 +83,20 @@ namespace Ukai.UI
             Assert.That(actual, Is.SameAs(returned));
         }
 
+        [TestCase("Baz", "Qux", "ActionIcon__Baz__Qux")]
+        [TestCase("Baz", null, "ActionIcon__Baz")]
+        [CreateScene]
+        public void Rent_DefaultIconOfOtherKeyInPool_NameIsRequestedKeys(string key1, string? key2, string expected)
+        {
+            var sut = new ActionIconPool(new Config());
+            var returned = sut.Rent("Foo", "Bar");
+            sut.Return(returned);
+
+            var actual = sut.Rent(key1, key2);
+            Assert.That(actual, Is.SameAs(returned));
+            Assert.That(actual.name, Is.EqualTo(expected));
+        }
+
         [Test]
         [CreateScene]
         public async Task Return_ExistKey_NotDestroy()
