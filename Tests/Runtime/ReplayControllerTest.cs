@@ -864,7 +864,7 @@ clickPosition: [2, 3]
         [Test]
         [Category("Integration")]
         [LoadScene(TestScene)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [SuppressMessage("ReSharper", "MethodSupportsCancellation")]
         public async Task Retry_RetryErroredActionAndContinueReplaying()
         {

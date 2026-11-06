@@ -564,7 +564,7 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [Category("Acceptance")]
         public async Task DisposeAsync_WriteInFlight_DisposesAfterTheWriteCompletes()
         {
@@ -591,7 +591,7 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [Category("Acceptance")]
         public async Task StopCaptureAsync_IssuedTwiceForSameChannel_ClosesOnce()
         {
@@ -618,7 +618,7 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [Category("Acceptance")]
         public async Task StopCaptureAsync_ChannelReopenedWhileStopping_LeavesTheReopenedChannelCapturing()
         {
@@ -649,7 +649,7 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [Category("Acceptance")]
         public async Task Dispose_WriteInFlight_KeepsChannelsOpenWithoutFaultingTheWrite()
         {
@@ -678,7 +678,7 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [Category("Acceptance")]
         public async Task DisposeAsync_IssuedTwiceWhileWriting_DisposesOnce()
         {
@@ -700,7 +700,7 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [Category("Acceptance")]
         public async Task StartCaptureAsync_IssuedTwiceForSameChannelWhileWriting_ThrowsInvalidOperationException()
         {
@@ -732,7 +732,10 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        // 30 s rather than the 5 s of its siblings: this test does the most capture work of them, and the CI
+        // Editor (code coverage under xvfb) runs this fixture up to ~130x slower than a local Editor, which
+        // pushes it past 5 s without any hang.
+        [Timeout(30000)]
         public async Task CaptureActionAsync_TwoWritesOverlap_BothActionsAreWrittenToEveryChannel()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
@@ -760,7 +763,7 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         public async Task StartCaptureAsync_AfterStartCallbackCapturesAction_ActionFollowsInitializeAction()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
@@ -778,7 +781,7 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         public async Task StopCaptureAsync_BeforeStopCallbackCapturesAction_ActionIsWrittenBeforeClose()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
@@ -799,7 +802,7 @@ notes: null
         // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
         // exist when run in batch mode, which this attribute provides as a side effect.
         [GameViewResolution(GameViewResolution.WQVGA)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         // Screenshot writes are fire-and-forget (see CaptureController.CaptureActionAsync) and are not
         // bounded by the test that started them, so a slow write left over from a preceding test can
         // still be in flight here, delaying this test's own screenshots and cascading into a timeout.
@@ -864,7 +867,7 @@ notes: null
         // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
         // exist when run in batch mode, which this attribute provides as a side effect.
         [GameViewResolution(GameViewResolution.WQVGA)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         // Screenshot writes are fire-and-forget (see CaptureController.CaptureActionAsync) and are not
         // bounded by the test that started them, so a slow write left over from a preceding test can
         // still be in flight here, delaying this test's own screenshots and cascading into a timeout.

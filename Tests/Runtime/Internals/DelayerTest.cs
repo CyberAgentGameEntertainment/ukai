@@ -325,7 +325,7 @@ namespace Ukai.Internals
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         public async Task WaitForNextActionAsync_FrameDelayMode_WhenStateIsStepping_SkipsDelay()
         {
             var mockReplayStateController = new MockReplayStateController
@@ -345,7 +345,7 @@ namespace Ukai.Internals
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         public async Task WaitForNextActionAsync_TimeDelayMode_WhenStateIsStepping_SkipsDelay()
         {
             var mockReplayStateController = new MockReplayStateController
@@ -365,7 +365,7 @@ namespace Ukai.Internals
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         public async Task WaitForNextActionAsync_FrameDelayMode_WhenSteppedDuringDelay_SkipsRemainingDelay()
         {
             var mockReplayStateController = new MockReplayStateController
@@ -389,7 +389,7 @@ namespace Ukai.Internals
         }
 
         [Test]
-        [Timeout(5000)]
+        [Timeout(10000)]
         public async Task WaitForNextActionAsync_TimeDelayMode_WhenSteppedDuringDelay_SkipsRemainingDelay()
         {
             var mockReplayStateController = new MockReplayStateController

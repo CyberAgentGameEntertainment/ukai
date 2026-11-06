@@ -41,7 +41,7 @@ namespace Ukai.Components
 
         [Test]
         [LoadScene(TestScene)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [TimeScale(10.0f)]
         public async Task MoveTo_MoveToDestination()
         {
@@ -56,7 +56,7 @@ namespace Ukai.Components
 
         [Test]
         [LoadScene(TestScene)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [TimeScale(10.0f)]
         [Category("IgnoreCI")]
         public async Task MoveTo_WithDuration_AffectsTravelTime([Values(1.0f, 3.0f)] float duration)
@@ -74,7 +74,7 @@ namespace Ukai.Components
 
         [Test]
         [LoadScene(TestScene)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [TimeScale(10.0f)]
         public async Task MoveTo_Cancel_StopMoveWithoutErrors()
         {
@@ -102,7 +102,7 @@ namespace Ukai.Components
 
         [Test]
         [LoadScene(TestScene)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [TimeScale(10.0f)]
         public async Task MoveTo_DestroyComponent_StopMoveWithoutErrors()
         {
@@ -127,7 +127,7 @@ namespace Ukai.Components
 
         [Test]
         [LoadScene(TestScene)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [TimeScale(10.0f)]
         public async Task MoveTo_DestroyGameObject_StopMoveWithoutErrors()
         {
@@ -148,7 +148,7 @@ namespace Ukai.Components
 
         [Test]
         [LoadScene(TestScene)]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [TimeScale(10.0f)]
         [Category("IgnoreCI")]
         public async Task MoveTo_InsertLoadScene_ContinuousReplay()

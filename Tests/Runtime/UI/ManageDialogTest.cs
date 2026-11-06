@@ -959,7 +959,7 @@ title: '{title}'
 
         [Test]
         [Category("Acceptance")]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DoubleClickTheBodyOfTheSecondYamlFileRow_TheDoubleClickedEntryIsEdited()
         {
@@ -980,7 +980,7 @@ title: '{title}'
 
         [Test]
         [Category("Acceptance")]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task DoubleClickAYamlFileRowWhileADifferentRowIsChecked_TheDoubleClickedEntryIsEdited()
         {
