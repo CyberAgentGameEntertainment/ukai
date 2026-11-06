@@ -732,7 +732,10 @@ notes: null
         }
 
         [Test]
-        [Timeout(5000)]
+        // 30 s rather than the 5 s of its siblings: this test does the most capture work of them, and the CI
+        // Editor (code coverage under xvfb) runs this fixture up to ~130x slower than a local Editor, which
+        // pushes it past 5 s without any hang.
+        [Timeout(30000)]
         public async Task CaptureActionAsync_TwoWritesOverlap_BothActionsAreWrittenToEveryChannel()
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
