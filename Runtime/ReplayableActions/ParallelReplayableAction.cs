@@ -16,7 +16,6 @@ namespace Ukai.ReplayableActions
     /// Parallel actions write capture data twice: once for the start phase and once for the end phase.
     /// At first, set <see cref="ParallelActionPhase"/> to <c>Start</c> in the constructor, and capture it with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
     /// Once the action is complete, capture the action created by <see cref="CreateEndAction"/> with <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> method.
-    /// For example, <see cref="DragAction"/> start in <c>OnBeginDrag</c> event and end in <c>OnEndDrag</c> event.
     /// If the end phase needs its own values, such as the drop position, override <see cref="CreateEndAction"/> to throw <see cref="System.InvalidOperationException"/>,
     /// and add an overload that takes those values and sets them on the action returned by <c>base.CreateEndAction()</c>; see <see cref="DragAction.CreateEndAction(Vector2,string)"/>.
     /// <p/>

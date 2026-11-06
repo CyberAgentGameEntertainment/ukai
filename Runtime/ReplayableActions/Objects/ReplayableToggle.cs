@@ -13,7 +13,7 @@ using VYaml.Annotations;
 namespace Ukai.ReplayableActions.Objects
 {
     /// <summary>
-    /// Serializable object of the <see cref="UnityEngine.UI.Toggle"/> with any component.
+    /// Serializable object of the <see cref="UnityEngine.UI.Toggle"/>.
     /// </summary>
     [YamlObject]
     public partial struct ReplayableToggle : IReplayableObject
@@ -25,16 +25,16 @@ namespace Ukai.ReplayableActions.Objects
         public string Path { get; set; }
 
         /// <summary>
-        /// <c>Text</c> of <see cref="UnityEngine.UI.Toggle"/>.
+        /// Text of the <see cref="UnityEngine.UI.Text"/> or <see cref="TMPro.TextMeshProUGUI"/> in the children of the <see cref="UnityEngine.UI.Toggle"/>.
         /// </summary>
         public string? Text { get; set; }
 
         /// <summary>
-        /// Constructor to use when replaying an action.
+        /// Constructor used when deserializing from YAML.
         /// </summary>
-        /// <param name="name"></param>
-        /// <param name="path"></param>
-        /// <param name="text"></param>
+        /// <param name="name"><c>GameObject</c> name</param>
+        /// <param name="path"><c>GameObject</c> hierarchy path in the scene</param>
+        /// <param name="text">Text of the <c>Text</c> or <c>TextMeshProUGUI</c> in the children</param>
         [YamlConstructor]
         public ReplayableToggle(string name, string path, string? text)
         {
@@ -46,7 +46,7 @@ namespace Ukai.ReplayableActions.Objects
         /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
-        /// <param name="src"></param>
+        /// <param name="src">Target <see cref="UnityEngine.UI.Toggle"/></param>
         public ReplayableToggle(Toggle src)
         {
             Name = src.gameObject.name;

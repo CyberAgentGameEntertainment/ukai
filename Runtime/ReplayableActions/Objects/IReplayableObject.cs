@@ -7,7 +7,7 @@
 namespace Ukai.ReplayableActions.Objects
 {
     /// <summary>
-    /// Serializable object of the <see cref="UnityEngine.GameObject"/> with any <c>Component</c>.
+    /// Serializable object of the <see cref="UnityEngine.GameObject"/> or its component.
     /// Include it in the replayable actions.
     /// </summary>
     public interface IReplayableObject

@@ -87,6 +87,7 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
+        /// You must call it when the hold ends, because <c>FrameCount</c> and <c>UnscaledTime</c> are the end time of the action.
         /// </summary>
         /// <param name="button">Click target <c>GameObject</c> with a <see cref="UnityEngine.UI.Button"/></param>
         /// <param name="duration">Duration of the action (start to end) in seconds.</param>
@@ -109,6 +110,7 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
+        /// You must call it when the hold ends, because <c>FrameCount</c> and <c>UnscaledTime</c> are the end time of the action.
         /// </summary>
         /// <param name="gameObject">Click target <see cref="UnityEngine.GameObject"/></param>
         /// <param name="duration">Duration of the action (start to end) in seconds.</param>

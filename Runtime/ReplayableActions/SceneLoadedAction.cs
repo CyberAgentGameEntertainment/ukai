@@ -62,8 +62,8 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
-        /// <param name="scene"></param>
-        /// <param name="mode"></param>
+        /// <param name="scene">Loaded scene</param>
+        /// <param name="mode">Load scene mode (single/additive)</param>
         public SceneLoadedAction(Scene scene, LoadSceneMode mode)
         {
             SceneName = scene.name;

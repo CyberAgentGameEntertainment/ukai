@@ -56,7 +56,9 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
+        /// You must call it when the target starts moving, and capture the action created by <see cref="CreateEndAction(Vector3)"/> when it stops.
         /// </summary>
+        /// <param name="moveTarget">Moving target <see cref="UnityEngine.GameObject"/></param>
         public MoveAction(GameObject moveTarget)
         {
             MovingObject = new ReplayableObject(moveTarget);

@@ -116,6 +116,7 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
+        /// <param name="timeoutSeconds">Default timeout in seconds</param>
         public InitializeAction(double timeoutSeconds)
         {
             SchemaVersion = CurrentSchemaVersion;

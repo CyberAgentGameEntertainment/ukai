@@ -66,6 +66,7 @@ namespace Ukai.ReplayableActions
         /// Constructor to use when capturing an action.
         /// If the camera angle change is a drag operation, it is expected to be called at the <c>OnEndDrag</c> timing.
         /// </summary>
+        /// <param name="transform">Transform target <see cref="UnityEngine.Transform"/></param>
         public TransformAction(Transform transform)
         {
             TransformTarget = new ReplayableObject(transform.gameObject);

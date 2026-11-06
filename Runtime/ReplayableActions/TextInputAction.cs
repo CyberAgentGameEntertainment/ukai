@@ -62,6 +62,7 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
+        /// You must call it from <see cref="InputField.onEndEdit"/> instead of <see cref="InputField.onValueChanged"/>, which captures an action for each keystroke.
         /// You must call it after set text to <see cref="InputField.text"/>.
         /// </summary>
         /// <param name="inputField">Text input target <c>GameObject</c> with a <see cref="UnityEngine.UI.InputField"/></param>
@@ -77,9 +78,10 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
+        /// You must call it from <see cref="TMP_InputField.onEndEdit"/> instead of <see cref="TMP_InputField.onValueChanged"/>, which captures an action for each keystroke.
         /// You must call it after set text to <see cref="TMP_InputField.text"/>.
         /// </summary>
-        /// <param name="inputField">Text input target <c>GameObject</c> with a <see cref="UnityEngine.UI.InputField"/></param>
+        /// <param name="inputField">Text input target <c>GameObject</c> with a <see cref="TMP_InputField"/></param>
         public TextInputAction(TMP_InputField inputField)
         {
             InputTarget = new ReplayableObject(inputField.gameObject);
