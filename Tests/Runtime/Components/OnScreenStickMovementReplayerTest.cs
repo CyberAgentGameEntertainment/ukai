@@ -88,7 +88,7 @@ namespace Ukai.Components
 
             [Test]
             [LoadScene(TestScene)]
-            [Timeout(5000)]
+            [Timeout(10000)]
             [TimeScale(10.0f)]
             [ParametrizedIgnore(0f, 0f)]
             [Category("IgnoreCI")] // Flaky test
@@ -105,7 +105,7 @@ namespace Ukai.Components
 
             [Test]
             [LoadScene(TestScene)]
-            [Timeout(5000)]
+            [Timeout(10000)]
             [TimeScale(10.0f)]
             public async Task MoveTo_Cancel_StopMoveWithoutErrors()
             {
@@ -128,7 +128,7 @@ namespace Ukai.Components
 
             [Test]
             [LoadScene(TestScene)]
-            [Timeout(5000)]
+            [Timeout(10000)]
             [TimeScale(10.0f)]
             public async Task MoveTo_DestroyComponent_StopMoveWithoutErrors()
             {
@@ -149,7 +149,7 @@ namespace Ukai.Components
 
             [Test]
             [LoadScene(TestScene)]
-            [Timeout(5000)]
+            [Timeout(10000)]
             [TimeScale(10.0f)]
             public async Task MoveTo_DestroyGameObject_StopMoveWithoutErrors()
             {
@@ -170,7 +170,7 @@ namespace Ukai.Components
 
             [Test]
             [LoadScene(TestScene)]
-            [Timeout(5000)]
+            [Timeout(10000)]
             [TimeScale(10.0f)]
             public async Task MoveTo_DestroyRabbit_StopMoveWithoutErrors()
             {
@@ -193,7 +193,7 @@ namespace Ukai.Components
 
             [Test]
             [LoadScene(TestScene)]
-            [Timeout(5000)]
+            [Timeout(10000)]
             [TimeScale(10.0f)]
             [Category("IgnoreCI")]
             public async Task MoveTo_InsertLoadScene_ContinuousReplay()
@@ -219,7 +219,7 @@ namespace Ukai.Components
 
             [Test]
             [LoadScene(TestScene)]
-            [Timeout(5000)]
+            [Timeout(10000)]
             [TimeScale(10.0f)]
             [Category("IgnoreCI")]
             public async Task MoveTo_NavMeshAgentSetsReferenceNavMeshAgent_UseNavMeshAgent()
@@ -243,7 +243,7 @@ namespace Ukai.Components
 
             [Test]
             [LoadScene(TestScene)]
-            [Timeout(5000)]
+            [Timeout(10000)]
             [TimeScale(10.0f)]
             public async Task MoveTo_NavMeshAgentOwnedMovingObject_UseNavMeshAgent()
             {

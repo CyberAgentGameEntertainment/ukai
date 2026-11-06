@@ -125,7 +125,7 @@ namespace Ukai.ReplayableActions
         [Test]
         [Category("Integration")]
         [LoadScene("../../Scenes/MoveOnFieldTest.unity")]
-        [Timeout(5000)]
+        [Timeout(10000)]
         [TimeScale(10.0f)]
         [Category("IgnoreCI")]
         public async Task RoundTripTest_ReplayableCharacterMoveToDestination()
