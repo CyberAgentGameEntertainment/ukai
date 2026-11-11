@@ -135,7 +135,7 @@ namespace Ukai.ReplayableActions
                 ActiveSceneName = SceneManager.GetActiveScene().name,
                 FrameCount = Time.frameCount,
                 UnscaledTime = Time.unscaledTime,
-                Screenshot = null, // Set in CaptureController.CaptureActionAsync method.
+                Screenshot = null // Set in CaptureController.CaptureActionAsync method.
             };
         }
 
