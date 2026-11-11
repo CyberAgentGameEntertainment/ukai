@@ -361,7 +361,7 @@ namespace Ukai
             var reachableStrategy = new DefaultReachableStrategy(getScreenPoint, config.Verbose ? Logger : null);
 
             Finder = new GameObjectFinder(
-                timeoutSeconds: Math.Max(InitialCondition.TimeoutSeconds, config.TimeoutSeconds),
+                timeoutSeconds: config.TimeoutSeconds,
                 reachableStrategy: reachableStrategy,
                 isInteractable: config.FinderIsInteractable ?? DefaultComponentInteractableStrategy.IsInteractable,
                 visualizer: _uguiVisualizer);

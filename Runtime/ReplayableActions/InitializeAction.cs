@@ -86,12 +86,6 @@ namespace Ukai.ReplayableActions
         /// </summary>
         public string ActiveSceneName { get; set; }
 
-        /// <summary>
-        /// Default timeout in seconds.
-        /// The timeout time is specified when the replay starts, but this is used when you want to set a large value in advance in the YAML file.
-        /// </summary>
-        public double TimeoutSeconds { get; set; }
-
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
         public override DelayType DelayType => DelayType.NoDelay;
@@ -116,38 +110,33 @@ namespace Ukai.ReplayableActions
         /// <summary>
         /// Creates an instance filled with the current capture condition.
         /// </summary>
+        // A factory method rather than a constructor: the parameterless constructor is taken by the
+        // [YamlConstructor] one, which must leave every property at its default.
         internal static InitializeAction CreateForCapture()
         {
-            return null!;
-        }
-
-        /// <summary>
-        /// Constructor to use when capturing an action.
-        /// </summary>
-        /// <param name="timeoutSeconds">Default timeout in seconds</param>
-        public InitializeAction(double timeoutSeconds)
-        {
-            SchemaVersion = CurrentSchemaVersion;
-            // DateTime.Now (banned as RS0030) is intentional here: CaptureDateTime round-trips through
-            // YAML with DateTimeKind lost (Unspecified), and BigQueryTimestamp deliberately reads
-            // Unspecified as local -- switching to UtcNow would break the identifier round-trip for
-            // existing captures.
+            return new InitializeAction
+            {
+                SchemaVersion = CurrentSchemaVersion,
+                // DateTime.Now (banned as RS0030) is intentional here: CaptureDateTime round-trips through
+                // YAML with DateTimeKind lost (Unspecified), and BigQueryTimestamp deliberately reads
+                // Unspecified as local -- switching to UtcNow would break the identifier round-trip for
+                // existing captures.
 #pragma warning disable RS0030
-            CaptureDateTime = DateTime.Now;
+                CaptureDateTime = DateTime.Now,
 #pragma warning restore RS0030
-            DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier;
-            DeviceName = SystemInfo.deviceName;
-            DeviceModel = SystemInfo.deviceModel;
-            OperatingSystem = SystemInfo.operatingSystem;
-            ScreenWidth = Screen.width;
-            ScreenHeight = Screen.height;
-            ApplicationVersion = Application.version;
-            UnityVersion = Application.unityVersion;
-            ActiveSceneName = SceneManager.GetActiveScene().name;
-            TimeoutSeconds = timeoutSeconds;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
-            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
+                DeviceUniqueIdentifier = SystemInfo.deviceUniqueIdentifier,
+                DeviceName = SystemInfo.deviceName,
+                DeviceModel = SystemInfo.deviceModel,
+                OperatingSystem = SystemInfo.operatingSystem,
+                ScreenWidth = Screen.width,
+                ScreenHeight = Screen.height,
+                ApplicationVersion = Application.version,
+                UnityVersion = Application.unityVersion,
+                ActiveSceneName = SceneManager.GetActiveScene().name,
+                FrameCount = Time.frameCount,
+                UnscaledTime = Time.unscaledTime,
+                Screenshot = null, // Set in CaptureController.CaptureActionAsync method.
+            };
         }
 
         /// <inheritdoc/>
