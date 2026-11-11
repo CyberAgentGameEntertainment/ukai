@@ -114,6 +114,14 @@ namespace Ukai.ReplayableActions
 #pragma warning restore CS8618
 
         /// <summary>
+        /// Creates an instance filled with the current capture condition.
+        /// </summary>
+        internal static InitializeAction CreateForCapture()
+        {
+            return null!;
+        }
+
+        /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
         /// <param name="timeoutSeconds">Default timeout in seconds</param>

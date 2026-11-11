@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
+
 #nullable enable
 
 using System;
@@ -37,6 +39,9 @@ namespace Ukai.Internals.Serialization
 
         [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/Legacy/NullAndEmptyValues.yaml")]
         private TextAsset _nullAndEmptyValues = null!;
+
+        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/Legacy/InitializeActionTimeoutSecondsKey.yaml")]
+        private TextAsset _initializeActionTimeoutSecondsKey = null!;
 
         [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTest.yaml")]
         private TextAsset _parallelActionTest = null!;
@@ -148,6 +153,21 @@ namespace Ukai.Internals.Serialization
             Assert.That(click.Screenshot, Is.Null, "screenshot");
             Assert.That(click.Notes, Is.EqualTo(""), "notes");
             Assert.That(click.Paginator, Is.Null, "paginator");
+        }
+
+        [Test]
+        public void ReadForward_InitializeActionWithTimeoutSecondsKey_InitializeActionParsed()
+        {
+            var bytes = _initializeActionTimeoutSecondsKey.bytes;
+            var options = CreateProductionOptions();
+
+            using var sut = new YamlReader(bytes, options, queueSize: 10);
+
+            Assert.That(() => sut.ReadForward(), Throws.Nothing, "no exception thrown");
+            var actual = sut.ReadForwardQueue.First() as InitializeAction;
+            Assert.That(actual, Is.Not.Null, "first action is InitializeAction");
+            Assert.That(actual!.SchemaVersion, Is.EqualTo(6), "schemaVersion");
+            Assert.That(actual.ActiveSceneName, Is.EqualTo("TestScene"), "activeSceneName");
         }
 
         [Test]
