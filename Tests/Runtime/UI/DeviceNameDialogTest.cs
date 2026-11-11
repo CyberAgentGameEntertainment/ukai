@@ -307,6 +307,7 @@ namespace Ukai.UI
             await Click("SaveButton");
             await Awaitable.NextFrameAsync();
             await Click("OkButton"); // dismiss the error dialog
+            await Click("CancelButton");
             await resultTask;
 
             _sut.Dispose();
@@ -386,6 +387,7 @@ namespace Ukai.UI
 
             // teardown
             await Click("OkButton");
+            await Click("CancelButton");
             await resultTask;
         }
 
@@ -417,6 +419,50 @@ namespace Ukai.UI
             // teardown
             await Click("CancelButton");
             await resultTask;
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task RegisterDeviceNameFailsThenClickSaveAgainAndSucceeds_ReturnsSave()
+        {
+            var spyBackend = new SpyBackend
+                { RegisterDeviceNameAsyncException = new BackendException("register failed") };
+            _config.Backend = spyBackend;
+            _sut?.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: register failed"));
+            await Click("SaveButton");
+            await Awaitable.NextFrameAsync();
+            await Click("OkButton"); // dismiss the error dialog
+            spyBackend.RegisterDeviceNameAsyncException = null;
+            await Click("SaveButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Save));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task RegisterDeviceNameFailsThenClickCancel_ReturnsCancel()
+        {
+            _config.Backend = new SpyBackend
+                { RegisterDeviceNameAsyncException = new BackendException("register failed") };
+            _sut?.Dispose();
+            _sut = new DeviceNameDialog(_config);
+            var resultTask = _sut.ShowDialogAsync();
+            await Awaitable.NextFrameAsync();
+
+            LogAssert.Expect(LogType.Exception, new Regex("BackendException: register failed"));
+            await Click("SaveButton");
+            await Awaitable.NextFrameAsync();
+            await Click("OkButton"); // dismiss the error dialog
+            await Click("CancelButton");
+            var result = await resultTask;
+
+            Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Cancel));
         }
 
         [Test]
