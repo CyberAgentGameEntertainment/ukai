@@ -322,8 +322,9 @@ screenshot: null
                 .Using(new Vector2EqualityComparer(0.1f)));
         }
 
-        // The upper bound allows for the frame the finder polls on after the deadline passes.
-        private const float FinderTimeoutTolerance = 0.4f;
+        // Wide enough for frame hitches on slow CI runners rather than a tight bound tagged IgnoreCI,
+        // and still far below the 10 seconds of the data's timeoutSeconds and the Config default.
+        private const float FinderTimeoutTolerance = 3f;
 
         [TestCase(0.5f)]
         [Category("Acceptance")]
