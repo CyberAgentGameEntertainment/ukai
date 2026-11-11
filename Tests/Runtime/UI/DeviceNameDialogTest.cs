@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/Design/Backend_ja.md
+
 #nullable enable
 
 using System;
@@ -389,7 +391,7 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task RegisterDeviceNameFails_TheDialogResolvesAsSave()
+        public async Task RegisterDeviceNameFails_TheDialogStaysOpenWithTheSaveButtonInteractable()
         {
             var spyBackend = new SpyBackend
                 { RegisterDeviceNameAsyncException = new BackendException("register failed") };
@@ -405,9 +407,16 @@ namespace Ukai.UI
             await Click("SaveButton");
             await Awaitable.NextFrameAsync();
             await Click("OkButton"); // dismiss the error dialog
-            var result = await resultTask;
+            await Awaitable.NextFrameAsync();
 
-            Assert.That(result, Is.EqualTo(DeviceNameDialogResult.Save));
+            Assert.That(resultTask.Status, Is.Not.EqualTo(UniTaskStatus.Succeeded), "the dialog stays open");
+            var saveResult = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(Button), "SaveButton"), interactable: true);
+            Assert.That(saveResult.GameObject, Is.Not.Null, "SaveButton is interactable for a retry");
+
+            // teardown
+            await Click("CancelButton");
+            await resultTask;
         }
 
         [Test]
