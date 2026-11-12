@@ -92,9 +92,10 @@ namespace Ukai
 
         private CancellationTokenSource? _cancelByStopButtonTokenSource;
         private InitializeAction _initialCondition = new();
-        private float _screenLongSideRatio;
-        private float _screenShortSideRatio;
+        private float _screenLongSideRatio = 1f;
+        private float _screenShortSideRatio = 1f;
 
+        // Reset by StartReplayAsync, then set by InitializeAction.ReplayActionAsync() from the first document in the YAML file.
         internal InitializeAction InitialCondition
         {
             get => _initialCondition;
@@ -105,11 +106,12 @@ namespace Ukai
                 var capturedShortSide = Math.Min(value.ScreenWidth, value.ScreenHeight);
                 var currentLongSide = Math.Max(Screen.width, Screen.height);
                 var currentShortSide = Math.Min(Screen.width, Screen.height);
-                _screenLongSideRatio = (float)currentLongSide / capturedLongSide;
-                _screenShortSideRatio = (float)currentShortSide / capturedShortSide;
+                // A 0 side means no capture-time screen size is known (no InitializeAction), so keep 1:1
+                // rather than dividing by zero.
+                _screenLongSideRatio = capturedLongSide > 0 ? (float)currentLongSide / capturedLongSide : 1f;
+                _screenShortSideRatio = capturedShortSide > 0 ? (float)currentShortSide / capturedShortSide : 1f;
             }
         }
-        // Set by InitializeAction.ReplayActionAsync() from the first document in the YAML file.
 
         /// <inheritdoc/>
         public void Dispose()
@@ -166,6 +168,7 @@ namespace Ukai
             try
             {
                 SetupTools(config);
+                InitialCondition = new InitializeAction();
 
                 VerboseLogger?.Log(nameof(ReplayController),
                     $"State transition: {State.ToString()} to {ReplayState.Replaying.ToString()}");
@@ -361,7 +364,7 @@ namespace Ukai
             var reachableStrategy = new DefaultReachableStrategy(getScreenPoint, config.Verbose ? Logger : null);
 
             Finder = new GameObjectFinder(
-                timeoutSeconds: Math.Max(InitialCondition.TimeoutSeconds, config.TimeoutSeconds),
+                timeoutSeconds: config.TimeoutSeconds,
                 reachableStrategy: reachableStrategy,
                 isInteractable: config.FinderIsInteractable ?? DefaultComponentInteractableStrategy.IsInteractable,
                 visualizer: _uguiVisualizer);

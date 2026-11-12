@@ -87,9 +87,11 @@ namespace Ukai.ReplayableActions
         public string ActiveSceneName { get; set; }
 
         /// <summary>
-        /// Default timeout in seconds.
-        /// The timeout time is specified when the replay starts, but this is used when you want to set a large value in advance in the YAML file.
+        /// Not used; the replay uses <see cref="Config.TimeoutSeconds"/>.
         /// </summary>
+        // [YamlIgnore] keeps the key out of new capture data, and VYaml skips the key in existing capture data.
+        [Obsolete("Not used. The replay uses Config.TimeoutSeconds.")]
+        [YamlIgnore]
         public double TimeoutSeconds { get; set; }
 
         /// <inheritdoc/>
@@ -114,10 +116,31 @@ namespace Ukai.ReplayableActions
 #pragma warning restore CS8618
 
         /// <summary>
+        /// Creates the capture conditions from the current environment.
+        /// </summary>
+        // A factory method rather than a constructor: the parameterless constructor is taken by the
+        // [YamlConstructor] one, which must leave every property at its default.
+        internal static InitializeAction FromCurrentEnvironment()
+        {
+            var action = new InitializeAction();
+            action.SetupFromCurrentEnvironment();
+            return action;
+        }
+
+        /// <summary>
         /// Constructor to use when capturing an action.
         /// </summary>
-        /// <param name="timeoutSeconds">Default timeout in seconds</param>
+        /// <param name="timeoutSeconds">Not used</param>
+        [Obsolete("The timeoutSeconds is not used. The replay uses Config.TimeoutSeconds.")]
+#pragma warning disable CS8618 // Set in SetupFromCurrentEnvironment
         public InitializeAction(double timeoutSeconds)
+        {
+            SetupFromCurrentEnvironment();
+            TimeoutSeconds = timeoutSeconds;
+        }
+#pragma warning restore CS8618
+
+        private void SetupFromCurrentEnvironment()
         {
             SchemaVersion = CurrentSchemaVersion;
             // DateTime.Now (banned as RS0030) is intentional here: CaptureDateTime round-trips through
@@ -136,7 +159,6 @@ namespace Ukai.ReplayableActions
             ApplicationVersion = Application.version;
             UnityVersion = Application.unityVersion;
             ActiveSceneName = SceneManager.GetActiveScene().name;
-            TimeoutSeconds = timeoutSeconds;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null; // Set in CaptureController.CaptureActionAsync method.

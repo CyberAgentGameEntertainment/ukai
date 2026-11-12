@@ -281,7 +281,7 @@ namespace Ukai
         [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP003:Dispose previous before re-assigning")]
         public async UniTask StartCaptureAsync(Config config, CancellationToken cancellationToken = default)
         {
-            var initAction = new InitializeAction(1D);
+            var initAction = InitializeAction.FromCurrentEnvironment();
             await _channelsSemaphore.WaitAsync(cancellationToken);
             CaptureChannel? channel = null;
             try

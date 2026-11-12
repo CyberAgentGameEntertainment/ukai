@@ -2,11 +2,15 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
+
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -121,7 +125,8 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction { ScreenWidth = 600, ScreenHeight = 480 }; // longRatio=0.667 x shortRatio=0.5
+            sut.InitialCondition = new InitializeAction
+                { ScreenWidth = 600, ScreenHeight = 480 }; // longRatio=0.667 x shortRatio=0.5
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
@@ -138,7 +143,8 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction { ScreenWidth = 480, ScreenHeight = 600 }; // portrait capture: longSide=600, shortSide=480
+            sut.InitialCondition = new InitializeAction
+                { ScreenWidth = 480, ScreenHeight = 600 }; // portrait capture: longSide=600, shortSide=480
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(133.33f, 50.0f))
@@ -155,7 +161,8 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction { ScreenWidth = 400, ScreenHeight = 400 }; // square capture: longSide=shortSide=400
+            sut.InitialCondition = new InitializeAction
+                { ScreenWidth = 400, ScreenHeight = 400 }; // square capture: longSide=shortSide=400
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(200f, 60.0f))
@@ -172,11 +179,209 @@ screenshot: null
             await UniTask.NextFrame();
 
             var sut = ReplayController.Instance;
-            sut.InitialCondition = new InitializeAction { ScreenWidth = 400, ScreenHeight = 240 }; // WQVGA capture: longSide=400, shortSide=240
+            sut.InitialCondition = new InitializeAction
+                { ScreenWidth = 400, ScreenHeight = 240 }; // WQVGA capture: longSide=400, shortSide=240
 
             var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
             Assert.That(actual, Is.EqualTo(new Vector2(200f, 100f))
                 .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        private const string YamlWithoutInitializeAction = @"---
+!NoteAction
+notes: null
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+";
+
+        private static string CreateYamlWithInitializeAction(int screenWidth = 0, int screenHeight = 0,
+            bool withTimeoutSecondsKey = false)
+        {
+            var timeoutSecondsKey = withTimeoutSecondsKey ? "timeoutSeconds: 10\n" : "";
+            return $@"---
+!InitializeAction
+schemaVersion: 6
+screenWidth: {screenWidth}
+screenHeight: {screenHeight}
+{timeoutSecondsKey}frameCount: 0
+unscaledTime: 0
+screenshot: null
+";
+        }
+
+        private static async Task ReplayAsync(string yaml, Config? config = null)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            await File.WriteAllTextAsync(path, yaml);
+            config ??= new Config();
+            config.FilePath = path;
+            config.ShowActionSequenceWindow = false;
+            await ReplayController.Instance.StartReplayAsync(config);
+        }
+
+        private static async Task ReplayInSequenceAsync(IEnumerable<string> yamls, float timeoutSeconds)
+        {
+            foreach (var yaml in yamls)
+            {
+                await ReplayAsync(yaml, new Config { TimeoutSeconds = timeoutSeconds });
+            }
+        }
+
+        private static async Task<float> MeasureFinderTimeoutAsync()
+        {
+            var start = Time.realtimeSinceStartup;
+            try
+            {
+                await ReplayController.Instance.Finder.FindByNameAsync("NotExistObject", reachable: false);
+                Assert.Fail("Expected TimeoutException was not thrown.");
+            }
+            catch (TimeoutException)
+            {
+                // pass
+            }
+
+            return Time.realtimeSinceStartup - start;
+        }
+
+        [Test]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task GetScaledScreenPosition_BeforeAnyReplay_ReturnsCapturedPositionUnchanged()
+        {
+            await UniTask.NextFrame();
+
+            var sut = ReplayController.Instance;
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(200f, 100f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task StartReplayAsync_UnscaledAndDataWithInitializeAction_ScaledByCaptureScreenSize()
+        {
+            await UniTask.NextFrame();
+            var sut = ReplayController.Instance;
+
+            await ReplayAsync(CreateYamlWithInitializeAction(screenWidth: 640, screenHeight: 480));
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(125f, 50f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task StartReplayAsync_UnscaledAndDataWithoutInitializeAction_StaysUnscaled()
+        {
+            await UniTask.NextFrame();
+            var sut = ReplayController.Instance;
+
+            await ReplayAsync(YamlWithoutInitializeAction);
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(200f, 100f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task StartReplayAsync_ScaledAndDataWithInitializeAction_ScaledByNewCaptureScreenSize()
+        {
+            await UniTask.NextFrame();
+            var sut = ReplayController.Instance;
+            await ReplayAsync(CreateYamlWithInitializeAction(screenWidth: 640, screenHeight: 480));
+
+            await ReplayAsync(CreateYamlWithInitializeAction(screenWidth: 800, screenHeight: 480));
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(100f, 50f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task StartReplayAsync_ScaledAndDataWithoutInitializeAction_Unscaled()
+        {
+            await UniTask.NextFrame();
+            var sut = ReplayController.Instance;
+            await ReplayAsync(CreateYamlWithInitializeAction(screenWidth: 640, screenHeight: 480));
+
+            await ReplayAsync(YamlWithoutInitializeAction);
+
+            var actual = sut.GetScaledScreenPosition(new Vector2(200f, 100f));
+            Assert.That(actual, Is.EqualTo(new Vector2(200f, 100f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        // Wide enough for frame hitches on slow CI runners rather than a tight bound tagged IgnoreCI,
+        // and still far below the 10 seconds of the data's timeoutSeconds and the Config default.
+        private const float FinderTimeoutTolerance = 3f;
+
+        [TestCase(0.5f)]
+        [Category("Acceptance")]
+        public async Task StartReplayAsync_ConfigTimeoutSecondsIsPositive_FinderTimesOutAfterConfigTimeoutSeconds(
+            float timeoutSeconds)
+        {
+            await ReplayAsync(YamlWithoutInitializeAction, new Config { TimeoutSeconds = timeoutSeconds });
+
+            var actual = await MeasureFinderTimeoutAsync();
+            Assert.That(actual, Is.InRange(timeoutSeconds, timeoutSeconds + FinderTimeoutTolerance));
+        }
+
+        public enum CurrentData
+        {
+            NoInitializeAction,
+            InitializeActionWithoutTimeoutSecondsKey,
+            InitializeActionWithTimeoutSecondsKey,
+        }
+
+        public enum PreviousReplay
+        {
+            None,
+            DataWithTimeoutSecondsKey,
+        }
+
+        private static readonly Dictionary<CurrentData, string> s_currentDataYaml = new()
+        {
+            { CurrentData.NoInitializeAction, YamlWithoutInitializeAction },
+            { CurrentData.InitializeActionWithoutTimeoutSecondsKey, CreateYamlWithInitializeAction() },
+            {
+                CurrentData.InitializeActionWithTimeoutSecondsKey,
+                CreateYamlWithInitializeAction(withTimeoutSecondsKey: true)
+            },
+        };
+
+        private static readonly Dictionary<PreviousReplay, string[]> s_previousReplayYamls = new()
+        {
+            { PreviousReplay.None, Array.Empty<string>() },
+            {
+                PreviousReplay.DataWithTimeoutSecondsKey,
+                new[] { CreateYamlWithInitializeAction(withTimeoutSecondsKey: true) }
+            },
+        };
+
+        [Test]
+        public async Task
+            StartReplayAsync_ConfigTimeoutSecondsIsPositive_InputsOtherThanConfigTimeoutSecondsDoNotAffectFinderTimeout(
+                [Values] CurrentData currentData,
+                [Values] PreviousReplay previousReplay)
+        {
+            const float TimeoutSeconds = 0.5f;
+            var yamls = s_previousReplayYamls[previousReplay].Append(s_currentDataYaml[currentData]);
+
+            await ReplayInSequenceAsync(yamls, TimeoutSeconds);
+
+            var actual = await MeasureFinderTimeoutAsync();
+            Assert.That(actual, Is.InRange(TimeoutSeconds, TimeoutSeconds + FinderTimeoutTolerance));
         }
 
         [Test]

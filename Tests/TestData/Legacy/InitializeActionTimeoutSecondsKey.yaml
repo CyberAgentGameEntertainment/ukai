@@ -1,0 +1,24 @@
+# Schema version 6 capture written while InitializeAction still had timeoutSeconds. DO NOT REGENERATE.
+---
+!InitializeAction
+frameCount: 100
+unscaledTime: 1.0
+screenshot: null
+schemaVersion: 6
+captureDateTime: 2026-01-01T00:00:00.0000000
+deviceUniqueIdentifier: 00000000-0000-0000-0000-000000000005
+deviceName: test-device
+deviceModel: test-model
+operatingSystem: Mac OS X 15.0.0
+screenWidth: 640
+screenHeight: 480
+applicationVersion: 0.1.0
+unityVersion: 6000.0.0f1
+activeSceneName: TestScene
+timeoutSeconds: 1
+---
+!VerifyActiveSceneAction
+frameCount: 200
+unscaledTime: 2.0
+screenshot: null
+activeSceneName: TestScene

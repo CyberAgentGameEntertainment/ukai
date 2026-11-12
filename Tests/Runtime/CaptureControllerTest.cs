@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
+
 #nullable enable
 
 using System;
@@ -147,7 +149,6 @@ screenHeight: \d+
 applicationVersion: .+
 unityVersion: .+
 activeSceneName: .+
-timeoutSeconds: 1
 ---
 \!VerifyActiveSceneAction
 frameCount: \d+
