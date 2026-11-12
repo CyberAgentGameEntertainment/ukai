@@ -870,15 +870,16 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
         }
 
-        private static void AssertFastReplayControlsInteractable(Toggle toggle, InputField percent,
-            InputField timeScale, bool expected)
+        private static async UniTask AssertFastReplayControlsInteractable(bool expected)
         {
+            var (toggle, _, _) = await FindFastReplayControls();
             Assert.That(toggle.interactable, Is.EqualTo(expected), "toggle");
-            AssertPercentAndSpeedInteractable(percent, timeScale, expected);
+            await AssertPercentAndSpeedInteractable(expected);
         }
 
-        private static void AssertPercentAndSpeedInteractable(InputField percent, InputField timeScale, bool expected)
+        private static async UniTask AssertPercentAndSpeedInteractable(bool expected)
         {
+            var (_, percent, timeScale) = await FindFastReplayControls();
             Assert.That(percent.interactable, Is.EqualTo(expected), "percent");
             Assert.That(timeScale.interactable, Is.EqualTo(expected), "speed");
         }
@@ -892,9 +893,7 @@ namespace Ukai.UI
         {
             using var sut = await ShowDialog(delayMode, fastReplay: true);
 
-            var (toggle, percent, timeScale) = await FindFastReplayControls();
-
-            AssertFastReplayControlsInteractable(toggle, percent, timeScale, true);
+            await AssertFastReplayControlsInteractable(true);
         }
 
         [TestCase(DelayMode.NoDelay)]
@@ -906,9 +905,7 @@ namespace Ukai.UI
         {
             using var sut = await ShowDialog(delayMode, fastReplay: false);
 
-            var (_, percent, timeScale) = await FindFastReplayControls();
-
-            AssertPercentAndSpeedInteractable(percent, timeScale, false);
+            await AssertPercentAndSpeedInteractable(false);
         }
 
         [Test]
@@ -930,54 +927,53 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task InitialDelayModeIsDelayByFrameCount_InputsOtherThanDelayModeDoNotAffectFastReplayControlsInteractable(
-            [Values] bool fastReplay)
+        public async Task
+            InitialDelayModeIsDelayByFrameCount_InputsOtherThanDelayModeDoNotAffectFastReplayControlsInteractable(
+                [Values] bool fastReplay)
         {
             using var sut = await ShowDialog(DelayMode.DelayByFrameCount, fastReplay);
 
-            var (toggle, percent, timeScale) = await FindFastReplayControls();
-
-            AssertFastReplayControlsInteractable(toggle, percent, timeScale, false);
+            await AssertFastReplayControlsInteractable(false);
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task FastReplayToggleOnAndTurnToggleOff_PercentAndSpeedAreNotInteractable(
-            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)] DelayMode delayMode)
+            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
+            DelayMode delayMode)
         {
             using var sut = await ShowDialog(delayMode, fastReplay: true);
 
             await Toggle("FastReplayEnabled", false);
-            var (_, percent, timeScale) = await FindFastReplayControls();
 
-            AssertPercentAndSpeedInteractable(percent, timeScale, false);
+            await AssertPercentAndSpeedInteractable(false);
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task FastReplayToggleOffAndTurnToggleOn_PercentAndSpeedAreInteractable(
-            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)] DelayMode delayMode)
+            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
+            DelayMode delayMode)
         {
             using var sut = await ShowDialog(delayMode, fastReplay: false);
 
             await Toggle("FastReplayEnabled", true);
-            var (_, percent, timeScale) = await FindFastReplayControls();
 
-            AssertPercentAndSpeedInteractable(percent, timeScale, true);
+            await AssertPercentAndSpeedInteractable(true);
         }
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task SelectDelayByFrameCountFromNoDelayOrDelayByTimestamp_FastReplayControlsAreNotInteractable(
-            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)] DelayMode from,
+            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
+            DelayMode from,
             [Values] bool fastReplay)
         {
             using var sut = await ShowDialog(from, fastReplay);
 
             await SelectDelayMode(DelayMode.DelayByFrameCount);
-            var (toggle, percent, timeScale) = await FindFastReplayControls();
 
-            AssertFastReplayControlsInteractable(toggle, percent, timeScale, false);
+            await AssertFastReplayControlsInteractable(false);
         }
 
         [TestCase(DelayMode.NoDelay)]
@@ -990,9 +986,8 @@ namespace Ukai.UI
             using var sut = await ShowDialog(DelayMode.DelayByFrameCount, fastReplay: true);
 
             await SelectDelayMode(to);
-            var (toggle, percent, timeScale) = await FindFastReplayControls();
 
-            AssertFastReplayControlsInteractable(toggle, percent, timeScale, true);
+            await AssertFastReplayControlsInteractable(true);
         }
 
         [TestCase(DelayMode.NoDelay)]
@@ -1005,37 +1000,36 @@ namespace Ukai.UI
             using var sut = await ShowDialog(DelayMode.DelayByFrameCount, fastReplay: false);
 
             await SelectDelayMode(to);
-            var (_, percent, timeScale) = await FindFastReplayControls();
 
-            AssertPercentAndSpeedInteractable(percent, timeScale, false);
+            await AssertPercentAndSpeedInteractable(false);
         }
 
         [TestCase(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
         [TestCase(DelayMode.DelayByTimestamp, DelayMode.NoDelay)]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task FastReplayToggleOnAndSelectBetweenNoDelayAndDelayByTimestamp_FastReplayControlsAreInteractable(
-            DelayMode from, DelayMode to)
+        public async Task
+            FastReplayToggleOnAndSelectBetweenNoDelayAndDelayByTimestamp_FastReplayControlsAreInteractable(
+                DelayMode from, DelayMode to)
         {
             using var sut = await ShowDialog(from, fastReplay: true);
 
             await SelectDelayMode(to);
-            var (toggle, percent, timeScale) = await FindFastReplayControls();
 
-            AssertFastReplayControlsInteractable(toggle, percent, timeScale, true);
+            await AssertFastReplayControlsInteractable(true);
         }
 
         [TestCase(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
         [TestCase(DelayMode.DelayByTimestamp, DelayMode.NoDelay)]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task FastReplayToggleOffAndSelectBetweenNoDelayAndDelayByTimestamp_PercentAndSpeedAreNotInteractable(
-            DelayMode from, DelayMode to)
+        public async Task
+            FastReplayToggleOffAndSelectBetweenNoDelayAndDelayByTimestamp_PercentAndSpeedAreNotInteractable(
+                DelayMode from, DelayMode to)
         {
             using var sut = await ShowDialog(from, fastReplay: false);
 
             await SelectDelayMode(to);
-            var (_, percent, timeScale) = await FindFastReplayControls();
 
-            AssertPercentAndSpeedInteractable(percent, timeScale, false);
+            await AssertPercentAndSpeedInteractable(false);
         }
 
         [TestCase(DelayMode.NoDelay)]
