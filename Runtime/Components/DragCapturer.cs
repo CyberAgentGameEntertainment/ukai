@@ -30,8 +30,6 @@ namespace Ukai.Components
                 captureController.CaptureActionAsync(_dragAction, false).Forget();
             }
 
-            Debug.Log("OnBeginDrag: " + eventData.position);
-
             base.OnBeginDrag(eventData);
         }
 
@@ -44,8 +42,6 @@ namespace Ukai.Components
                 _dragAction = _dragAction.CreateEndAction(eventData.position);
                 captureController.CaptureActionAsync(_dragAction).Forget();
             }
-
-            Debug.Log("OnEndDrag: " + eventData.position);
 
             base.OnEndDrag(eventData);
         }
