@@ -87,6 +87,7 @@ namespace Ukai.UI
 
             UpdateFastReplayInteractable();
             _delayModeDropdown.onValueChanged.AddListener(_ => UpdateFastReplayInteractable());
+            _fastReplayToggle.onValueChanged.AddListener(_ => UpdateFastReplayInteractable());
 
             _closeButton = view.CloseButton;
             _startButton = view.StartButton;
@@ -266,10 +267,11 @@ namespace Ukai.UI
 
         private void UpdateFastReplayInteractable()
         {
-            var interactable = IsFastReplayAvailable();
-            _fastReplayToggle.interactable = interactable;
-            _fastReplayPercentInputField.interactable = interactable;
-            _fastReplayTimeScaleInputField.interactable = interactable;
+            var available = IsFastReplayAvailable();
+            _fastReplayToggle.interactable = available;
+            var inputsInteractable = available && _fastReplayToggle.isOn;
+            _fastReplayPercentInputField.interactable = inputsInteractable;
+            _fastReplayTimeScaleInputField.interactable = inputsInteractable;
         }
 
         // Time.timeScale, which fast-replay relies on, does not shorten frame-count delays.
