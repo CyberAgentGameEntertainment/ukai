@@ -116,14 +116,14 @@ namespace Ukai.ReplayableActions
 #pragma warning restore CS8618
 
         /// <summary>
-        /// Creates an instance filled with the current capture condition.
+        /// Creates the capture conditions from the current environment.
         /// </summary>
         // A factory method rather than a constructor: the parameterless constructor is taken by the
         // [YamlConstructor] one, which must leave every property at its default.
-        internal static InitializeAction CreateForCapture()
+        internal static InitializeAction FromCurrentEnvironment()
         {
             var action = new InitializeAction();
-            action.SetCaptureCondition();
+            action.SetupFromCurrentEnvironment();
             return action;
         }
 
@@ -132,15 +132,15 @@ namespace Ukai.ReplayableActions
         /// </summary>
         /// <param name="timeoutSeconds">Not used</param>
         [Obsolete("The timeoutSeconds is not used. The replay uses Config.TimeoutSeconds.")]
-#pragma warning disable CS8618 // Set in SetCaptureCondition
+#pragma warning disable CS8618 // Set in SetupFromCurrentEnvironment
         public InitializeAction(double timeoutSeconds)
         {
-            SetCaptureCondition();
+            SetupFromCurrentEnvironment();
             TimeoutSeconds = timeoutSeconds;
         }
 #pragma warning restore CS8618
 
-        private void SetCaptureCondition()
+        private void SetupFromCurrentEnvironment()
         {
             SchemaVersion = CurrentSchemaVersion;
             // DateTime.Now (banned as RS0030) is intentional here: CaptureDateTime round-trips through
