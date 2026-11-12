@@ -261,6 +261,9 @@ namespace Ukai.UI
             _yamlFileDropdown.value = matchIndex >= 0 ? matchIndex : 0;
         }
 
+        private void UpdateFastReplayInteractable()
+        {
+        }
 
         private void ApplySettingsToConfig()
         {
