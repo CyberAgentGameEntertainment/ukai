@@ -2,6 +2,9 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/Design/Replay_ja.md
+// Test-basis: docs/design/UserGuide/UsersGuideTemplate_ja.md
+
 #nullable enable
 
 using System;
@@ -829,6 +832,269 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
 
             Assert.That(PlayerPrefs.HasKey(PlayerPrefsKeySource), Is.False, "Source selection must not be persisted");
+        }
+
+        // --- Fast-replay ---
+
+        private static async UniTask<Dropdown> FindDelayModeDropdown()
+        {
+            var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Dropdown), "DelayMode"));
+            return result.GameObject.GetComponent<Dropdown>();
+        }
+
+        private static async UniTask<(Toggle, InputField, InputField)> FindFastReplayControls()
+        {
+            var toggle = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle), "FastReplayEnabled"));
+            var percent = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(InputField), "FastReplayPercent"));
+            var timeScale = await s_finder.FindByMatcherAsync(
+                new ComponentMatcher(typeof(InputField), "FastReplayTimeScale"));
+            return (toggle.GameObject.GetComponent<Toggle>(), percent.GameObject.GetComponent<InputField>(),
+                timeScale.GameObject.GetComponent<InputField>());
+        }
+
+        private async UniTask<ReplayDialog> ShowDialog(DelayMode delayMode, bool fastReplay)
+        {
+            _config.DelayMode = delayMode;
+            _config.FastReplay = fastReplay;
+            var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+            return sut;
+        }
+
+        private static async UniTask SelectDelayMode(DelayMode delayMode)
+        {
+            var dropdown = await FindDelayModeDropdown();
+            dropdown.value = (int)delayMode;
+            await Awaitable.NextFrameAsync();
+        }
+
+        private static async UniTask AssertFastReplayControlsInteractable(bool expected)
+        {
+            var (toggle, _, _) = await FindFastReplayControls();
+            Assert.That(toggle.interactable, Is.EqualTo(expected), "toggle");
+            await AssertPercentAndSpeedInteractable(expected);
+        }
+
+        private static async UniTask AssertPercentAndSpeedInteractable(bool expected)
+        {
+            var (_, percent, timeScale) = await FindFastReplayControls();
+            Assert.That(percent.interactable, Is.EqualTo(expected), "percent");
+            Assert.That(timeScale.interactable, Is.EqualTo(expected), "speed");
+        }
+
+        [TestCase(DelayMode.NoDelay)]
+        [TestCase(DelayMode.DelayByTimestamp)]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task InitialDelayModeIsNoDelayOrDelayByTimestampAndFastReplayOn_FastReplayControlsAreInteractable(
+            DelayMode delayMode)
+        {
+            using var sut = await ShowDialog(delayMode, fastReplay: true);
+
+            await AssertFastReplayControlsInteractable(true);
+        }
+
+        [TestCase(DelayMode.NoDelay)]
+        [TestCase(DelayMode.DelayByTimestamp)]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task InitialDelayModeIsNoDelayOrDelayByTimestampAndFastReplayOff_PercentAndSpeedAreNotInteractable(
+            DelayMode delayMode)
+        {
+            using var sut = await ShowDialog(delayMode, fastReplay: false);
+
+            await AssertPercentAndSpeedInteractable(false);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task InitialDelayModeIsDelayByFrameCount_FastReplayControlsAreNotInteractable()
+        {
+            _config.DelayMode = DelayMode.DelayByFrameCount;
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            var (toggle, percent, timeScale) = await FindFastReplayControls();
+
+            Assert.That(toggle.interactable, Is.False, "toggle");
+            Assert.That(percent.interactable, Is.False, "percent");
+            Assert.That(timeScale.interactable, Is.False, "speed");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task
+            InitialDelayModeIsDelayByFrameCount_InputsOtherThanDelayModeDoNotAffectFastReplayControlsInteractable(
+                [Values] bool fastReplay)
+        {
+            using var sut = await ShowDialog(DelayMode.DelayByFrameCount, fastReplay);
+
+            await AssertFastReplayControlsInteractable(false);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task FastReplayToggleOnAndTurnToggleOff_PercentAndSpeedAreNotInteractable(
+            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
+            DelayMode delayMode)
+        {
+            using var sut = await ShowDialog(delayMode, fastReplay: true);
+
+            await Toggle("FastReplayEnabled", false);
+
+            await AssertPercentAndSpeedInteractable(false);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task FastReplayToggleOffAndTurnToggleOn_PercentAndSpeedAreInteractable(
+            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
+            DelayMode delayMode)
+        {
+            using var sut = await ShowDialog(delayMode, fastReplay: false);
+
+            await Toggle("FastReplayEnabled", true);
+
+            await AssertPercentAndSpeedInteractable(true);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SelectDelayByFrameCountFromNoDelayOrDelayByTimestamp_FastReplayControlsAreNotInteractable(
+            [Values(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
+            DelayMode from,
+            [Values] bool fastReplay)
+        {
+            using var sut = await ShowDialog(from, fastReplay);
+
+            await SelectDelayMode(DelayMode.DelayByFrameCount);
+
+            await AssertFastReplayControlsInteractable(false);
+        }
+
+        [TestCase(DelayMode.NoDelay)]
+        [TestCase(DelayMode.DelayByTimestamp)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task
+            FastReplayToggleOnAndSelectNoDelayOrDelayByTimestampFromDelayByFrameCount_FastReplayControlsAreInteractable(
+                DelayMode to)
+        {
+            using var sut = await ShowDialog(DelayMode.DelayByFrameCount, fastReplay: true);
+
+            await SelectDelayMode(to);
+
+            await AssertFastReplayControlsInteractable(true);
+        }
+
+        [TestCase(DelayMode.NoDelay)]
+        [TestCase(DelayMode.DelayByTimestamp)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task
+            FastReplayToggleOffAndSelectNoDelayOrDelayByTimestampFromDelayByFrameCount_PercentAndSpeedAreNotInteractable(
+                DelayMode to)
+        {
+            using var sut = await ShowDialog(DelayMode.DelayByFrameCount, fastReplay: false);
+
+            await SelectDelayMode(to);
+
+            await AssertPercentAndSpeedInteractable(false);
+        }
+
+        [TestCase(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
+        [TestCase(DelayMode.DelayByTimestamp, DelayMode.NoDelay)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task
+            FastReplayToggleOnAndSelectBetweenNoDelayAndDelayByTimestamp_FastReplayControlsAreInteractable(
+                DelayMode from, DelayMode to)
+        {
+            using var sut = await ShowDialog(from, fastReplay: true);
+
+            await SelectDelayMode(to);
+
+            await AssertFastReplayControlsInteractable(true);
+        }
+
+        [TestCase(DelayMode.NoDelay, DelayMode.DelayByTimestamp)]
+        [TestCase(DelayMode.DelayByTimestamp, DelayMode.NoDelay)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task
+            FastReplayToggleOffAndSelectBetweenNoDelayAndDelayByTimestamp_PercentAndSpeedAreNotInteractable(
+                DelayMode from, DelayMode to)
+        {
+            using var sut = await ShowDialog(from, fastReplay: false);
+
+            await SelectDelayMode(to);
+
+            await AssertPercentAndSpeedInteractable(false);
+        }
+
+        [TestCase(DelayMode.NoDelay)]
+        [TestCase(DelayMode.DelayByTimestamp)]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DelayModeNoDelayOrDelayByTimestampAndFastReplayOnAndClickStart_ConfigFastReplayIsTrue(
+            DelayMode delayMode)
+        {
+            _config.DelayMode = delayMode;
+            _config.FastReplay = true;
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+
+            Assert.That(_config.FastReplay, Is.True);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DelayModeDelayByFrameCountAndClickStart_ConfigFastReplayIsFalse()
+        {
+            _config.DelayMode = DelayMode.DelayByFrameCount;
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+
+            Assert.That(_config.FastReplay, Is.False);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task DelayModeDelayByFrameCountAndClickStart_InputsOtherThanDelayModeDoNotAffectConfigFastReplay(
+            [Values] bool fastReplayToggle)
+        {
+            _config.DelayMode = DelayMode.DelayByFrameCount;
+            _config.FastReplay = fastReplayToggle;
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            await Click("StartButton");
+
+            Assert.That(_config.FastReplay, Is.False);
+        }
+
+        [Test]
+        [Category("VisualVerification")]
+        [Description(
+            "After running this test, verify the screenshots from the following perspectives: rows render top to bottom in this order: Delay Mode, Fast-replay, Finder Timeout, the custom property, Troubleshooting; rows do not overlap and are not clipped")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ShownWithCustomProperty_RendersFastReplayRowAboveFinderTimeoutRow()
+        {
+            _config.CustomProperties.Add("Custom bool prop", (typeof(bool), false));
+            using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+
+            Canvas.ForceUpdateCanvases();
+            await ScreenshotHelper.TakeScreenshotAsync();
         }
     }
 }
