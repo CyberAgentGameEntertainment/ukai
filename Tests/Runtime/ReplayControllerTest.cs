@@ -1417,13 +1417,6 @@ screenshot: null
 
         private const string NextNoteActionLog = "Note: next";
 
-        private const string ThrowsApplicationExceptionYaml = @"---
-!StubActionThatThrowsException
-frameCount: 0
-unscaledTime: 0
-screenshot: null
-";
-
         private static string CreateThrowingActionYaml(bool autoSkippable, Type exceptionType)
         {
             return $@"---
@@ -1509,25 +1502,6 @@ actionPhase: end
             return spyLogger.Logs.Where(x => x.LogType == LogType.Warning).Select(x => x.Message);
         }
 
-        private static async UniTask WaitForLogAsync(SpyLogger spyLogger, string messagePrefix, int timeout = 5000)
-        {
-            using var cts = new CancellationTokenSource();
-            using (cts.CancelAfterSlim(timeout))
-            {
-                try
-                {
-                    while (!spyLogger.Logs.Any(x => x.Message.StartsWith(messagePrefix)))
-                    {
-                        await UniTask.Yield(cts.Token);
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    throw new AssertionException("Timeout waiting for log: " + messagePrefix);
-                }
-            }
-        }
-
         [TestCase(FinderTimeoutReason.NotFound)]
         [TestCase(FinderTimeoutReason.NotReachable)]
         [TestCase(FinderTimeoutReason.NotInteractable)]
@@ -1548,7 +1522,8 @@ actionPhase: end
 
             Assume.That(Warnings(spyLogger), Has.Some.Contains(s_finderTimeoutMessages[reason]));
             Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped), "state");
-            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
+            Assert.That(spyLogger.Logs,
+                Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
                 "next action");
         }
 
@@ -1570,7 +1545,8 @@ actionPhase: end
 
             Assume.That(Warnings(spyLogger), Has.Some.Contains(s_finderTimeoutMessages[reason]));
             Assert.That(actual, Is.Null, "exception");
-            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
+            Assert.That(spyLogger.Logs,
+                Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
                 "next action");
         }
 
@@ -1593,12 +1569,13 @@ actionPhase: end
         [Test]
         [Category("Acceptance")]
         [LoadScene(TestScene)]
-        public async Task StartReplayAsync_AutoSkippableActionTimesOut_WithActionSequenceWindow_ShowsSkippedOnActionIcon()
+        public async Task
+            StartReplayAsync_AutoSkippableActionTimesOut_WithActionSequenceWindow_ShowsSkippedOnActionIcon()
         {
             await ArrangeFinderTimeoutAsync(FinderTimeoutReason.NotFound);
             var spyLogger = new SpyLogger();
-            var config = CreateAutoSkipConfig(AutoSkippableClickButtonYaml + ThrowsApplicationExceptionYaml,
-                spyLogger, showActionSequenceWindow: true);
+            var yaml = AutoSkippableClickButtonYaml + CreateThrowingActionYaml(false, typeof(ApplicationException));
+            var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: true);
             var controller = ReplayController.Instance;
             var task = controller.StartReplayAsync(config);
 
@@ -1651,8 +1628,9 @@ actionPhase: end
         [TestCase(ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
         [Category("Acceptance")]
         [LoadScene(TestScene)]
-        public async Task StartReplayAsync_AutoSkippableParallelActionTimesOut_WithActionSequenceWindow_ReplaysNextAction(
-            ParallelErrorPath errorPath)
+        public async Task
+            StartReplayAsync_AutoSkippableParallelActionTimesOut_WithActionSequenceWindow_ReplaysNextAction(
+                ParallelErrorPath errorPath)
         {
             var spyLogger = new SpyLogger();
             var yaml = CreateParallelActionPairYaml(errorPath, true, typeof(TimeoutException)) + ClickButtonYaml;
@@ -1712,7 +1690,7 @@ actionPhase: end
         {
             var spyLogger = new SpyLogger();
             var yaml = CreateParallelActionPairYaml(errorPath, true, typeof(TimeoutException))
-                       + ThrowsApplicationExceptionYaml;
+                       + CreateThrowingActionYaml(false, typeof(ApplicationException));
             var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: true);
             var controller = ReplayController.Instance;
             var task = controller.StartReplayAsync(config);
@@ -1790,11 +1768,14 @@ actionPhase: end
             await ReplayStateUtil.WaitFor(ReplayState.Paused);
 
             controller.Step();
-            await WaitForLogAsync(spyLogger, "Auto-skipped");
-            await UniTask.DelayFrame(10); // gives a wrongly resumed replay the frames to reach the next action
+            await UniTask.WaitUntil(() => spyLogger.Logs.Any(x => x.Message.StartsWith("Auto-skipped")),
+                cancellationToken: cts.Token).Timeout(TimeSpan.FromSeconds(5));
+            // gives a wrongly resumed replay the frames to reach the next action
+            await UniTask.DelayFrame(10, cancellationToken: cts.Token);
 
             Assert.That(controller.State, Is.EqualTo(ReplayState.Paused), "state");
-            Assert.That(spyLogger.Logs, Has.None.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
+            Assert.That(spyLogger.Logs,
+                Has.None.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
                 "next action");
 
             // tear down
@@ -1823,7 +1804,8 @@ screenshot: null
             await ReplayStateUtil.WaitFor(ReplayState.Replaying); // fails on timeout while it keeps Retrying
             await task;
 
-            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog));
+            Assert.That(spyLogger.Logs,
+                Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog));
         }
     }
 }
