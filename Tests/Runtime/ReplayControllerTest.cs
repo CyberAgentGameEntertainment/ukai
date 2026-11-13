@@ -1807,5 +1807,75 @@ screenshot: null
             Assert.That(spyLogger.Logs,
                 Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog));
         }
+
+        // A finder timeout long enough for the action to still be running while the test acts on the State.
+        private const float LongFinderTimeoutSeconds = 10f;
+
+        private const string ClickNotExistObjectYaml = @"---
+!ClickAction
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+clickTarget: !ReplayableObject
+  name: NotExistObject
+  path: /NotExistObject
+clickPosition: [0, 0]
+";
+
+        private static void AutoSkipParallelAction(ReplayController controller)
+        {
+            controller.OnError(new TimeoutException(), new StubParallelActionThatCallsOnError { AutoSkippable = true });
+        }
+
+        [Test]
+        public async Task OnError_AutoSkippableParallelActionTimesOutWhileStepping_StateStaysStepping()
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(ClickNotExistObjectYaml, spyLogger, showActionSequenceWindow: true);
+            config.TimeoutSeconds = LongFinderTimeoutSeconds;
+            var controller = ReplayController.Instance;
+            using var cts = new CancellationTokenSource();
+            var task = controller.StartReplayAsync(config, cts.Token);
+            await UniTask.WaitUntil(() => spyLogger.Logs.Any(x => x.Message.Contains("!ClickAction")),
+                cancellationToken: cts.Token).Timeout(TimeSpan.FromSeconds(5));
+            await UniTask.NextFrame(cts.Token); // the action is finding its target past the Delayer
+            controller.Pause();
+            controller.Step(); // Stepping while the action is still running, as when Step is pressed mid-action
+            Assume.That(controller.State, Is.EqualTo(ReplayState.Stepping));
+
+            AutoSkipParallelAction(controller);
+
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Stepping));
+
+            // tear down
+            cts.Cancel();
+            await AsyncAssert.CatchAsync<OperationCanceledException>(() => task);
+        }
+
+        [Test]
+        public async Task OnError_AutoSkippableParallelActionTimesOutWhileRetrying_StateStaysRetrying()
+        {
+            var yaml = @"---
+!StubActionThatTimesOutOnRetry
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+";
+            var config = CreateAutoSkipConfig(yaml, new SpyLogger(), showActionSequenceWindow: true);
+            config.TimeoutSeconds = LongFinderTimeoutSeconds;
+            var controller = ReplayController.Instance;
+            using var cts = new CancellationTokenSource();
+            var task = controller.StartReplayAsync(config, cts.Token);
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError); // the first replay throws ApplicationException
+            controller.Retry(); // the retry keeps finding until the long finder timeout
+
+            AutoSkipParallelAction(controller);
+
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Retrying));
+
+            // tear down
+            cts.Cancel();
+            await AsyncAssert.CatchAsync<OperationCanceledException>(() => task);
+        }
     }
 }
