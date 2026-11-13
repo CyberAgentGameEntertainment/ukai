@@ -29,12 +29,12 @@ jobs:
       actions: read
 
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
+      - uses: actions/checkout@v6.0.1
         with:
           submodules: false
           lfs: false
 
-      - uses: reviewdog/action-actionlint@e58ee9d111489c31395fbe4857b0be6e7635dbda # v1
+      - uses: reviewdog/action-actionlint@v1.70.0
         with:
           reporter: github-pr-review
           fail_level: error
