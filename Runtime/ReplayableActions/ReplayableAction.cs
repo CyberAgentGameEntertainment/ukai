@@ -60,7 +60,7 @@ namespace Ukai.ReplayableActions
         /// If <c>true</c>, the replay skips this action and continues when its operation target is not found or cannot be operated.
         /// Set by the game title at capture time, e.g., for a button that may disappear before it is clicked.
         /// </summary>
-        public bool AutoSkippable { get => false; set { } }
+        public bool AutoSkippable { get; set; }
 
         /// <summary>
         /// The DelayType for each subtype.

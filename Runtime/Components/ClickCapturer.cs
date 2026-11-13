@@ -48,6 +48,7 @@ namespace Ukai.Components
             var clickAction = TryGetComponent<Button>(out var button)
                 ? new ClickAction(button, eventData.position)
                 : new ClickAction(gameObject, eventData.position);
+            clickAction.AutoSkippable = autoSkippable;
             captureController.CaptureActionAsync(clickAction).Forget();
 
             base.OnPointerClick(eventData);

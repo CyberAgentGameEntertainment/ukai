@@ -30,7 +30,10 @@ namespace Ukai.Components
             var captureController = CaptureController.Instance;
             if (captureController.IsCapturing)
             {
-                _dragAction = new DragAction(eventData.pointerDrag, eventData.position);
+                _dragAction = new DragAction(eventData.pointerDrag, eventData.position)
+                {
+                    AutoSkippable = autoSkippable,
+                };
                 captureController.CaptureActionAsync(_dragAction, false).Forget();
             }
 
