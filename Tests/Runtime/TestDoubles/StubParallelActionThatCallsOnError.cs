@@ -16,6 +16,19 @@ namespace Ukai.TestDoubles
     [YamlObject]
     public partial class StubParallelActionThatCallsOnError : ParallelReplayableAction
     {
+        /// <summary>
+        /// <c>"TimeoutException"</c> throws <see cref="TimeoutException"/>; any other value throws <see cref="ApplicationException"/>.
+        /// </summary>
+        public string? ExceptionType { get; set; }
+
+        private Exception CreateException()
+        {
+            const string Message = "Throw exception in ReplayActionAsync";
+            return ExceptionType == nameof(TimeoutException)
+                ? new TimeoutException(Message)
+                : new ApplicationException(Message);
+        }
+
         [YamlIgnore]
         public override DelayType DelayType => default;
 
@@ -26,7 +39,7 @@ namespace Ukai.TestDoubles
             CancellationToken cancellationToken = default)
         {
             await UniTask.NextFrame();
-            controller.OnError(new ApplicationException("Throw exception in ReplayActionAsync"), this);
+            controller.OnError(CreateException(), this);
         }
     }
 }

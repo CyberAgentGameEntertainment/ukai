@@ -253,6 +253,11 @@ namespace Ukai
             return true;
         }
 
+        private bool TryAutoSkip(Exception e, ReplayableAction action)
+        {
+            return false;
+        }
+
         private async UniTask ReplayParallelActionAsync(ParallelReplayableAction parallelAction,
             Dictionary<uint, UniTask> parallelActionTasks, CancellationTokenSource linkedTokenSource)
         {

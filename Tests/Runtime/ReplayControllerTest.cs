@@ -1335,5 +1335,495 @@ actionPhase: end
             // tear down
             await task;
         }
+
+        public enum FinderTimeoutReason
+        {
+            NotFound,
+            NotReachable,
+            NotInteractable,
+        }
+
+        public enum ParallelErrorPath
+        {
+            CallsOnError,
+            ThrowsExceptionAwaitedByEnd,
+        }
+
+        private static readonly Dictionary<FinderTimeoutReason, Action<GameObject>> s_arrangeFinderTimeout = new()
+        {
+            { FinderTimeoutReason.NotFound, button => button.SetActive(false) },
+            {
+                FinderTimeoutReason.NotReachable,
+                button => button.transform.position = new Vector3(-10000f, -10000f, 0f) // off-screen
+            },
+            {
+                FinderTimeoutReason.NotInteractable,
+                button => button.GetComponent<UnityEngine.UI.Button>().interactable = false
+            },
+        };
+
+        private static readonly Dictionary<FinderTimeoutReason, string> s_finderTimeoutMessages = new()
+        {
+            { FinderTimeoutReason.NotFound, "is not found" },
+            { FinderTimeoutReason.NotReachable, "but not reachable" },
+            { FinderTimeoutReason.NotInteractable, "but not interactable" },
+        };
+
+        private static readonly Dictionary<ParallelErrorPath, string> s_parallelStubTags = new()
+        {
+            { ParallelErrorPath.CallsOnError, nameof(StubParallelActionThatCallsOnError) },
+            { ParallelErrorPath.ThrowsExceptionAwaitedByEnd, nameof(StubParallelActionThatThrowsException) },
+        };
+
+        // The entry whose ReplayActionAsync (Start) or await (End) reports the error.
+        private static readonly Dictionary<ParallelErrorPath, ParallelActionPhase> s_erroredPhases = new()
+        {
+            { ParallelErrorPath.CallsOnError, ParallelActionPhase.Start },
+            { ParallelErrorPath.ThrowsExceptionAwaitedByEnd, ParallelActionPhase.End },
+        };
+
+        private const string AutoSkippableClickButtonYaml = @"---
+!ClickAction
+autoSkippable: true
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: [0, 0]
+";
+
+        // frameCount 1 makes the Delayer wait one frame with the cancellation token under DelayByFrameCount,
+        // so a cancelled replay stops before this action.
+        private const string ClickButtonYaml = @"---
+!ClickAction
+frameCount: 1
+unscaledTime: 0
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: [0, 0]
+";
+
+        private const string NextNoteActionYaml = @"---
+!NoteAction
+notes: next
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+";
+
+        private const string NextNoteActionLog = "Note: next";
+
+        private const string ThrowsApplicationExceptionYaml = @"---
+!StubActionThatThrowsException
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+";
+
+        private static string CreateThrowingActionYaml(bool autoSkippable, Type exceptionType)
+        {
+            return $@"---
+!StubActionThatThrowsException
+autoSkippable: {autoSkippable.ToString().ToLowerInvariant()}
+exceptionType: {exceptionType.Name}
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+";
+        }
+
+        private static string CreateParallelActionPairYaml(ParallelErrorPath errorPath, bool autoSkippable,
+            Type exceptionType)
+        {
+            var tag = s_parallelStubTags[errorPath];
+            var autoSkippableValue = autoSkippable.ToString().ToLowerInvariant();
+            return $@"---
+!{tag}
+autoSkippable: {autoSkippableValue}
+exceptionType: {exceptionType.Name}
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+actionId: 0
+actionPhase: start
+---
+!{tag}
+autoSkippable: {autoSkippableValue}
+exceptionType: {exceptionType.Name}
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+actionId: 0
+actionPhase: end
+";
+        }
+
+        private static Config CreateAutoSkipConfig(string yaml, SpyLogger spyLogger, bool showActionSequenceWindow)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, yaml);
+            var config = new Config
+            {
+                FilePath = path,
+                ShowActionSequenceWindow = showActionSequenceWindow,
+                DelayMode = DelayMode.DelayByFrameCount,
+                TimeoutSeconds = 0.1f, // shortens the finder timeout; the outcome does not depend on it
+                Logger = spyLogger,
+                Verbose = true,
+            };
+            config.ReplayableTypes.Add(typeof(StubActionThatThrowsException));
+            config.ReplayableTypes.Add(typeof(StubActionThatTimesOutOnRetry));
+            config.ReplayableTypes.Add(typeof(StubParallelActionThatCallsOnError));
+            config.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
+            return config;
+        }
+
+        private static async Task ArrangeFinderTimeoutAsync(FinderTimeoutReason reason)
+        {
+            var result = await s_finder.FindByNameAsync("Button", reachable: false);
+            s_arrangeFinderTimeout[reason](result.GameObject);
+            await Awaitable.NextFrameAsync();
+        }
+
+        private static async Task<SpyButton> GetSpyButtonAsync()
+        {
+            var result = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(SpyButton)),
+                reachable: false, interactable: false);
+            return result.GameObject.GetComponent<SpyButton>();
+        }
+
+        private static async Task<UI.ActionIcon[]> GetActionIconsAsync()
+        {
+            const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
+            var result = await s_finder.FindByNameAsync(ActionSequenceWindowName, reachable: false);
+            return result.GameObject.GetComponentsInChildren<UI.ActionIcon>()
+                .Where(x => x.gameObject.name != ActionSequenceWindowName).ToArray();
+        }
+
+        private static IEnumerable<string> Warnings(SpyLogger spyLogger)
+        {
+            return spyLogger.Logs.Where(x => x.LogType == LogType.Warning).Select(x => x.Message);
+        }
+
+        private static async UniTask WaitForLogAsync(SpyLogger spyLogger, string messagePrefix, int timeout = 5000)
+        {
+            using var cts = new CancellationTokenSource();
+            using (cts.CancelAfterSlim(timeout))
+            {
+                try
+                {
+                    while (!spyLogger.Logs.Any(x => x.Message.StartsWith(messagePrefix)))
+                    {
+                        await UniTask.Yield(cts.Token);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    throw new AssertionException("Timeout waiting for log: " + messagePrefix);
+                }
+            }
+        }
+
+        [TestCase(FinderTimeoutReason.NotFound)]
+        [TestCase(FinderTimeoutReason.NotReachable)]
+        [TestCase(FinderTimeoutReason.NotInteractable)]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_AutoSkippableActionTimesOut_WithActionSequenceWindow_ReplaysNextAction(
+            FinderTimeoutReason reason)
+        {
+            await ArrangeFinderTimeoutAsync(reason);
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(AutoSkippableClickButtonYaml + NextNoteActionYaml, spyLogger,
+                showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+
+            var task = controller.StartReplayAsync(config);
+            await ReplayStateUtil.WaitFor(ReplayState.Stopped);
+            await task;
+
+            Assume.That(Warnings(spyLogger), Has.Some.Contains(s_finderTimeoutMessages[reason]));
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped), "state");
+            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
+                "next action");
+        }
+
+        [TestCase(FinderTimeoutReason.NotFound)]
+        [TestCase(FinderTimeoutReason.NotReachable)]
+        [TestCase(FinderTimeoutReason.NotInteractable)]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_AutoSkippableActionTimesOut_WithoutActionSequenceWindow_ReplaysNextAction(
+            FinderTimeoutReason reason)
+        {
+            await ArrangeFinderTimeoutAsync(reason);
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(AutoSkippableClickButtonYaml + NextNoteActionYaml, spyLogger,
+                showActionSequenceWindow: false);
+            var controller = ReplayController.Instance;
+
+            var actual = await AsyncAssert.CatchAsync<Exception>(() => controller.StartReplayAsync(config));
+
+            Assume.That(Warnings(spyLogger), Has.Some.Contains(s_finderTimeoutMessages[reason]));
+            Assert.That(actual, Is.Null, "exception");
+            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
+                "next action");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_AutoSkippableActionTimesOut_LogsWarning()
+        {
+            await ArrangeFinderTimeoutAsync(FinderTimeoutReason.NotFound);
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(AutoSkippableClickButtonYaml, spyLogger,
+                showActionSequenceWindow: false);
+            var controller = ReplayController.Instance;
+
+            await AsyncAssert.CatchAsync<Exception>(() => controller.StartReplayAsync(config));
+
+            Assert.That(Warnings(spyLogger).ToArray(), Has.Length.EqualTo(1).And.All.StartsWith("Auto-skipped"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_AutoSkippableActionTimesOut_WithActionSequenceWindow_ShowsSkippedOnActionIcon()
+        {
+            await ArrangeFinderTimeoutAsync(FinderTimeoutReason.NotFound);
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(AutoSkippableClickButtonYaml + ThrowsApplicationExceptionYaml,
+                spyLogger, showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError); // the action after the auto-skipped one
+            var actionIcons = await GetActionIconsAsync();
+
+            Assert.That(actionIcons.Single(x => x.Action is ClickAction).OnSkipped, Is.True, "auto-skipped action");
+            Assert.That(actionIcons.Where(x => x.Action is not ClickAction),
+                Has.None.Matches<UI.ActionIcon>(x => x.OnSkipped), "other actions");
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        [TestCase(true, typeof(ApplicationException))]
+        [TestCase(false, typeof(TimeoutException))]
+        public async Task StartReplayAsync_AutoSkipConditionNotMet_WithActionSequenceWindow_StateToPausedOnError(
+            bool autoSkippable, Type exceptionType)
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(CreateThrowingActionYaml(autoSkippable, exceptionType), spyLogger,
+                showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        [TestCase(true, typeof(ApplicationException))]
+        [TestCase(false, typeof(TimeoutException))]
+        public async Task StartReplayAsync_AutoSkipConditionNotMet_WithoutActionSequenceWindow_RethrowsActionException(
+            bool autoSkippable, Type exceptionType)
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(CreateThrowingActionYaml(autoSkippable, exceptionType), spyLogger,
+                showActionSequenceWindow: false);
+            var controller = ReplayController.Instance;
+
+            var actual = await AsyncAssert.CatchAsync<Exception>(() => controller.StartReplayAsync(config));
+
+            Assert.That(actual, Is.TypeOf(exceptionType));
+        }
+
+        [TestCase(ParallelErrorPath.CallsOnError)]
+        [TestCase(ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_AutoSkippableParallelActionTimesOut_WithActionSequenceWindow_ReplaysNextAction(
+            ParallelErrorPath errorPath)
+        {
+            var spyLogger = new SpyLogger();
+            var yaml = CreateParallelActionPairYaml(errorPath, true, typeof(TimeoutException)) + ClickButtonYaml;
+            var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+
+            var task = controller.StartReplayAsync(config);
+            await ReplayStateUtil.WaitFor(ReplayState.Stopped);
+            await task;
+
+            var spyButton = await GetSpyButtonAsync();
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped), "state");
+            Assert.That(spyButton.WasClicked, Is.True, "next action");
+        }
+
+        [TestCase(ParallelErrorPath.CallsOnError)]
+        [TestCase(ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task
+            StartReplayAsync_AutoSkippableParallelActionTimesOut_WithoutActionSequenceWindow_ReplaysNextAction(
+                ParallelErrorPath errorPath)
+        {
+            var spyLogger = new SpyLogger();
+            var yaml = CreateParallelActionPairYaml(errorPath, true, typeof(TimeoutException)) + ClickButtonYaml;
+            var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: false);
+            var controller = ReplayController.Instance;
+
+            var actual = await AsyncAssert.CatchAsync<Exception>(() => controller.StartReplayAsync(config));
+
+            var spyButton = await GetSpyButtonAsync();
+            Assert.That(actual, Is.Null, "exception");
+            Assert.That(spyButton.WasClicked, Is.True, "next action");
+        }
+
+        [TestCase(ParallelErrorPath.CallsOnError)]
+        [TestCase(ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
+        [Category("Acceptance")]
+        public async Task StartReplayAsync_AutoSkippableParallelActionTimesOut_LogsWarning(ParallelErrorPath errorPath)
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(CreateParallelActionPairYaml(errorPath, true, typeof(TimeoutException)),
+                spyLogger, showActionSequenceWindow: false);
+            var controller = ReplayController.Instance;
+
+            await AsyncAssert.CatchAsync<Exception>(() => controller.StartReplayAsync(config));
+
+            Assert.That(Warnings(spyLogger).ToArray(), Has.Length.EqualTo(1).And.All.StartsWith("Auto-skipped"));
+        }
+
+        [TestCase(ParallelErrorPath.CallsOnError)]
+        [TestCase(ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
+        [Category("Acceptance")]
+        public async Task
+            StartReplayAsync_AutoSkippableParallelActionTimesOut_WithActionSequenceWindow_ShowsSkippedOnActionIcon(
+                ParallelErrorPath errorPath)
+        {
+            var spyLogger = new SpyLogger();
+            var yaml = CreateParallelActionPairYaml(errorPath, true, typeof(TimeoutException))
+                       + ThrowsApplicationExceptionYaml;
+            var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError); // the action after the auto-skipped one
+            var actionIcons = await GetActionIconsAsync();
+            var erroredIcon = actionIcons.Single(x =>
+                x.Action is ParallelReplayableAction action && action.ActionPhase == s_erroredPhases[errorPath]);
+
+            Assert.That(erroredIcon.OnSkipped, Is.True, "auto-skipped action");
+            Assert.That(actionIcons.Where(x => x != erroredIcon),
+                Has.None.Matches<UI.ActionIcon>(x => x.OnSkipped), "other actions");
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        [TestCase(true, typeof(ApplicationException), ParallelErrorPath.CallsOnError)]
+        [TestCase(true, typeof(ApplicationException), ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
+        [TestCase(false, typeof(TimeoutException), ParallelErrorPath.CallsOnError)]
+        [TestCase(false, typeof(TimeoutException), ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
+        public async Task StartReplayAsync_ParallelAutoSkipConditionNotMet_WithActionSequenceWindow_StateToPaused(
+            bool autoSkippable, Type exceptionType, ParallelErrorPath errorPath)
+        {
+            var spyLogger = new SpyLogger();
+            // the following action keeps the replay from completing while it is Paused
+            var yaml = CreateParallelActionPairYaml(errorPath, autoSkippable, exceptionType) + NextNoteActionYaml;
+            var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        [TestCase(true, typeof(ApplicationException), ParallelErrorPath.CallsOnError)]
+        [TestCase(true, typeof(ApplicationException), ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
+        [TestCase(false, typeof(TimeoutException), ParallelErrorPath.CallsOnError)]
+        [TestCase(false, typeof(TimeoutException), ParallelErrorPath.ThrowsExceptionAwaitedByEnd)]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_ParallelAutoSkipConditionNotMet_WithoutActionSequenceWindow_CancelsReplay(
+            bool autoSkippable, Type exceptionType, ParallelErrorPath errorPath)
+        {
+            var spyLogger = new SpyLogger();
+            var yaml = CreateParallelActionPairYaml(errorPath, autoSkippable, exceptionType) + ClickButtonYaml;
+            var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: false);
+            var controller = ReplayController.Instance;
+
+            var actual = await AsyncAssert.CatchAsync<OperationCanceledException>(() =>
+                controller.StartReplayAsync(config));
+
+            var spyButton = await GetSpyButtonAsync();
+            Assert.That(actual, Is.Not.Null, "cancelled");
+            Assert.That(spyButton.WasClicked, Is.False, "next action");
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped), "state");
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task Step_AutoSkippableActionTimesOut_StateToPaused()
+        {
+            await ArrangeFinderTimeoutAsync(FinderTimeoutReason.NotFound);
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(AutoSkippableClickButtonYaml + NextNoteActionYaml, spyLogger,
+                showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            using var cts = new CancellationTokenSource();
+            var task = controller.StartReplayAsync(config, cts.Token);
+            controller.Pause();
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            controller.Step();
+            await WaitForLogAsync(spyLogger, "Auto-skipped");
+            await UniTask.DelayFrame(10); // gives a wrongly resumed replay the frames to reach the next action
+
+            Assert.That(controller.State, Is.EqualTo(ReplayState.Paused), "state");
+            Assert.That(spyLogger.Logs, Has.None.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog),
+                "next action");
+
+            // tear down
+            cts.Cancel();
+            await task;
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task Retry_AutoSkippableActionTimesOutWhileRetrying_StateToReplaying()
+        {
+            var spyLogger = new SpyLogger();
+            var yaml = @"---
+!StubActionThatTimesOutOnRetry
+autoSkippable: true
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+" + NextNoteActionYaml;
+            var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError); // the first replay throws ApplicationException
+
+            controller.Retry();
+            await ReplayStateUtil.WaitFor(ReplayState.Replaying); // fails on timeout while it keeps Retrying
+            await task;
+
+            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == NextNoteActionLog));
+        }
     }
 }
