@@ -19,6 +19,10 @@ namespace Ukai.Components
     [AddComponentMenu("Ukai/Click Capturer")]
     public class ClickCapturer : EventTrigger
     {
+        [SerializeField]
+        [Tooltip("If true, the replay skips the captured action when its operation target is not found or cannot be operated.")]
+        private bool autoSkippable;
+
         private MovementCapturer? _movementCapturer;
 
         private void Start()

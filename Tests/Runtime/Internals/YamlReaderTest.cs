@@ -484,5 +484,62 @@ screenshot:
 
             Assert.That(action, Is.InstanceOf<FakeClickAction>());
         }
+
+        [Test]
+        [Category("Acceptance")]
+        public void ReadForward_AutoSkippableKeyIsAbsent_AutoSkippableIsFalse()
+        {
+            var noteDoc = @"!NoteAction
+notes:
+frameCount: 0
+unscaledTime: 0
+screenshot:
+";
+            var bytes = BuildMultiDocumentBytes(new[] { noteDoc });
+            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
+
+            sut.ReadForward();
+
+            var actual = sut.ReadForwardQueue.Dequeue();
+            Assert.That(actual.AutoSkippable, Is.False);
+        }
+
+        [Test]
+        public void ReadForward_AutoSkippableIsTrue_AutoSkippableIsTrue()
+        {
+            var noteDoc = @"!NoteAction
+notes:
+frameCount: 0
+unscaledTime: 0
+screenshot:
+autoSkippable: true
+";
+            var bytes = BuildMultiDocumentBytes(new[] { noteDoc });
+            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
+
+            sut.ReadForward();
+
+            var actual = sut.ReadForwardQueue.Dequeue();
+            Assert.That(actual.AutoSkippable, Is.True);
+        }
+
+        [Test]
+        public void ReadForward_AutoSkippableIsFalse_AutoSkippableIsFalse()
+        {
+            var noteDoc = @"!NoteAction
+notes:
+frameCount: 0
+unscaledTime: 0
+screenshot:
+autoSkippable: false
+";
+            var bytes = BuildMultiDocumentBytes(new[] { noteDoc });
+            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
+
+            sut.ReadForward();
+
+            var actual = sut.ReadForwardQueue.Dequeue();
+            Assert.That(actual.AutoSkippable, Is.False);
+        }
     }
 }

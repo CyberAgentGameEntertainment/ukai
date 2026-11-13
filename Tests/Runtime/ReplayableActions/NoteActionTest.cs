@@ -38,6 +38,7 @@ namespace Ukai.ReplayableActions
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 notes: foo bar
 "));
         }

@@ -138,6 +138,7 @@ namespace Ukai
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0001\.png
+autoSkippable: false
 schemaVersion: 6
 captureDateTime: .+
 deviceUniqueIdentifier: .+
@@ -154,12 +155,14 @@ activeSceneName: .+
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 activeSceneName: .+
 ---
 \!ClickAction
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 clickTarget: \!ReplayableObject
   name: ClickTargetGameObject
   path: /ClickTargetGameObject
@@ -171,6 +174,38 @@ paginator: null
 // Note: Vector2はUnityResolverで処理される（flow sequence [x, y] として出力される）
 // Note: 終端に改行が入る
 // Note: VYaml ではシングルクォートで囲まれない、配列は flow sequence として [x, y] で出力される
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_AutoSkippableIsTrue_WritesAutoSkippableTrue()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(new Config { OutputPath = path });
+
+            var action = new NoteAction(string.Empty) { AutoSkippable = true };
+            await controller.CaptureActionAsync(action, false);
+            await controller.StopCaptureAsync();
+
+            var actual = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
+            Assert.That(actual[0], Does.Match(@"(^|\n)autoSkippable: true\n"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_AutoSkippableIsFalse_WritesAutoSkippableFalse()
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var controller = CaptureController.Instance;
+            await controller.StartCaptureAsync(new Config { OutputPath = path });
+
+            var action = new NoteAction(string.Empty) { AutoSkippable = false };
+            await controller.CaptureActionAsync(action, false);
+            await controller.StopCaptureAsync();
+
+            var actual = await YamlUtils.ReadActionFromYamlAsync(path, nameof(NoteAction));
+            Assert.That(actual[0], Does.Match(@"(^|\n)autoSkippable: false\n"));
         }
 
         [Test]
@@ -194,6 +229,7 @@ paginator: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 clickTarget: \!ReplayableObject
   name: ClickTargetGameObject
   path: /ClickTargetGameObject
@@ -232,6 +268,7 @@ paginator: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -246,6 +283,7 @@ notes: foo bar
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+
@@ -300,6 +338,7 @@ notes: foo bar baz
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -314,6 +353,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 1
 actionPhase: start
 duration: 0
@@ -328,6 +368,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 1
 actionPhase: end
 duration: \d+\.\d+
@@ -342,6 +383,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+

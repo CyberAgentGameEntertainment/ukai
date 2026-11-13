@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions;
@@ -61,6 +62,7 @@ namespace Ukai.Components
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -75,6 +77,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+
@@ -118,6 +121,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -132,6 +136,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+
@@ -142,6 +147,114 @@ beginPosition: \[50, 50\]
 endPosition: \[0, 0\]
 notes: Drag canceled due to destroy GameObject
 "));
+        }
+    
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task OnBeginDrag_AutoSkippableIsTrue_StartActionIsAutoSkippable()
+        {
+            var actions = await DragAsync(autoSkippable: true);
+
+            Assert.That(actions[0], Does.Match(@"(^|\n)autoSkippable: true\n"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task OnBeginDrag_AutoSkippableIsFalse_StartActionIsNotAutoSkippable()
+        {
+            var actions = await DragAsync(autoSkippable: false);
+
+            Assert.That(actions[0], Does.Match(@"(^|\n)autoSkippable: false\n"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task OnEndDrag_AutoSkippableIsTrue_EndActionIsAutoSkippable()
+        {
+            var actions = await DragAsync(autoSkippable: true);
+
+            Assert.That(actions[1], Does.Match(@"(^|\n)autoSkippable: true\n"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task OnEndDrag_AutoSkippableIsFalse_EndActionIsNotAutoSkippable()
+        {
+            var actions = await DragAsync(autoSkippable: false);
+
+            Assert.That(actions[1], Does.Match(@"(^|\n)autoSkippable: false\n"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task AutoSkippableIsTrueAndDragIsCanceled_CancelActionIsAutoSkippable()
+        {
+            var actions = await CancelDragAsync(autoSkippable: true);
+
+            Assert.That(actions[1], Does.Match(@"(^|\n)autoSkippable: true\n"));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [LoadScene(TestScene)]
+        public async Task AutoSkippableIsFalseAndDragIsCanceled_CancelActionIsNotAutoSkippable()
+        {
+            var actions = await CancelDragAsync(autoSkippable: false);
+
+            Assert.That(actions[1], Does.Match(@"(^|\n)autoSkippable: false\n"));
+        }
+
+        private static async Task<List<string>> DragAsync(bool autoSkippable)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(new Config { OutputPath = path });
+
+            var result = await new GameObjectFinder().FindByNameAsync("Image");
+            SetAutoSkippable(result.GameObject, autoSkippable);
+            await new UguiDragAndDropOperator().OperateAsync(result.GameObject, new Vector2(270f, 190f),
+                raycastResult: result.RaycastResult);
+
+            await captureController.StopCaptureAsync();
+
+            return await YamlUtils.ReadActionFromYamlAsync(path, nameof(DragAction));
+        }
+
+        // DragCapturer captures a canceled drag when its GameObject is destroyed mid-drag (see Drag_Cancel_WriteEndEntry).
+        private static async Task<List<string>> CancelDragAsync(bool autoSkippable)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            var captureController = CaptureController.Instance;
+            await captureController.StartCaptureAsync(new Config { OutputPath = path });
+
+            var result = await new GameObjectFinder().FindByNameAsync("Image");
+            SetAutoSkippable(result.GameObject, autoSkippable);
+            _ = new UguiDragAndDropOperator().OperateAsync(result.GameObject, new Vector2(270f, 190f),
+                raycastResult: result.RaycastResult);
+            // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
+            // rather than by an observable state, so there is no condition to wait for.
+#pragma warning disable UTF4004
+            await Task.Delay(100);
+#pragma warning restore UTF4004
+            Object.Destroy(result.GameObject);
+            await Awaitable.NextFrameAsync();
+
+            await captureController.StopCaptureAsync();
+
+            return await YamlUtils.ReadActionFromYamlAsync(path, nameof(DragAction));
+        }
+
+        private static void SetAutoSkippable(GameObject gameObject, bool autoSkippable)
+        {
+            // The serialized field is private by the specification, so set it the way the Inspector does.
+            JsonUtility.FromJsonOverwrite($"{{\"autoSkippable\":{autoSkippable.ToString().ToLowerInvariant()}}}",
+                gameObject.GetComponent<DragCapturer>());
         }
     }
 }

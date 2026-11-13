@@ -44,6 +44,7 @@ namespace Ukai.ReplayableActions
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 sceneName: ButtonTest
 scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 "));

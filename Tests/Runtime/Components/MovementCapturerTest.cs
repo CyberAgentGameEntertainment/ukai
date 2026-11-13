@@ -56,6 +56,7 @@ namespace Ukai.Components
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -68,6 +69,7 @@ position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: \d+\.?\d*
@@ -131,6 +133,7 @@ position: \[-?\d+\.?\d*, -?\d+\.?\d*, -?\d+\.?\d*\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -143,6 +146,7 @@ position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: 2\.?\d*
@@ -156,6 +160,7 @@ position: \[2, 1, 3\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0003\.png
+autoSkippable: false
 actionId: 1
 actionPhase: end
 duration: 2\.?\d*
@@ -196,6 +201,7 @@ position: \[5, 1, 7\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -208,6 +214,7 @@ position: \[0, 0, 0\]
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: \d+\.?\d*
