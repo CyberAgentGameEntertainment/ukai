@@ -95,6 +95,20 @@ namespace Ukai.UI
             }
         }
 
+        /// <summary>
+        /// Should show a skipped icon.
+        /// </summary>
+        public bool OnSkipped
+        {
+            get
+            {
+                return false;
+            }
+            set
+            {
+            }
+        }
+
         private void Awake()
         {
             _iconBorder = transform.Find("Border")?.gameObject;

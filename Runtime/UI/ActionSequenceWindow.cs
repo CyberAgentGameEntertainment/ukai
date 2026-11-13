@@ -259,6 +259,14 @@ namespace Ukai.UI
             ShowDetailWindow(action, e);
         }
 
+        /// <summary>
+        /// Shows the skipped representation on the icon of an action that the replay skipped automatically.
+        /// </summary>
+        /// <param name="action">Skipped action</param>
+        public void OnAutoSkipped(ReplayableAction action)
+        {
+        }
+
         private void ShowDetailWindow(ReplayableAction action, Exception? e = null)
         {
             foreach (var actionIcon in _displayedIconQueue)
