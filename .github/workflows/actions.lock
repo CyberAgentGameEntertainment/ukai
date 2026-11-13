@@ -13,12 +13,12 @@ workflows:
         - 'actions/checkout@v6.0.1'
         - 'dena/unity-meta-check@v4.0.0'
     '.github/workflows/pr-labeler.yml':
-        - 'timonvs/pr-labeler-action@v5.0.0'
+        - 'release-drafter/release-drafter@v7.10.0'
     '.github/workflows/release-drafter.yml':
-        - 'release-drafter/release-drafter@v7.1.0'
+        - 'release-drafter/release-drafter@v7.10.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v4.2.2'
-        - 'release-drafter/release-drafter@v7.1.0'
+        - 'release-drafter/release-drafter@v7.10.0'
 dependencies:
     'actions/checkout@v4.2.2':
         ref: 'v4.2.2'
@@ -40,9 +40,9 @@ dependencies:
         commit: 'sha1-a2e35e2c0b652031facd143db6f0a438b49de38a'
         owner_id: 3535376
         repo_id: 339063961
-    'release-drafter/release-drafter@v7.1.0':
-        ref: 'v7.1.0'
-        commit: 'sha1-44a942e465867c7465b76aa808ddca6e0acae5da'
+    'release-drafter/release-drafter@v7.10.0':
+        ref: 'v7.10.0'
+        commit: 'sha1-978bb0b30c5ee8cdd332ced253758157150d43f0'
         owner_id: 58292376
         repo_id: 139022359
     'reviewdog/action-actionlint@v1.70.0':
@@ -50,8 +50,3 @@ dependencies:
         commit: 'sha1-e58ee9d111489c31395fbe4857b0be6e7635dbda'
         owner_id: 48765237
         repo_id: 385059686
-    'timonvs/pr-labeler-action@v5.0.0':
-        ref: 'v5.0.0'
-        commit: 'sha1-f9c084306ce8b3f488a8f3ee1ccedc6da131d1af'
-        owner_id: 876666
-        repo_id: 179831567
