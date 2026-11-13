@@ -295,13 +295,14 @@ namespace Ukai.UI
             Assert.That(IsPictShown(actual, "OnErrorPict"), Is.False);
         }
 
-        [TestCase(SkippedBy.SkipButton)]
-        [TestCase(SkippedBy.AutoSkip)]
+        // Parallel actions are not tested with SkipButton: their errors move the replay to Paused, not PausedOnError,
+        // where SkipButton is hidden, so a parallel action is never skipped manually.
+        [Test]
         [CreateScene]
         [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
-        public async Task ParallelActionSkippedOnStart_SkippedPictIsShownOnStartIcon(SkippedBy skippedBy)
+        public async Task ParallelActionSkippedOnStart_SkippedPictIsShownOnStartIcon()
         {
             var controller = new MockReplayStateController();
             var startAction = new DragAction(new GameObject(), Vector2.zero);
@@ -310,7 +311,7 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, controller);
             await sut.NextActionAsync(); // first call to create icons
 
-            await s_skipActions[skippedBy](sut, controller, startAction);
+            await SkipByAutoSkip(sut, controller, startAction);
 
             var startIcon = await GetActionIcon(startAction);
             var endIcon = await GetActionIcon(endAction);
@@ -318,13 +319,13 @@ namespace Ukai.UI
             Assert.That(IsPictShown(endIcon, "SkippedPict"), Is.False, "SkippedPict on End icon");
         }
 
-        [TestCase(SkippedBy.SkipButton)]
-        [TestCase(SkippedBy.AutoSkip)]
+        // Not tested with SkipButton for the same reason as ParallelActionSkippedOnStart_SkippedPictIsShownOnStartIcon.
+        [Test]
         [CreateScene]
         [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
-        public async Task ParallelActionSkippedAwaitingEnd_SkippedPictIsShownOnEndIcon(SkippedBy skippedBy)
+        public async Task ParallelActionSkippedAwaitingEnd_SkippedPictIsShownOnEndIcon()
         {
             var controller = new MockReplayStateController();
             var startAction = new StubParallelActionThatThrowsException();
@@ -333,7 +334,7 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, controller);
             await sut.NextActionAsync(); // first call to create icons
 
-            await s_skipActions[skippedBy](sut, controller, endAction);
+            await SkipByAutoSkip(sut, controller, endAction);
 
             var startIcon = await GetActionIcon(startAction);
             var endIcon = await GetActionIcon(endAction);
