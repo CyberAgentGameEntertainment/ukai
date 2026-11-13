@@ -20,6 +20,7 @@ namespace Ukai.UI
         private GameObject? _iconBorder;
         private GameObject? _iconParent;
         private GameObject? _onErrorPict;
+        private GameObject? _skippedPict;
 
         /// <summary>
         /// The action associated with this icon.
@@ -102,10 +103,11 @@ namespace Ukai.UI
         {
             get
             {
-                return false;
+                return _skippedPict && _skippedPict.activeSelf;
             }
             set
             {
+                _skippedPict?.SetActive(value);
             }
         }
 
@@ -114,12 +116,14 @@ namespace Ukai.UI
             _iconBorder = transform.Find("Border")?.gameObject;
             _iconParent = transform.Find("Icon")?.gameObject;
             _onErrorPict = transform.Find("OnErrorPict")?.gameObject;
+            _skippedPict = transform.Find("SkippedPict")?.gameObject;
         }
 
         private void OnEnable()
         {
             OnHighlight = false;
             OnError = false;
+            OnSkipped = false;
         }
 
         public void OnPointerClick(PointerEventData eventData)

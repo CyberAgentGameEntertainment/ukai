@@ -51,6 +51,8 @@ namespace Ukai.UI
 
         private readonly ActionDetailWindow _detailWindow;
 
+        private ReplayableAction? _erroredAction; // skipped by SkipButton
+
         /// <inheritdoc/>
         public void Dispose()
         {
@@ -256,6 +258,8 @@ namespace Ukai.UI
                 throw new InvalidOperationException("Only paused-on-error or paused with parallel action.");
             }
 
+            _erroredAction = action;
+
             ShowDetailWindow(action, e);
         }
 
@@ -265,6 +269,22 @@ namespace Ukai.UI
         /// <param name="action">Skipped action</param>
         public void OnAutoSkipped(ReplayableAction action)
         {
+            ShowSkipped(action);
+        }
+
+        private void ShowSkipped(ReplayableAction action)
+        {
+            foreach (var actionIcon in _displayedIconQueue)
+            {
+                // Match by instance, not by ActionId: the paired Start/End/Cancel actions share the ActionId.
+                if (actionIcon.Action != action)
+                {
+                    continue;
+                }
+
+                actionIcon.OnError = false;
+                actionIcon.OnSkipped = true;
+            }
         }
 
         private void ShowDetailWindow(ReplayableAction action, Exception? e = null)
@@ -384,6 +404,11 @@ namespace Ukai.UI
 
         private void Skip()
         {
+            if (_erroredAction != null)
+            {
+                ShowSkipped(_erroredAction);
+            }
+
             DismissDetailWindow();
             _pauseMenu.SetActive(false);
             _replayStateController.Skip();
