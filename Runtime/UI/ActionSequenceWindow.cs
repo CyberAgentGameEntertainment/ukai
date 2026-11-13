@@ -51,7 +51,7 @@ namespace Ukai.UI
 
         private readonly ActionDetailWindow _detailWindow;
 
-        private ReplayableAction? _erroredAction; // skipped by SkipButton
+        private ReplayableAction? _erroredAction; // the action paused on error, which SkipButton skips
 
         /// <inheritdoc/>
         public void Dispose()
@@ -277,13 +277,10 @@ namespace Ukai.UI
             foreach (var actionIcon in _displayedIconQueue)
             {
                 // Match by instance, not by ActionId: the paired Start/End/Cancel actions share the ActionId.
-                if (actionIcon.Action != action)
+                if (actionIcon.Action == action)
                 {
-                    continue;
+                    actionIcon.OnSkipped = true;
                 }
-
-                actionIcon.OnError = false;
-                actionIcon.OnSkipped = true;
             }
         }
 

@@ -97,7 +97,7 @@ namespace Ukai.UI
         }
 
         /// <summary>
-        /// Should show a skipped icon.
+        /// Should show a skipped icon. Showing it hides the error icon.
         /// </summary>
         public bool OnSkipped
         {
@@ -108,6 +108,10 @@ namespace Ukai.UI
             set
             {
                 _skippedPict?.SetActive(value);
+                if (value)
+                {
+                    OnError = false; // the skipped badge replaces the error badge
+                }
             }
         }
 

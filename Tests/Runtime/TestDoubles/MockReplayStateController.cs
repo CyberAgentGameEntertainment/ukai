@@ -31,10 +31,24 @@ namespace Ukai.TestDoubles
         public void Step() => throw new NotImplementedException();
         public void Stop() => throw new NotImplementedException();
 
-        public void Retry() =>
-            (RetryDelegate ?? throw new InvalidOperationException("RetryDelegate is not set.")).Invoke();
+        public void Retry()
+        {
+            if (RetryDelegate == null)
+            {
+                throw new InvalidOperationException("RetryDelegate is not set.");
+            }
 
-        public void Skip() =>
-            (SkipDelegate ?? throw new InvalidOperationException("SkipDelegate is not set.")).Invoke();
+            RetryDelegate.Invoke();
+        }
+
+        public void Skip()
+        {
+            if (SkipDelegate == null)
+            {
+                throw new InvalidOperationException("SkipDelegate is not set.");
+            }
+
+            SkipDelegate.Invoke();
+        }
     }
 }

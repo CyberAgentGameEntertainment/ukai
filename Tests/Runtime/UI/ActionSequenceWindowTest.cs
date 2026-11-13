@@ -27,6 +27,7 @@ namespace Ukai.UI
     {
         private static readonly GameObjectFinder s_finder = new(0.1d);
         private readonly IReplayStateController _controller = new MockReplayStateController();
+
         private readonly Config _config = new()
         {
             ReplayableTypes = { typeof(DummyAction), typeof(StubParallelActionThatThrowsException) }
@@ -233,13 +234,13 @@ namespace Ukai.UI
         public enum SkippedBy
         {
             SkipButton,
-            AutoSkip,
+            AutoSkip
         }
 
         private static readonly Dictionary<SkippedBy, SkipAction> s_skipActions = new()
         {
             { SkippedBy.SkipButton, SkipBySkipButton },
-            { SkippedBy.AutoSkip, SkipByAutoSkip },
+            { SkippedBy.AutoSkip, SkipByAutoSkip }
         };
 
         private static async Task<ActionIcon> GetActionIcon(ReplayableAction action)
@@ -380,7 +381,7 @@ namespace Ukai.UI
             Succeeded,
             NotYetReplayed,
             PausedOnError,
-            Retried,
+            Retried
         }
 
         private static readonly Dictionary<ActionState, ArrangeActionState> s_arrangeActionStates = new()
@@ -388,7 +389,7 @@ namespace Ukai.UI
             { ActionState.Succeeded, ArrangeSucceeded },
             { ActionState.NotYetReplayed, ArrangeNotYetReplayed },
             { ActionState.PausedOnError, ArrangePausedOnError },
-            { ActionState.Retried, ArrangeRetried },
+            { ActionState.Retried, ArrangeRetried }
         };
 
         [TestCase(ActionState.Succeeded)]
@@ -448,8 +449,8 @@ namespace Ukai.UI
         [Category("Integration")]
         [Category("VisualVerification")]
         [Description("After running this test, verify the screenshots from the following perspectives: "
-            + "Visual state representation: the icon of the skipped action is distinguishable from the icons not skipped and from the icon showing an error. "
-            + "Rendering quality: the SkippedPict is not distorted or clipped, and the original action icon remains recognizable.")]
+                     + "Visual state representation: the icon of the skipped action is distinguishable from the icons not skipped and from the icon showing an error. "
+                     + "Rendering quality: the SkippedPict is not distorted or clipped, and the original action icon remains recognizable.")]
         public async Task ActionSkipped_IconShowsSkippedRepresentation()
         {
             var controller = new MockReplayStateController { State = ReplayState.PausedOnError };
