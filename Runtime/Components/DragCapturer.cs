@@ -19,7 +19,8 @@ namespace Ukai.Components
     public class DragCapturer : EventTrigger
     {
         [SerializeField]
-        [Tooltip("If true, the replay skips the captured action when its operation target is not found or cannot be operated.")]
+        [Tooltip(
+            "If true, the replay skips the captured action when its operation target is not found or cannot be operated.")]
         private bool autoSkippable;
 
         private DragAction? _dragAction;
@@ -32,7 +33,7 @@ namespace Ukai.Components
             {
                 _dragAction = new DragAction(eventData.pointerDrag, eventData.position)
                 {
-                    AutoSkippable = autoSkippable,
+                    AutoSkippable = autoSkippable
                 };
                 captureController.CaptureActionAsync(_dragAction, false).Forget();
             }

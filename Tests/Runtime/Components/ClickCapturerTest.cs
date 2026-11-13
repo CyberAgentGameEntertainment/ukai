@@ -67,7 +67,6 @@ namespace Ukai.Components
             var actual = await File.ReadAllTextAsync(path);
             Assert.That(actual, Does.Contain("clickTarget: !ReplayableObject"));
         }
-    
 
         [Test]
         [Category("Acceptance")]

@@ -148,7 +148,6 @@ endPosition: \[0, 0\]
 notes: Drag canceled due to destroy GameObject
 "));
         }
-    
 
         [Test]
         [Category("Acceptance")]
