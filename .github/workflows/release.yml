@@ -47,7 +47,7 @@ jobs:
       actions: read
 
     steps:
-      - uses: release-drafter/release-drafter@v7.1.0
+      - uses: release-drafter/release-drafter@v7.10.0
         with:
           config-name: release-drafter.yml
           version: v${{ needs.check-bump-version.outputs.new-version }}
