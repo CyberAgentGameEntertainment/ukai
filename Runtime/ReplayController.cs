@@ -507,6 +507,7 @@ namespace Ukai
         /// <summary>
         /// Error occurred in parallel action.
         /// State transition to <c>Paused</c> (not <c>PausedOnError</c> because parallel action errors are not retryable and skippable) and display error detail.
+        /// When <paramref name="action"/> is <see cref="ReplayableAction.AutoSkippable"/> and <paramref name="e"/> is a <see cref="TimeoutException"/>, the action is skipped with a warning and the replay continues instead.
         /// </summary>
         /// <param name="e">Exception occurred in parallel action</param>
         /// <param name="action">Errored parallel action</param>
