@@ -237,6 +237,8 @@ namespace Ukai
 
         private bool TryHandleActionError(Exception e, ReplayableAction action)
         {
+            if (TryAutoSkip(e, action)) return true; // TryReplayActionOnceAsync returns false: no retry
+
             var yaml = Config.SerializeToString(action);
             Logger.LogWarning(nameof(ReplayController), $"Not completed action: {e.Message}\n{yaml}");
 
@@ -255,7 +257,18 @@ namespace Ukai
 
         private bool TryAutoSkip(Exception e, ReplayableAction action)
         {
-            return false;
+            if (!action.AutoSkippable || e is not TimeoutException) return false;
+
+            var kind = action is ParallelReplayableAction ? "parallel action" : "action";
+            var yaml = Config.SerializeToString(action);
+            Logger.LogWarning(nameof(ReplayController), $"Auto-skipped {kind}: {e.Message}\n{yaml}");
+            _actionSequenceWindow?.OnAutoSkipped(action);
+
+            // Note: a stepped action usually errors in Paused because Delayer pauses before replaying it;
+            // Stepping remains only when Step is pressed while the action is still running.
+            if (State == ReplayState.Stepping) Pause();
+            else if (State == ReplayState.Retrying) RetryCompleted(); // otherwise the skipped action retries forever
+            return true;
         }
 
         private async UniTask ReplayParallelActionAsync(ParallelReplayableAction parallelAction,
@@ -500,6 +513,8 @@ namespace Ukai
         public void OnError(Exception e, ParallelReplayableAction action)
         {
             // Note: no transition state check for parallel action errors.
+
+            if (TryAutoSkip(e, action)) return;
 
             var yaml = Config.SerializeToString<ReplayableAction>(action);
             Logger.LogWarning(nameof(ReplayController), $"Not completed parallel action: {e.Message}\n{yaml}");
