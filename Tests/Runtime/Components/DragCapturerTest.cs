@@ -61,6 +61,7 @@ namespace Ukai.Components
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -75,6 +76,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+
@@ -118,6 +120,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 actionId: 0
 actionPhase: start
 duration: 0
@@ -132,6 +135,7 @@ notes: null
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: Capture_0002\.png
+autoSkippable: false
 actionId: 0
 actionPhase: end
 duration: \d+\.\d+

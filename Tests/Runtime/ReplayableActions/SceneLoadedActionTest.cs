@@ -40,6 +40,7 @@ namespace Ukai.ReplayableActions
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 sceneName: ButtonTest
 scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 loadSceneMode: Additive
@@ -67,6 +68,7 @@ loadSceneMode: Additive
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 sceneName: ButtonTest
 scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 "));
@@ -74,6 +76,7 @@ scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 frameCount: \d+
 unscaledTime: \d+\.\d+
 screenshot: null
+autoSkippable: false
 sceneName: ButtonTest
 scenePath: Packages/jp.co.cyberagent.ukai/Tests/Scenes/ButtonTest.unity
 loadSceneMode: Single

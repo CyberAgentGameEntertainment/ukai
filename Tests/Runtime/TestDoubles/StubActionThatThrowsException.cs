@@ -4,7 +4,6 @@
 
 #nullable enable
 
-using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions;
@@ -16,6 +15,9 @@ namespace Ukai.TestDoubles
     [YamlObject]
     public partial class StubActionThatThrowsException : ReplayableAction
     {
+        /// <inheritdoc cref="StubExceptions.Create"/>
+        public string? ExceptionType { get; set; }
+
         [YamlIgnore]
         public override DelayType DelayType => default;
 
@@ -25,7 +27,7 @@ namespace Ukai.TestDoubles
         public override UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
-            throw new ApplicationException("Throw exception in ReplayActionAsync");
+            throw StubExceptions.Create(ExceptionType);
         }
     }
 }

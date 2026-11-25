@@ -259,6 +259,22 @@ namespace Ukai.UI
             ShowDetailWindow(action, e);
         }
 
+        /// <summary>
+        /// Shows the auto-skipped error icon on the icon of an action that the replay skipped automatically.
+        /// </summary>
+        /// <param name="action">Skipped action</param>
+        public void OnAutoSkipped(ReplayableAction action)
+        {
+            foreach (var actionIcon in _displayedIconQueue)
+            {
+                // Match by instance, not by ActionId: the paired Start/End/Cancel actions share the ActionId.
+                if (actionIcon.Action == action)
+                {
+                    actionIcon.OnAutoSkipped = true;
+                }
+            }
+        }
+
         private void ShowDetailWindow(ReplayableAction action, Exception? e = null)
         {
             foreach (var actionIcon in _displayedIconQueue)

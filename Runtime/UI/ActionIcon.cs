@@ -8,6 +8,7 @@ using System;
 using Ukai.ReplayableActions;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace Ukai.UI
 {
@@ -20,6 +21,13 @@ namespace Ukai.UI
         private GameObject? _iconBorder;
         private GameObject? _iconParent;
         private GameObject? _onErrorPict;
+        private Image? _onErrorPictImage;
+        private Color _onErrorColor;
+
+        /// <summary>
+        /// Color of the error icon when the action is auto-skipped.
+        /// </summary>
+        internal static readonly Color AutoSkippedColor = new(1f, 0.59607846f, 0f, 1f); // #FF9800
 
         /// <summary>
         /// The action associated with this icon.
@@ -87,11 +95,40 @@ namespace Ukai.UI
         {
             get
             {
-                return _onErrorPict && _onErrorPict.activeSelf;
+                return IsOnErrorPictShown(_onErrorColor);
             }
             set
             {
-                _onErrorPict?.SetActive(value);
+                ShowOnErrorPict(value, _onErrorColor);
+            }
+        }
+
+        /// <summary>
+        /// Should show an error icon in <see cref="AutoSkippedColor"/>.
+        /// </summary>
+        public bool OnAutoSkipped
+        {
+            get
+            {
+                return IsOnErrorPictShown(AutoSkippedColor);
+            }
+            set
+            {
+                ShowOnErrorPict(value, AutoSkippedColor);
+            }
+        }
+
+        private bool IsOnErrorPictShown(Color color)
+        {
+            return _onErrorPict && _onErrorPict.activeSelf && _onErrorPictImage && _onErrorPictImage.color == color;
+        }
+
+        private void ShowOnErrorPict(bool value, Color color)
+        {
+            _onErrorPict?.SetActive(value);
+            if (value && _onErrorPictImage)
+            {
+                _onErrorPictImage.color = color;
             }
         }
 
@@ -100,6 +137,8 @@ namespace Ukai.UI
             _iconBorder = transform.Find("Border")?.gameObject;
             _iconParent = transform.Find("Icon")?.gameObject;
             _onErrorPict = transform.Find("OnErrorPict")?.gameObject;
+            _onErrorPictImage = _onErrorPict?.GetComponent<Image>();
+            _onErrorColor = _onErrorPictImage ? _onErrorPictImage.color : Color.red;
         }
 
         private void OnEnable()

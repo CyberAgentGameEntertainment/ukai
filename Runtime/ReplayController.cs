@@ -237,6 +237,16 @@ namespace Ukai
 
         private bool TryHandleActionError(Exception e, ReplayableAction action)
         {
+            if (TryAutoSkip(e, action))
+            {
+                // Note: a stepped action usually errors in Paused because Delayer pauses before replaying it;
+                // Stepping remains only when Step is pressed while the action is still running.
+                // Ending the retry also keeps the skipped action from retrying forever.
+                if (State == ReplayState.Stepping) Pause();
+                else if (State == ReplayState.Retrying) RetryCompleted();
+                return true; // TryReplayActionOnceAsync then returns false: no retry
+            }
+
             var yaml = Config.SerializeToString(action);
             Logger.LogWarning(nameof(ReplayController), $"Not completed action: {e.Message}\n{yaml}");
 
@@ -250,6 +260,17 @@ namespace Ukai
 
             if (Config.LogException) Logger.LogException(e);
             OnError(e, action);
+            return true;
+        }
+
+        private bool TryAutoSkip(Exception e, ReplayableAction action)
+        {
+            if (!action.AutoSkippable || e is not TimeoutException) return false;
+
+            var kind = action is ParallelReplayableAction ? "parallel action" : "action";
+            var yaml = Config.SerializeToString(action);
+            Logger.LogWarning(nameof(ReplayController), $"Auto-skipped {kind}: {e.Message}\n{yaml}");
+            _actionSequenceWindow?.OnAutoSkipped(action);
             return true;
         }
 
@@ -489,12 +510,17 @@ namespace Ukai
         /// <summary>
         /// Error occurred in parallel action.
         /// State transition to <c>Paused</c> (not <c>PausedOnError</c> because parallel action errors are not retryable and skippable) and display error detail.
+        /// When <paramref name="action"/> is <see cref="ReplayableAction.AutoSkippable"/> and <paramref name="e"/> is a <see cref="TimeoutException"/>, the action is skipped with a warning and the replay continues instead, without changing <see cref="State"/>.
         /// </summary>
         /// <param name="e">Exception occurred in parallel action</param>
         /// <param name="action">Errored parallel action</param>
         public void OnError(Exception e, ParallelReplayableAction action)
         {
             // Note: no transition state check for parallel action errors.
+
+            // Note: leaves State alone; a parallel action runs in the background, so State belongs to the
+            //  sequential action, whose step or retry a parallel auto-skip must not end.
+            if (TryAutoSkip(e, action)) return;
 
             var yaml = Config.SerializeToString<ReplayableAction>(action);
             Logger.LogWarning(nameof(ReplayController), $"Not completed parallel action: {e.Message}\n{yaml}");
