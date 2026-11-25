@@ -495,8 +495,8 @@ namespace Ukai
 
         private void OnError(Exception e, ReplayableAction action)
         {
-            // Note: Paused is accepted because Delayer consumes a step before the stepped action runs,
-            //  and Pause can be pressed while an action is running.
+            // Note: accepts Paused rather than ending the step after the action in Delayer; Delayer consumes the
+            //  step before the stepped action runs, and Pause can also be pressed while an action is running.
             if (State is not (ReplayState.Replaying or ReplayState.Paused or ReplayState.Stepping
                 or ReplayState.Retrying))
             {
