@@ -1753,6 +1753,26 @@ actionPhase: end
             Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped), "state");
         }
 
+        [TestCase(true, typeof(ApplicationException))]
+        [TestCase(false, typeof(TimeoutException))]
+        public async Task Step_AutoSkipConditionNotMet_StateToPausedOnError(bool autoSkippable, Type exceptionType)
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(CreateThrowingActionYaml(autoSkippable, exceptionType), spyLogger,
+                showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+            controller.Pause();
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            controller.Step();
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
         [Test]
         [Category("Acceptance")]
         [LoadScene(TestScene)]
