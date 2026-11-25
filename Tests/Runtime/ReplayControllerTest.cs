@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 // Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
+// Test-basis: docs/design/Design/Replay_ja.md
 
 #nullable enable
 
@@ -1582,9 +1583,9 @@ actionPhase: end
             await ReplayStateUtil.WaitFor(ReplayState.PausedOnError); // the action after the auto-skipped one
             var actionIcons = await GetActionIconsAsync();
 
-            Assert.That(actionIcons.Single(x => x.Action is ClickAction).OnSkipped, Is.True, "auto-skipped action");
+            Assert.That(actionIcons.Single(x => x.Action is ClickAction).OnAutoSkipped, Is.True, "auto-skipped action");
             Assert.That(actionIcons.Where(x => x.Action is not ClickAction),
-                Has.None.Matches<UI.ActionIcon>(x => x.OnSkipped), "other actions");
+                Has.None.Matches<UI.ActionIcon>(x => x.OnAutoSkipped), "other actions");
 
             // tear down
             controller.Stop();
@@ -1700,9 +1701,9 @@ actionPhase: end
             var erroredIcon = actionIcons.Single(x =>
                 x.Action is ParallelReplayableAction action && action.ActionPhase == s_erroredPhases[errorPath]);
 
-            Assert.That(erroredIcon.OnSkipped, Is.True, "auto-skipped action");
+            Assert.That(erroredIcon.OnAutoSkipped, Is.True, "auto-skipped action");
             Assert.That(actionIcons.Where(x => x != erroredIcon),
-                Has.None.Matches<UI.ActionIcon>(x => x.OnSkipped), "other actions");
+                Has.None.Matches<UI.ActionIcon>(x => x.OnAutoSkipped), "other actions");
 
             // tear down
             controller.Stop();

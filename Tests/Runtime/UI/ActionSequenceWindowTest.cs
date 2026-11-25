@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/Design/Replay_ja.md
+
 #nullable enable
 
 using System;
@@ -231,36 +233,28 @@ namespace Ukai.UI
             return Task.CompletedTask;
         }
 
-        public enum SkippedBy
-        {
-            SkipButton,
-            AutoSkip
-        }
-
-        private static readonly Dictionary<SkippedBy, SkipAction> s_skipActions = new()
-        {
-            { SkippedBy.SkipButton, SkipBySkipButton },
-            { SkippedBy.AutoSkip, SkipByAutoSkip }
-        };
-
         private static async Task<ActionIcon> GetActionIcon(ReplayableAction action)
         {
             var actionIcons = await GetActionIcons();
             return actionIcons.Single(x => x.Action == action);
         }
 
-        private static bool IsPictShown(ActionIcon actionIcon, string pictName)
+        private static bool IsOnErrorPictShown(ActionIcon actionIcon)
         {
-            return actionIcon.transform.Find(pictName).gameObject.activeInHierarchy;
+            return actionIcon.transform.Find("OnErrorPict").gameObject.activeInHierarchy;
         }
 
-        [TestCase(SkippedBy.SkipButton)]
-        [TestCase(SkippedBy.AutoSkip)]
+        private static Color GetOnErrorPictColor(ActionIcon actionIcon)
+        {
+            return actionIcon.transform.Find("OnErrorPict").GetComponent<Image>().color;
+        }
+
+        [Test]
         [CreateScene]
         [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
-        public async Task ActionSkipped_SkippedPictIsShownOnItsIcon(SkippedBy skippedBy)
+        public async Task ActionAutoSkipped_OnErrorPictIsShownInAutoSkippedColor()
         {
             var controller = new MockReplayStateController();
             var queue = CreateQueue(3);
@@ -268,31 +262,32 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, controller);
             await sut.NextActionAsync(); // first call to create icons
 
-            await s_skipActions[skippedBy](sut, controller, action);
+            await SkipByAutoSkip(sut, controller, action);
 
             var actual = await GetActionIcon(action);
-            Assert.That(IsPictShown(actual, "SkippedPict"), Is.True, "SkippedPict");
-            Assert.That(actual.OnSkipped, Is.True, "OnSkipped");
+            Assert.That(IsOnErrorPictShown(actual), Is.True, "OnErrorPict is shown");
+            Assert.That(GetOnErrorPictColor(actual), Is.EqualTo(ActionIcon.AutoSkippedColor), "OnErrorPict color");
         }
 
-        [TestCase(SkippedBy.SkipButton)]
-        [TestCase(SkippedBy.AutoSkip)]
+        [Test]
         [CreateScene]
         [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
-        public async Task ActionSkipped_OnErrorPictIsHidden(SkippedBy skippedBy)
+        public async Task ActionSkippedBySkipButton_OnErrorPictIsKeptInErrorColor()
         {
             var controller = new MockReplayStateController();
             var queue = CreateQueue(3);
             var action = queue.Peek();
             using var sut = new ActionSequenceWindow(queue, _config, controller);
             await sut.NextActionAsync(); // first call to create icons
-
-            await s_skipActions[skippedBy](sut, controller, action);
-
             var actual = await GetActionIcon(action);
-            Assert.That(IsPictShown(actual, "OnErrorPict"), Is.False);
+            var errorColor = GetOnErrorPictColor(actual);
+
+            await SkipBySkipButton(sut, controller, action);
+
+            Assert.That(IsOnErrorPictShown(actual), Is.True, "OnErrorPict is shown");
+            Assert.That(GetOnErrorPictColor(actual), Is.EqualTo(errorColor), "OnErrorPict color");
         }
 
         // Parallel actions are not tested with SkipButton: their errors move the replay to Paused, not PausedOnError,
@@ -302,7 +297,7 @@ namespace Ukai.UI
         [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
-        public async Task ParallelActionSkippedOnStart_SkippedPictIsShownOnStartIcon()
+        public async Task ParallelActionAutoSkippedOnStart_OnErrorPictIsShownOnStartIcon()
         {
             var controller = new MockReplayStateController();
             var startAction = new DragAction(new GameObject(), Vector2.zero);
@@ -315,17 +310,17 @@ namespace Ukai.UI
 
             var startIcon = await GetActionIcon(startAction);
             var endIcon = await GetActionIcon(endAction);
-            Assert.That(IsPictShown(startIcon, "SkippedPict"), Is.True, "SkippedPict on Start icon");
-            Assert.That(IsPictShown(endIcon, "SkippedPict"), Is.False, "SkippedPict on End icon");
+            Assert.That(startIcon.OnAutoSkipped, Is.True, "auto-skipped on Start icon");
+            Assert.That(IsOnErrorPictShown(endIcon), Is.False, "OnErrorPict on End icon");
         }
 
-        // Not tested with SkipButton for the same reason as ParallelActionSkippedOnStart_SkippedPictIsShownOnStartIcon.
+        // Not tested with SkipButton for the same reason as ParallelActionAutoSkippedOnStart_OnErrorPictIsShownOnStartIcon.
         [Test]
         [CreateScene]
         [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
-        public async Task ParallelActionSkippedAwaitingEnd_SkippedPictIsShownOnEndIcon()
+        public async Task ParallelActionAutoSkippedAwaitingEnd_OnErrorPictIsShownOnEndIcon()
         {
             var controller = new MockReplayStateController();
             var startAction = new StubParallelActionThatThrowsException();
@@ -338,8 +333,8 @@ namespace Ukai.UI
 
             var startIcon = await GetActionIcon(startAction);
             var endIcon = await GetActionIcon(endAction);
-            Assert.That(IsPictShown(endIcon, "SkippedPict"), Is.True, "SkippedPict on End icon");
-            Assert.That(IsPictShown(startIcon, "SkippedPict"), Is.False, "SkippedPict on Start icon");
+            Assert.That(endIcon.OnAutoSkipped, Is.True, "auto-skipped on End icon");
+            Assert.That(IsOnErrorPictShown(startIcon), Is.False, "OnErrorPict on Start icon");
         }
 
         private delegate Task ArrangeActionState(ActionSequenceWindow sut, MockReplayStateController controller,
@@ -400,7 +395,7 @@ namespace Ukai.UI
         [CreateScene]
         [FocusGameView]
         [Category("Integration")]
-        public async Task ActionNotSkipped_SkippedPictIsHidden(ActionState actionState)
+        public async Task ActionNotAutoSkipped_OnErrorPictIsNotInAutoSkippedColor(ActionState actionState)
         {
             var controller = new MockReplayStateController();
             var queue = CreateQueue(3);
@@ -411,7 +406,7 @@ namespace Ukai.UI
             await s_arrangeActionStates[actionState](sut, controller, queue);
 
             var actual = await GetActionIcon(action);
-            Assert.That(IsPictShown(actual, "SkippedPict"), Is.False);
+            Assert.That(actual.OnAutoSkipped, Is.False);
         }
 
         private static async Task ScrollAsync(ActionSequenceWindow sut, Queue<ReplayableAction> queue, int count)
@@ -428,7 +423,7 @@ namespace Ukai.UI
         [CreateScene]
         [Category("Integration")]
         [Category("Acceptance")]
-        public async Task SkippedIconReusedFromPool_SkippedPictIsHidden()
+        public async Task AutoSkippedIconReusedFromPool_OnErrorPictIsHidden()
         {
             var controller = new MockReplayStateController();
             var queue = CreateQueue(6);
@@ -442,7 +437,7 @@ namespace Ukai.UI
 
             Assume.That(skippedIcon.Action, Is.Not.SameAs(skippedAction), "icon is reused for another action");
             Assume.That(skippedIcon.gameObject.activeInHierarchy, Is.True, "icon is displayed");
-            Assert.That(IsPictShown(skippedIcon, "SkippedPict"), Is.False);
+            Assert.That(IsOnErrorPictShown(skippedIcon), Is.False);
         }
 
         [Test]
@@ -450,9 +445,9 @@ namespace Ukai.UI
         [Category("Integration")]
         [Category("VisualVerification")]
         [Description("After running this test, verify the screenshots from the following perspectives: "
-                     + "Visual state representation: the icon of the skipped action is distinguishable from the icons not skipped and from the icon showing an error. "
-                     + "Rendering quality: the SkippedPict is not distorted or clipped, and the original action icon remains recognizable.")]
-        public async Task ActionSkipped_IconShowsSkippedRepresentation()
+                     + "Visual state representation: the OnErrorPict of the auto-skipped action is orange, distinguishable from the red OnErrorPict of the errored action. "
+                     + "Rendering quality: the OnErrorPict is not distorted or clipped, and the original action icon remains recognizable.")]
+        public async Task ActionAutoSkipped_IconShowsOnErrorPictInAutoSkippedColor()
         {
             var controller = new MockReplayStateController { State = ReplayState.PausedOnError };
             var queue = CreateQueue(6);
