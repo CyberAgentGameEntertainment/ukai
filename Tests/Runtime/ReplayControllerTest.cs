@@ -1753,6 +1753,68 @@ actionPhase: end
             Assert.That(controller.State, Is.EqualTo(ReplayState.Stopped), "state");
         }
 
+        [TestCase(true, typeof(ApplicationException))]
+        [TestCase(false, typeof(TimeoutException))]
+        public async Task Step_AutoSkipConditionNotMet_StateToPausedOnError(bool autoSkippable, Type exceptionType)
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(CreateThrowingActionYaml(autoSkippable, exceptionType), spyLogger,
+                showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+            controller.Pause();
+            await ReplayStateUtil.WaitFor(ReplayState.Paused);
+
+            controller.Step();
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        [TestCase(true, typeof(ApplicationException))]
+        [TestCase(false, typeof(TimeoutException))]
+        public async Task Retry_AutoSkipConditionNotMet_StateToPausedOnError(bool autoSkippable, Type exceptionType)
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(CreateThrowingActionYaml(autoSkippable, exceptionType), spyLogger,
+                showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            controller.Retry();
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
+        // A finder timeout long enough to pause the action while it runs, and short enough to wait for its error.
+        private const float PausableFinderTimeoutSeconds = 1f;
+
+        [Test]
+        public async Task Pause_WhileActionRunsAndAutoSkipConditionNotMet_StateToPausedOnError()
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(ClickNotExistObjectYaml, spyLogger, showActionSequenceWindow: true);
+            config.TimeoutSeconds = PausableFinderTimeoutSeconds;
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+            await UniTask.WaitUntil(() => spyLogger.Logs.Any(x => x.Message.Contains("!ClickAction")))
+                .Timeout(TimeSpan.FromSeconds(5));
+            await UniTask.NextFrame(); // the action is finding its target past the Delayer
+
+            controller.Pause();
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
         [Test]
         [Category("Acceptance")]
         [LoadScene(TestScene)]
