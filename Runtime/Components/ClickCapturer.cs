@@ -19,11 +19,6 @@ namespace Ukai.Components
     [AddComponentMenu("Ukai/Click Capturer")]
     public class ClickCapturer : EventTrigger
     {
-        [SerializeField]
-        [Tooltip(
-            "If true, the replay skips the captured action when its operation target is not found or cannot be operated.")]
-        private bool autoSkippable;
-
         private MovementCapturer? _movementCapturer;
 
         private void Start()
@@ -49,7 +44,6 @@ namespace Ukai.Components
             var clickAction = TryGetComponent<Button>(out var button)
                 ? new ClickAction(button, eventData.position)
                 : new ClickAction(gameObject, eventData.position);
-            clickAction.AutoSkippable = autoSkippable;
             captureController.CaptureActionAsync(clickAction).Forget();
 
             base.OnPointerClick(eventData);
