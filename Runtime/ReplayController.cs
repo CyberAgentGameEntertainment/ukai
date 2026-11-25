@@ -495,10 +495,13 @@ namespace Ukai
 
         private void OnError(Exception e, ReplayableAction action)
         {
-            if (State != ReplayState.Replaying && State != ReplayState.Stepping && State != ReplayState.Retrying)
+            // Note: Paused is accepted because Delayer consumes a step before the stepped action runs,
+            //  and Pause can be pressed while an action is running.
+            if (State is not (ReplayState.Replaying or ReplayState.Paused or ReplayState.Stepping
+                or ReplayState.Retrying))
             {
                 throw new InvalidOperationException(
-                    $"Can on-error only when replaying, stepping, or retrying, but was {State.ToString()}.");
+                    $"Can on-error only when replaying, paused, stepping, or retrying, but was {State.ToString()}.");
             }
 
             VerboseLogger?.Log(nameof(ReplayController),

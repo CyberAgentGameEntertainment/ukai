@@ -1773,6 +1773,25 @@ actionPhase: end
             await task;
         }
 
+        [TestCase(true, typeof(ApplicationException))]
+        [TestCase(false, typeof(TimeoutException))]
+        public async Task Retry_AutoSkipConditionNotMet_StateToPausedOnError(bool autoSkippable, Type exceptionType)
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(CreateThrowingActionYaml(autoSkippable, exceptionType), spyLogger,
+                showActionSequenceWindow: true);
+            var controller = ReplayController.Instance;
+            var task = controller.StartReplayAsync(config);
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            controller.Retry();
+            await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+
+            // tear down
+            controller.Stop();
+            await task;
+        }
+
         [Test]
         [Category("Acceptance")]
         [LoadScene(TestScene)]
