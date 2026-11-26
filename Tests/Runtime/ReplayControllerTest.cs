@@ -1324,6 +1324,7 @@ actionPhase: end
             sut.OnError(new ApplicationException(), new StubParallelActionThatCallsOnError());
 
             Assert.That(sut.State, Is.EqualTo(ReplayState.Stopped));
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed parallel action: .+"));
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -1365,12 +1366,7 @@ actionPhase: end
         {
             var yaml = state is ReplayState.Paused or ReplayState.Stepping
                 ? ClickNotExistObjectYaml
-                : @"---
-!StubActionThatTimesOutOnRetry
-frameCount: 0
-unscaledTime: 0
-screenshot: null
-";
+                : TimesOutOnRetryYaml;
             var spyLogger = new SpyLogger();
             var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: true);
             config.TimeoutSeconds = LongFinderTimeoutSeconds;
@@ -1395,9 +1391,7 @@ screenshot: null
         [LoadScene(TestScene)]
         public async Task OnError_ParallelActionAfterReplayCompletedWithoutActionSequenceWindow_StateStaysStopped()
         {
-            var config = CreateAutoSkipConfig(ClickNotExistObjectYaml, new SpyLogger(),
-                showActionSequenceWindow: false);
-            config.FilePath = CreateConfig().FilePath;
+            var config = CreateAutoSkipConfig(NextNoteActionYaml, new SpyLogger(), showActionSequenceWindow: false);
             var sut = ReplayController.Instance;
             await sut.StartReplayAsync(config);
 
@@ -1409,12 +1403,11 @@ screenshot: null
         [Test]
         [Category("Integration")]
         [LoadScene(TestScene)]
-        public async Task OnError_ParallelActionInSecondReplayAfterCompletedReplayWithActionSequenceWindow_StateToPaused()
+        public async Task
+            OnError_ParallelActionInSecondReplayAfterCompletedReplayWithActionSequenceWindow_StateToPaused()
         {
             var spyLogger = new SpyLogger();
-            var completedConfig = CreateAutoSkipConfig(ClickNotExistObjectYaml, spyLogger,
-                showActionSequenceWindow: true);
-            completedConfig.FilePath = CreateConfig().FilePath;
+            var completedConfig = CreateAutoSkipConfig(NextNoteActionYaml, spyLogger, showActionSequenceWindow: true);
             var sut = ReplayController.Instance;
             await sut.StartReplayAsync(completedConfig);
 
@@ -1453,14 +1446,16 @@ screenshot: null
         [Test]
         [Category("Integration")]
         [LoadScene(TestScene)]
-        public void OnError_ParallelActionBeforeAnyReplay_StateStaysStopped()
+        public async Task OnError_ParallelActionAfterReplayCompleted_LogsNotCompletedWarning()
         {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(NextNoteActionYaml, spyLogger, showActionSequenceWindow: true);
             var sut = ReplayController.Instance;
+            await sut.StartReplayAsync(config);
 
             ErrorOnParallelAction(sut);
 
-            Assert.That(sut.State, Is.EqualTo(ReplayState.Stopped));
-            Assert.That(GameObject.Find(ActionSequenceWindowName), Is.Null);
+            Assert.That(Warnings(spyLogger), Has.Some.StartsWith("Not completed parallel action: "));
         }
 
         [Test]
@@ -1717,7 +1712,6 @@ actionPhase: end
 
         private static async Task<UI.ActionIcon[]> GetActionIconsAsync()
         {
-            const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
             var result = await s_finder.FindByNameAsync(ActionSequenceWindowName, reachable: false);
             return result.GameObject.GetComponentsInChildren<UI.ActionIcon>()
                 .Where(x => x.gameObject.name != ActionSequenceWindowName).ToArray();
@@ -2099,6 +2093,13 @@ screenshot: null
         // A finder timeout long enough for the action to still be running while the test acts on the State.
         private const float LongFinderTimeoutSeconds = 10f;
 
+        private const string TimesOutOnRetryYaml = @"---
+!StubActionThatTimesOutOnRetry
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+";
+
         private const string ClickNotExistObjectYaml = @"---
 !ClickAction
 frameCount: 0
@@ -2143,13 +2144,7 @@ clickPosition: [0, 0]
         [Test]
         public async Task OnError_AutoSkippableParallelActionTimesOutWhileRetrying_StateStaysRetrying()
         {
-            var yaml = @"---
-!StubActionThatTimesOutOnRetry
-frameCount: 0
-unscaledTime: 0
-screenshot: null
-";
-            var config = CreateAutoSkipConfig(yaml, new SpyLogger(), showActionSequenceWindow: true);
+            var config = CreateAutoSkipConfig(TimesOutOnRetryYaml, new SpyLogger(), showActionSequenceWindow: true);
             config.TimeoutSeconds = LongFinderTimeoutSeconds;
             var controller = ReplayController.Instance;
             using var cts = new CancellationTokenSource();
