@@ -843,6 +843,58 @@ duration: 0.5
             Assert.That(spyMovementReplayer.LastDuration, Is.EqualTo(0.5f), "duration");
         }
 
+        private static string MoveDocument(uint actionId, ParallelActionPhase phase, string position, float duration)
+        {
+            return FormattableString.Invariant($@"---
+!MoveAction
+movingObject: !ReplayableObject
+  name: Player{actionId}
+  path: /Player{actionId}
+position: {position}
+frameCount: 101
+unscaledTime: 1.0
+screenshot: null
+actionId: {actionId}
+actionPhase: {phase.ToString().ToLowerInvariant()}
+duration: {duration}
+");
+        }
+
+        [TestCase(1u, 0u, TestName = "{m}(Nested)")]
+        [TestCase(0u, 1u, TestName = "{m}(Crossed)")]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene]
+        public async Task StartReplayAsync_OverlappingMoveActions_EachMovesToEndEntryOfSameActionId(
+            uint firstEndActionId, uint secondEndActionId)
+        {
+            var player0 = new GameObject("Player0");
+            var player1 = new GameObject("Player1");
+            var spyMovementReplayer = new GameObject("MovementReplayer").AddComponent<SpyMovementReplayer>();
+            var endDocuments = new Dictionary<uint, string>
+            {
+                [0] = MoveDocument(0, ParallelActionPhase.End, "[1.5, 0, 2.5]", 0.5f),
+                [1] = MoveDocument(1, ParallelActionPhase.End, "[3.5, 0, 4.5]", 0.25f),
+            };
+
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, MoveDocument(0, ParallelActionPhase.Start, "[0, 0, 0]", 0f)
+                                    + MoveDocument(1, ParallelActionPhase.Start, "[0, 0, 0]", 0f)
+                                    + endDocuments[firstEndActionId]
+                                    + endDocuments[secondEndActionId]);
+            ReplayController.DisposeInstance();
+            var replayConfig = new Config { FilePath = path, LogException = true };
+            var replayController = ReplayController.Instance;
+
+            await replayController.StartReplayAsync(replayConfig);
+
+            Assert.That(spyMovementReplayer.Moves, Is.EquivalentTo(new[]
+            {
+                (player0, new Vector3(1.5f, 0f, 2.5f), 0.5f),
+                (player1, new Vector3(3.5f, 0f, 4.5f), 0.25f),
+            }));
+        }
+
         [Test]
         public async Task StartReplayAsync_StateToReplaying()
         {

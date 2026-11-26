@@ -28,7 +28,6 @@ namespace Ukai.UI
 {
     [TestFixture]
     [Category("Integration")]
-    [FocusGameView]
     public sealed class DeviceNameDialogTest : IDisposable
     {
         private static readonly GameObjectFinder s_finder = new(0.5D);

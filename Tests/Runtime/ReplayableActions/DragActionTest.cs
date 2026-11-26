@@ -160,6 +160,7 @@ namespace Ukai.ReplayableActions
         [Category("Integration")]
         [GameViewResolution(GameViewResolution.VGA)]
         [LoadScene("../../Scenes/DragTest.unity")]
+        [TimeScale(10.0f)]
         public async Task RoundTripTest_ReproduceOperation()
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster

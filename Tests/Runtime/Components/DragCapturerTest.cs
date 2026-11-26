@@ -39,6 +39,7 @@ namespace Ukai.Components
 
         [Test]
         [LoadScene(TestScene)]
+        [TimeScale(10.0f)]
         public async Task Drag_Captured()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");

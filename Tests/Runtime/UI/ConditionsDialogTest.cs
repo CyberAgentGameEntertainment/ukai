@@ -30,7 +30,6 @@ namespace Ukai.UI
 {
     [TestFixture]
     [Category("Integration")]
-    [FocusGameView]
     public sealed class ConditionsDialogTest : IDisposable
     {
         private static readonly GameObjectFinder s_finder = new(0.5D);
