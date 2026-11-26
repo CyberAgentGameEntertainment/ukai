@@ -89,6 +89,7 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
+        [TimeScale(10.0f)]
         public async Task NextAction_ExistsActionInQueue_AddIconAndScroll()
         {
             var queue = CreateQueue(6);
@@ -105,6 +106,7 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
+        [TimeScale(10.0f)]
         public async Task NextAction_NotExistsActionInQueue_Scroll()
         {
             var queue = CreateQueue(6);
@@ -120,6 +122,7 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
+        [TimeScale(10.0f)]
         public async Task NextAction_ScrollOut_ReturnsOverflowIcon()
         {
             var queue = CreateQueue(6);
@@ -251,7 +254,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
         public async Task ActionAutoSkipped_OnErrorPictIsShownInAutoSkippedColor()
@@ -271,7 +273,6 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
-        [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
         public async Task ActionSkippedBySkipButton_OnErrorPictIsKeptInErrorColor()
@@ -294,7 +295,6 @@ namespace Ukai.UI
         // where SkipButton is hidden, so a parallel action is never skipped manually.
         [Test]
         [CreateScene]
-        [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
         public async Task ParallelActionAutoSkippedOnStart_OnErrorPictIsShownOnStartIcon()
@@ -317,9 +317,9 @@ namespace Ukai.UI
         // Not tested with SkipButton for the same reason as ParallelActionAutoSkippedOnStart_OnErrorPictIsShownOnStartIcon.
         [Test]
         [CreateScene]
-        [FocusGameView]
         [Category("Integration")]
         [Category("Acceptance")]
+        [TimeScale(10.0f)]
         public async Task ParallelActionAutoSkippedAwaitingEnd_OnErrorPictIsShownOnEndIcon()
         {
             var controller = new MockReplayStateController();
@@ -393,8 +393,8 @@ namespace Ukai.UI
         [TestCase(ActionState.PausedOnError)]
         [TestCase(ActionState.Retried)]
         [CreateScene]
-        [FocusGameView]
         [Category("Integration")]
+        [TimeScale(10.0f)]
         public async Task ActionNotAutoSkipped_OnErrorPictIsNotInAutoSkippedColor(ActionState actionState)
         {
             var controller = new MockReplayStateController();
@@ -423,6 +423,7 @@ namespace Ukai.UI
         [CreateScene]
         [Category("Integration")]
         [Category("Acceptance")]
+        [TimeScale(10.0f)]
         public async Task AutoSkippedIconReusedFromPool_OnErrorPictIsHidden()
         {
             var controller = new MockReplayStateController();

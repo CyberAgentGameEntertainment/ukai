@@ -32,7 +32,6 @@ namespace Ukai.UI
 {
     [TestFixture]
     [Category("Integration")]
-    [FocusGameView]
     public sealed class MetadataDialogTest : IDisposable
     {
         private static readonly GameObjectFinder s_finder = new(2.0D);

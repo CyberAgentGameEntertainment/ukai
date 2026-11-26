@@ -21,7 +21,6 @@ using UnityEngine.UI;
 namespace Ukai.UI
 {
     [TestFixture]
-    [FocusGameView]
     [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP006:Implement IDisposable")]
     public class CaptureDialogTest
     {

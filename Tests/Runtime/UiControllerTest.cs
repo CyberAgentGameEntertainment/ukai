@@ -25,7 +25,6 @@ namespace Ukai
 {
     [TestFixture]
     [Category("Integration")]
-    [FocusGameView]
     public class UiControllerTest
     {
         private static readonly GameObjectFinder s_finder = new();

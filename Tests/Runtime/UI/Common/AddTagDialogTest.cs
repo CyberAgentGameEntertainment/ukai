@@ -28,7 +28,6 @@ namespace Ukai.UI.Common
 {
     [TestFixture]
     [Category("Integration")]
-    [FocusGameView]
     public sealed class AddTagDialogTest : IDisposable
     {
         private static readonly GameObjectFinder s_finder = new(0.5D);
