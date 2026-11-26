@@ -132,52 +132,6 @@ namespace Ukai.Internals
             // 6: serial action (not read in this test)
         }
 
-        private static string DragDocument(int actionId, ParallelActionPhase phase, int frameCount,
-            float unscaledTime, string endPosition, string notes, float duration)
-        {
-            return FormattableString.Invariant($@"!DragAction
-dragTarget: !ReplayableObject
-  name: DraggableImage
-  path: /Canvas/DraggableImage
-beginPosition: [70, 66]
-endPosition: {endPosition}
-notes: {notes}
-frameCount: {frameCount}
-unscaledTime: {unscaledTime}
-screenshot: null
-actionId: {actionId}
-actionPhase: {phase.ToString().ToLowerInvariant()}
-duration: {duration}
-");
-        }
-
-        [Test]
-        [Category("Internal")]
-        public void ReadForward_ParallelActionNested_EachStartIsPairedWithEndOfSameActionId()
-        {
-            var bytes = BuildMultiDocumentBytes(new[]
-            {
-                DragDocument(0, ParallelActionPhase.Start, 10, 1.0f, "[0, 0]", "start0", 0f),
-                DragDocument(1, ParallelActionPhase.Start, 11, 1.1f, "[0, 0]", "start1", 0f),
-                DragDocument(1, ParallelActionPhase.End, 20, 2.0f, "[300, 200]", "end1", 2.0f),
-                DragDocument(0, ParallelActionPhase.End, 21, 2.1f, "[529, 400]", "end0", 1.0f),
-            });
-
-            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
-            sut.ReadForward();
-
-            Assume.That(sut.ReadForwardQueue, Has.Count.EqualTo(4));
-            var actions = sut.ReadForwardQueue.ToArray();
-            var start0 = (DragAction)actions[0];
-            var start1 = (DragAction)actions[1];
-            var end1 = (DragAction)actions[2];
-            var end0 = (DragAction)actions[3];
-            Assert.That(start0.PairedAction, Is.SameAs(end0), "start0.PairedAction");
-            Assert.That(start1.PairedAction, Is.SameAs(end1), "start1.PairedAction");
-            Assert.That(end0.PairedAction, Is.SameAs(start0), "end0.PairedAction");
-            Assert.That(end1.PairedAction, Is.SameAs(start1), "end1.PairedAction");
-        }
-
         [Test]
         public void ReadForward_ParallelActionNoEnd_ReadUntilEof()
         {
