@@ -140,8 +140,6 @@ namespace Ukai.ReplayableActions
         public override async UniTask ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
-            UguiDragAndDropOperator? dragAndDropOperator = null;
-
             try
             {
                 if (PairedAction is not DragAction endAction)
@@ -165,10 +163,17 @@ namespace Ukai.ReplayableActions
                     screenPosition = scaledBeginPosition
                 };
 
-                dragAndDropOperator = controller.OperatorPool.Rent<UguiDragAndDropOperator>();
-                await dragAndDropOperator.OperateAsync(result.GameObject, destination: scaledEndPosition,
-                    dragSpeed: (int)dragSpeed, raycastResult: beginPositionRaycastResult,
-                    cancellationToken: cancellationToken);
+                var @operator = controller.OperatorPool.Rent<UguiDragAndDropOperator>();
+                try
+                {
+                    await @operator.OperateAsync(result.GameObject, destination: scaledEndPosition,
+                        dragSpeed: (int)dragSpeed, raycastResult: beginPositionRaycastResult,
+                        cancellationToken: cancellationToken);
+                }
+                finally
+                {
+                    controller.OperatorPool.Return(@operator);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -177,10 +182,6 @@ namespace Ukai.ReplayableActions
             catch (Exception e)
             {
                 controller.OnError(e, this); // instead of throwing an exception
-            }
-            finally
-            {
-                controller.OperatorPool.Return(dragAndDropOperator);
             }
         }
     }
