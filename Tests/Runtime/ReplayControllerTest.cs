@@ -1312,6 +1312,174 @@ actionPhase: end
         [Test]
         [Category("Integration")]
         [LoadScene(TestScene)]
+        public async Task OnError_ParallelActionAfterReplayCompletedWithActionSequenceWindow_StateStaysStopped()
+        {
+            var config = CreateConfig();
+            config.Verbose = false;
+            config.LogException = false;
+            config.ReplayableTypes.Add(typeof(StubParallelActionThatCallsOnError));
+            var sut = ReplayController.Instance;
+            await sut.StartReplayAsync(config);
+
+            sut.OnError(new ApplicationException(), new StubParallelActionThatCallsOnError());
+
+            Assert.That(sut.State, Is.EqualTo(ReplayState.Stopped));
+            LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed parallel action: .+"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        private const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
+
+        private static void ErrorOnParallelAction(ReplayController controller)
+        {
+            controller.OnError(new ApplicationException(), new StubParallelActionThatCallsOnError());
+        }
+
+        private static async Task ArrangeStateAsync(ReplayController controller, ReplayState state,
+            SpyLogger spyLogger, CancellationToken cancellationToken)
+        {
+            if (state is ReplayState.Paused or ReplayState.Stepping)
+            {
+                await UniTask.WaitUntil(() => spyLogger.Logs.Any(x => x.Message.Contains("!ClickAction")),
+                    cancellationToken: cancellationToken).Timeout(TimeSpan.FromSeconds(5));
+                await UniTask.NextFrame(cancellationToken); // the action is finding its target past the Delayer
+                controller.Pause();
+                if (state == ReplayState.Stepping) controller.Step();
+            }
+            else
+            {
+                await ReplayStateUtil.WaitFor(ReplayState.PausedOnError);
+                if (state == ReplayState.Retrying) controller.Retry();
+            }
+
+            Assume.That(controller.State, Is.EqualTo(state));
+        }
+
+        [TestCase(ReplayState.Paused)]
+        [TestCase(ReplayState.Stepping)]
+        [TestCase(ReplayState.PausedOnError)]
+        [TestCase(ReplayState.Retrying)]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
+        public async Task OnError_ParallelActionWhileReplayStateWithActionSequenceWindow_StateToPaused(
+            ReplayState state)
+        {
+            var yaml = state is ReplayState.Paused or ReplayState.Stepping
+                ? ClickNotExistObjectYaml
+                : TimesOutOnRetryYaml;
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(yaml, spyLogger, showActionSequenceWindow: true);
+            config.TimeoutSeconds = LongFinderTimeoutSeconds;
+            var sut = ReplayController.Instance;
+            using var cts = new CancellationTokenSource();
+            var task = sut.StartReplayAsync(config, cts.Token);
+            await ArrangeStateAsync(sut, state, spyLogger, cts.Token);
+
+            ErrorOnParallelAction(sut);
+
+            Assert.That(sut.State, Is.EqualTo(ReplayState.Paused));
+            await s_finder.FindByNameAsync(ActionSequenceWindowName, reachable: false,
+                cancellationToken: cts.Token); // the window is shown
+
+            // tear down
+            cts.Cancel();
+            await AsyncAssert.CatchAsync<OperationCanceledException>(() => task);
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
+        public async Task OnError_ParallelActionAfterReplayCompletedWithoutActionSequenceWindow_StateStaysStopped()
+        {
+            var config = CreateAutoSkipConfig(NextNoteActionYaml, new SpyLogger(), showActionSequenceWindow: false);
+            var sut = ReplayController.Instance;
+            await sut.StartReplayAsync(config);
+
+            ErrorOnParallelAction(sut);
+
+            Assert.That(sut.State, Is.EqualTo(ReplayState.Stopped));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
+        public async Task
+            OnError_ParallelActionInSecondReplayAfterCompletedReplayWithActionSequenceWindow_StateToPaused()
+        {
+            var spyLogger = new SpyLogger();
+            var completedConfig = CreateAutoSkipConfig(NextNoteActionYaml, spyLogger, showActionSequenceWindow: true);
+            var sut = ReplayController.Instance;
+            await sut.StartReplayAsync(completedConfig);
+
+            var config = CreateAutoSkipConfig(ClickNotExistObjectYaml, spyLogger, showActionSequenceWindow: true);
+            config.TimeoutSeconds = LongFinderTimeoutSeconds;
+            using var cts = new CancellationTokenSource();
+            var task = sut.StartReplayAsync(config, cts.Token);
+            await ArrangeStateAsync(sut, ReplayState.Paused, spyLogger, cts.Token);
+            sut.Resume();
+
+            ErrorOnParallelAction(sut);
+
+            Assert.That(sut.State, Is.EqualTo(ReplayState.Paused));
+            await s_finder.FindByNameAsync(ActionSequenceWindowName, reachable: false,
+                cancellationToken: cts.Token); // the window is shown
+
+            // tear down
+            cts.Cancel();
+            await AsyncAssert.CatchAsync<OperationCanceledException>(() => task);
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_CompletedWithActionSequenceWindow_ActionSequenceWindowIsDisposed()
+        {
+            var config = CreateConfig();
+            config.Verbose = false;
+            var sut = ReplayController.Instance;
+            await sut.StartReplayAsync(config);
+            await UniTask.NextFrame(); // Object.Destroy takes effect at the end of the frame
+
+            Assert.That(GameObject.Find(ActionSequenceWindowName), Is.Null);
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
+        public async Task OnError_ParallelActionAfterReplayCompleted_LogsNotCompletedWarning()
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(NextNoteActionYaml, spyLogger, showActionSequenceWindow: true);
+            var sut = ReplayController.Instance;
+            await sut.StartReplayAsync(config);
+
+            ErrorOnParallelAction(sut);
+
+            Assert.That(Warnings(spyLogger), Has.Some.StartsWith("Not completed parallel action: "));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
+        public async Task OnError_ParallelActionAfterReplayStoppedWithActionSequenceWindow_StateStaysStopped()
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateAutoSkipConfig(ClickNotExistObjectYaml, spyLogger, showActionSequenceWindow: true);
+            config.TimeoutSeconds = LongFinderTimeoutSeconds;
+            var sut = ReplayController.Instance;
+            var task = sut.StartReplayAsync(config);
+            await ArrangeStateAsync(sut, ReplayState.Paused, spyLogger, CancellationToken.None);
+            sut.Stop();
+            await AsyncAssert.CatchAsync<OperationCanceledException>(() => task);
+
+            ErrorOnParallelAction(sut);
+
+            Assert.That(sut.State, Is.EqualTo(ReplayState.Stopped));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
         public async Task StartReplayAsync_ThrowsExceptionInParallelAction_WithActionSequenceWindow_StateToPaused()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
@@ -1544,7 +1712,6 @@ actionPhase: end
 
         private static async Task<UI.ActionIcon[]> GetActionIconsAsync()
         {
-            const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
             var result = await s_finder.FindByNameAsync(ActionSequenceWindowName, reachable: false);
             return result.GameObject.GetComponentsInChildren<UI.ActionIcon>()
                 .Where(x => x.gameObject.name != ActionSequenceWindowName).ToArray();
@@ -1926,6 +2093,13 @@ screenshot: null
         // A finder timeout long enough for the action to still be running while the test acts on the State.
         private const float LongFinderTimeoutSeconds = 10f;
 
+        private const string TimesOutOnRetryYaml = @"---
+!StubActionThatTimesOutOnRetry
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+";
+
         private const string ClickNotExistObjectYaml = @"---
 !ClickAction
 frameCount: 0
@@ -1970,13 +2144,7 @@ clickPosition: [0, 0]
         [Test]
         public async Task OnError_AutoSkippableParallelActionTimesOutWhileRetrying_StateStaysRetrying()
         {
-            var yaml = @"---
-!StubActionThatTimesOutOnRetry
-frameCount: 0
-unscaledTime: 0
-screenshot: null
-";
-            var config = CreateAutoSkipConfig(yaml, new SpyLogger(), showActionSequenceWindow: true);
+            var config = CreateAutoSkipConfig(TimesOutOnRetryYaml, new SpyLogger(), showActionSequenceWindow: true);
             config.TimeoutSeconds = LongFinderTimeoutSeconds;
             var controller = ReplayController.Instance;
             using var cts = new CancellationTokenSource();
