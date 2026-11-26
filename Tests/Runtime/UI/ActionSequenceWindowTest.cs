@@ -140,6 +140,81 @@ namespace Ukai.UI
             Assert.That(actionIcons.Count(), Is.EqualTo(11)); // display max
         }
 
+        private static readonly string[] s_iconNamesInReplayOrder =
+        {
+            "ActionIcon__DummyAction__01", "ActionIcon__DummyAction__02", "ActionIcon__DummyAction__03",
+            "ActionIcon__DummyAction__04", "ActionIcon__DummyAction__05", "ActionIcon__DummyAction__06",
+            "ActionIcon__DummyAction__07", "ActionIcon__DummyAction__08",
+        };
+
+        private static async Task<string[]> GetIconNamesFromTopAsync()
+        {
+            var icons = await GetActionIcons();
+            return icons.OrderByDescending(x => x.GetComponent<RectTransform>().anchoredPosition.y)
+                .Select(x => x.name).ToArray();
+        }
+
+        private static async Task<ActionIcon> GetCenterIconAsync()
+        {
+            var icons = await GetActionIcons();
+            return icons.Single(x => Mathf.Abs(x.GetComponent<RectTransform>().anchoredPosition.y) < 1f);
+        }
+
+        [Test]
+        [CreateScene]
+        [TimeScale(10.0f)]
+        public async Task NextActionCalledAfterScrollCompleted_IconsAreArrangedByReplayOrder()
+        {
+            var queue = CreateQueue(8); // more than ReadForwardQueueSize to add icons while scrolling
+            using var sut = new ActionSequenceWindow(queue, _config, _controller);
+            await sut.NextActionAsync();
+            queue.Dequeue();
+            await sut.NextActionAsync();
+            queue.Dequeue();
+
+            await sut.NextActionAsync();
+
+            var centerIcon = await GetCenterIconAsync();
+            Assert.That(centerIcon.name, Is.EqualTo("ActionIcon__DummyAction__03"), "center");
+            Assert.That(await GetIconNamesFromTopAsync(), Is.EqualTo(s_iconNamesInReplayOrder), "order");
+        }
+
+        [Test]
+        [CreateScene]
+        [TimeScale(10.0f)]
+        public async Task NextActionCalledWhileScrolling_IconsAreArrangedByReplayOrder()
+        {
+            var queue = CreateQueue(8); // more than ReadForwardQueueSize to add icons while scrolling
+            using var sut = new ActionSequenceWindow(queue, _config, _controller);
+            await sut.NextActionAsync();
+            queue.Dequeue();
+            _ = sut.NextActionAsync();
+            queue.Dequeue();
+
+            await sut.NextActionAsync();
+
+            var centerIcon = await GetCenterIconAsync();
+            Assert.That(centerIcon.name, Is.EqualTo("ActionIcon__DummyAction__03"), "center");
+            Assert.That(await GetIconNamesFromTopAsync(), Is.EqualTo(s_iconNamesInReplayOrder), "order");
+        }
+
+        [Test]
+        [CreateScene]
+        public async Task DisposedWhileScrolling_WindowIsDestroyed()
+        {
+            var queue = CreateQueue(2);
+            var sut = new ActionSequenceWindow(queue, _config, _controller);
+            await sut.NextActionAsync();
+            queue.Dequeue();
+            var scrolling = sut.NextActionAsync();
+
+            sut.Dispose();
+            await scrolling;
+            await Task.Yield(); // Object.Destroy takes effect at the end of the frame
+
+            Assert.That(GameObject.Find(ActionSequenceWindowName), Is.Null);
+        }
+
         [Test]
         [CreateScene]
         public async Task OnIconClicked_Replaying_Pause()
