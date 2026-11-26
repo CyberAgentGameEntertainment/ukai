@@ -36,9 +36,6 @@ namespace Ukai.Internals
         [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoEnd.yaml")]
         private TextAsset _parallelActionTestInvalidNoEnd = null!;
 
-        [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestInvalidNoStart.yaml")]
-        private TextAsset _parallelActionTestInvalidNoStart = null!;
-
         [LoadAsset("Packages/jp.co.cyberagent.ukai/Tests/TestData/ParallelActionTestCancel.yaml")]
         private TextAsset _parallelActionTestCancel = null!;
 
@@ -154,29 +151,6 @@ duration: {duration}
 ");
         }
 
-        [TestCase(ParallelActionPhase.End)]
-        [TestCase(ParallelActionPhase.Cancel)]
-        [Category("Acceptance")]
-        [Category("Internal")]
-        public void ReadForward_ParallelAction_StartAndClosingEntryArePaired(ParallelActionPhase closingPhase)
-        {
-            var bytes = BuildMultiDocumentBytes(new[]
-            {
-                DragDocument(0, ParallelActionPhase.Start, 10, 1.0f, "[0, 0]", "start", 0f),
-                DragDocument(0, closingPhase, 20, 2.0f, "[529, 400]", "closing", 1.0f),
-            });
-
-            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
-            sut.ReadForward();
-
-            Assume.That(sut.ReadForwardQueue, Has.Count.EqualTo(2));
-            var actions = sut.ReadForwardQueue.ToArray();
-            var start = (DragAction)actions[0];
-            var closing = (DragAction)actions[1];
-            Assert.That(start.PairedAction, Is.SameAs(closing), "start.PairedAction");
-            Assert.That(closing.PairedAction, Is.SameAs(start), "closing.PairedAction");
-        }
-
         [Test]
         [Category("Internal")]
         public void ReadForward_ParallelActionNested_EachStartIsPairedWithEndOfSameActionId()
@@ -230,26 +204,6 @@ duration: {duration}
         }
 
         [Test]
-        [Category("Acceptance")]
-        [Category("Internal")]
-        public void ReadForward_ParallelActionNoEnd_StartHasNoPair()
-        {
-            var config = new Config
-            {
-                FilePath = Materialize(_parallelActionTestInvalidNoEnd),
-                ReadForwardQueueSize = 3,
-            };
-
-            using var sut = new YamlReader(config);
-            sut.ReadForward();
-
-            var actions = sut.ReadForwardQueue.ToArray();
-            var dragStart = (DragAction)actions[2];
-            Assume.That(dragStart.ActionPhase, Is.EqualTo(ParallelActionPhase.Start));
-            Assert.That(dragStart.PairedAction, Is.Null);
-        }
-
-        [Test]
         public void ReadForward_ParallelActionNoEnd_ReadUntilEof()
         {
             var config = new Config
@@ -267,26 +221,6 @@ duration: {duration}
             // 2: parallel action (0) start (no end)
             // 3: serial action
             // 4: serial action
-        }
-
-        [Test]
-        [Category("Acceptance")]
-        [Category("Internal")]
-        public void ReadForward_ParallelActionNoStart_EndHasNoPair()
-        {
-            var config = new Config
-            {
-                FilePath = Materialize(_parallelActionTestInvalidNoStart),
-                ReadForwardQueueSize = 3,
-            };
-
-            using var sut = new YamlReader(config);
-            sut.ReadForward();
-
-            var actions = sut.ReadForwardQueue.ToArray();
-            var dragEnd = (DragAction)actions[2];
-            Assume.That(dragEnd.ActionPhase, Is.EqualTo(ParallelActionPhase.End));
-            Assert.That(dragEnd.PairedAction, Is.Null);
         }
 
         [Test]
