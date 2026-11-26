@@ -290,9 +290,6 @@ namespace Ukai.UI
             Assert.That(title.text, Is.EqualTo("DummyAction (02)"));
         }
 
-        private delegate Task SkipAction(ActionSequenceWindow sut, MockReplayStateController controller,
-            ReplayableAction action);
-
         private static async Task SkipBySkipButton(ActionSequenceWindow sut, MockReplayStateController controller,
             ReplayableAction action)
         {
@@ -304,7 +301,7 @@ namespace Ukai.UI
             await new UguiClickOperator().OperateAsync(skipButton.GameObject);
         }
 
-        private static Task SkipByAutoSkip(ActionSequenceWindow sut, MockReplayStateController controller,
+        private static Task SkipByAutoSkip(ActionSequenceWindow sut,
             ReplayableAction action)
         {
             sut.OnAutoSkipped(action);
@@ -339,7 +336,7 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, controller);
             await sut.NextActionAsync(); // first call to create icons
 
-            await SkipByAutoSkip(sut, controller, action);
+            await SkipByAutoSkip(sut, action);
 
             var actual = await GetActionIcon(action);
             Assert.That(IsOnErrorPictShown(actual), Is.True, "OnErrorPict is shown");
@@ -381,7 +378,7 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, controller);
             await sut.NextActionAsync(); // first call to create icons
 
-            await SkipByAutoSkip(sut, controller, startAction);
+            await SkipByAutoSkip(sut, startAction);
 
             var startIcon = await GetActionIcon(startAction);
             var endIcon = await GetActionIcon(endAction);
@@ -404,7 +401,7 @@ namespace Ukai.UI
             using var sut = new ActionSequenceWindow(queue, _config, controller);
             await sut.NextActionAsync(); // first call to create icons
 
-            await SkipByAutoSkip(sut, controller, endAction);
+            await SkipByAutoSkip(sut, endAction);
 
             var startIcon = await GetActionIcon(startAction);
             var endIcon = await GetActionIcon(endAction);

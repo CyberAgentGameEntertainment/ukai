@@ -143,7 +143,9 @@ namespace Ukai.UI
             _nextActionBackgroundRect.anchoredPosition = new Vector2(iconX, 0);
             _countdownTextRect.anchoredPosition = new Vector2(iconX + 16, 20);
             _countdownTextRect.SetAsLastSibling();
-            return UniTask.WaitWhile(() => _scrolling && !_disposed);
+            return _scrolling
+                ? UniTask.WaitWhile(this, static x => x._scrolling && !x._disposed)
+                : UniTask.CompletedTask;
         }
 
         private void InitializeQueuedIcons()
@@ -157,22 +159,26 @@ namespace Ukai.UI
 
         private void ScrollIcons()
         {
+            // Snap the unfinished scroll rather than queue this one after it: queued scrolls fall further behind
+            // the next action highlight while actions come faster than the scroll.
+            FinishScroll();
+
             // Add new icon if there are more actions in the queue
             if (_forwardQueue.Count >= _queueSize)
             {
                 var newAction = _forwardQueue.ToArray()[_queueSize - 1];
-                RentIconForAction(newAction, _queueSize * -IconSpacing - _remainingScrollY);
+                RentIconForAction(newAction, _queueSize * -IconSpacing);
             }
 
-            _remainingScrollY += IconSpacing;
+            _remainingScrollY = IconSpacing;
             if (!_scrolling)
             {
                 AnimateScrollAsync().Forget();
             }
         }
 
-        // One loop moves every displayed icon by the remaining distance of all calls, rather than one loop per call
-        // moving a snapshot of the icons: a snapshot keeps moving an icon after it is returned and rented again.
+        // One loop shared by all calls, rather than one loop per call moving a snapshot of the icons:
+        // a snapshot keeps moving an icon after it is returned and rented again.
         private async UniTask AnimateScrollAsync()
         {
             _scrolling = true;
@@ -180,10 +186,7 @@ namespace Ukai.UI
             {
                 var delta = MathF.Min(IconScrollUnitsPerSecond * Time.deltaTime, _remainingScrollY);
                 _remainingScrollY -= delta;
-                foreach (var icon in _displayedIconQueue)
-                {
-                    icon.GetComponent<RectTransform>().anchoredPosition += new Vector2(0f, delta);
-                }
+                MoveIcons(delta);
 
                 await UniTask.NextFrame();
                 if (_disposed)
@@ -192,13 +195,28 @@ namespace Ukai.UI
                 }
             }
 
+            FinishScroll();
+            _scrolling = false;
+        }
+
+        private void FinishScroll()
+        {
+            MoveIcons(_remainingScrollY);
+            _remainingScrollY = 0f;
+
             // Return icons that have moved out of view
             while (_displayedIconQueue.Count >= _queueSize * 2)
             {
                 ReturnIcon(_displayedIconQueue.Dequeue());
             }
+        }
 
-            _scrolling = false;
+        private void MoveIcons(float deltaY)
+        {
+            foreach (var icon in _displayedIconQueue)
+            {
+                ((RectTransform)icon.transform).anchoredPosition += new Vector2(0f, deltaY);
+            }
         }
 
         private void RentIconForAction(ReplayableAction action, float y)

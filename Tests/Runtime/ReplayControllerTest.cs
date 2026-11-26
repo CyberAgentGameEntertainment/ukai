@@ -1336,16 +1336,7 @@ actionPhase: end
         {
             const int CapturedInterval = 3; // shorter than the icon scroll of the action sequence window
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(path, $@"---
-!ClickAction
-frameCount: 1
-unscaledTime: 0
-screenshot: null
-clickTarget: !ReplayableObject
-  name: Button
-  path: /Canvas/Button
-clickPosition: [0, 0]
----
+            File.WriteAllText(path, ClickButtonYaml + $@"---
 !ClickAction
 frameCount: {1 + CapturedInterval}
 unscaledTime: 0
@@ -1361,7 +1352,8 @@ clickPosition: [0, 0]
             };
             var spyButton = await GetSpyButtonAsync();
             var clickedFrames = new List<int>();
-            spyButton.GetComponent<UnityEngine.UI.Button>().onClick.AddListener(() => clickedFrames.Add(Time.frameCount));
+            spyButton.GetComponent<UnityEngine.UI.Button>().onClick
+                .AddListener(() => clickedFrames.Add(Time.frameCount));
 
             await ReplayController.Instance.StartReplayAsync(config);
 
