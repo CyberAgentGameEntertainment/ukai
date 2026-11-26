@@ -5,9 +5,11 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions.Objects;
+using Ukai.TestDoubles;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
@@ -19,6 +21,14 @@ namespace Ukai.ReplayableActions
     [TestFixture]
     public class DragActionTest
     {
+        [SetUp]
+        public void SetUp()
+        {
+            // The singleton outlives each test: an earlier fixture's replay leaves its ActionSequenceWindow
+            // there, and OnError would pause on that window, whose UI the scene unload destroyed.
+            ReplayController.DisposeInstance();
+        }
+
         [Test]
         [CreateScene]
         public void Constructor_PropertiesSets()
@@ -187,6 +197,24 @@ namespace Ukai.ReplayableActions
 
             var actual = RectTransformUtility.WorldToScreenPoint(null, dragTarget.transform.position);
             Assert.That(actual, Is.EqualTo(endPosition).Using(new Vector2EqualityComparer(1f)));
+        }
+
+        [Test]
+        [CreateScene]
+        public async Task ReplayActionAsync_DragTargetNotFound_ReportsTimeoutWithoutThrowing()
+        {
+            var sut = new DragAction
+            {
+                DragTarget = new ReplayableObject(name: "NotExistDragTarget", path: "/NotExistDragTarget"),
+            };
+            sut.PairedAction = sut.CreateEndAction(Vector2.zero);
+            var spyLogger = new SpyLogger();
+            var controller = ReplayController.Instance;
+            controller.SetupTools(new Config { TimeoutSeconds = 0.1f, Logger = spyLogger });
+
+            await sut.ReplayActionAsync(controller);
+
+            Assert.That(spyLogger.Logs.Select(x => x.Message), Has.Some.Contains("is not found"));
         }
     }
 }
