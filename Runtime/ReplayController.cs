@@ -198,6 +198,7 @@ namespace Ukai
                 MovementVisualizer?.ClearDestinationAndPath();
                 fastReplayController?.RevertTimeScale();
                 _actionSequenceWindow?.Dispose();
+                _actionSequenceWindow = null;
                 _cancelByStopButtonTokenSource?.Dispose();
                 _cancelByStopButtonTokenSource = null;
 
@@ -514,11 +515,14 @@ namespace Ukai
         /// Error occurred in parallel action.
         /// State transition to <c>Paused</c> (not <c>PausedOnError</c> because parallel action errors are not retryable and skippable) and display error detail.
         /// When <paramref name="action"/> is <see cref="ReplayableAction.AutoSkippable"/> and <paramref name="e"/> is a <see cref="TimeoutException"/>, the action is skipped with a warning and the replay continues instead, without changing <see cref="State"/>.
+        /// Ignored when not replaying, because a parallel action can report an error after the replay ends.
         /// </summary>
         /// <param name="e">Exception occurred in parallel action</param>
         /// <param name="action">Errored parallel action</param>
         public void OnError(Exception e, ParallelReplayableAction action)
         {
+            if (!IsReplaying) return;
+
             // Note: no transition state check for parallel action errors.
 
             // Note: leaves State alone; a parallel action runs in the background, so State belongs to the
