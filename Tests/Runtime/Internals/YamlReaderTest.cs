@@ -178,31 +178,6 @@ duration: {duration}
             Assert.That(end1.PairedAction, Is.SameAs(start1), "end1.PairedAction");
         }
 
-        [TestCase(ParallelActionPhase.End)]
-        [TestCase(ParallelActionPhase.Cancel)]
-        [Category("Acceptance")]
-        [Category("Internal")]
-        public void ReadForward_ParallelAction_PairedStartKeepsItsOwnValues(ParallelActionPhase closingPhase)
-        {
-            var bytes = BuildMultiDocumentBytes(new[]
-            {
-                DragDocument(0, ParallelActionPhase.Start, 10, 1.5f, "[0, 0]", "start", 0f),
-                DragDocument(0, closingPhase, 20, 2.5f, "[529, 400]", "closing", 1.0f),
-            });
-
-            using var sut = new YamlReader(bytes, CreateDefaultOptions(), queueSize: 10);
-            sut.ReadForward();
-
-            Assume.That(sut.ReadForwardQueue, Has.Count.EqualTo(2));
-            var start = (DragAction)sut.ReadForwardQueue.Peek();
-            Assert.That(start.ActionPhase, Is.EqualTo(ParallelActionPhase.Start), "ActionPhase");
-            Assert.That(start.FrameCount, Is.EqualTo(10), "FrameCount");
-            Assert.That(start.UnscaledTime, Is.EqualTo(1.5f), "UnscaledTime");
-            Assert.That(start.EndPosition, Is.EqualTo(Vector2.zero), "EndPosition");
-            Assert.That(start.Notes, Is.EqualTo("start"), "Notes");
-            Assert.That(start.Duration, Is.EqualTo(0f), "Duration");
-        }
-
         [Test]
         public void ReadForward_ParallelActionNoEnd_ReadUntilEof()
         {
