@@ -1312,6 +1312,24 @@ actionPhase: end
         [Test]
         [Category("Integration")]
         [LoadScene(TestScene)]
+        public async Task OnError_ParallelActionAfterReplayCompletedWithActionSequenceWindow_StateStaysStopped()
+        {
+            var config = CreateConfig();
+            config.Verbose = false;
+            config.LogException = false;
+            config.ReplayableTypes.Add(typeof(StubParallelActionThatCallsOnError));
+            var sut = ReplayController.Instance;
+            await sut.StartReplayAsync(config);
+
+            sut.OnError(new ApplicationException(), new StubParallelActionThatCallsOnError());
+
+            Assert.That(sut.State, Is.EqualTo(ReplayState.Stopped));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
         public async Task StartReplayAsync_ThrowsExceptionInParallelAction_WithActionSequenceWindow_StateToPaused()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
