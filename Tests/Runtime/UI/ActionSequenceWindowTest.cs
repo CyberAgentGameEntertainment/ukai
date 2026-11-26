@@ -200,6 +200,24 @@ namespace Ukai.UI
 
         [Test]
         [CreateScene]
+        public async Task NextActionCalledWhileScrolling_UnfinishedScrollIsSkipped()
+        {
+            var queue = CreateQueue(3);
+            using var sut = new ActionSequenceWindow(queue, _config, _controller);
+            await sut.NextActionAsync();
+            queue.Dequeue();
+            _ = sut.NextActionAsync();
+            queue.Dequeue();
+
+            _ = sut.NextActionAsync();
+
+            // Observed in the same frame: waiting for a finder would let a queued scroll catch up
+            var icon = GameObject.Find("ActionIcon__DummyAction__03").GetComponent<RectTransform>();
+            Assert.That(icon.anchoredPosition.y, Is.InRange(-72f, 0f));
+        }
+
+        [Test]
+        [CreateScene]
         public async Task DisposedWhileScrolling_WindowIsDestroyed()
         {
             var queue = CreateQueue(2);

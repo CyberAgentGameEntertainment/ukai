@@ -55,6 +55,9 @@ namespace Ukai.UI
         private bool _scrolling;
         private bool _disposed;
 
+        // Not the WaitWhile overload that takes a state: UniTask adds it in 2.5.7, newer than the 2.5.1 this package supports.
+        private readonly Func<bool> _isScrollingAndNotDisposed;
+
         /// <inheritdoc/>
         public void Dispose()
         {
@@ -84,6 +87,7 @@ namespace Ukai.UI
             _forwardQueue = forwardQueue; // empty at the beginning
             _queueSize = config.ReadForwardQueueSize;
             _replayStateController = controller;
+            _isScrollingAndNotDisposed = () => _scrolling && !_disposed;
             _iconPool = new ActionIconPool(config);
 
             var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
@@ -144,7 +148,7 @@ namespace Ukai.UI
             _countdownTextRect.anchoredPosition = new Vector2(iconX + 16, 20);
             _countdownTextRect.SetAsLastSibling();
             return _scrolling
-                ? UniTask.WaitWhile(this, static x => x._scrolling && !x._disposed)
+                ? UniTask.WaitWhile(_isScrollingAndNotDisposed)
                 : UniTask.CompletedTask;
         }
 
