@@ -4,6 +4,7 @@
 
 // Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
 // Test-basis: docs/design/Design/Replay_ja.md
+// Test-basis: docs/design/UserGuide/UsersGuideTemplate_ja.md
 
 #nullable enable
 
@@ -1326,6 +1327,37 @@ actionPhase: end
             Assert.That(sut.State, Is.EqualTo(ReplayState.Stopped));
             LogAssert.Expect(LogType.Warning, new Regex(@"ReplayController: Not completed parallel action: .+"));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(TestScene)]
+        public async Task StartReplayAsync_DelayByFrameCountWithActionSequenceWindow_ActionsIntervalIsCapturedFrames()
+        {
+            const int CapturedInterval = 3; // shorter than the icon scroll of the action sequence window
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, ClickButtonYaml + $@"---
+!ClickAction
+frameCount: {1 + CapturedInterval}
+unscaledTime: 0
+screenshot: null
+clickTarget: !ReplayableObject
+  name: Button
+  path: /Canvas/Button
+clickPosition: [0, 0]
+");
+            var config = new Config
+            {
+                FilePath = path, ShowActionSequenceWindow = true, DelayMode = DelayMode.DelayByFrameCount,
+            };
+            var spyButton = await GetSpyButtonAsync();
+            var clickedFrames = new List<int>();
+            spyButton.GetComponent<UnityEngine.UI.Button>().onClick
+                .AddListener(() => clickedFrames.Add(Time.frameCount));
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            Assert.That(clickedFrames[1] - clickedFrames[0], Is.EqualTo(CapturedInterval).Within(1));
         }
 
         private const string ActionSequenceWindowName = "ActionSequenceWindow(Clone)";
