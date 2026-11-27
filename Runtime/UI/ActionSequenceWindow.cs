@@ -129,10 +129,21 @@ namespace Ukai.UI
         }
 
         /// <summary>
-        /// Scroll icons and show the next action.
+        /// Scroll icons and show the next action, and wait for the icons to finish scrolling.
         /// </summary>
         /// <returns>Completes when the icons finish scrolling, including the scrolls of the earlier calls.</returns>
         public UniTask NextActionAsync()
+        {
+            NextAction();
+            return _scrolling
+                ? UniTask.WaitWhile(_isScrollingAndNotDisposed)
+                : UniTask.CompletedTask;
+        }
+
+        /// <summary>
+        /// Start scrolling icons and show the next action, without waiting for the scroll.
+        /// </summary>
+        public void NextAction()
         {
             if (_displayedIconQueue.Count == 0)
             {
@@ -147,9 +158,6 @@ namespace Ukai.UI
             _nextActionBackgroundRect.anchoredPosition = new Vector2(iconX, 0);
             _countdownTextRect.anchoredPosition = new Vector2(iconX + 16, 20);
             _countdownTextRect.SetAsLastSibling();
-            return _scrolling
-                ? UniTask.WaitWhile(_isScrollingAndNotDisposed)
-                : UniTask.CompletedTask;
         }
 
         private void InitializeQueuedIcons()

@@ -314,9 +314,10 @@ namespace Ukai
                 yamlReader.ReadForward();
                 if (yamlReader.ReadForwardQueue.Count == 0) break;
 
-                // Not awaited: awaiting the icon scroll would add its duration to the delay before every action.
+                // Not NextActionAsync: awaiting the icon scroll would add its duration to the delay before every action,
+                // and a forgotten wait per action piles up while actions come faster than the scroll.
                 // Note: must be after `ReadForward()` and before `Dequeue()`
-                _actionSequenceWindow?.NextActionAsync().Forget();
+                _actionSequenceWindow?.NextAction();
 
                 var action = yamlReader.ReadForwardQueue.Dequeue();
                 LogNextAction(action);
