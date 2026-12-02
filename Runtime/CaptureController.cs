@@ -31,9 +31,9 @@ namespace Ukai
         public static CaptureController Instance => s_instance ??= new CaptureController();
 
         /// <summary>
-        /// Disposing the singleton instance, after any capture write in flight completes.
+        /// Disposing the singleton instance, after any channel close in flight completes.
         /// </summary>
-        /// <param name="cancellationToken">A token to observe while waiting for the write in flight.</param>
+        /// <param name="cancellationToken">A token to observe while waiting for the close in flight.</param>
         internal static async UniTask DisposeInstanceAsync(CancellationToken cancellationToken = default)
         {
             if (s_instance != null)
@@ -49,13 +49,13 @@ namespace Ukai
         }
 
         /// <summary>
-        /// Disposing the singleton instance without waiting for a capture write in flight.
+        /// Disposing the singleton instance without waiting for a channel close in flight.
         /// </summary>
         /// <remarks>
-        /// Carries the limitation described on <see cref="Dispose"/>: an instance with a capture write in
+        /// Carries the limitation described on <see cref="Dispose"/>: an instance with a channel close in
         /// flight keeps its channels open.
         /// </remarks>
-        [Obsolete("Use DisposeInstanceAsync instead. This cannot wait for a capture write in flight, " +
+        [Obsolete("Use DisposeInstanceAsync instead. This cannot wait for a channel close in flight, " +
                   "so it leaves the channels open when one is.")]
         internal static void DisposeInstance()
         {
@@ -185,9 +185,9 @@ namespace Ukai
         }
 
         /// <summary>
-        /// Disposing channel resources, after any capture write in flight completes.
+        /// Disposing channel resources, after any channel close in flight completes.
         /// </summary>
-        /// <param name="cancellationToken">A token to observe while waiting for the write in flight.</param>
+        /// <param name="cancellationToken">A token to observe while waiting for the close in flight.</param>
         public async UniTask DisposeAsync(CancellationToken cancellationToken = default)
         {
             if (_disposed)
@@ -227,14 +227,14 @@ namespace Ukai
         }
 
         /// <summary>
-        /// Disposing channel resources without waiting for a capture write in flight.
+        /// Disposing channel resources without waiting for a channel close in flight.
         /// </summary>
         /// <remarks>
-        /// Incomplete by construction: a capture write in flight cannot be waited for here, because its
+        /// Incomplete by construction: a channel close in flight cannot be waited for here, because its
         /// continuation needs the thread a synchronous wait would hold, so this leaves the channels open
         /// and logs a warning instead. <see cref="DisposeAsync"/> is the variant that waits.
         /// </remarks>
-        [Obsolete("Use DisposeAsync instead. This cannot wait for a capture write in flight, " +
+        [Obsolete("Use DisposeAsync instead. This cannot wait for a channel close in flight, " +
                   "so it leaves the channels open when one is.")]
         public void Dispose()
         {
@@ -243,13 +243,12 @@ namespace Ukai
                 return;
             }
 
-            // Skip the teardown rather than tearing down anyway: a write resuming into a cleared channel
-            // collection and a disposed semaphore throws, and leaving the channels to the garbage
-            // collector is the lesser fault.
+            // Skip the teardown rather than tearing down anyway: a stop resuming from its close into a
+            // disposed semaphore throws, and leaving the channels to the garbage collector is the lesser fault.
             if (!_channelsSemaphore.Wait(0))
             {
-                Debug.LogWarning("CaptureController: Disposed while a capture write was in flight, " +
-                                 "so its channels stay open. Use DisposeAsync to wait for the write.");
+                Debug.LogWarning("CaptureController: Disposed while a channel close was in flight, " +
+                                 "so the channels stay open. Use DisposeAsync to wait for the close.");
                 return;
             }
 
@@ -286,8 +285,8 @@ namespace Ukai
             CaptureChannel? channel = null;
             try
             {
-                // Check inside the lock rather than before taking it: the wait lasts as long as a write
-                // in flight, which is long enough for a concurrent start to slip between the check and
+                // Check inside the lock rather than before taking it: the wait lasts as long as a channel
+                // close in flight, which is long enough for a concurrent start to slip between the check and
                 // the Add and leave an output file open that nothing owns.
                 if (_channels.ContainsKey(config.Channel))
                 {

@@ -108,9 +108,12 @@ namespace Ukai.Internals
                 await _semaphore.WaitAsync(cancellationToken);
                 acquired = true;
                 if (_stream == null) return;
-                await _stream.WriteAsync(s_yamlDocumentSeparator, cancellationToken);
-                await _stream.WriteAsync(yamlBytes, cancellationToken);
-                await _stream.FlushAsync(cancellationToken);
+                // Write synchronously rather than with WriteAsync/FlushAsync: each awaited stream Task resumes
+                // through UnitySynchronizationContext on a later frame, so a capturer awaiting this call (e.g.,
+                // before passing a click on) lags several frames for a single small YAML document.
+                _stream.Write(s_yamlDocumentSeparator.Span);
+                _stream.Write(yamlBytes);
+                _stream.Flush();
                 Metadata.ActionCount++;
             }
             catch (ObjectDisposedException) { }
