@@ -1,15 +1,15 @@
-#nullable enable
-
-﻿// --------------------------------------------------------------
+// --------------------------------------------------------------
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+#nullable enable
+
 using System;
+using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DeNA.Anjin;
 using DeNA.Anjin.Agents;
-using Ukai.UI;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -26,26 +26,20 @@ namespace Ukai.AnjinExtensions.Agents
         /// <summary>
         /// YAML file captured by Ukai package
         /// </summary>
-        [Tooltip("Ukaiのキャプチャデータ（YAML形式）。本来はバックエンドから取得しますが、現時点ではAssets下にファイルを置いてください。")]
+        [Tooltip("YAML file captured by Ukai package")]
         public TextAsset capturedYaml;
-        // TODO: 暫定。バックエンドから取得できるようにする（プレイヤー実行にも対応できる）
 
         /// <summary>
-        /// Timeout in seconds for waiting UI elements to appear.
+        /// Timeout in seconds for waiting for each UI element to appear.
         /// It is **not the lifespan** of the <c>Agent</c> itself.
         /// </summary>
-        [Tooltip("GameObjectの出現を待つタイムアウト時間（秒）。Agentの寿命ではないので注意。")]
-        public double timeoutSeconds = 10D;
-
-        /// <summary>
-        /// Whether screenshot is enabled
-        /// </summary>
-        // public bool screenshotEnabled;
+        [Tooltip("Timeout in seconds for waiting for each UI element to appear. It is **not the lifespan** of the <c>Agent</c> itself.")]
+        public float timeoutSeconds = 10.0f;
 
         /// <inheritdoc />
         public override async UniTask Run(CancellationToken cancellationToken)
         {
-            string path = null;
+            string? path;
 #if UNITY_EDITOR
             path = AssetDatabase.GetAssetPath(capturedYaml);
 #endif
@@ -61,14 +55,17 @@ namespace Ukai.AnjinExtensions.Agents
             {
                 Logger.Log($"Enter {this.name}.Run()");
 
-                var replayController = ReplayController.Instance;
-                replayController.Logger = Logger;
-                // TODO: screenshotOptions
-
-                await replayController.StartReplayAsync(path, ProgressAnchor.UpperLeft, DelayMode.NoDelay,
-                    timeoutSeconds, cancellationToken);
+                var config = new Config
+                {
+                    FilePath = Path.GetFullPath(path),
+                    TimeoutSeconds = timeoutSeconds,
+                    LogException = true,
+                    Logger = Logger,
+                    ShowActionSequenceWindow = false,
+                };
+                await ReplayController.Instance.StartReplayAsync(config, cancellationToken);
             }
-            catch (TimeoutException e)
+            catch (Exception e)
             {
                 var message = $"{e.GetType().Name}: {e.Message}";
                 Logger.Log(message);
