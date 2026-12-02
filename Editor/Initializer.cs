@@ -12,7 +12,7 @@ namespace Ukai.Editor
 {
     public static class Initializer
     {
-        [RuntimeInitializeOnLoadMethod]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void RuntimeInitializeOnLoad()
         {
             // The obsolete synchronous DisposeInstance rather than DisposeInstanceAsync: a
