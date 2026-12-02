@@ -213,7 +213,10 @@ namespace Ukai.UI
 
             // Observed in the same frame: waiting for a finder would let a queued scroll catch up
             var icon = GameObject.Find("ActionIcon__DummyAction__03").GetComponent<RectTransform>();
-            Assert.That(icon.anchoredPosition.y, Is.InRange(-72f, 0f));
+            // Compared approximately rather than exactly: the snapped position is the sum of per-frame float
+            // deltas, which can land just below -72. RangeConstraint has no Within.
+            Assert.That(icon.anchoredPosition.y, Is.InRange(-72f, 0f)
+                .Using<float>((x, y) => Mathf.Approximately(x, y) ? 0 : x.CompareTo(y)));
         }
 
         [Test]
