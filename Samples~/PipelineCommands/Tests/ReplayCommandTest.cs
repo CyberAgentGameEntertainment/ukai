@@ -37,6 +37,9 @@ clickTarget: !ReplayableObject
 clickPosition: [0, 0]
 ";
 
+        // GameObjectFinder rejects a timeout below 0.01 s, so 0 cannot serve as a neutral value.
+        private const float FindTimeoutSeconds = 10.0f;
+
         private const float FindTimeoutSecondsToTimeOut = 1.0f;
 
         private static readonly string s_ukaiTemporaryDirectory =
@@ -68,7 +71,7 @@ clickPosition: [0, 0]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_ReturnsPathOfYamlFileInUkaiTemporaryDirectory()
         {
-            var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, 0);
+            var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
             Assert.That(Path.GetDirectoryName(actual), Is.EqualTo(s_ukaiTemporaryDirectory), "directory");
             Assert.That(Path.GetExtension(actual), Is.EqualTo(".yaml"), "extension");
@@ -80,7 +83,7 @@ clickPosition: [0, 0]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_WritesYamlToReturnedFile()
         {
-            var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, 0);
+            var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
             Assert.That(File.ReadAllText(actual), Is.EqualTo(NoteActionYaml));
         }
@@ -95,7 +98,7 @@ clickPosition: [0, 0]
                 Directory.Delete(s_ukaiTemporaryDirectory, true);
             }
 
-            var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, 0);
+            var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
             Assert.That(Directory.Exists(s_ukaiTemporaryDirectory), Is.True, "directory exists");
             Assert.That(File.Exists(actual), Is.True, "file exists");
@@ -106,8 +109,8 @@ clickPosition: [0, 0]
         [CreateScene]
         public async Task ReplayAsync_CalledTwice_ReturnsDifferentPathsOfExistingFiles()
         {
-            var first = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, 0);
-            var second = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, 0);
+            var first = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
+            var second = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
             Assert.That(second, Is.Not.EqualTo(first), "different paths");
             Assert.That(File.Exists(first), Is.True, "first file exists");
@@ -119,7 +122,7 @@ clickPosition: [0, 0]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_ReplaysReturnedFileWithFixedConfig()
         {
-            var path = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, 0);
+            var path = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
             var actual = ReplayController.Instance.Config;
             Assert.That(actual.FilePath, Is.EqualTo(path), "FilePath");
@@ -132,7 +135,7 @@ clickPosition: [0, 0]
         [CreateScene]
         public async Task ReplayAsync_AnyDelayMode_ReplaysWithGivenDelayMode([Values] DelayMode delayMode)
         {
-            await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, 0);
+            await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, FindTimeoutSeconds);
 
             Assert.That(ReplayController.Instance.Config.DelayMode, Is.EqualTo(delayMode));
         }
@@ -172,7 +175,7 @@ clickPosition: [0, 0]
         [Test]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_InputsOtherThanYamlDoNotAffectReturnedPathLocation(
-            [Values] DelayMode delayMode, [Values(0f, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
         {
             var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
 
@@ -184,7 +187,7 @@ clickPosition: [0, 0]
         [Test]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_InputsOtherThanYamlDoNotAffectWrittenContent(
-            [Values] DelayMode delayMode, [Values(0f, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
         {
             var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
 
@@ -194,7 +197,7 @@ clickPosition: [0, 0]
         [Test]
         [CreateScene]
         public async Task ReplayAsync_UkaiDirectoryIsMissing_InputsOtherThanYamlDoNotAffectDirectoryCreation(
-            [Values] DelayMode delayMode, [Values(0f, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
         {
             if (Directory.Exists(s_ukaiTemporaryDirectory))
             {
@@ -210,7 +213,7 @@ clickPosition: [0, 0]
         [Test]
         [CreateScene]
         public async Task ReplayAsync_CalledTwice_InputsOtherThanYamlDoNotAffectPathUniqueness(
-            [Values] DelayMode delayMode, [Values(0f, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
         {
             var first = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
             var second = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
@@ -223,7 +226,7 @@ clickPosition: [0, 0]
         [Test]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_InputsOtherThanYamlDoNotAffectFixedConfig(
-            [Values] DelayMode delayMode, [Values(0f, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
         {
             var path = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
 
@@ -236,7 +239,7 @@ clickPosition: [0, 0]
         [Test]
         [CreateScene]
         public async Task ReplayAsync_AnyDelayMode_FindTimeoutSecondsDoesNotAffectDelayMode(
-            [Values(0f, 7f)] float findTimeoutSeconds)
+            [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
         {
             await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.DelayByFrameCount, findTimeoutSeconds);
 
