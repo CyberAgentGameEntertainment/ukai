@@ -9,6 +9,8 @@ namespace Ukai.ReplayableActions
     /// </summary>
     /// <remarks>
     /// The <c>FrameCount</c> and <c>UnscaledTime</c> properties set the **end time** of action.
+    /// <p/>
+    /// Names of implementation classes need not contain <c>Replayable</c>, e.g., <c>SwipeAction</c>.
     /// </remarks>
     public abstract class MultiFrameReplayableAction : ReplayableAction
     {

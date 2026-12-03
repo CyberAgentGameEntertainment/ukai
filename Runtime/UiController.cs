@@ -15,19 +15,51 @@ using UnityEngine;
 
 namespace Ukai
 {
-    internal enum UiState
-    {
-        CaptureDialog, Capturing, MetadataAfterCapture,
-        ReplayDialog, Replaying, MetadataFromReplay,
-        ManageDialog, MetadataFromManage,
-        Exit,
-    }
-
     /// <summary>
     /// State-machine controller that owns the Ukai runtime UI flow.
     /// </summary>
     public sealed class UiController
     {
+        /// <summary>
+        /// State of the UI flow.
+        /// </summary>
+        /// <remarks>
+        /// State transition diagram:
+        /// <code>
+        /// stateDiagram-v2
+        ///     [*] --> CaptureDialog : OpenCaptureDialogAsync
+        ///     [*] --> ReplayDialog : OpenReplayDialogAsync
+        ///     [*] --> ManageDialog : OpenManageDialogAsync
+        ///     CaptureDialog --> Capturing : Start
+        ///     CaptureDialog --> Exit : Close
+        ///     Capturing --> MetadataAfterCapture : Stop
+        ///     MetadataAfterCapture --> ReplayDialog : Save and Replay
+        ///     MetadataAfterCapture --> Exit : Save / Cancel(confirm)
+        ///     ReplayDialog --> Replaying : Start
+        ///     ReplayDialog --> MetadataFromReplay : Edit Metadata
+        ///     ReplayDialog --> Exit : Close
+        ///     Replaying --> ReplayDialog : Completed / Stop / Exception
+        ///     MetadataFromReplay --> ReplayDialog : Save / Cancel
+        ///     ManageDialog --> MetadataFromManage : Edit
+        ///     ManageDialog --> Exit : Close
+        ///     MetadataFromManage --> ManageDialog : Save / Cancel
+        ///     Exit --> [*]
+        /// </code>
+        /// Note: <c>Save and Replay</c> runs the replay flow nested in the capture flow; the capture flow exits when the replay flow exits.
+        /// </remarks>
+        private enum UiState
+        {
+            CaptureDialog,        // showing the capture dialog. next: start to `Capturing`, or close to `Exit`
+            Capturing,            // capturing user operations until the capture is stopped. next: `MetadataAfterCapture`
+            MetadataAfterCapture, // editing the metadata of the new captured data. next: save and replay to `ReplayDialog`, save or cancel (delete data) to `Exit`
+            ReplayDialog,         // showing the replay dialog. next: start to `Replaying`, edit metadata to `MetadataFromReplay`, or close to `Exit`
+            Replaying,            // replaying the selected captured data until completed, stopped, or failed. next: `ReplayDialog`
+            MetadataFromReplay,   // editing the metadata of the captured data selected in the replay dialog. next: `ReplayDialog`
+            ManageDialog,         // showing the manage dialog. next: edit to `MetadataFromManage`, or close to `Exit`
+            MetadataFromManage,   // editing the metadata of the captured data selected in the manage dialog. next: `ManageDialog`
+            Exit,                 // terminal state; the flow ends
+        }
+
         private static UiController? s_instance;
 
         /// <summary>
