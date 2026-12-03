@@ -1,0 +1,26 @@
+{
+    "name": "Ukai.PipelineCommands",
+    "rootNamespace": "Ukai.PipelineCommands",
+    "references": [
+        "Ukai",
+        "UniTask",
+        "Unity.Pipeline.Attributes"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UKAI_PIPELINE_COMMANDS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.pipeline",
+            "expression": "1.0.1",
+            "define": "UKAI_PIPELINE_COMMANDS"
+        }
+    ],
+    "noEngineReferences": false
+}
