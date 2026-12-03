@@ -13,6 +13,9 @@ using Cysharp.Threading.Tasks;
 using Unity.Pipeline.Commands;
 using UnityEngine;
 
+// Unity imports a sample under Assets/Samples/<package>/<version>/, so a namespace that follows the file location
+// would change with every package version.
+// ReSharper disable once CheckNamespace
 namespace Ukai.PipelineCommands
 {
     /// <summary>

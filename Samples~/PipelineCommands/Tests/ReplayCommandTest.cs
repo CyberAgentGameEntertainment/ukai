@@ -11,6 +11,9 @@ using NUnit.Framework;
 using TestHelper.Attributes;
 using UnityEngine;
 
+// Unity imports a sample under Assets/Samples/<package>/<version>/, so a namespace that follows the file location
+// would change with every package version.
+// ReSharper disable once CheckNamespace
 namespace Ukai.PipelineCommands
 {
     [TestFixture]
@@ -40,6 +43,8 @@ clickPosition: [0, 0]
         // GameObjectFinder rejects a timeout below 0.01 s, so 0 cannot serve as a neutral value.
         private const float FindTimeoutSeconds = 10.0f;
 
+        private const float OtherFindTimeoutSeconds = 7.0f;
+
         private const float FindTimeoutSecondsToTimeOut = 1.0f;
 
         private static readonly string s_ukaiTemporaryDirectory =
@@ -66,6 +71,54 @@ clickPosition: [0, 0]
                 : Array.Empty<string>();
         }
 
+        private static void DeleteUkaiTemporaryDirectory()
+        {
+            if (Directory.Exists(s_ukaiTemporaryDirectory))
+            {
+                Directory.Delete(s_ukaiTemporaryDirectory, true);
+            }
+        }
+
+        private static void AssertYamlFileInUkaiTemporaryDirectory(string actual)
+        {
+            Assert.That(Path.GetDirectoryName(actual), Is.EqualTo(s_ukaiTemporaryDirectory), "directory");
+            Assert.That(Path.GetExtension(actual), Is.EqualTo(".yaml"), "extension");
+            Assert.That(File.Exists(actual), Is.True, "file exists");
+        }
+
+        private static void AssertDirectoryCreatedWithFile(string actual)
+        {
+            Assert.That(Directory.Exists(s_ukaiTemporaryDirectory), Is.True, "directory exists");
+            Assert.That(File.Exists(actual), Is.True, "file exists");
+        }
+
+        private static void AssertDifferentExistingFiles(string first, string second)
+        {
+            Assert.That(second, Is.Not.EqualTo(first), "different paths");
+            Assert.That(File.Exists(first), Is.True, "first file exists");
+            Assert.That(File.Exists(second), Is.True, "second file exists");
+        }
+
+        private static void AssertFixedConfig(string path)
+        {
+            var actual = ReplayController.Instance.Config;
+            Assert.That(actual.FilePath, Is.EqualTo(path), "FilePath");
+            Assert.That(actual.LogException, Is.True, "LogException");
+            Assert.That(actual.ShowActionSequenceWindow, Is.False, "ShowActionSequenceWindow");
+        }
+
+        private static void AssertNewClickActionYamlFileKept(string[] filesBefore)
+        {
+            Assert.That(GetYamlFiles(), Has.Some.Matches<string>(x =>
+                Array.IndexOf(filesBefore, x) < 0 && File.ReadAllText(x) == ClickActionYaml));
+        }
+
+        [OneTimeTearDown]
+        public void OneTimeTearDown()
+        {
+            DeleteUkaiTemporaryDirectory();
+        }
+
         [Test]
         [Category("Acceptance")]
         [CreateScene]
@@ -73,9 +126,7 @@ clickPosition: [0, 0]
         {
             var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
-            Assert.That(Path.GetDirectoryName(actual), Is.EqualTo(s_ukaiTemporaryDirectory), "directory");
-            Assert.That(Path.GetExtension(actual), Is.EqualTo(".yaml"), "extension");
-            Assert.That(File.Exists(actual), Is.True, "file exists");
+            AssertYamlFileInUkaiTemporaryDirectory(actual);
         }
 
         [Test]
@@ -93,15 +144,11 @@ clickPosition: [0, 0]
         [CreateScene]
         public async Task ReplayAsync_UkaiDirectoryIsMissing_CreatesDirectoryAndWritesFile()
         {
-            if (Directory.Exists(s_ukaiTemporaryDirectory))
-            {
-                Directory.Delete(s_ukaiTemporaryDirectory, true);
-            }
+            DeleteUkaiTemporaryDirectory();
 
             var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
-            Assert.That(Directory.Exists(s_ukaiTemporaryDirectory), Is.True, "directory exists");
-            Assert.That(File.Exists(actual), Is.True, "file exists");
+            AssertDirectoryCreatedWithFile(actual);
         }
 
         [Test]
@@ -112,9 +159,7 @@ clickPosition: [0, 0]
             var first = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
             var second = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
-            Assert.That(second, Is.Not.EqualTo(first), "different paths");
-            Assert.That(File.Exists(first), Is.True, "first file exists");
-            Assert.That(File.Exists(second), Is.True, "second file exists");
+            AssertDifferentExistingFiles(first, second);
         }
 
         [Test]
@@ -124,10 +169,7 @@ clickPosition: [0, 0]
         {
             var path = await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, FindTimeoutSeconds);
 
-            var actual = ReplayController.Instance.Config;
-            Assert.That(actual.FilePath, Is.EqualTo(path), "FilePath");
-            Assert.That(actual.LogException, Is.True, "LogException");
-            Assert.That(actual.ShowActionSequenceWindow, Is.False, "ShowActionSequenceWindow");
+            AssertFixedConfig(path);
         }
 
         [Test]
@@ -144,7 +186,7 @@ clickPosition: [0, 0]
         [Category("Acceptance")]
         [CreateScene]
         public async Task ReplayAsync_AnyFindTimeoutSeconds_ReplaysWithGivenTimeoutSeconds(
-            [Values(7f)] float findTimeoutSeconds)
+            [Values(OtherFindTimeoutSeconds)] float findTimeoutSeconds)
         {
             await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.NoDelay, findTimeoutSeconds);
 
@@ -168,26 +210,25 @@ clickPosition: [0, 0]
 
             await CatchReplayAsync(ClickActionYaml, DelayMode.NoDelay, FindTimeoutSecondsToTimeOut);
 
-            Assert.That(GetYamlFiles(), Has.Some.Matches<string>(x =>
-                Array.IndexOf(filesBefore, x) < 0 && File.ReadAllText(x) == ClickActionYaml));
+            AssertNewClickActionYamlFileKept(filesBefore);
         }
 
         [Test]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_InputsOtherThanYamlDoNotAffectReturnedPathLocation(
-            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode,
+            [Values(FindTimeoutSeconds, OtherFindTimeoutSeconds)] float findTimeoutSeconds)
         {
             var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
 
-            Assert.That(Path.GetDirectoryName(actual), Is.EqualTo(s_ukaiTemporaryDirectory), "directory");
-            Assert.That(Path.GetExtension(actual), Is.EqualTo(".yaml"), "extension");
-            Assert.That(File.Exists(actual), Is.True, "file exists");
+            AssertYamlFileInUkaiTemporaryDirectory(actual);
         }
 
         [Test]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_InputsOtherThanYamlDoNotAffectWrittenContent(
-            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode,
+            [Values(FindTimeoutSeconds, OtherFindTimeoutSeconds)] float findTimeoutSeconds)
         {
             var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
 
@@ -197,49 +238,44 @@ clickPosition: [0, 0]
         [Test]
         [CreateScene]
         public async Task ReplayAsync_UkaiDirectoryIsMissing_InputsOtherThanYamlDoNotAffectDirectoryCreation(
-            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode,
+            [Values(FindTimeoutSeconds, OtherFindTimeoutSeconds)] float findTimeoutSeconds)
         {
-            if (Directory.Exists(s_ukaiTemporaryDirectory))
-            {
-                Directory.Delete(s_ukaiTemporaryDirectory, true);
-            }
+            DeleteUkaiTemporaryDirectory();
 
             var actual = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
 
-            Assert.That(Directory.Exists(s_ukaiTemporaryDirectory), Is.True, "directory exists");
-            Assert.That(File.Exists(actual), Is.True, "file exists");
+            AssertDirectoryCreatedWithFile(actual);
         }
 
         [Test]
         [CreateScene]
         public async Task ReplayAsync_CalledTwice_InputsOtherThanYamlDoNotAffectPathUniqueness(
-            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode,
+            [Values(FindTimeoutSeconds, OtherFindTimeoutSeconds)] float findTimeoutSeconds)
         {
             var first = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
             var second = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
 
-            Assert.That(second, Is.Not.EqualTo(first), "different paths");
-            Assert.That(File.Exists(first), Is.True, "first file exists");
-            Assert.That(File.Exists(second), Is.True, "second file exists");
+            AssertDifferentExistingFiles(first, second);
         }
 
         [Test]
         [CreateScene]
         public async Task ReplayAsync_ReplaySucceeds_InputsOtherThanYamlDoNotAffectFixedConfig(
-            [Values] DelayMode delayMode, [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
+            [Values] DelayMode delayMode,
+            [Values(FindTimeoutSeconds, OtherFindTimeoutSeconds)] float findTimeoutSeconds)
         {
             var path = await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, findTimeoutSeconds);
 
-            var actual = ReplayController.Instance.Config;
-            Assert.That(actual.FilePath, Is.EqualTo(path), "FilePath");
-            Assert.That(actual.LogException, Is.True, "LogException");
-            Assert.That(actual.ShowActionSequenceWindow, Is.False, "ShowActionSequenceWindow");
+            AssertFixedConfig(path);
         }
 
         [Test]
         [CreateScene]
         public async Task ReplayAsync_AnyDelayMode_FindTimeoutSecondsDoesNotAffectDelayMode(
-            [Values(FindTimeoutSeconds, 7f)] float findTimeoutSeconds)
+            [Values(FindTimeoutSeconds, OtherFindTimeoutSeconds)]
+            float findTimeoutSeconds)
         {
             await ReplayCommand.ReplayAsync(NoteActionYaml, DelayMode.DelayByFrameCount, findTimeoutSeconds);
 
@@ -251,9 +287,9 @@ clickPosition: [0, 0]
         public async Task ReplayAsync_AnyFindTimeoutSeconds_DelayModeDoesNotAffectTimeoutSeconds(
             [Values] DelayMode delayMode)
         {
-            await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, 7f);
+            await ReplayCommand.ReplayAsync(NoteActionYaml, delayMode, OtherFindTimeoutSeconds);
 
-            Assert.That(ReplayController.Instance.Config.TimeoutSeconds, Is.EqualTo(7f));
+            Assert.That(ReplayController.Instance.Config.TimeoutSeconds, Is.EqualTo(OtherFindTimeoutSeconds));
         }
 
         [Test]
@@ -275,8 +311,7 @@ clickPosition: [0, 0]
 
             await CatchReplayAsync(ClickActionYaml, delayMode, FindTimeoutSecondsToTimeOut);
 
-            Assert.That(GetYamlFiles(), Has.Some.Matches<string>(x =>
-                Array.IndexOf(filesBefore, x) < 0 && File.ReadAllText(x) == ClickActionYaml));
+            AssertNewClickActionYamlFileKept(filesBefore);
         }
     }
 }
