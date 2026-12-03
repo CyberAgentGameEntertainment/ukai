@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using TestHelper.UI.ScreenshotFilenameStrategies;
@@ -38,28 +39,14 @@ namespace Ukai
         internal const string MyDeviceDirectoryName = "MyDevice";
         internal const string CaptureTimestampFormat = "yyyyMMddHHmmssfff";
 
-        [SuppressMessage("ReSharper", "InconsistentNaming")]
-        private string _filePath;
-
         private YamlSerializerOptions? _serializerOptions;
 
         private static string? s_baseDirectory;
-        private static string? s_yamlDirectory;
 
         internal static string BaseDirectory
         {
             get => s_baseDirectory ??= CommandLineArgs.GetBaseDirectory();
-            set
-            {
-                s_baseDirectory = value;
-                s_yamlDirectory = null;
-            }
-        }
-
-        internal static string YamlDirectory
-        {
-            get => s_yamlDirectory ??= Path.Combine(BaseDirectory, MyDeviceDirectoryName);
-            set => s_yamlDirectory = value;
+            set => s_baseDirectory = value;
         }
 
         /// <summary>
@@ -72,22 +59,9 @@ namespace Ukai
         /// Returns <paramref name="captureDateTime"/> formatted as <see cref="CaptureTimestampFormat"/> (no extension).
         /// </summary>
         internal static string GetCaptureFileName(DateTime captureDateTime) =>
-            captureDateTime.ToString(CaptureTimestampFormat);
+            captureDateTime.ToString(CaptureTimestampFormat, CultureInfo.InvariantCulture);
 
         // --- Capture properties ---
-
-        /// <summary>
-        /// Capture data file path to output.
-        /// Default is <see cref="Application.persistentDataPath"/> + "/Ukai/MyDevice/" + created timestamp + ".yaml".
-        /// </summary>
-        /// <remarks>
-        /// This property can not set on <see cref="CaptureDialog"/>.
-        /// </remarks>
-        public string OutputPath
-        {
-            get => _filePath;
-            set => _filePath = value;
-        }
 
         /// <summary>
         /// Take screenshot for each action.
@@ -119,30 +93,10 @@ namespace Ukai
         /// </remarks>
         public int Channel { get; set; }
 
-        internal string OutputDirectory => Path.GetDirectoryName(OutputPath) ?? string.Empty;
-
         internal readonly IScreenshotFilenameStrategy ScreenshotFilenameStrategy =
             new CounterBasedStrategy(ScreenshotPrefix);
 
         // --- Replay properties ---
-
-        /// <summary>
-        /// Directory path of YAML files.
-        /// Default is <see cref="Application.persistentDataPath"/> + "/Ukai/MyDevice/".
-        /// </summary>
-        /// <remarks>
-        /// This property can not set on <see cref="ReplayDialog"/>.
-        /// </remarks>
-        public string DirectoryPath { get; set; }
-
-        /// <summary>
-        /// YAML file path to replay.
-        /// </summary>
-        public string FilePath
-        {
-            get => _filePath;
-            set => _filePath = value;
-        }
 
         /// <summary>
         /// Action delay mode.
@@ -209,6 +163,7 @@ namespace Ukai
         /// <summary>
         /// Take screenshot in replay operation set if you need.
         /// </summary>
+        [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
         public ScreenshotOptions? ScreenshotOptions { get; set; }
 
         /// <summary>
@@ -278,6 +233,25 @@ namespace Ukai
         // --- Shared properties ---
 
         /// <summary>
+        /// Directory that the capture data of this device is listed from on <see cref="ReplayDialog"/> and <c>ManageDialog</c>.
+        /// Default is <see cref="Application.persistentDataPath"/> + "/Ukai/MyDevice/".
+        /// </summary>
+        /// <remarks>
+        /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
+        /// </remarks>
+        public string CaptureDataDirectory { get; set; } = Path.Combine(BaseDirectory, MyDeviceDirectoryName);
+
+        /// <summary>
+        /// YAML file path of the capture data: written by capture, read by replay.
+        /// Default is <see cref="Application.persistentDataPath"/> + "/Ukai/MyDevice/" + created timestamp + ".yaml".
+        /// </summary>
+        /// <remarks>
+        /// This property can not set on <see cref="CaptureDialog"/>.
+        /// <see cref="ReplayDialog"/> and <c>ManageDialog</c> set it to the selected capture data.
+        /// </remarks>
+        public string FilePath { get; set; }
+
+        /// <summary>
         /// List of supported <see cref="ReplayableAction"/> and <see cref="IReplayableObject"/> types.
         /// </summary>
         /// <remarks>
@@ -332,14 +306,14 @@ namespace Ukai
         /// </remarks>
         public int CanvasSortingOrder { get; set; } = 10000;
 
-        public string MetadataPath => GetMetadataPath(_filePath);
+        public string MetadataPath => GetMetadataPath(FilePath);
 
         internal static Func<string, string> GetMetadataPath { get; set; } = (yamlPath) => Path.Combine(
             Path.GetDirectoryName(yamlPath) ?? string.Empty,
             Path.GetFileNameWithoutExtension(yamlPath) + MetaExtension);
 
         public string ScreenshotDirectory =>
-            Path.Combine(Path.GetDirectoryName(_filePath) ?? string.Empty, Path.GetFileNameWithoutExtension(_filePath));
+            Path.Combine(Path.GetDirectoryName(FilePath) ?? string.Empty, Path.GetFileNameWithoutExtension(FilePath));
 
         /// <summary>
         /// Default constructor.
@@ -351,9 +325,8 @@ namespace Ukai
             // YAML round-trip loses DateTimeKind -- BigQueryTimestamp deliberately reads Unspecified as
             // local, so switching to UtcNow would misinterpret existing captures.
 #pragma warning disable RS0030
-            _filePath = Path.Combine(YamlDirectory, $"{DateTime.Now.ToString(CaptureTimestampFormat)}{YamlExtension}");
+            FilePath = Path.Combine(CaptureDataDirectory, GetCaptureFileName(DateTime.Now) + YamlExtension);
 #pragma warning restore RS0030
-            DirectoryPath = YamlDirectory;
         }
 
         internal YamlSerializerOptions GetOrCreateSerializerOptions()

@@ -43,7 +43,7 @@ namespace Ukai.Components
             await Awaitable.NextFrameAsync();
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
@@ -107,7 +107,7 @@ position: \[-?\d+\.?\d*, -?\d+\.?\d*, -?\d+\.?\d*\]
             sut.CaptureIntervalSeconds = 2;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
@@ -183,7 +183,7 @@ position: \[5, 1, 7\]
             sut.CaptureIntervalSeconds = 2;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 
@@ -237,7 +237,7 @@ position: \[2, 1, 3\]
             sut.CaptureIntervalSeconds = 2;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
 

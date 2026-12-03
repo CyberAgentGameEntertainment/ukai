@@ -123,7 +123,7 @@ namespace Ukai
         public async Task CaptureActionAsync_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
 
@@ -182,7 +182,7 @@ paginator: null
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var controller = CaptureController.Instance;
-            await controller.StartCaptureAsync(new Config { OutputPath = path });
+            await controller.StartCaptureAsync(new Config { FilePath = path });
 
             var action = new NoteAction(string.Empty) { AutoSkippable = true };
             await controller.CaptureActionAsync(action, false);
@@ -198,7 +198,7 @@ paginator: null
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var controller = CaptureController.Instance;
-            await controller.StartCaptureAsync(new Config { OutputPath = path });
+            await controller.StartCaptureAsync(new Config { FilePath = path });
 
             var action = new NoteAction(string.Empty) { AutoSkippable = false };
             await controller.CaptureActionAsync(action, false);
@@ -212,7 +212,7 @@ paginator: null
         public async Task CaptureActionAsync_BeyondTheAssembly_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             captureConfig.ReplayableTypes.Add(typeof(FakeClickAction));
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
@@ -243,7 +243,7 @@ paginator: null
         public async Task CaptureActionAsync_ParallelAction_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
 
@@ -300,7 +300,7 @@ notes: foo bar baz
         public async Task CaptureActionAsync_ParallelActionNested_WriteSerializedYaml()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
 
@@ -400,7 +400,7 @@ notes: null
         public async Task CaptureActionAsync_EndOfParallelActionStartedWhileNotCapturing_WritesNothing()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             captureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
             var controller = CaptureController.Instance;
             var action = new StubParallelActionThatThrowsException();
@@ -418,7 +418,7 @@ notes: null
         public async Task CaptureActionAsync_CancelOfParallelActionStartedWhileNotCapturing_WritesNothing()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             captureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
             var controller = CaptureController.Instance;
             var action = new StubParallelActionThatThrowsException();
@@ -437,7 +437,7 @@ notes: null
         public async Task CaptureActionAsync_CancelOfParallelActionStartedInSameCapture_WritesStartAndCancel()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             captureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(captureConfig);
@@ -467,7 +467,7 @@ notes: null
             Func<ParallelReplayableAction, ParallelReplayableAction> createClosingAction)
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             captureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
             var previousCaptureConfig = new Config();
             previousCaptureConfig.ReplayableTypes.Add(typeof(StubParallelActionThatThrowsException));
@@ -504,9 +504,9 @@ notes: null
             await controller.StopCaptureAsync(channel: 1);
             await controller.StopCaptureAsync(channel: 0);
 
-            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(config0.OutputPath,
+            var yaml0 = await YamlUtils.ReadActionFromYamlAsync(config0.FilePath,
                 nameof(StubParallelActionThatThrowsException));
-            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(config1.OutputPath,
+            var yaml1 = await YamlUtils.ReadActionFromYamlAsync(config1.FilePath,
                 nameof(StubParallelActionThatThrowsException));
             Assert.That(yaml0, Has.Count.EqualTo(2), "channel 0 has start and closing entries");
             Assert.That(yaml1, Is.Empty, "channel 1 has no entry");
@@ -517,8 +517,8 @@ notes: null
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new Config { OutputPath = path0, Channel = 0 };
-            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var config0 = new Config { FilePath = path0, Channel = 0 };
+            var config1 = new Config { FilePath = path1, Channel = 1 };
             var controller = CaptureController.Instance;
             var action = new NoteAction("test note");
 
@@ -543,7 +543,7 @@ notes: null
         [Test]
         public async Task CaptureActionAsync_Capturing_CompletesInTheSameFrame()
         {
-            var config = new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml") };
+            var config = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml") };
             var controller = CaptureController.Instance;
             await controller.StartCaptureAsync(config);
             var expected = Time.frameCount;
@@ -562,7 +562,7 @@ notes: null
         public async Task StopCaptureAsync_IssuedTwiceForSameChannel_ClosesOnce()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var config = new Config { OutputPath = path, Channel = 0 };
+            var config = new Config { FilePath = path, Channel = 0 };
             var controller = CaptureController.Instance;
             var stoppedCount = 0;
             controller.CaptureStopped += (_, _) => stoppedCount++;
@@ -592,8 +592,8 @@ notes: null
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var reopenedPath = PathHelper.CreateTemporaryFilePath("yaml");
-            var config = new Config { OutputPath = path, Channel = 0 };
-            var reopenedConfig = new Config { OutputPath = reopenedPath, Channel = 0 };
+            var config = new Config { FilePath = path, Channel = 0 };
+            var reopenedConfig = new Config { FilePath = reopenedPath, Channel = 0 };
             var controller = CaptureController.Instance;
             var blocking = new BlockingCaptureStopCallbacks();
             controller.RegisterStopCallbacks(blocking);
@@ -621,8 +621,8 @@ notes: null
         [Category("Acceptance")]
         public async Task Dispose_StopInFlight_KeepsOtherChannelsOpenWithoutFaultingTheStop()
         {
-            var config0 = new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 0 };
-            var config1 = new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 1 };
+            var config0 = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 0 };
+            var config1 = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 1 };
             var controller = CaptureController.Instance;
             LogAssert.Expect(LogType.Warning, "CaptureController: Disposed while a channel close was in flight, " +
                                               "so the channels stay open. Use DisposeAsync to wait for the close.");
@@ -652,7 +652,7 @@ notes: null
         public async Task DisposeAsync_IssuedTwiceWhileWriting_DisposesOnce()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var config = new Config { OutputPath = path, Channel = 0 };
+            var config = new Config { FilePath = path, Channel = 0 };
             var controller = CaptureController.Instance;
 
             await controller.StartCaptureAsync(config);
@@ -676,9 +676,9 @@ notes: null
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
             var path2 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new Config { OutputPath = path0, Channel = 0 };
-            var config1 = new Config { OutputPath = path1, Channel = 1 };
-            var config2 = new Config { OutputPath = path2, Channel = 1 };
+            var config0 = new Config { FilePath = path0, Channel = 0 };
+            var config1 = new Config { FilePath = path1, Channel = 1 };
+            var config2 = new Config { FilePath = path2, Channel = 1 };
             var controller = CaptureController.Instance;
 
             await controller.StartCaptureAsync(config0);
@@ -709,8 +709,8 @@ notes: null
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new Config { OutputPath = path0, Channel = 0 };
-            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var config0 = new Config { FilePath = path0, Channel = 0 };
+            var config1 = new Config { FilePath = path1, Channel = 1 };
             var controller = CaptureController.Instance;
 
             await controller.StartCaptureAsync(config0);
@@ -736,7 +736,7 @@ notes: null
         public async Task StartCaptureAsync_AfterStartCallbackCapturesAction_ActionFollowsInitializeAction()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var config = new Config { OutputPath = path, Channel = 0 };
+            var config = new Config { FilePath = path, Channel = 0 };
             var controller = CaptureController.Instance;
             controller.RegisterStartCallbacks(new FakeCaptureCallbacksCapturingAction());
 
@@ -754,7 +754,7 @@ notes: null
         public async Task StopCaptureAsync_BeforeStopCallbackCapturesAction_ActionIsWrittenBeforeClose()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var config = new Config { OutputPath = path, Channel = 0 };
+            var config = new Config { FilePath = path, Channel = 0 };
             var controller = CaptureController.Instance;
             controller.RegisterStopCallbacks(new FakeCaptureCallbacksCapturingAction());
 
@@ -781,9 +781,9 @@ notes: null
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
             var config0 = new Config
-                { OutputPath = path0, TakeScreenshot = true, Channel = 0 };
+                { FilePath = path0, TakeScreenshot = true, Channel = 0 };
             var config1 = new Config
-                { OutputPath = path1, TakeScreenshot = true, Channel = 1 };
+                { FilePath = path1, TakeScreenshot = true, Channel = 1 };
 
             var screenshotDir0 = new DirectoryInfo(config0.ScreenshotDirectory);
             if (screenshotDir0.Exists)
@@ -846,9 +846,9 @@ notes: null
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
             var config0 = new Config
-                { OutputPath = path0, TakeScreenshot = false, Channel = 0 };
+                { FilePath = path0, TakeScreenshot = false, Channel = 0 };
             var config1 = new Config
-                { OutputPath = path1, TakeScreenshot = true, Channel = 1 };
+                { FilePath = path1, TakeScreenshot = true, Channel = 1 };
 
             var screenshotDir0 = new DirectoryInfo(config0.ScreenshotDirectory);
             if (screenshotDir0.Exists)
@@ -987,8 +987,8 @@ notes: null
         {
             var path0 = PathHelper.CreateTemporaryFilePath("yaml");
             var path1 = PathHelper.CreateTemporaryFilePath("yaml");
-            var config0 = new Config { OutputPath = path0, Channel = 0 };
-            var config1 = new Config { OutputPath = path1, Channel = 1 };
+            var config0 = new Config { FilePath = path0, Channel = 0 };
+            var config1 = new Config { FilePath = path1, Channel = 1 };
             var controller = CaptureController.Instance;
 
             await controller.StartCaptureAsync(config0);
@@ -1005,7 +1005,7 @@ notes: null
         // --- PaginatorPool ---
 
         private static Config CreateChannelConfig(int channel) =>
-            new Config { OutputPath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = channel };
+            new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = channel };
 
         [Test]
         [CreateScene]

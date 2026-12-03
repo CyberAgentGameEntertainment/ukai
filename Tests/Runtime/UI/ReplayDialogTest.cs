@@ -49,7 +49,7 @@ namespace Ukai.UI
         {
             UkaiCanvas.DisposeInstance();
             ReplayDialog.ClearPlayerPrefs();
-            _config = new Config { DirectoryPath = TestDirectoryPath };
+            _config = new Config { CaptureDataDirectory = TestDirectoryPath };
         }
 
         [TearDown]
@@ -420,7 +420,7 @@ namespace Ukai.UI
         {
             // Arrange: set config.FilePath to the second test entity
             _config.FilePath = TestDirectoryPath + "456.yaml";
-            _config.DirectoryPath = TestDirectoryPath;
+            _config.CaptureDataDirectory = TestDirectoryPath;
 
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
             sut.ShowDialogAsync().Forget();
@@ -442,7 +442,7 @@ namespace Ukai.UI
         {
             // When FilePath has no matching entry, the first entry (index 0) should be selected
             _config.FilePath = TestDirectoryPath + "nonexistent.yaml";
-            _config.DirectoryPath = TestDirectoryPath;
+            _config.CaptureDataDirectory = TestDirectoryPath;
 
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
             sut.ShowDialogAsync().Forget();
@@ -461,7 +461,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickEditMetadataButton_ReturnsEditMetadataAndSetsFilePath()
         {
-            _config.DirectoryPath = TestDirectoryPath;
+            _config.CaptureDataDirectory = TestDirectoryPath;
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
             var resultTask = sut.ShowDialogAsync();
             await Awaitable.NextFrameAsync();
@@ -477,7 +477,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ShowDialogAsync_ClickEditMetadataButton_SavesSettingsToConfigAndPlayerPrefs()
         {
-            _config.DirectoryPath = TestDirectoryPath;
+            _config.CaptureDataDirectory = TestDirectoryPath;
             using var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
             sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();

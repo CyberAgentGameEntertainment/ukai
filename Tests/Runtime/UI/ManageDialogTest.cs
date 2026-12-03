@@ -62,7 +62,7 @@ namespace Ukai.UI
             UkaiCanvas.DisposeInstance();
             _config = new Config
             {
-                DirectoryPath = TestDirectoryPath,
+                CaptureDataDirectory = TestDirectoryPath,
                 DeviceNames = new DeviceNameMapCache(), // isolate from the process-wide Shared instance
             };
             _sut?.Dispose();
@@ -207,7 +207,7 @@ title: '{title}'
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             _config = new Config
-                { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+                { CaptureDataDirectory = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
@@ -237,7 +237,7 @@ title: '{title}'
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             _config = new Config
-                { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+                { CaptureDataDirectory = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
             await File.WriteAllTextAsync(metaPath, "title: test\n");
             _sut?.Dispose();
@@ -269,7 +269,7 @@ title: '{title}'
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             _config = new Config
-                { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+                { CaptureDataDirectory = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
 
@@ -1142,7 +1142,7 @@ title: '{title}'
             var deletedYamlPath = Path.Combine(baseDirectory, "b-deleted.yaml");
             await File.WriteAllTextAsync(keptYamlPath, "---\n!NoteAction\n");
             await File.WriteAllTextAsync(deletedYamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = baseDirectory, FilePath = deletedYamlPath };
+            _config = new Config { CaptureDataDirectory = baseDirectory, FilePath = deletedYamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
             _sut.ShowDialogAsync().Forget();
@@ -1216,7 +1216,7 @@ title: '{title}'
             Directory.CreateDirectory(baseDirectory);
             var yamlPath = Path.Combine(baseDirectory, "only.yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
-            _config = new Config { DirectoryPath = baseDirectory, FilePath = yamlPath };
+            _config = new Config { CaptureDataDirectory = baseDirectory, FilePath = yamlPath };
             _sut?.Dispose();
             _sut = new ManageDialog(_config);
             _sut.ShowDialogAsync().Forget();
@@ -1475,7 +1475,7 @@ title: '{title}'
             var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
             await File.WriteAllTextAsync(yamlPath, "---\n!NoteAction\n");
             _config = new Config
-                { DirectoryPath = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
+                { CaptureDataDirectory = Path.GetDirectoryName(yamlPath) ?? string.Empty, FilePath = yamlPath };
             var metaPath = _config.MetadataPath;
             await File.WriteAllTextAsync(metaPath,
                 BuildMetaYaml(deviceUniqueIdentifier: deviceUniqueIdentifier, uploaded: uploaded));

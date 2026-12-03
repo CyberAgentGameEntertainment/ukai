@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
+
 #nullable enable
 
 using System;
@@ -34,23 +36,23 @@ namespace Ukai
         // --- Constructor defaults ---
 
         [Test]
-        public void Constructor_OutputPathDefault_IsTimestampedYamlUnderYamlDirectory()
+        public void Constructor_FilePathDefault_IsTimestampedYamlUnderCaptureDataDirectory()
         {
             var sut = new Config();
 
             var expectedDirectory = Path.Combine(Application.persistentDataPath, "Ukai", "MyDevice");
-            Assert.That(Path.GetDirectoryName(sut.OutputPath), Is.EqualTo(expectedDirectory), "directory");
-            Assert.That(Path.GetExtension(sut.OutputPath), Is.EqualTo(".yaml"), "extension");
-            Assert.That(Path.GetFileNameWithoutExtension(sut.OutputPath), Does.Match(@"^\d{17}$"), "filename");
+            Assert.That(Path.GetDirectoryName(sut.FilePath), Is.EqualTo(expectedDirectory), "directory");
+            Assert.That(Path.GetExtension(sut.FilePath), Is.EqualTo(".yaml"), "extension");
+            Assert.That(Path.GetFileNameWithoutExtension(sut.FilePath), Does.Match(@"^\d{17}$"), "filename");
         }
 
         [Test]
-        public void Constructor_DirectoryPathDefault_IsYamlDirectory()
+        public void Constructor_CaptureDataDirectoryDefault_IsMyDeviceDirectoryUnderBaseDirectory()
         {
             var sut = new Config();
 
             var expected = Path.Combine(Application.persistentDataPath, "Ukai", "MyDevice");
-            Assert.That(sut.DirectoryPath, Is.EqualTo(expected));
+            Assert.That(sut.CaptureDataDirectory, Is.EqualTo(expected));
         }
 
         [Test]
@@ -90,17 +92,6 @@ namespace Ukai
             var actual = sut.PaginatorPool.CanRent(button);
 
             Assert.That(actual, Is.False);
-        }
-
-        [Test]
-        public void FilePath_SetValue_OutputPathReturnsSameValue()
-        {
-            var sut = new Config();
-            var path = PathHelper.CreateTemporaryFilePath("yaml");
-
-            sut.FilePath = path;
-
-            Assert.That(sut.OutputPath, Is.EqualTo(path));
         }
 
         [Test]
@@ -347,7 +338,7 @@ screenshot:
 
             var actual = Config.GetCaptureFileName(dateTime);
 
-            Assert.That(actual, Is.EqualTo(dateTime.ToString("yyyyMMddHHmmssfff")));
+            Assert.That(actual, Is.EqualTo("20260304050607089"));
         }
     }
 }

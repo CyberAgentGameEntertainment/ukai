@@ -168,7 +168,7 @@ namespace Ukai
                             var result = await dialog.ShowDialogAsync(cancellationToken);
                             if (result == MetadataDialogResult.SaveAndReplay)
                             {
-                                config.DirectoryPath = Path.GetDirectoryName(config.FilePath) ?? string.Empty;
+                                config.CaptureDataDirectory = Path.GetDirectoryName(config.FilePath) ?? string.Empty;
                                 await RunReplayFlowAsync(config, cancellationToken);
                             }
                             else if (result == MetadataDialogResult.Cancel)
