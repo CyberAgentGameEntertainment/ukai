@@ -20,6 +20,8 @@ namespace Ukai.ReplayableActions
     /// Derive from <see cref="MultiFrameReplayableAction"/> for multi-frame actions.
     /// Derive from <see cref="ParallelReplayableAction"/> for parallel actions.
     /// <p/>
+    /// Names of implementation classes need not contain <c>Replayable</c>, e.g., <c>ClickAction</c>.
+    /// <p/>
     /// Pitfalls:
     /// <list type="bullet">
     ///   <item>Do not mutate an instance until <see cref="CaptureController.CaptureActionAsync(ReplayableAction,bool,CancellationToken)"/> completes, because it serializes the instance after waiting for preceding captures.
