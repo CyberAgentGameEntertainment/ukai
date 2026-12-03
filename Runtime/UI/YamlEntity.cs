@@ -36,7 +36,7 @@ namespace Ukai.UI
             var source = sourceDropdown != null ? (YamlFileSource)sourceDropdown.value : YamlFileSource.MyDevice;
             return source == YamlFileSource.Download
                 ? ReadAllDownloaded(Config.BaseDirectory, config)
-                : testEntities ?? ReadAll(config.DirectoryPath, config);
+                : testEntities ?? ReadAll(config.CaptureDataDirectory, config);
         }
 
         internal static List<YamlEntity> ReadAll(string directoryPath, Config config)
@@ -47,7 +47,7 @@ namespace Ukai.UI
 
             var files = Directory.GetFiles(directoryPath);
             // Descending: comparison arguments reversed on purpose.
-            Array.Sort(files, (a, b) => Comparer<string>.Default.Compare(b, a));
+            Array.Sort(files, (a, b) => string.CompareOrdinal(b, a));
             foreach (var file in files)
             {
                 if (file.EndsWith(".yaml"))
@@ -79,7 +79,7 @@ namespace Ukai.UI
             }
 
             // Descending: comparison arguments reversed on purpose.
-            entities.Sort((a, b) => Comparer<string>.Default.Compare(
+            entities.Sort((a, b) => string.CompareOrdinal(
                 Path.GetFileName(b.YamlFilePath), Path.GetFileName(a.YamlFilePath)));
             return entities;
         }

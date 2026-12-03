@@ -57,17 +57,10 @@ namespace Ukai.Internals
         [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP003:Dispose previous before re-assigning")]
         public void Initialize(Action stopButtonCallback)
         {
-            if (!Directory.Exists(Config.OutputDirectory))
-            {
-                Directory.CreateDirectory(Config.OutputDirectory);
-            }
+            // No separate CreateDirectory for the directory of FilePath: ScreenshotDirectory is its subdirectory.
+            Directory.CreateDirectory(Config.ScreenshotDirectory);
 
-            if (!Directory.Exists(Config.ScreenshotDirectory))
-            {
-                Directory.CreateDirectory(Config.ScreenshotDirectory);
-            }
-
-            _stream = new FileStream(Config.OutputPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            _stream = new FileStream(Config.FilePath, FileMode.Create, FileAccess.Write, FileShare.None);
 
             if (Config.ShowCapturingWindow)
             {

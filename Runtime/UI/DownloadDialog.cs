@@ -177,7 +177,7 @@ namespace Ukai.UI
                 {
                     items.Add(new ListViewItem(
                         $"Result:{m.CaptureConditions.DeviceUniqueIdentifier}:" +
-                        m.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat),
+                        Config.GetCaptureFileName(m.CaptureConditions.CaptureDateTime),
                         m.Title ?? string.Empty,
                         DeviceNameMapCache.FindName(_deviceNameMap, m.CaptureConditions.DeviceUniqueIdentifier)));
                 }

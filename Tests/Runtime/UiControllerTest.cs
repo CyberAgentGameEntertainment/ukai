@@ -190,7 +190,7 @@ screenshot: null
         public async Task OpenReplayDialogAsync_ClickClose_Ends()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty };
+            var config = new Config { CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty };
             UiController.Instance.OpenReplayDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -205,7 +205,8 @@ screenshot: null
         public async Task OpenManageDialogAsync_ClickClose_Ends()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
+            var config = new Config
+                { CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
             UiController.Instance.OpenManageDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -223,7 +224,8 @@ screenshot: null
         public async Task OpenManageDialogAsync_EditThenCloseMetadata_ReturnsToManageDialogWithSelection()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
+            var config = new Config
+                { CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
             UiController.Instance.OpenManageDialogAsync(config).Forget();
             await Awaitable.NextFrameAsync();
 
@@ -257,7 +259,7 @@ screenshot: null
             var path = CreateTempYamlFile();
             var config = new Config
             {
-                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty,
                 // Pin the replay target: the shared temporaryCachePath directory can hold other tests'
                 // leftover YAML files, which the dropdown otherwise defaults to.
                 FilePath = path,
@@ -285,7 +287,7 @@ screenshot: null
             var path = CreateTempYamlFile();
             var config = new Config
             {
-                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty,
                 // Pin the replay target: the shared temporaryCachePath directory can hold other tests'
                 // leftover YAML files, which the dropdown otherwise defaults to.
                 FilePath = path,
@@ -317,7 +319,8 @@ screenshot: null
                 "---\n!NoteAction\nnotes: uicontroller-test\nframeCount: 30\nunscaledTime: 1.0\nscreenshot: null\n";
             var path = Path.Combine(tempDir, "test.yaml");
             await File.WriteAllTextAsync(path, YamlContent);
-            var config = new Config { DirectoryPath = tempDir, FilePath = path, ShowActionSequenceWindow = false };
+            var config = new Config
+                { CaptureDataDirectory = tempDir, FilePath = path, ShowActionSequenceWindow = false };
 
             PlayerPrefs.DeleteKey("ukai.ui.replaydialog.timeout");
             PlayerPrefs.Save();
@@ -346,7 +349,8 @@ screenshot: null
         public async Task ReplayFlow_EditMetadataThenSave_ReturnsToReplayDialog()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
+            var config = new Config
+                { CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config);
             await Awaitable.NextFrameAsync();
 
@@ -375,7 +379,7 @@ screenshot: null
         public async Task OpenReplayDialogAsync_OuterCancellation_ExitsLoop()
         {
             var path = CreateTempYamlFile();
-            var config = new Config { DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty };
+            var config = new Config { CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty };
             using var cts = new CancellationTokenSource();
             var uiTask = UiController.Instance.OpenReplayDialogAsync(config, cts.Token);
             await Awaitable.NextFrameAsync(cts.Token);
@@ -411,7 +415,7 @@ screenshot: null
             PlayerPrefs.Save();
             var config = new Config
             {
-                DirectoryPath = Path.GetDirectoryName(path) ?? string.Empty,
+                CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty,
                 // Pin the replay target: the shared temporaryCachePath directory can hold other tests'
                 // leftover YAML files, which the dropdown otherwise defaults to.
                 FilePath = path,

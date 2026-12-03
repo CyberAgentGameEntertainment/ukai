@@ -77,7 +77,7 @@ namespace Ukai
             var outputPath = PathHelper.CreateTemporaryFilePath("yaml");
             var config = new Config
             {
-                OutputPath = outputPath,
+                FilePath = outputPath,
                 TakeScreenshot = false,
             };
 
@@ -102,7 +102,7 @@ namespace Ukai
             var outputPath = PathHelper.CreateTemporaryFilePath("yaml");
             var config = new Config
             {
-                OutputPath = outputPath,
+                FilePath = outputPath,
                 TakeScreenshot = false,
             };
 

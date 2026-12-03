@@ -495,7 +495,7 @@ clickPosition: [2, 3]
             // Serialize
             await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.CaptureActionAsync(action, false); // index=3 (60%)
@@ -547,7 +547,7 @@ clickPosition: [2, 3]
             // Serialize
             await CaptureController.DisposeInstanceAsync();
             var path = PathHelper.CreateTemporaryFilePath("yaml");
-            var captureConfig = new Config { OutputPath = path };
+            var captureConfig = new Config { FilePath = path };
             var captureController = CaptureController.Instance;
             await captureController.StartCaptureAsync(captureConfig);
             await captureController.CaptureActionAsync(action, false); // index=3 (60%)
