@@ -12,15 +12,7 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": [
-        "UKAI_PIPELINE_COMMANDS"
-    ],
-    "versionDefines": [
-        {
-            "name": "com.unity.pipeline",
-            "expression": "1.0.1",
-            "define": "UKAI_PIPELINE_COMMANDS"
-        }
-    ],
+    "defineConstraints": [],
+    "versionDefines": [],
     "noEngineReferences": false
 }

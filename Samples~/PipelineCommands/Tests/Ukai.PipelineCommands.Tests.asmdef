@@ -18,15 +18,8 @@
     ],
     "autoReferenced": false,
     "defineConstraints": [
-        "UNITY_INCLUDE_TESTS",
-        "UKAI_PIPELINE_COMMANDS"
+        "UNITY_INCLUDE_TESTS"
     ],
-    "versionDefines": [
-        {
-            "name": "com.unity.pipeline",
-            "expression": "1.0.1",
-            "define": "UKAI_PIPELINE_COMMANDS"
-        }
-    ],
+    "versionDefines": [],
     "noEngineReferences": false
 }
