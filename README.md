@@ -5,6 +5,18 @@ A capture and replay framework for games made with Unity.
 ![](Documentation~/Images/ukai_logo_fix_a_wh.svg#gh-dark-mode-only)
 ![](Documentation~/Images/ukai_logo_fix_a_bk.svg#gh-light-mode-only)
 
+## Agent Skills
+
+The `ukai-yaml-guide` skill teaches a coding agent the rules for reading and writing Ukai capture data YAML.
+To use it, copy `Packages/jp.co.cyberagent.ukai/Skills~/ukai-yaml-guide/` to the skills directory of your coding agent, either in the user scope or in the project scope.
+
+## Samples
+
+Import the samples from the Package Manager window. Each sample has a README describing its requirements and usage.
+
+- **Anjin Extensions**: An Agent for [Anjin](https://github.com/DeNA/Anjin) that replays the capture data
+- **Pipeline Commands**: The `ukai replay` command for the [com.unity.pipeline](https://docs.unity3d.com/Packages/com.unity.pipeline@latest) package
+
 ## Dependencies
 
 ### Runtime Environment

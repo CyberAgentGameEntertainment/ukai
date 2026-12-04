@@ -18,6 +18,7 @@
     "Runtime/",
     "Runtime.meta",
     "Samples~/",
+    "Skills~",
     "Tests/",
     "Tests.meta",
     "LICENSE.txt*",
@@ -32,6 +33,11 @@
       "displayName": "Anjin Extensions",
       "description": "Reference implementation of an Agent that replays capture data on Anjin.",
       "path": "Samples~/AnjinExtensions"
+    },
+    {
+      "displayName": "Pipeline Commands",
+      "description": "Command for com.unity.pipeline package that lets a coding agent replay capture data.",
+      "path": "Samples~/PipelineCommands"
     }
   ],
   "unity": "2023.1",
