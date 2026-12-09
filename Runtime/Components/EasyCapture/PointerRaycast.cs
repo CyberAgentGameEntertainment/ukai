@@ -5,6 +5,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using Ukai.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -25,7 +26,14 @@ namespace Ukai.Components.EasyCapture
         public static GameObject? RaycastTopmost(EventSystem eventSystem, Vector2 screenPosition,
             List<RaycastResult> buffer)
         {
-            return null;
+            eventSystem.RaycastAll(new PointerEventData(eventSystem) { position = screenPosition }, buffer);
+            if (buffer.Count == 0)
+            {
+                return null;
+            }
+
+            var topmost = buffer[0].gameObject;
+            return UkaiCanvas.Contains(topmost) ? null : topmost;
         }
 
         /// <summary>
@@ -38,7 +46,8 @@ namespace Ukai.Components.EasyCapture
         public static bool ExceedsDragThreshold(EventSystem eventSystem, Vector2 pressPosition,
             Vector2 currentPosition)
         {
-            return false;
+            float threshold = eventSystem.pixelDragThreshold;
+            return (pressPosition - currentPosition).sqrMagnitude >= threshold * threshold;
         }
     }
 }
