@@ -7,6 +7,7 @@
 using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 
 namespace Ukai.Components.EasyCapture
@@ -17,12 +18,26 @@ namespace Ukai.Components.EasyCapture
     /// </summary>
     internal sealed class InputModuleResolver
     {
+        // Consecutive calls without a module before logging an error, so that the short gap while scenes
+        // switch their EventSystem is not reported.
+        private const int NullCountToLogError = 300;
+
+        private int _nullCount;
+        private BaseInputModule? _loggedModule;
+
         /// <summary>
         /// Logs a warning when the Input System does not process events in Dynamic Update.
         /// </summary>
         /// <param name="context">The object to pass to the log as its context.</param>
         public static void CheckEnvironment(Object context)
         {
+            var updateMode = InputSystem.settings.updateMode;
+            if (updateMode != InputSettings.UpdateMode.ProcessEventsInDynamicUpdate)
+            {
+                Debug.LogWarning($"Ukai: Input System update mode is {updateMode}. " +
+                                 "Pointer capture needs ProcessEventsInDynamicUpdate to detect presses in the right frame.",
+                    context);
+            }
         }
 
         /// <summary>
@@ -35,6 +50,36 @@ namespace Ukai.Components.EasyCapture
             [NotNullWhen(true)] out InputSystemUIInputModule? module)
         {
             module = null;
+            // Not `eventSystem?.currentInputModule`: `?.` skips Unity's destroyed-object check.
+            var currentModule = eventSystem != null ? eventSystem.currentInputModule : null;
+            if (currentModule == null)
+            {
+                _loggedModule = null;
+                // Stop counting at the threshold so that the counter never overflows.
+                if (_nullCount < NullCountToLogError && ++_nullCount == NullCountToLogError)
+                {
+                    Debug.LogError($"Ukai: No EventSystem or input module found for {NullCountToLogError} frames. " +
+                                   "Pointer capture is not working.");
+                }
+
+                return false;
+            }
+
+            _nullCount = 0;
+            if (currentModule is InputSystemUIInputModule inputSystemModule)
+            {
+                _loggedModule = null;
+                module = inputSystemModule;
+                return true;
+            }
+
+            if (currentModule != _loggedModule)
+            {
+                _loggedModule = currentModule;
+                Debug.LogError($"Ukai: The EventSystem uses {currentModule.GetType().Name}. " +
+                               $"Pointer capture requires {nameof(InputSystemUIInputModule)}.", currentModule);
+            }
+
             return false;
         }
     }
