@@ -107,18 +107,21 @@ namespace Ukai.Components.EasyCapture
                 return;
             }
 
-            if (TryGetPosition(_control, out var position))
-            {
-                _held(eventSystem, position);
-                if (released)
-                {
-                    _released(eventSystem, position);
-                }
-            }
-
+            var control = _control;
             if (released)
             {
                 _control = null;
+            }
+
+            if (!TryGetPosition(control, out var position))
+            {
+                return;
+            }
+
+            _held(eventSystem, position);
+            if (released)
+            {
+                _released(eventSystem, position);
             }
         }
 

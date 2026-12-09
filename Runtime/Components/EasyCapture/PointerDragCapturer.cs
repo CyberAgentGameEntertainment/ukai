@@ -44,12 +44,16 @@ namespace Ukai.Components.EasyCapture
 
         private void OnDisable()
         {
+            CaptureCancel();
+            _pointerTracker.Discard();
+        }
+
+        private void CaptureCancel()
+        {
             if (_dragAction != null)
             {
                 CaptureController.Instance.CaptureActionAsync(_dragAction.CreateCancelAction(), false).Forget();
             }
-
-            _pointerTracker.Discard();
         }
 
         private void Clear()
@@ -68,18 +72,14 @@ namespace Ukai.Components.EasyCapture
         private void OnHeld(EventSystem eventSystem, Vector2 position)
         {
             // `== null` rather than `is null`: a destroyed receiver must count as null.
-            if (_dragAction != null)
+            if (_dragReceiver == null)
             {
-                if (_dragReceiver == null)
-                {
-                    CaptureController.Instance.CaptureActionAsync(_dragAction.CreateCancelAction(), false).Forget();
-                    _dragAction = null;
-                }
-
+                CaptureCancel();
+                _dragAction = null;
                 return;
             }
 
-            if (_dragReceiver == null || !PointerRaycast.ExceedsDragThreshold(eventSystem, _pressPosition, position))
+            if (_dragAction != null || !PointerRaycast.ExceedsDragThreshold(eventSystem, _pressPosition, position))
             {
                 return;
             }

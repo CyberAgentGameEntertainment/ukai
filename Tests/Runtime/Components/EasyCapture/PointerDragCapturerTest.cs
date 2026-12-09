@@ -161,7 +161,7 @@ namespace Ukai.Components.EasyCapture
             return gameObject;
         }
 
-        private static GameObject CreateNonDraggable(GameObject parent) =>
+        private static void CreateNonDraggable(GameObject parent) =>
             CreateStretchedImage(parent, "NonDraggable");
 
         private async Task StartCaptureAsync()
