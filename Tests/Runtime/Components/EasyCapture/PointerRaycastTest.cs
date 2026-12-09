@@ -96,7 +96,6 @@ namespace Ukai.Components.EasyCapture
             Assume.That(hits.Select(x => x.gameObject), Is.EqualTo(expectedHits));
         }
 
-        // Arranges the first hit that is not the Ukai UI, and returns the expected hits in order.
         private static GameObject[] ArrangeFirstHitIsNotUkaiUi(HitsBehindFirst hitsBehindFirst)
         {
             var gameCanvas = CreateGameCanvas(FrontSortingOrder);
@@ -110,7 +109,6 @@ namespace Ukai.Components.EasyCapture
             return new[] { first, behind }.OfType<GameObject>().ToArray();
         }
 
-        // Arranges the first hit that is the Ukai UI, and returns the expected hits in order.
         private static GameObject[] ArrangeFirstHitIsUkaiUi(HitsBehindFirst hitsBehindFirst)
         {
             var ukaiCanvasRoot = CreateUkaiCanvasRoot(FrontSortingOrder);
