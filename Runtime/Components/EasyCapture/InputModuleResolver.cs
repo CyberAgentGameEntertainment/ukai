@@ -34,7 +34,7 @@ namespace Ukai.Components.EasyCapture
             var updateMode = InputSystem.settings.updateMode;
             if (updateMode != InputSettings.UpdateMode.ProcessEventsInDynamicUpdate)
             {
-                Debug.LogWarning($"Ukai: Input System update mode is {updateMode}. " +
+                Debug.LogWarning($"Ukai: Input System update mode is {updateMode.ToString()}. " +
                                  "Pointer capture needs ProcessEventsInDynamicUpdate to detect presses in the right frame.",
                     context);
             }
@@ -58,8 +58,9 @@ namespace Ukai.Components.EasyCapture
                 // Stop counting at the threshold so that the counter never overflows.
                 if (_nullCount < NullCountToLogError && ++_nullCount == NullCountToLogError)
                 {
-                    Debug.LogError($"Ukai: No EventSystem or input module found for {NullCountToLogError} frames. " +
-                                   "Pointer capture is not working.");
+                    Debug.LogError(
+                        $"Ukai: No EventSystem or input module found for {NullCountToLogError.ToString()} frames. " +
+                        "Pointer capture is not working.");
                 }
 
                 return false;

@@ -5,18 +5,14 @@
 #nullable enable
 
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace Ukai.TestDoubles
 {
     /// <summary>
-    /// An input module other than <c>InputSystemUIInputModule</c> that processes nothing.
+    /// An input module of another type than <see cref="DummyInputModule"/>.
     /// </summary>
     [AddComponentMenu("/")] // Hide from "Add Component" picker
-    public class AnotherDummyInputModule : BaseInputModule
+    public class AnotherDummyInputModule : DummyInputModule
     {
-        public override void Process()
-        {
-        }
     }
 }

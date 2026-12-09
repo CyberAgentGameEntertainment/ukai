@@ -86,12 +86,7 @@ namespace Ukai.UI
             var canvasRoot = s_instance?.CanvasRoot;
             // Compare with == null rather than relying on the nullable annotation: a destroyed UnityEngine.Object
             // is a non-null C# reference that only Unity's overloaded == reports as null.
-            if (canvasRoot == null || gameObject == null)
-            {
-                return false;
-            }
-
-            return gameObject.transform.IsChildOf(canvasRoot.transform);
+            return canvasRoot != null && gameObject != null && gameObject.transform.IsChildOf(canvasRoot.transform);
         }
 
         /// <summary>

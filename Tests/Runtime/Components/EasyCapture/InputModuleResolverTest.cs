@@ -137,7 +137,7 @@ namespace Ukai.Components.EasyCapture
                 case PreviousCall.None:
                     break;
                 case PreviousCall.Null:
-                    sut.TryGetModule(null, out _);
+                    CallWithNull(sut, NullCause.EventSystemIsNull, 1);
                     break;
                 case PreviousCall.InputSystemUIInputModule:
                     sut.TryGetModule(await CreateEventSystemWithInputSystemUIInputModuleAsync(), out _);
@@ -322,8 +322,7 @@ namespace Ukai.Components.EasyCapture
 
             InputModuleResolver.CheckEnvironment(context);
 
-            Assert.That(_spyLogHandler.Logs, Has.None.Matches<(LogType LogType, Object? Context, string Message)>(
-                x => x.LogType == LogType.Warning));
+            Assert.That(_spyLogHandler.Logs.Select(x => x.LogType), Has.No.Member(LogType.Warning));
         }
 
         [TestCase(InputSettings.UpdateMode.ProcessEventsInFixedUpdate)]

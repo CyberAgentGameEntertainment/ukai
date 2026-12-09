@@ -131,7 +131,7 @@ namespace Ukai.UI
             return gameObject;
         }
 
-        private static TestCaseData[] s_aliveOrDestroyedGameObjects =
+        private static readonly TestCaseData[] s_aliveOrDestroyedGameObjects =
         {
             new TestCaseData(new Func<GameObject>(CreateAliveGameObject)).SetName("{m}(Alive)"),
             new TestCaseData(new Func<GameObject>(CreateDestroyedGameObject)).SetName("{m}(Destroyed)"),
@@ -172,8 +172,6 @@ namespace Ukai.UI
             Assert.That(actual, Is.False);
         }
 
-        private static GameObject CanvasRootItself(GameObject canvasRoot) => canvasRoot;
-
         private static GameObject CreateGrandchildOf(GameObject canvasRoot)
         {
             var child = new GameObject();
@@ -183,9 +181,9 @@ namespace Ukai.UI
             return grandchild;
         }
 
-        private static TestCaseData[] s_canvasRootOrDescendants =
+        private static readonly TestCaseData[] s_canvasRootOrDescendants =
         {
-            new TestCaseData(new Func<GameObject, GameObject>(CanvasRootItself)).SetName("{m}(0)"),
+            new TestCaseData(new Func<GameObject, GameObject>(canvasRoot => canvasRoot)).SetName("{m}(0)"),
             new TestCaseData(new Func<GameObject, GameObject>(CreateGrandchildOf)).SetName("{m}(2)"),
         };
 
@@ -207,12 +205,10 @@ namespace Ukai.UI
             return parent;
         }
 
-        private static GameObject CreateUnrelated(GameObject canvasRoot) => new();
-
-        private static TestCaseData[] s_gameObjectsNotUnderCanvasRoot =
+        private static readonly TestCaseData[] s_gameObjectsNotUnderCanvasRoot =
         {
             new TestCaseData(new Func<GameObject, GameObject>(CreateParentOf)).SetName("{m}(ParentOfCanvasRoot)"),
-            new TestCaseData(new Func<GameObject, GameObject>(CreateUnrelated)).SetName("{m}(Unrelated)"),
+            new TestCaseData(new Func<GameObject, GameObject>(_ => new GameObject())).SetName("{m}(Unrelated)"),
         };
 
         [TestCaseSource(nameof(s_gameObjectsNotUnderCanvasRoot))]
@@ -254,13 +250,12 @@ namespace Ukai.UI
             return child;
         }
 
-        private static GameObject CreateDestroyedUnrelated(GameObject canvasRoot) => CreateDestroyedGameObject();
-
-        private static TestCaseData[] s_destroyedGameObjects =
+        private static readonly TestCaseData[] s_destroyedGameObjects =
         {
             new TestCaseData(new Func<GameObject, GameObject>(CreateDestroyedFormerDescendantOf))
                 .SetName("{m}(FormerDescendantOfCanvasRoot)"),
-            new TestCaseData(new Func<GameObject, GameObject>(CreateDestroyedUnrelated)).SetName("{m}(Unrelated)"),
+            new TestCaseData(new Func<GameObject, GameObject>(_ => CreateDestroyedGameObject())).SetName(
+                "{m}(Unrelated)"),
         };
 
         [TestCaseSource(nameof(s_destroyedGameObjects))]
