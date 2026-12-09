@@ -6,6 +6,7 @@
 
 // Test-basis: docs/design/Design/EasyCapture_ja.md
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -24,11 +25,13 @@ using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace Ukai.Components.EasyCapture
 {
     [TestFixture]
-    [FocusGameView] // Without the focus, the Input System may process the queued input in an editor update
+    [FocusGameView]  // Without the focus, the Input System may process the queued input in an editor update
     [Timeout(30000)] // The helpers that wait for EventSystem.Update to assign the module have no time limit
     public class PointerClickCapturerTest
     {
@@ -97,7 +100,10 @@ namespace Ukai.Components.EasyCapture
 
         private const int FirstTouchId = 1;
         private const int SecondTouchId = 2;
+
         private const string ReceiverName = "Receiver";
+
+        // Half of it also exceeds the default pixelDragThreshold (10), so MoveByAsync begins the drag on its first step.
         private static readonly Vector2 s_beyondDragThreshold = new(0, 30);
         private static readonly Vector2 s_withinDragThreshold = new(0, 5);
         private static readonly Vector2 s_receiverSize = new(200, 100);
@@ -133,8 +139,6 @@ namespace Ukai.Components.EasyCapture
 
             _input.TearDown();
         }
-
-        private static Vector2 ScreenCenter => new(Screen.width / 2f, Screen.height / 2f);
 
         private static PointerClickCapturer CreateSystemUnderTest() =>
             new GameObject("PointerClickCapturer").AddComponent<PointerClickCapturer>();
@@ -208,19 +212,16 @@ namespace Ukai.Components.EasyCapture
             InteractableSelectableWithoutButton receiver)
         {
             var gameObject = CreateImage(parent, ReceiverName, Vector2.zero, s_receiverSize);
-            _ = receiver switch
+            if (receiver == InteractableSelectableWithoutButton.Toggle)
             {
-                InteractableSelectableWithoutButton.Toggle => (Selectable)gameObject.AddComponent<Toggle>(),
-                _ => CreateInputField(gameObject),
-            };
-            return gameObject;
-        }
+                gameObject.AddComponent<Toggle>();
+            }
+            else
+            {
+                gameObject.AddComponent<InputField>().textComponent = CreateLabel(gameObject);
+            }
 
-        private static InputField CreateInputField(GameObject gameObject)
-        {
-            var inputField = gameObject.AddComponent<InputField>();
-            inputField.textComponent = CreateLabel(gameObject);
-            return inputField;
+            return gameObject;
         }
 
         private static GameObject CreateClickReceiverWithoutSelectable(GameObject parent)
@@ -253,12 +254,12 @@ namespace Ukai.Components.EasyCapture
         private static GameObject CreateDragReceiverThatIsDownReceiver(GameObject parent, DownReceiver downReceiver)
         {
             var gameObject = CreateImage(parent, ReceiverName, Vector2.zero, s_receiverSize);
-            _ = downReceiver switch
+            gameObject.AddComponent<FakePointerClickDragHandler>();
+            if (downReceiver == DownReceiver.OwnPointerDownHandler)
             {
-                DownReceiver.OwnPointerDownHandler => (MonoBehaviour)gameObject
-                    .AddComponent<FakePointerClickDownDragHandler>(),
-                _ => gameObject.AddComponent<FakePointerClickDragHandler>(),
-            };
+                gameObject.AddComponent<SpyOnPointerDownHandler>();
+            }
+
             return gameObject;
         }
 
@@ -287,7 +288,7 @@ namespace Ukai.Components.EasyCapture
             await CaptureController.Instance.StartCaptureAsync(new Config { FilePath = _capturePath });
         }
 
-        private async Task StopCaptureAsync()
+        private static async Task StopCaptureAsync()
         {
             await CaptureController.Instance.StopCaptureAsync();
             await NextFramesAsync();
@@ -331,8 +332,9 @@ namespace Ukai.Components.EasyCapture
             _ => InputSystem.AddDevice<Touchscreen>(),
         };
 
-        private void QueuePointer(InputDevice device, int touchId, Vector2 position, bool pressed, bool began)
+        private void QueuePointer(InputDevice device, int touchId, Vector2 position, TouchPhase phase)
         {
+            var pressed = phase != TouchPhase.Ended;
             switch (device)
             {
                 case Mouse mouse:
@@ -343,23 +345,17 @@ namespace Ukai.Components.EasyCapture
                     InputSystem.QueueStateEvent(pen, new PenState { position = position }.WithButton(PenButton.Tip,
                         pressed));
                     break;
-                case Touchscreen touchscreen when !pressed:
-                    _input.EndTouch(touchId, position, queueEventOnly: true, screen: touchscreen);
-                    break;
-                case Touchscreen touchscreen when began:
-                    _input.BeginTouch(touchId, position, queueEventOnly: true, screen: touchscreen);
-                    break;
                 case Touchscreen touchscreen:
-                    _input.MoveTouch(touchId, position, queueEventOnly: true, screen: touchscreen);
+                    _input.SetTouch(touchId, phase, position, queueEventOnly: true, screen: touchscreen);
                     break;
             }
         }
 
         private void QueuePress(InputDevice device, Vector2 position, int touchId = FirstTouchId) =>
-            QueuePointer(device, touchId, position, true, true);
+            QueuePointer(device, touchId, position, TouchPhase.Began);
 
         private void QueueRelease(InputDevice device, Vector2 position, int touchId = FirstTouchId) =>
-            QueuePointer(device, touchId, position, false, false);
+            QueuePointer(device, touchId, position, TouchPhase.Ended);
 
         // The input arrived at the device, so that a test expecting nothing captured cannot pass on input
         // that never reached the input system.
@@ -375,7 +371,7 @@ namespace Ukai.Components.EasyCapture
 
         private async Task MoveAsync(InputDevice device, Vector2 position, int touchId = FirstTouchId)
         {
-            QueuePointer(device, touchId, position, true, false);
+            QueuePointer(device, touchId, position, TouchPhase.Moved);
             await NextFramesAsync();
         }
 
@@ -434,6 +430,8 @@ namespace Ukai.Components.EasyCapture
                 case DiscardCause.ComponentDisabledAndEnabledAgain:
                     await DisableAndEnableAsync(sut);
                     break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(discardCause), discardCause, null);
             }
 
             await ReleaseAsync(mouse, position);
@@ -461,7 +459,6 @@ namespace Ukai.Components.EasyCapture
 
         private static bool IsClickActionOfGameObject(ReplayableAction action) =>
             action is ClickAction { ClickTarget: ReplayableObject { Name: ReceiverName } };
-
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
@@ -499,16 +496,16 @@ namespace Ukai.Components.EasyCapture
             Assert.That(actual, Is.Empty);
         }
 
-        private static (InputDevice First, int FirstTouchId, InputDevice Another, int AnotherTouchId)
-            AddPointers(AnotherPointer anotherPointer)
+        private static (InputDevice First, InputDevice Another, int AnotherTouchId) AddPointers(
+            AnotherPointer anotherPointer)
         {
             if (anotherPointer == AnotherPointer.SecondTouchOnSameTouchscreen)
             {
                 var touchscreen = InputSystem.AddDevice<Touchscreen>();
-                return (touchscreen, FirstTouchId, touchscreen, SecondTouchId);
+                return (touchscreen, touchscreen, SecondTouchId);
             }
 
-            return (InputSystem.AddDevice<Mouse>(), FirstTouchId, InputSystem.AddDevice<Pen>(), FirstTouchId);
+            return (InputSystem.AddDevice<Mouse>(), InputSystem.AddDevice<Pen>(), FirstTouchId);
         }
 
         [Test]
@@ -519,13 +516,13 @@ namespace Ukai.Components.EasyCapture
             await CreateEventSystemAsync();
             var button = CreateButton(CreateCanvas());
             var position = PositionOf(button.gameObject);
-            var (first, firstTouchId, another, anotherTouchId) = AddPointers(anotherPointer);
+            var (first, another, anotherTouchId) = AddPointers(anotherPointer);
             CreateSystemUnderTest();
             await StartCaptureAsync();
-            await PressAsync(first, position, firstTouchId);
+            await PressAsync(first, position);
 
             await PressAsync(another, position, anotherTouchId);
-            await ReleaseAsync(first, position, firstTouchId);
+            await ReleaseAsync(first, position);
 
             var actual = await StopCaptureAndReadClickActionsAsync();
             Assert.That(actual, Is.Empty);
@@ -539,10 +536,10 @@ namespace Ukai.Components.EasyCapture
             await CreateEventSystemAsync();
             var button = CreateButton(CreateCanvas());
             var position = PositionOf(button.gameObject);
-            var (first, firstTouchId, another, anotherTouchId) = AddPointers(anotherPointer);
+            var (first, another, anotherTouchId) = AddPointers(anotherPointer);
             CreateSystemUnderTest();
             await StartCaptureAsync();
-            await PressAsync(first, position, firstTouchId);
+            await PressAsync(first, position);
 
             await PressAsync(another, position, anotherTouchId);
             await ReleaseAsync(another, position, anotherTouchId);
@@ -682,11 +679,15 @@ namespace Ukai.Components.EasyCapture
         {
             var canvas = CreateCanvas();
             var button = CreateButton(canvas);
-            _ = cause switch
+            if (cause == NonInteractableCause.SelectableInteractableIsFalse)
             {
-                NonInteractableCause.SelectableInteractableIsFalse => button.interactable = false,
-                _ => canvas.AddComponent<CanvasGroup>().interactable = false,
-            };
+                button.interactable = false;
+            }
+            else
+            {
+                canvas.AddComponent<CanvasGroup>().interactable = false;
+            }
+
             return button;
         }
 
@@ -1060,8 +1061,9 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickOnInteractableSelectableWithoutButton_InputsOtherThanClickReceiverDoNotAffectCapturedActions(
-            [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
+        public async Task
+            ClickOnInteractableSelectableWithoutButton_InputsOtherThanClickReceiverDoNotAffectCapturedActions(
+                [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
         {
             await CreateEventSystemAsync();
             var toggle = CreateSelectableWithoutButton(CreateCanvas(), InteractableSelectableWithoutButton.Toggle);
@@ -1114,8 +1116,9 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task PressOnClickReceiverAndReleaseOnAnotherPlace_InputsOtherThanReceiversDoNotAffectCapturedActions(
-            [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
+        public async Task
+            PressOnClickReceiverAndReleaseOnAnotherPlace_InputsOtherThanReceiversDoNotAffectCapturedActions(
+                [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
         {
             await CreateEventSystemAsync();
             var canvas = CreateCanvas();
@@ -1190,8 +1193,9 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task DragBeyondThresholdWhereDragReceiverIsDownReceiver_InputsOtherThanDragDoNotAffectCapturedActions(
-            [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
+        public async Task
+            DragBeyondThresholdWhereDragReceiverIsDownReceiver_InputsOtherThanDragDoNotAffectCapturedActions(
+                [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
         {
             await CreateEventSystemAsync();
             var gameObject = CreateDragReceiverThatIsDownReceiver(CreateCanvas(), DownReceiver.OwnPointerDownHandler);
@@ -1208,8 +1212,9 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task DragBeyondThresholdWhereDragReceiverDiffersFromDownReceiver_InputsOtherThanDragDoNotAffectCapturedActions(
-            [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
+        public async Task
+            DragBeyondThresholdWhereDragReceiverDiffersFromDownReceiver_InputsOtherThanDragDoNotAffectCapturedActions(
+                [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
         {
             await CreateEventSystemAsync();
             var button = CreateReceiverOnScrollView(CreateScrollView(CreateCanvas()), ReceiverOnScrollView.Button);
@@ -1282,8 +1287,9 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ReleaseAtPositionOtherThanPressOnSameReceiver_InputsOtherThanReleasePositionDoNotAffectClickPosition(
-            [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
+        public async Task
+            ReleaseAtPositionOtherThanPressOnSameReceiver_InputsOtherThanReleasePositionDoNotAffectClickPosition(
+                [Values] PointerType pointer, [Values] MovementCapturerPresence movementCapturer)
         {
             await CreateEventSystemAsync();
             var button = CreateButton(CreateCanvas());

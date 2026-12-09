@@ -56,19 +56,25 @@ namespace Ukai.Components.EasyCapture
                 return;
             }
 
-            if (_waitingForAllReleased)
+            if (IsWaitingForAllReleased(action))
             {
-                if (IsAnyPressed(action))
-                {
-                    return;
-                }
-
-                _waitingForAllReleased = false;
+                return;
             }
 
+            ProcessLeftClick(eventSystem, action);
+        }
+
+        private bool IsWaitingForAllReleased(InputAction action)
+        {
+            _waitingForAllReleased = _waitingForAllReleased && IsAnyPressed(action);
+            return _waitingForAllReleased;
+        }
+
+        private void ProcessLeftClick(EventSystem eventSystem, InputAction action)
+        {
             if (action.WasPressedThisFrame() && _press == null)
             {
-                OnPressed(eventSystem!, action.activeControl);
+                OnPressed(eventSystem, action.activeControl);
             }
 
             if (_press == null)
@@ -76,19 +82,19 @@ namespace Ukai.Components.EasyCapture
                 return;
             }
 
-            if (IsAnotherPointerPressed(action, _press.Pointer))
+            if (IsAnyPressed(action, except: _press.Pointer))
             {
                 Discard();
                 return;
             }
 
-            OnHeld(eventSystem!, _press);
+            OnHeld(eventSystem, _press);
 
             // The leftClick action is PassThrough, so its press state follows whichever control changed last;
             // activeControl tells which pointer was released.
-            if (action.WasReleasedThisFrame() && PointerKey.Of(action.activeControl).Equals(_press.Pointer))
+            if (action.WasReleasedThisFrame() && PointerOf(action.activeControl) == _press.Pointer)
             {
-                OnReleased(eventSystem!, _press);
+                OnReleased(eventSystem, _press);
                 _press = null;
             }
         }
@@ -106,7 +112,7 @@ namespace Ukai.Components.EasyCapture
 
         private void OnPressed(EventSystem eventSystem, InputControl? control)
         {
-            if (!TryGetPosition(control, out var position))
+            if (control == null || !TryGetPosition(control, out var position))
             {
                 return;
             }
@@ -114,15 +120,19 @@ namespace Ukai.Components.EasyCapture
             var hit = PointerRaycast.RaycastTopmost(eventSystem, position, _raycastBuffer);
             var clickReceiver = ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit);
             var downReceiver = ExecuteEvents.GetEventHandler<IPointerDownHandler>(hit);
-            _press = new Press(PointerKey.Of(control), control!, position, clickReceiver,
-                downReceiver != null ? downReceiver : clickReceiver,
-                ExecuteEvents.GetEventHandler<IDragHandler>(hit));
+            if (downReceiver == null)
+            {
+                downReceiver = clickReceiver;
+            }
+
+            var dragReceiver = ExecuteEvents.GetEventHandler<IDragHandler>(hit);
+            _press = new Press(PointerOf(control), control, position, clickReceiver,
+                dragReceiver != null && dragReceiver != downReceiver);
         }
 
         private static void OnHeld(EventSystem eventSystem, Press press)
         {
-            if (press.IsCancelled || press.DragReceiver == null || press.DragReceiver == press.DownReceiver ||
-                !TryGetPosition(press.Control, out var position))
+            if (press.IsCancelled || !press.CanBeCancelledByDrag || !TryGetPosition(press.Control, out var position))
             {
                 return;
             }
@@ -151,26 +161,13 @@ namespace Ukai.Components.EasyCapture
             CaptureController.Instance.CaptureActionAsync(clickAction).Forget();
         }
 
-        private static bool IsAnyPressed(InputAction action)
-        {
-            foreach (var control in action.controls)
-            {
-                if (control is ButtonControl { isPressed: true })
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         // Scans the controls instead of waiting for WasPressedThisFrame: the PassThrough leftClick action is
         // already pressed by the first pointer, so a second press does not raise it.
-        private static bool IsAnotherPointerPressed(InputAction action, PointerKey pointer)
+        private static bool IsAnyPressed(InputAction action, (InputDevice?, int)? except = null)
         {
             foreach (var control in action.controls)
             {
-                if (control is ButtonControl { isPressed: true } && !PointerKey.Of(control).Equals(pointer))
+                if (control is ButtonControl { isPressed: true } && PointerOf(control) != except)
                 {
                     return true;
                 }
@@ -179,7 +176,7 @@ namespace Ukai.Components.EasyCapture
             return false;
         }
 
-        private static bool TryGetPosition(InputControl? control, out Vector2 position)
+        private static bool TryGetPosition(InputControl control, out Vector2 position)
         {
             switch (control)
             {
@@ -195,49 +192,34 @@ namespace Ukai.Components.EasyCapture
             }
         }
 
-        /// <summary>
-        /// Identifies a pointer: a touch by its touch ID, since every touch is on the same <see cref="Touchscreen"/>,
-        /// and any other pointer by its device.
-        /// </summary>
-        private readonly struct PointerKey : System.IEquatable<PointerKey>
+        // A touch is identified by its touch ID, since every touch is on the same Touchscreen, and any other
+        // pointer by its device.
+        private static (InputDevice?, int) PointerOf(InputControl? control) => control switch
         {
-            private readonly InputDevice? _device;
-            private readonly int _touchId;
-
-            private PointerKey(InputDevice? device, int touchId)
-            {
-                _device = device;
-                _touchId = touchId;
-            }
-
-            public static PointerKey Of(InputControl? control) => control switch
-            {
-                { parent: TouchControl touch } => new PointerKey(touch.device, touch.touchId.ReadValue()),
-                _ => new PointerKey(control?.device, 0),
-            };
-
-            public bool Equals(PointerKey other) => _device == other._device && _touchId == other._touchId;
-        }
+            { parent: TouchControl touch } => (touch.device, touch.touchId.ReadValue()),
+            _ => (control?.device, 0),
+        };
 
         private sealed class Press
         {
-            public Press(PointerKey pointer, InputControl control, Vector2 position, GameObject? clickReceiver,
-                GameObject? downReceiver, GameObject? dragReceiver)
+            public Press((InputDevice?, int) pointer, InputControl control, Vector2 position,
+                GameObject? clickReceiver, bool canBeCancelledByDrag)
             {
                 Pointer = pointer;
                 Control = control;
                 Position = position;
                 ClickReceiver = clickReceiver;
-                DownReceiver = downReceiver;
-                DragReceiver = dragReceiver;
+                CanBeCancelledByDrag = canBeCancelledByDrag;
             }
 
-            public PointerKey Pointer { get; }
+            public (InputDevice?, int) Pointer { get; }
             public InputControl Control { get; }
             public Vector2 Position { get; }
             public GameObject? ClickReceiver { get; }
-            public GameObject? DownReceiver { get; }
-            public GameObject? DragReceiver { get; }
+
+            // The drag receiver exists and differs from the Down receiver, as InputSystemUIInputModule requires
+            // to clear eligibleForClick.
+            public bool CanBeCancelledByDrag { get; }
             public bool IsCancelled { get; set; }
         }
     }

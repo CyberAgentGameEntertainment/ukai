@@ -46,7 +46,7 @@ namespace Ukai.Components.EasyCapture
         /// <param name="eventSystem">The event system to get the module from.</param>
         /// <param name="module">The module if obtained; otherwise <c>null</c>.</param>
         /// <returns><c>true</c> if the current input module is <see cref="InputSystemUIInputModule"/>.</returns>
-        public bool TryGetModule(EventSystem? eventSystem,
+        public bool TryGetModule([NotNullWhen(true)] EventSystem? eventSystem,
             [NotNullWhen(true)] out InputSystemUIInputModule? module)
         {
             module = null;
