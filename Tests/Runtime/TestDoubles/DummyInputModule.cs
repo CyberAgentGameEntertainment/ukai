@@ -9,9 +9,7 @@ using UnityEngine.EventSystems;
 
 namespace Ukai.TestDoubles
 {
-    /// <summary>
-    /// An input module other than <c>InputSystemUIInputModule</c> that processes nothing.
-    /// </summary>
+    // An input module other than InputSystemUIInputModule that processes nothing.
     [AddComponentMenu("/")] // Hide from "Add Component" picker
     public class DummyInputModule : BaseInputModule
     {

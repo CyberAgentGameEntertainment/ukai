@@ -11,11 +11,9 @@ using Object = UnityEngine.Object;
 
 namespace Ukai.TestDoubles
 {
-    /// <summary>
-    /// <see cref="ILogHandler"/> test double that records the log type, context, and message of every log
-    /// instead of writing it to the console.
-    /// Swap it into <c>Debug.unityLogger.logHandler</c> to observe logs written through <see cref="Debug"/>.
-    /// </summary>
+    // ILogHandler test double that records the log type, context, and message of every log
+    // instead of writing it to the console.
+    // Swap it into Debug.unityLogger.logHandler to observe logs written through Debug.
     public sealed class SpyLogHandler : ILogHandler
     {
         public List<(LogType LogType, Object? Context, string Message)> Logs { get; } = new();
