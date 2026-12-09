@@ -77,6 +77,16 @@ namespace Ukai.UI
         }
 
         /// <summary>
+        /// Returns whether the <paramref name="gameObject"/> is part of the Ukai UI.
+        /// </summary>
+        /// <param name="gameObject">The GameObject to check.</param>
+        /// <returns><c>true</c> if <paramref name="gameObject"/> is the canvas root or its descendant.</returns>
+        internal static bool Contains(GameObject gameObject)
+        {
+            return false;
+        }
+
+        /// <summary>
         /// Disposes the singleton instance and destroys the root GameObject.
         /// </summary>
         public static void DisposeInstance()

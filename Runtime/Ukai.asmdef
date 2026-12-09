@@ -7,7 +7,8 @@
     "VYaml.Core",
     "TestHelper.Random",
     "TestHelper.RuntimeInternals",
-    "TestHelper.UI"
+    "TestHelper.UI",
+    "Unity.InputSystem"
   ],
     "includePlatforms": [],
     "excludePlatforms": [],
