@@ -28,6 +28,7 @@ using UnityEngine.UI;
 namespace Ukai.Components.EasyCapture
 {
     [TestFixture]
+    [FocusGameView] // Without the focus, the Input System may process the queued input in an editor update
     [Timeout(30000)] // The helpers that wait for EventSystem.Update to assign the module have no time limit
     public class PointerClickCapturerTest
     {
