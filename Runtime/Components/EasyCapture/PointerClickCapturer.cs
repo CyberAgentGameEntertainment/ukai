@@ -82,7 +82,12 @@ namespace Ukai.Components.EasyCapture
                 return;
             }
 
-            if (IsAnyPressed(action, except: _press.Pointer))
+            // The leftClick action is PassThrough, so its press state follows whichever control changed last;
+            // activeControl tells which pointer was released. A tracked control that is up without that release
+            // means another pointer was pressed and released within the frame and took the action's state.
+            var released = action.WasReleasedThisFrame() && PointerOf(action.activeControl) == _press.Pointer;
+            if (IsAnyPressed(action, except: _press.Pointer) ||
+                (!released && _press.Control is ButtonControl { isPressed: false }))
             {
                 Discard();
                 return;
@@ -90,9 +95,7 @@ namespace Ukai.Components.EasyCapture
 
             OnHeld(eventSystem, _press);
 
-            // The leftClick action is PassThrough, so its press state follows whichever control changed last;
-            // activeControl tells which pointer was released.
-            if (action.WasReleasedThisFrame() && PointerOf(action.activeControl) == _press.Pointer)
+            if (released)
             {
                 OnReleased(eventSystem, _press);
                 _press = null;

@@ -270,16 +270,12 @@ namespace Ukai.Components.EasyCapture
                 return;
             }
 
-            // Starts its MoveAction in a capture that ends before the test's capture starts, so that the
-            // MovementCapturer has moved beyond its threshold but captures nothing on its own during the test.
+            // Moved while not capturing, so that it holds no MoveAction of its own and captures nothing during the
+            // test unless something calls its CapturePosition, as the EventTrigger-based ClickCapturer does.
             var movementCapturer = new GameObject("MovementCapturer").AddComponent<MovementCapturer>();
-            movementCapturer.CaptureIntervalSeconds = 600;
             await Awaitable.NextFrameAsync(); // Start gets the CaptureController
-            await CaptureController.Instance.StartCaptureAsync(new Config
-                { FilePath = PathHelper.CreateTemporaryFilePath("yaml") });
             movementCapturer.transform.position += Vector3.one;
-            await NextFramesAsync();
-            await CaptureController.Instance.StopCaptureAsync();
+            await Awaitable.NextFrameAsync();
         }
 
         private async Task StartCaptureAsync()
