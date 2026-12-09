@@ -141,14 +141,12 @@ namespace Ukai.Components.EasyCapture
         public async Task RaycastTopmost_FirstHitIsNotUkaiUi_ReturnsFirstHit()
         {
             var eventSystem = CreateEventSystem();
-            var gameCanvas = CreateGameCanvas(0);
-            var behind = CreateFullScreenImage(gameCanvas, "Behind");
-            var front = CreateFullScreenImage(gameCanvas, "Front");
-            await AssumeHitsAsync(eventSystem, front, behind);
+            var expectedHits = ArrangeFirstHitIsNotUkaiUi(HitsBehindFirst.GameObject);
+            await AssumeHitsAsync(eventSystem, expectedHits);
 
             var actual = PointerRaycast.RaycastTopmost(eventSystem, ScreenCenter, new List<RaycastResult>());
 
-            Assert.That(actual, Is.SameAs(front));
+            Assert.That(actual, Is.SameAs(expectedHits[0]));
         }
 
         [Test]
@@ -156,8 +154,7 @@ namespace Ukai.Components.EasyCapture
         public async Task RaycastTopmost_FirstHitIsUkaiUi_ReturnsNull()
         {
             var eventSystem = CreateEventSystem();
-            var ukaiUi = CreateFullScreenImage(CreateUkaiCanvasRoot(0), "UkaiUi");
-            await AssumeHitsAsync(eventSystem, ukaiUi);
+            await AssumeHitsAsync(eventSystem, ArrangeFirstHitIsUkaiUi(HitsBehindFirst.None));
 
             var actual = PointerRaycast.RaycastTopmost(eventSystem, ScreenCenter, new List<RaycastResult>());
 
@@ -253,9 +250,12 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(unloadOthers: true)]
-        public void ExceedsDragThreshold_DistanceIsLessThanThreshold_InputsOtherThanDistanceAndThresholdDoNotAffectResult(
-            [ValueSource(nameof(s_pressPositions))] Vector2 pressPosition,
-            [ValueSource(nameof(s_displacementsLessThanThreshold))] Vector2 displacement)
+        public void
+            ExceedsDragThreshold_DistanceIsLessThanThreshold_InputsOtherThanDistanceAndThresholdDoNotAffectResult(
+                [ValueSource(nameof(s_pressPositions))]
+                Vector2 pressPosition,
+                [ValueSource(nameof(s_displacementsLessThanThreshold))]
+                Vector2 displacement)
         {
             var eventSystem = CreateEventSystem();
             eventSystem.pixelDragThreshold = 10;
@@ -267,9 +267,12 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(unloadOthers: true)]
-        public void ExceedsDragThreshold_DistanceIsEqualToOrGreaterThanThreshold_InputsOtherThanDistanceAndThresholdDoNotAffectResult(
-            [ValueSource(nameof(s_pressPositions))] Vector2 pressPosition,
-            [ValueSource(nameof(s_displacementsEqualToThreshold))] Vector2 displacement)
+        public void
+            ExceedsDragThreshold_DistanceIsEqualToOrGreaterThanThreshold_InputsOtherThanDistanceAndThresholdDoNotAffectResult(
+                [ValueSource(nameof(s_pressPositions))]
+                Vector2 pressPosition,
+                [ValueSource(nameof(s_displacementsEqualToThreshold))]
+                Vector2 displacement)
         {
             var eventSystem = CreateEventSystem();
             eventSystem.pixelDragThreshold = 10;
