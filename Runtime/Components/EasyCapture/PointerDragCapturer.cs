@@ -4,6 +4,8 @@
 
 #nullable enable
 
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -22,16 +24,78 @@ namespace Ukai.Components.EasyCapture
     [DefaultExecutionOrder(-1001)]
     public sealed class PointerDragCapturer : MonoBehaviour
     {
+        private readonly List<RaycastResult> _raycastBuffer = new();
+        private PointerTracker _pointerTracker = null!; // Set in Awake: a field initializer cannot bind methods
+
+        private GameObject? _dragReceiver;
+        private Vector2 _pressPosition;
+        private DragAction? _dragAction;
+
         private void Awake()
         {
+            InputModuleResolver.CheckEnvironment(this);
+            _pointerTracker = new PointerTracker(OnPressed, OnHeld, OnReleased, Clear);
         }
 
         private void Update()
         {
+            _pointerTracker.Update();
         }
 
         private void OnDisable()
         {
+            if (_dragAction != null)
+            {
+                CaptureController.Instance.CaptureActionAsync(_dragAction.CreateCancelAction(), false).Forget();
+            }
+
+            _pointerTracker.Discard();
+        }
+
+        private void Clear()
+        {
+            _dragReceiver = null;
+            _dragAction = null;
+        }
+
+        private void OnPressed(EventSystem eventSystem, Vector2 position)
+        {
+            var hit = PointerRaycast.RaycastTopmost(eventSystem, position, _raycastBuffer);
+            _dragReceiver = ExecuteEvents.GetEventHandler<IDragHandler>(hit);
+            _pressPosition = position;
+        }
+
+        private void OnHeld(EventSystem eventSystem, Vector2 position)
+        {
+            // `== null` rather than `is null`: a destroyed receiver must count as null.
+            if (_dragAction != null)
+            {
+                if (_dragReceiver == null)
+                {
+                    CaptureController.Instance.CaptureActionAsync(_dragAction.CreateCancelAction(), false).Forget();
+                    _dragAction = null;
+                }
+
+                return;
+            }
+
+            if (_dragReceiver == null || !PointerRaycast.ExceedsDragThreshold(eventSystem, _pressPosition, position))
+            {
+                return;
+            }
+
+            _dragAction = new DragAction(_dragReceiver, position);
+            CaptureController.Instance.CaptureActionAsync(_dragAction, false).Forget();
+        }
+
+        private void OnReleased(EventSystem eventSystem, Vector2 position)
+        {
+            if (_dragAction != null)
+            {
+                CaptureController.Instance.CaptureActionAsync(_dragAction.CreateEndAction(position)).Forget();
+            }
+
+            Clear();
         }
     }
 }
