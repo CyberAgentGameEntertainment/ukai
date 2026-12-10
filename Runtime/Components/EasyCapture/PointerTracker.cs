@@ -103,6 +103,10 @@ namespace Ukai.Components.EasyCapture
             if (IsAnyPressed(action, except: _pointer) ||
                 (!released && _control is ButtonControl { isPressed: false }))
             {
+                // The game still handles both pointers, so the operations dropped here are missing from the
+                // capture; the log is the only trace of them.
+                Debug.LogWarning("Ukai: Another pointer was pressed during a gesture. " +
+                                 "Pointer capture ignores every pointer until all pointers are released.");
                 Discard();
                 return;
             }
@@ -118,10 +122,15 @@ namespace Ukai.Components.EasyCapture
                 return;
             }
 
-            _held(eventSystem, position);
+            // Not held and then released: InputSystemUIInputModule handles the release before it checks the drag
+            // threshold, so a move in the frame of the release neither cancels a click nor begins a drag.
             if (released)
             {
                 _released(eventSystem, position);
+            }
+            else
+            {
+                _held(eventSystem, position);
             }
         }
 

@@ -56,7 +56,8 @@ namespace Ukai.Components.EasyCapture
             {
                 _loggedModule = null;
                 // Stop counting at the threshold so that the counter never overflows.
-                if (_nullCount < NullCountToLogError && ++_nullCount == NullCountToLogError)
+                if (_nullCount < NullCountToLogError && ++_nullCount == NullCountToLogError &&
+                    !IsEventSystemDisabled(eventSystem))
                 {
                     Debug.LogError(
                         $"Ukai: No EventSystem or input module found for {NullCountToLogError.ToString()} frames. " +
@@ -83,5 +84,11 @@ namespace Ukai.Components.EasyCapture
 
             return false;
         }
+
+        // A game disables its EventSystem to block input, e.g., during a scene transition; that is no setup
+        // error. EventSystem.current is null meanwhile, so the scene is searched for the disabled one.
+        private static bool IsEventSystemDisabled(EventSystem? eventSystem) =>
+            eventSystem == null && EventSystem.current == null &&
+            Object.FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include) != null;
     }
 }

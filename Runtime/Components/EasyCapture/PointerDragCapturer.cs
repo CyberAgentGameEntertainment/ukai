@@ -90,7 +90,12 @@ namespace Ukai.Components.EasyCapture
 
         private void OnReleased(EventSystem eventSystem, Vector2 position)
         {
-            if (_dragAction != null)
+            // `== null` rather than `is null`: a destroyed receiver must count as null.
+            if (_dragReceiver == null)
+            {
+                CaptureCancel();
+            }
+            else if (_dragAction != null)
             {
                 CaptureController.Instance.CaptureActionAsync(_dragAction.CreateEndAction(position)).Forget();
             }
