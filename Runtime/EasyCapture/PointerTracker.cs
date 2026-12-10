@@ -24,6 +24,8 @@ namespace Ukai.EasyCapture
     internal sealed class PointerTracker<TGesture> where TGesture : class
     {
         // The key of the pointers that the module handles as one pointer.
+        // One instance per closed generic type is fine: the key only has to differ from the other keys of one tracker.
+        // ReSharper disable once StaticMemberInGenericType
         private static readonly object s_sharedPointer = new();
 
         private readonly InputModuleResolver _inputModuleResolver = new();
