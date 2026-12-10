@@ -4,11 +4,15 @@
 
 #nullable enable
 
+// Test-basis: docs/design/Design/EasyCapture_ja.md
+
+using System;
 using NUnit.Framework;
 using TestHelper.Attributes;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Ukai.UI
 {
@@ -116,6 +120,154 @@ namespace Ukai.UI
 #endif
             Assert.That(eventSystems, Has.Length.EqualTo(1));
             Assert.That(eventSystems[0], Is.SameAs(existing));
+        }
+
+        private static GameObject CreateAliveGameObject() => new();
+
+        private static GameObject CreateDestroyedGameObject()
+        {
+            var gameObject = new GameObject();
+            Object.DestroyImmediate(gameObject);
+            return gameObject;
+        }
+
+        private static readonly TestCaseData[] s_aliveOrDestroyedGameObjects =
+        {
+            new TestCaseData(new Func<GameObject>(CreateAliveGameObject)).SetName("{m}(Alive)"),
+            new TestCaseData(new Func<GameObject>(CreateDestroyedGameObject)).SetName("{m}(Destroyed)"),
+        };
+
+        [Test]
+        [CreateScene(unloadOthers: true)]
+        public void Contains_NoInstance_ReturnsFalse()
+        {
+            var gameObject = new GameObject();
+
+            var actual = UkaiCanvas.Contains(gameObject);
+
+            Assert.That(actual, Is.False);
+        }
+
+        [Test]
+        [CreateScene(unloadOthers: true)]
+        public void Contains_CanvasRootIsDestroyed_ReturnsFalse()
+        {
+            Object.DestroyImmediate(UkaiCanvas.GetInstance(0).CanvasRoot);
+            var gameObject = new GameObject();
+
+            var actual = UkaiCanvas.Contains(gameObject);
+
+            Assert.That(actual, Is.False);
+        }
+
+        [Test]
+        [CreateScene(unloadOthers: true)]
+        public void Contains_GameObjectIsDestroyed_ReturnsFalse()
+        {
+            UkaiCanvas.GetInstance(0);
+            var gameObject = CreateDestroyedGameObject();
+
+            var actual = UkaiCanvas.Contains(gameObject);
+
+            Assert.That(actual, Is.False);
+        }
+
+        private static GameObject CreateGrandchildOf(GameObject canvasRoot)
+        {
+            var child = new GameObject();
+            child.transform.SetParent(canvasRoot.transform);
+            var grandchild = new GameObject();
+            grandchild.transform.SetParent(child.transform);
+            return grandchild;
+        }
+
+        private static readonly TestCaseData[] s_canvasRootOrDescendants =
+        {
+            new TestCaseData(new Func<GameObject, GameObject>(canvasRoot => canvasRoot)).SetName("{m}(0)"),
+            new TestCaseData(new Func<GameObject, GameObject>(CreateGrandchildOf)).SetName("{m}(2)"),
+        };
+
+        [TestCaseSource(nameof(s_canvasRootOrDescendants))]
+        [CreateScene(unloadOthers: true)]
+        public void Contains_GameObjectIsCanvasRootOrItsDescendant_ReturnsTrue(Func<GameObject, GameObject> depth)
+        {
+            var gameObject = depth(UkaiCanvas.GetInstance(0).CanvasRoot!);
+
+            var actual = UkaiCanvas.Contains(gameObject);
+
+            Assert.That(actual, Is.True);
+        }
+
+        private static GameObject CreateParentOf(GameObject canvasRoot)
+        {
+            var parent = new GameObject();
+            canvasRoot.transform.SetParent(parent.transform);
+            return parent;
+        }
+
+        private static readonly TestCaseData[] s_gameObjectsNotUnderCanvasRoot =
+        {
+            new TestCaseData(new Func<GameObject, GameObject>(CreateParentOf)).SetName("{m}(ParentOfCanvasRoot)"),
+            new TestCaseData(new Func<GameObject, GameObject>(_ => new GameObject())).SetName("{m}(Unrelated)"),
+        };
+
+        [TestCaseSource(nameof(s_gameObjectsNotUnderCanvasRoot))]
+        [CreateScene(unloadOthers: true)]
+        public void Contains_GameObjectIsNotUnderCanvasRoot_ReturnsFalse(Func<GameObject, GameObject> relation)
+        {
+            var gameObject = relation(UkaiCanvas.GetInstance(0).CanvasRoot!);
+
+            var actual = UkaiCanvas.Contains(gameObject);
+
+            Assert.That(actual, Is.False);
+        }
+
+        [TestCaseSource(nameof(s_aliveOrDestroyedGameObjects))]
+        [CreateScene(unloadOthers: true)]
+        public void Contains_NoInstance_GameObjectDoesNotAffectReturnValue(Func<GameObject> gameObject)
+        {
+            var actual = UkaiCanvas.Contains(gameObject());
+
+            Assert.That(actual, Is.False);
+        }
+
+        [TestCaseSource(nameof(s_aliveOrDestroyedGameObjects))]
+        [CreateScene(unloadOthers: true)]
+        public void Contains_CanvasRootIsDestroyed_GameObjectDoesNotAffectReturnValue(Func<GameObject> gameObject)
+        {
+            Object.DestroyImmediate(UkaiCanvas.GetInstance(0).CanvasRoot);
+
+            var actual = UkaiCanvas.Contains(gameObject());
+
+            Assert.That(actual, Is.False);
+        }
+
+        private static GameObject CreateDestroyedFormerDescendantOf(GameObject canvasRoot)
+        {
+            var child = new GameObject();
+            child.transform.SetParent(canvasRoot.transform);
+            Object.DestroyImmediate(child);
+            return child;
+        }
+
+        private static readonly TestCaseData[] s_destroyedGameObjects =
+        {
+            new TestCaseData(new Func<GameObject, GameObject>(CreateDestroyedFormerDescendantOf))
+                .SetName("{m}(FormerDescendantOfCanvasRoot)"),
+            new TestCaseData(new Func<GameObject, GameObject>(_ => CreateDestroyedGameObject())).SetName(
+                "{m}(Unrelated)"),
+        };
+
+        [TestCaseSource(nameof(s_destroyedGameObjects))]
+        [CreateScene(unloadOthers: true)]
+        public void Contains_GameObjectIsDestroyed_RelationToCanvasRootDoesNotAffectReturnValue(
+            Func<GameObject, GameObject> relation)
+        {
+            var gameObject = relation(UkaiCanvas.GetInstance(0).CanvasRoot!);
+
+            var actual = UkaiCanvas.Contains(gameObject);
+
+            Assert.That(actual, Is.False);
         }
     }
 }

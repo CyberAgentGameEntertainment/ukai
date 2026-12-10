@@ -1,0 +1,38 @@
+{
+    "name": "Ukai.EasyCapture.Tests",
+    "rootNamespace": "Ukai.EasyCapture",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "Ukai",
+        "Ukai.EasyCapture",
+        "Ukai.Tests",
+        "UniTask",
+        "TestHelper",
+        "TestHelper.RuntimeInternals",
+        "TestHelper.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "ENABLE_INPUT_SYSTEM_1_14"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.14.0",
+            "define": "ENABLE_INPUT_SYSTEM_1_14"
+        }
+    ],
+    "noEngineReferences": false
+}

@@ -1,0 +1,27 @@
+{
+    "name": "Ukai.EasyCapture",
+    "rootNamespace": "Ukai",
+    "references": [
+        "Ukai",
+        "UniTask",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS || ENABLE_CYBERAGENT_UKAI",
+        "ENABLE_INPUT_SYSTEM_1_14"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.14.0",
+            "define": "ENABLE_INPUT_SYSTEM_1_14"
+        }
+    ],
+    "noEngineReferences": false
+}

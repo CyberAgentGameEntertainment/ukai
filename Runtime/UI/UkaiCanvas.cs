@@ -77,6 +77,19 @@ namespace Ukai.UI
         }
 
         /// <summary>
+        /// Returns whether the <paramref name="gameObject"/> is part of the Ukai UI.
+        /// </summary>
+        /// <param name="gameObject">The GameObject to check.</param>
+        /// <returns><c>true</c> if <paramref name="gameObject"/> is the canvas root or its descendant.</returns>
+        internal static bool Contains(GameObject gameObject)
+        {
+            var canvasRoot = s_instance?.CanvasRoot;
+            // Compare with == null rather than relying on the nullable annotation: a destroyed UnityEngine.Object
+            // is a non-null C# reference that only Unity's overloaded == reports as null.
+            return canvasRoot != null && gameObject != null && gameObject.transform.IsChildOf(canvasRoot.transform);
+        }
+
+        /// <summary>
         /// Disposes the singleton instance and destroys the root GameObject.
         /// </summary>
         public static void DisposeInstance()
