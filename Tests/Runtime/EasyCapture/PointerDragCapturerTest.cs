@@ -27,7 +27,7 @@ using UnityEngine.UI;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     [TestFixture]
     [FocusGameView]  // Without the focus, the Input System may process the queued input in an editor update

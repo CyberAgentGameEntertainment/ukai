@@ -10,7 +10,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     /// <summary>
     /// Resolves the <see cref="InputSystemUIInputModule"/> of the <see cref="EventSystem"/>, and reports the

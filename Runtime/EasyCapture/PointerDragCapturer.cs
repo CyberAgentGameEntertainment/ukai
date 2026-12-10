@@ -10,7 +10,7 @@ using Ukai.ReplayableActions;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     /// <summary>
     /// Captures pointer (mouse, pen, and touch) drags of any object with an <see cref="IDragHandler"/> as

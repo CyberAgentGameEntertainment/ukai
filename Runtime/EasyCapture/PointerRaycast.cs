@@ -9,7 +9,7 @@ using Ukai.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     /// <summary>
     /// Raycasts and drag threshold checks that approximate the rules of the <c>InputSystemUIInputModule</c>.

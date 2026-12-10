@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.UI;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     /// <summary>
     /// Tracks the pointers bound to the <c>leftClick</c> action of the <c>InputSystemUIInputModule</c> for the

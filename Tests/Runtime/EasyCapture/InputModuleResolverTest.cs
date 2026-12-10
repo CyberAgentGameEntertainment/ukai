@@ -18,7 +18,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using Object = UnityEngine.Object;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     [TestFixture]
     [Timeout(10000)] // The helpers that wait for EventSystem.Update to assign the module have no time limit

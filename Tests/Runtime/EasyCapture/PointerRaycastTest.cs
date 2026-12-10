@@ -17,7 +17,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     [TestFixture]
     public class PointerRaycastTest

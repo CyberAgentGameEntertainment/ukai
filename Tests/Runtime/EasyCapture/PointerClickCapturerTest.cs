@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using Ukai.Components;
 using Ukai.Internals;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
@@ -28,7 +29,7 @@ using UnityEngine.UI;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     [TestFixture]
     [FocusGameView]  // Without the focus, the Input System may process the queued input in an editor update

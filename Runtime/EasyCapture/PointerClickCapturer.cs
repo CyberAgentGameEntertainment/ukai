@@ -11,7 +11,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace Ukai.Components.EasyCapture
+namespace Ukai.EasyCapture
 {
     /// <summary>
     /// Captures pointer (mouse, pen, and touch) clicks on any object with an
