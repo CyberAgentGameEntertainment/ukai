@@ -85,8 +85,8 @@ namespace Ukai.UI
             _visualiserToggle = view.VisualiserToggle;
             _visualiserToggle.isOn = PlayerPrefs.GetInt(PlayerPrefsKeyVisualiser, _config.Visualiser ? 1 : 0) != 0;
 
-            UpdateFastReplayInteractable();
-            _fastReplayToggle.onValueChanged.AddListener(_ => UpdateFastReplayInteractable());
+            UpdatePercentAndSpeedInteractable();
+            _fastReplayToggle.onValueChanged.AddListener(_ => UpdatePercentAndSpeedInteractable());
 
             _closeButton = view.CloseButton;
             _startButton = view.StartButton;
@@ -264,7 +264,7 @@ namespace Ukai.UI
             _yamlFileDropdown.value = matchIndex >= 0 ? matchIndex : 0;
         }
 
-        private void UpdateFastReplayInteractable()
+        private void UpdatePercentAndSpeedInteractable()
         {
             _fastReplayPercentInputField.interactable = _fastReplayToggle.isOn;
             _fastReplayTimeScaleInputField.interactable = _fastReplayToggle.isOn;

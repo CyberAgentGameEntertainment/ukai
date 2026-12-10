@@ -859,6 +859,8 @@ namespace Ukai.UI
             var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
             sut.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
+            // Not annotated with [MustDisposeResource]: the package uses no JetBrains.Annotations, and every caller disposes with `using var`.
+            // ReSharper disable once NotDisposedResourceIsReturned
             return sut;
         }
 
