@@ -86,7 +86,6 @@ namespace Ukai.UI
             _visualiserToggle.isOn = PlayerPrefs.GetInt(PlayerPrefsKeyVisualiser, _config.Visualiser ? 1 : 0) != 0;
 
             UpdateFastReplayInteractable();
-            _delayModeDropdown.onValueChanged.AddListener(_ => UpdateFastReplayInteractable());
             _fastReplayToggle.onValueChanged.AddListener(_ => UpdateFastReplayInteractable());
 
             _closeButton = view.CloseButton;
@@ -267,17 +266,8 @@ namespace Ukai.UI
 
         private void UpdateFastReplayInteractable()
         {
-            var available = IsFastReplayAvailable();
-            _fastReplayToggle.interactable = available;
-            var inputsInteractable = available && _fastReplayToggle.isOn;
-            _fastReplayPercentInputField.interactable = inputsInteractable;
-            _fastReplayTimeScaleInputField.interactable = inputsInteractable;
-        }
-
-        // Time.timeScale, which fast-replay relies on, does not shorten frame-count delays.
-        private bool IsFastReplayAvailable()
-        {
-            return (DelayMode)_delayModeDropdown.value != DelayMode.DelayByFrameCount;
+            _fastReplayPercentInputField.interactable = _fastReplayToggle.isOn;
+            _fastReplayTimeScaleInputField.interactable = _fastReplayToggle.isOn;
         }
 
         private void ApplySettingsToConfig()
@@ -298,7 +288,7 @@ namespace Ukai.UI
                 _config.TimeoutSeconds = timeout;
             }
 
-            _config.FastReplay = _fastReplayToggle.isOn && IsFastReplayAvailable();
+            _config.FastReplay = _fastReplayToggle.isOn;
 
             if (!string.IsNullOrEmpty(_fastReplayPercentInputField.text) &&
                 int.TryParse(_fastReplayPercentInputField.text, out var percent))
@@ -351,8 +341,7 @@ namespace Ukai.UI
         {
             PlayerPrefs.SetInt(PlayerPrefsKeyDelayMode, (int)_config.DelayMode);
             PlayerPrefs.SetInt(PlayerPrefsKeyTimeout, (int)_config.TimeoutSeconds);
-            // The toggle, not Config.FastReplay, is saved so that the user's choice survives a DelayByFrameCount session.
-            PlayerPrefs.SetInt(PlayerPrefsKeyFastReplay, _fastReplayToggle.isOn ? 1 : 0);
+            PlayerPrefs.SetInt(PlayerPrefsKeyFastReplay, _config.FastReplay ? 1 : 0);
             PlayerPrefs.SetInt(PlayerPrefsKeyFastReplayPercent, _config.FastReplayPercent);
             PlayerPrefs.SetInt(PlayerPrefsKeyFastReplayTimeScale, _config.FastReplayTimeScale);
             PlayerPrefs.SetInt(PlayerPrefsKeyLogException, _config.LogException ? 1 : 0);
