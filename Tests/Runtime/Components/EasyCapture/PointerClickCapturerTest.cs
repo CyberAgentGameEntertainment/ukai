@@ -450,6 +450,9 @@ namespace Ukai.Components.EasyCapture
             await NextFramesAsync();
         }
 
+        private static bool IsAnotherPointerWarning((LogType LogType, Object? Context, string Message) log) =>
+            log.LogType == LogType.Warning && log.Message.Contains("Another pointer");
+
         private static bool IsClickActionOfButton(ReplayableAction action) =>
             action is ClickAction { ClickTarget: ReplayableButton { Name: ReceiverName } };
 
@@ -818,6 +821,63 @@ namespace Ukai.Components.EasyCapture
 
             var actual = await StopCaptureAndReadClickActionsAsync();
             Assert.That(actual, Is.Empty);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task MovedBeyondThresholdInReleaseFrameOnButtonOnScrollView_CapturesClickActionOfButton()
+        {
+            await CreateEventSystemAsync();
+            var button = CreateButton(CreateScrollView(CreateCanvas()).content.gameObject);
+            var position = PositionOf(button.gameObject);
+            var mouse = InputSystem.AddDevice<Mouse>();
+            CreateSystemUnderTest();
+            await StartCaptureAsync();
+            await PressAsync(mouse, position);
+
+            await ReleaseAsync(mouse, position + s_beyondDragThreshold);
+
+            var actual = await StopCaptureAndReadClickActionsAsync();
+            Assert.That(actual, Has.Count.EqualTo(1).And.All.Matches<ReplayableAction>(IsClickActionOfButton));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task AnotherPointerPressedWhilePressedOnButton_LogsWarningOnce(
+            [Values] AnotherPointer anotherPointer)
+        {
+            await CreateEventSystemAsync();
+            var button = CreateButton(CreateCanvas());
+            var position = PositionOf(button.gameObject);
+            var (first, another, anotherTouchId) = AddPointers(anotherPointer);
+            CreateSystemUnderTest();
+            await StartCaptureAsync();
+            await PressAsync(first, position);
+            var spyLogHandler = new SpyLogHandler();
+            Debug.unityLogger.logHandler = spyLogHandler;
+
+            await PressAsync(another, position, anotherTouchId);
+
+            Assert.That(spyLogHandler.Logs.Count(IsAnotherPointerWarning), Is.EqualTo(1));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CaptureStoppedWhilePressedOnButton_DoesNotLogAnotherPointerWarning()
+        {
+            await CreateEventSystemAsync();
+            var button = CreateButton(CreateCanvas());
+            var mouse = InputSystem.AddDevice<Mouse>();
+            CreateSystemUnderTest();
+            await StartCaptureAsync();
+            await PressAsync(mouse, PositionOf(button.gameObject));
+            var spyLogHandler = new SpyLogHandler();
+            Debug.unityLogger.logHandler = spyLogHandler;
+
+            await StopCaptureAsync();
+            await NextFramesAsync();
+
+            Assert.That(spyLogHandler.Logs.Count(IsAnotherPointerWarning), Is.EqualTo(0));
         }
 
         [Test]

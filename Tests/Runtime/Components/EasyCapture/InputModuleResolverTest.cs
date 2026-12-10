@@ -450,6 +450,18 @@ namespace Ukai.Components.EasyCapture
             Assert.That(ErrorCount, Is.EqualTo(1));
         }
 
+        [Test]
+        [CreateScene(unloadOthers: true)]
+        public void TryGetModule_EventSystemIsNull300TimesInARowWhileDisabledEventSystemExists_DoesNotLogError()
+        {
+            new GameObject().AddComponent<EventSystem>().enabled = false;
+            var sut = new InputModuleResolver();
+
+            CallWithNull(sut, NullCause.EventSystemIsNull, 300);
+
+            Assert.That(ErrorCount, Is.EqualTo(0));
+        }
+
         [TestCase(301)]
         [TestCase(601)]
         [CreateScene(unloadOthers: true)]

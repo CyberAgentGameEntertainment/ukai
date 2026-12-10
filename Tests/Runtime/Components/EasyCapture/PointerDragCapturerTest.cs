@@ -417,6 +417,23 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task PressedOnDraggableAndMovedBeyondThresholdInReleaseFrame_DoesNotCaptureDragAction()
+        {
+            await CreateEventSystemAsync();
+            CreateDraggable(CreateCanvas());
+            var mouse = InputSystem.AddDevice<Mouse>();
+            CreateSystemUnderTest();
+            await StartCaptureAsync();
+            await PressAsync(mouse, s_pressPosition);
+
+            await ReleaseAsync(mouse, s_beyondThresholdPosition);
+
+            var actual = await ReadDragActionsAsync();
+            Assert.That(actual, Is.Empty);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task DraggingAndMovedFurther_DoesNotCaptureAnotherStartDragAction()
         {
             await CreateEventSystemAsync();
