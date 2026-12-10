@@ -114,12 +114,13 @@ namespace Ukai.Components.EasyCapture
         private static PointerDragCapturer CreateSystemUnderTest() =>
             new GameObject("PointerDragCapturer").AddComponent<PointerDragCapturer>();
 
-        private async Task<EventSystem> CreateEventSystemAsync()
+        private async Task<EventSystem> CreateEventSystemAsync(
+            UIPointerBehavior pointerBehavior = UIPointerBehavior.SingleMouseOrPenButMultiTouchAndTrack)
         {
             var gameObject = new GameObject("EventSystem");
             _eventSystem = gameObject.AddComponent<EventSystem>();
             _eventSystem.pixelDragThreshold = 10;
-            gameObject.AddComponent<InputSystemUIInputModule>();
+            gameObject.AddComponent<InputSystemUIInputModule>().pointerBehavior = pointerBehavior;
             await WaitForModuleAsync(_eventSystem);
             return _eventSystem;
         }
@@ -434,6 +435,30 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task TwoTouchesDraggedAtSameTime_CapturesStartAndEndDragActionOfEachTouch()
+        {
+            await CreateEventSystemAsync();
+            CreateDraggable(CreateCanvas());
+            var touchscreen = InputSystem.AddDevice<Touchscreen>();
+            CreateSystemUnderTest();
+            await StartCaptureAsync();
+            await PressAsync(touchscreen, s_pressPosition);
+            await PressAsync(touchscreen, s_pressPosition, SecondTouchId);
+
+            await MoveAsync(touchscreen, s_beyondThresholdPosition);
+            await MoveAsync(touchscreen, s_beyondThresholdPosition, SecondTouchId);
+            await ReleaseAsync(touchscreen, s_endPosition);
+            await ReleaseAsync(touchscreen, s_endPosition, SecondTouchId);
+
+            var actual = await ReadDragActionsAsync();
+            Assert.That(InPhase(actual, ParallelActionPhase.Start).Select(x => x.ActionId).Distinct().Count(),
+                Is.EqualTo(2), "started drags");
+            Assert.That(InPhase(actual, ParallelActionPhase.End).Select(x => x.ActionId).Distinct().Count(),
+                Is.EqualTo(2), "ended drags");
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task DraggingAndMovedFurther_DoesNotCaptureAnotherStartDragAction()
         {
             await CreateEventSystemAsync();
@@ -518,7 +543,7 @@ namespace Ukai.Components.EasyCapture
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task SecondPointerPressedWhileDraggingThenFirstPointerReleased_CapturesOnlyStartDragAction()
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             CreateDraggable(CreateCanvas());
             var touchscreen = InputSystem.AddDevice<Touchscreen>();
             CreateSystemUnderTest();
@@ -654,7 +679,7 @@ namespace Ukai.Components.EasyCapture
         public async Task
             SecondPointerPressedBeforeDragStartThenFirstPointerMovedBeyondThresholdAndReleased_DoesNotCaptureDragAction()
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             CreateDraggable(CreateCanvas());
             var touchscreen = InputSystem.AddDevice<Touchscreen>();
             CreateSystemUnderTest();
@@ -673,7 +698,7 @@ namespace Ukai.Components.EasyCapture
         public async Task
             SecondPointerDraggedBeyondThresholdAndReleasedWhileFirstPointerHeldAfterStateDiscarded_DoesNotCaptureDragAction()
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             CreateDraggable(CreateCanvas());
             var touchscreen = InputSystem.AddDevice<Touchscreen>();
             CreateSystemUnderTest();
@@ -786,7 +811,7 @@ namespace Ukai.Components.EasyCapture
         public async Task PressedOnNonDraggableAndEventOccurs_DoesNotCaptureDragAction(
             [Values] Occurrence @event)
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             CreateNonDraggable(CreateCanvas());
             var touchscreen = InputSystem.AddDevice<Touchscreen>();
             var sut = CreateSystemUnderTest();
@@ -841,7 +866,7 @@ namespace Ukai.Components.EasyCapture
         public async Task
             FirstPointerReleasedAfterStateDiscardedThenSecondPointerDraggedBeyondThresholdAndReleased_DoesNotCaptureDragAction()
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             CreateDraggable(CreateCanvas());
             var touchscreen = InputSystem.AddDevice<Touchscreen>();
             CreateSystemUnderTest();
@@ -860,7 +885,7 @@ namespace Ukai.Components.EasyCapture
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task AllPointersReleasedAfterStateDiscardedThenDraggedAgain_CapturesStartAndEndDragAction()
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             CreateDraggable(CreateCanvas());
             var touchscreen = InputSystem.AddDevice<Touchscreen>();
             CreateSystemUnderTest();
@@ -885,7 +910,7 @@ namespace Ukai.Components.EasyCapture
                 Occurrence.CapturerDestroyed)]
             Occurrence @event)
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             CreateDraggable(CreateCanvas());
             var touchscreen = InputSystem.AddDevice<Touchscreen>();
             var sut = CreateSystemUnderTest();

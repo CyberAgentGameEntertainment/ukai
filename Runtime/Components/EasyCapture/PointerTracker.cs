@@ -5,33 +5,37 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.UI;
 
 namespace Ukai.Components.EasyCapture
 {
     /// <summary>
-    /// Tracks a single pointer through the <c>leftClick</c> action of the <c>InputSystemUIInputModule</c> for the
-    /// pointer capturers: calls them back when it is pressed, held, and released, and when its state is discarded.
+    /// Tracks the pointers bound to the <c>leftClick</c> action of the <c>InputSystemUIInputModule</c> for the
+    /// pointer capturers: calls them back when a pointer is pressed, held, and released, and when its gesture is
+    /// discarded.
+    /// Pointers that the module handles as one pointer, depending on its <c>pointerBehavior</c>, share one gesture.
     /// </summary>
-    internal sealed class PointerTracker
+    /// <typeparam name="TGesture">The state that a capturer keeps from the press to the release of a pointer.</typeparam>
+    internal sealed class PointerTracker<TGesture> where TGesture : class
     {
+        // The key of the pointers that the module handles as one pointer.
+        private static readonly object s_sharedPointer = new();
+
         private readonly InputModuleResolver _inputModuleResolver = new();
-        private readonly Action<EventSystem, Vector2> _pressed;
-        private readonly Action<EventSystem, Vector2> _held;
-        private readonly Action<EventSystem, Vector2> _released;
-        private readonly Action _discarded;
+        private readonly Dictionary<object, Pointer> _pointers = new();
+        private readonly Func<EventSystem, Vector2, TGesture> _pressed;
+        private readonly Action<TGesture, EventSystem, Vector2> _held;
+        private readonly Action<TGesture, EventSystem, Vector2> _released;
+        private readonly Action<TGesture> _discarded;
 
-        private (InputDevice?, int) _pointer;
-        private InputControl? _control;
-
-        // Set when a press is discarded, so that no pointer is captured until all pointers are released.
-        private bool _waitingForAllReleased;
-
-        public PointerTracker(Action<EventSystem, Vector2> pressed, Action<EventSystem, Vector2> held,
-            Action<EventSystem, Vector2> released, Action discarded)
+        public PointerTracker(Func<EventSystem, Vector2, TGesture> pressed,
+            Action<TGesture, EventSystem, Vector2> held, Action<TGesture, EventSystem, Vector2> released,
+            Action<TGesture> discarded)
         {
             _pressed = pressed;
             _held = held;
@@ -49,116 +53,171 @@ namespace Ukai.Components.EasyCapture
                 return;
             }
 
+            // Not `module.leftClick?.action`: `?.` skips Unity's destroyed-object check.
             var action = module.leftClick != null ? module.leftClick.action : null;
             if (action == null)
             {
                 return;
             }
 
-            if (IsWaitingForAllReleased(action))
+            ReadControls(action, module.pointerBehavior);
+            foreach (var pointer in _pointers.Values)
             {
-                return;
+                Process(pointer, eventSystem);
             }
-
-            ProcessLeftClick(eventSystem, action);
         }
 
         /// <summary>
-        /// Discards the state of the tracked pointer; no pointer is tracked until all pointers are released.
+        /// Discards the gestures of all pointers; a pointer is not tracked again until the pointers sharing its
+        /// gesture are all released.
         /// </summary>
         public void Discard()
         {
-            if (_control == null)
+            foreach (var pointer in _pointers.Values)
+            {
+                Discard(pointer);
+            }
+        }
+
+        private void Discard(Pointer pointer)
+        {
+            if (pointer.Gesture == null)
             {
                 return;
             }
 
-            _waitingForAllReleased = true;
-            _control = null;
-            _discarded();
+            var gesture = pointer.Gesture;
+            pointer.WaitingForAllReleased = true;
+            pointer.Control = null;
+            pointer.Gesture = null;
+            _discarded(gesture);
         }
 
-        private bool IsWaitingForAllReleased(InputAction action)
+        // Reads each control instead of the action: the leftClick action is PassThrough, so its state follows
+        // whichever control changed last and does not tell a second pointer pressed while the first is held.
+        private void ReadControls(InputAction action, UIPointerBehavior pointerBehavior)
         {
-            _waitingForAllReleased = _waitingForAllReleased && IsAnyPressed(action);
-            return _waitingForAllReleased;
-        }
-
-        private void ProcessLeftClick(EventSystem eventSystem, InputAction action)
-        {
-            if (action.WasPressedThisFrame() && _control == null)
+            foreach (var pointer in _pointers.Values)
             {
-                OnPressed(eventSystem, action.activeControl);
+                pointer.PressedCount = 0;
+                pointer.PressedThisFrame = null;
             }
 
-            if (_control == null)
+            foreach (var control in action.controls)
+            {
+                if (control is not ButtonControl button || !TryGetPosition(button, out _))
+                {
+                    continue;
+                }
+
+                var key = KeyOf(button, pointerBehavior);
+                if (!_pointers.TryGetValue(key, out var pointer))
+                {
+                    pointer = new Pointer();
+                    _pointers.Add(key, pointer);
+                }
+
+                var pressedThisFrame = button.wasPressedThisFrame;
+                if (button.isPressed)
+                {
+                    pointer.PressedCount++;
+                }
+
+                // ButtonControl can miss a press and release within one frame until the first input update after
+                // its first read; the action tells them of its last changed control.
+                var tappedThisFrame = !button.isPressed && action.activeControl == button &&
+                                      action.WasPressedThisFrame() && action.WasReleasedThisFrame();
+                if ((pressedThisFrame || tappedThisFrame) && pointer.PressedThisFrame == null)
+                {
+                    pointer.PressedThisFrame = button;
+                }
+            }
+        }
+
+        private void Process(Pointer pointer, EventSystem eventSystem)
+        {
+            if (pointer.WaitingForAllReleased)
+            {
+                pointer.WaitingForAllReleased = pointer.PressedCount > 0;
+                if (pointer.WaitingForAllReleased)
+                {
+                    return;
+                }
+            }
+
+            var wasTracking = pointer.Control != null;
+            if (!wasTracking && !TryPress(pointer, eventSystem))
             {
                 return;
             }
 
-            // The leftClick action is PassThrough, so its press state follows whichever control changed last;
-            // activeControl tells which pointer was released. A tracked control that is up without that release
-            // means another pointer was pressed and released within the frame and took the action's state.
-            var released = action.WasReleasedThisFrame() && PointerOf(action.activeControl) == _pointer;
-            if (IsAnyPressed(action, except: _pointer) ||
-                (!released && _control is ButtonControl { isPressed: false }))
+            var control = pointer.Control!;
+            var released = !control.isPressed && (control.wasReleasedThisFrame || control == pointer.PressedThisFrame);
+            if (pointer.PressedCount > (control.isPressed ? 1 : 0) || (!released && !control.isPressed))
             {
-                // The game still handles both pointers, so the operations dropped here are missing from the
+                // The game still handles the pointers, so the operations dropped here are missing from the
                 // capture; the log is the only trace of them.
                 Debug.LogWarning("Ukai: Another pointer was pressed during a gesture. " +
                                  "Pointer capture ignores every pointer until all pointers are released.");
-                Discard();
+                Discard(pointer);
                 return;
             }
 
-            var control = _control;
-            if (released)
+            var gesture = pointer.Gesture!;
+            if (!released)
             {
-                _control = null;
-            }
+                if (TryGetPosition(control, out var heldPosition))
+                {
+                    _held(gesture, eventSystem, heldPosition);
+                }
 
-            if (!TryGetPosition(control, out var position))
-            {
                 return;
             }
 
             // Not held and then released: InputSystemUIInputModule handles the release before it checks the drag
             // threshold, so a move in the frame of the release neither cancels a click nor begins a drag.
-            if (released)
+            pointer.Control = null;
+            pointer.Gesture = null;
+            if (TryGetPosition(control, out var position))
             {
-                _released(eventSystem, position);
+                _released(gesture, eventSystem, position);
             }
-            else
+
+            // A touch released and pressed again within the frame.
+            if (wasTracking)
             {
-                _held(eventSystem, position);
+                TryPress(pointer, eventSystem);
             }
         }
 
-        private void OnPressed(EventSystem eventSystem, InputControl? control)
+        private bool TryPress(Pointer pointer, EventSystem eventSystem)
         {
+            var control = pointer.PressedThisFrame;
             if (control == null || !TryGetPosition(control, out var position))
             {
-                return;
+                return false;
             }
 
-            _pointer = PointerOf(control);
-            _control = control;
-            _pressed(eventSystem, position);
+            pointer.Control = control;
+            pointer.Gesture = _pressed(eventSystem, position);
+            return true;
         }
 
-        // Scans the controls instead of waiting for WasPressedThisFrame: the PassThrough leftClick action is
-        // already pressed by the first pointer, so a second press does not raise it.
-        private static bool IsAnyPressed(InputAction action, (InputDevice?, int)? except = null)
+        // Follows how InputSystemUIInputModule allocates its pointer states: one for everything, one per touch
+        // and one for all mice and pens, or one per touch and device.
+        private static object KeyOf(InputControl control, UIPointerBehavior pointerBehavior)
         {
-            foreach (var control in action.controls)
+            if (pointerBehavior == UIPointerBehavior.SingleUnifiedPointer)
             {
-                if (control is ButtonControl { isPressed: true } && PointerOf(control) != except)
-                {
-                    return true;
-                }
+                return s_sharedPointer;
             }
 
-            return false;
+            if (control.parent is TouchControl touch)
+            {
+                return touch;
+            }
+
+            return pointerBehavior == UIPointerBehavior.AllPointersAsIs ? control.device : s_sharedPointer;
         }
 
         private static bool TryGetPosition(InputControl control, out Vector2 position)
@@ -168,8 +227,8 @@ namespace Ukai.Components.EasyCapture
                 case { parent: TouchControl touch }:
                     position = touch.position.ReadValue();
                     return true;
-                case { device: Pointer pointer }:
-                    position = pointer.position.ReadValue();
+                case { device: UnityEngine.InputSystem.Pointer device }:
+                    position = device.position.ReadValue();
                     return true;
                 default:
                     position = default;
@@ -177,12 +236,16 @@ namespace Ukai.Components.EasyCapture
             }
         }
 
-        // A touch is identified by its touch ID, since every touch is on the same Touchscreen, and any other
-        // pointer by its device.
-        private static (InputDevice?, int) PointerOf(InputControl? control) => control switch
+        private sealed class Pointer
         {
-            { parent: TouchControl touch } => (touch.device, touch.touchId.ReadValue()),
-            _ => (control?.device, 0),
-        };
+            public ButtonControl? Control;
+            public TGesture? Gesture;
+
+            // Set when a gesture is discarded, so that nothing is captured until the pointers are all released.
+            public bool WaitingForAllReleased;
+
+            public int PressedCount;
+            public ButtonControl? PressedThisFrame;
+        }
     }
 }

@@ -26,14 +26,12 @@ namespace Ukai.Components.EasyCapture
     public sealed class PointerClickCapturer : MonoBehaviour
     {
         private readonly List<RaycastResult> _raycastBuffer = new();
-        private PointerTracker _pointerTracker = null!; // Set in Awake: a field initializer cannot bind methods
-
-        private Press? _press;
+        private PointerTracker<Press> _pointerTracker = null!; // Set in Awake: a field initializer cannot bind methods
 
         private void Awake()
         {
             InputModuleResolver.CheckEnvironment(this);
-            _pointerTracker = new PointerTracker(OnPressed, OnHeld, OnReleased, () => _press = null);
+            _pointerTracker = new PointerTracker<Press>(OnPressed, OnHeld, OnReleased, _ => { });
         }
 
         private void Update()
@@ -46,7 +44,7 @@ namespace Ukai.Components.EasyCapture
             _pointerTracker.Discard();
         }
 
-        private void OnPressed(EventSystem eventSystem, Vector2 position)
+        private Press OnPressed(EventSystem eventSystem, Vector2 position)
         {
             var hit = PointerRaycast.RaycastTopmost(eventSystem, position, _raycastBuffer);
             var clickReceiver = ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit);
@@ -57,24 +55,22 @@ namespace Ukai.Components.EasyCapture
             }
 
             var dragReceiver = ExecuteEvents.GetEventHandler<IDragHandler>(hit);
-            _press = new Press(position, clickReceiver, dragReceiver != null && dragReceiver != downReceiver);
+            return new Press(position, clickReceiver, dragReceiver != null && dragReceiver != downReceiver);
         }
 
-        private void OnHeld(EventSystem eventSystem, Vector2 position)
+        private static void OnHeld(Press press, EventSystem eventSystem, Vector2 position)
         {
-            if (_press == null || _press.IsCancelled || !_press.CanBeCancelledByDrag)
+            if (press.IsCancelled || !press.CanBeCancelledByDrag)
             {
                 return;
             }
 
-            _press.IsCancelled = PointerRaycast.ExceedsDragThreshold(eventSystem, _press.Position, position);
+            press.IsCancelled = PointerRaycast.ExceedsDragThreshold(eventSystem, press.Position, position);
         }
 
-        private void OnReleased(EventSystem eventSystem, Vector2 position)
+        private void OnReleased(Press press, EventSystem eventSystem, Vector2 position)
         {
-            var press = _press;
-            _press = null;
-            if (press == null || press.IsCancelled || press.ClickReceiver == null)
+            if (press.IsCancelled || press.ClickReceiver == null)
             {
                 return;
             }

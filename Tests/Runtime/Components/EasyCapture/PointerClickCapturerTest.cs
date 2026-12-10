@@ -143,11 +143,12 @@ namespace Ukai.Components.EasyCapture
         private static PointerClickCapturer CreateSystemUnderTest() =>
             new GameObject("PointerClickCapturer").AddComponent<PointerClickCapturer>();
 
-        private async Task<EventSystem> CreateEventSystemAsync()
+        private async Task<EventSystem> CreateEventSystemAsync(
+            UIPointerBehavior pointerBehavior = UIPointerBehavior.SingleMouseOrPenButMultiTouchAndTrack)
         {
             var gameObject = new GameObject("EventSystem");
             _eventSystem = gameObject.AddComponent<EventSystem>();
-            gameObject.AddComponent<InputSystemUIInputModule>();
+            gameObject.AddComponent<InputSystemUIInputModule>().pointerBehavior = pointerBehavior;
             await WaitForModuleAsync(_eventSystem);
             return _eventSystem;
         }
@@ -512,7 +513,7 @@ namespace Ukai.Components.EasyCapture
         public async Task AnotherPointerPressedWhilePressedOnButton_ReleaseOfFirstPointerCapturesNothing(
             [Values] AnotherPointer anotherPointer)
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             var button = CreateButton(CreateCanvas());
             var position = PositionOf(button.gameObject);
             var (first, another, anotherTouchId) = AddPointers(anotherPointer);
@@ -532,7 +533,7 @@ namespace Ukai.Components.EasyCapture
         public async Task AnotherPointerPressedAndReleasedOnButtonWhileFirstIsPressed_SecondPointerClickCapturesNothing(
             [Values] AnotherPointer anotherPointer)
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             var button = CreateButton(CreateCanvas());
             var position = PositionOf(button.gameObject);
             var (first, another, anotherTouchId) = AddPointers(anotherPointer);
@@ -843,10 +844,50 @@ namespace Ukai.Components.EasyCapture
 
         [Test]
         [CreateScene(camera: true, unloadOthers: true)]
+        public async Task SecondTouchClickedOnButtonWhileFirstTouchIsHeld_CapturesClickActionOfEachTouch()
+        {
+            await CreateEventSystemAsync();
+            var button = CreateButton(CreateCanvas());
+            var position = PositionOf(button.gameObject);
+            var touchscreen = InputSystem.AddDevice<Touchscreen>();
+            CreateSystemUnderTest();
+            await StartCaptureAsync();
+            await PressAsync(touchscreen, position);
+
+            await PressAsync(touchscreen, position, SecondTouchId);
+            await ReleaseAsync(touchscreen, position, SecondTouchId);
+            await ReleaseAsync(touchscreen, position);
+
+            var actual = await StopCaptureAndReadClickActionsAsync();
+            Assert.That(actual, Has.Count.EqualTo(2).And.All.Matches<ReplayableAction>(IsClickActionOfButton));
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task PenPressedWhileMousePressedOnButton_ReleaseOfMouseCapturesNothing()
+        {
+            await CreateEventSystemAsync();
+            var button = CreateButton(CreateCanvas());
+            var position = PositionOf(button.gameObject);
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var pen = InputSystem.AddDevice<Pen>();
+            CreateSystemUnderTest();
+            await StartCaptureAsync();
+            await PressAsync(mouse, position);
+
+            await PressAsync(pen, position);
+            await ReleaseAsync(mouse, position);
+
+            var actual = await StopCaptureAndReadClickActionsAsync();
+            Assert.That(actual, Is.Empty);
+        }
+
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
         public async Task AnotherPointerPressedWhilePressedOnButton_LogsWarningOnce(
             [Values] AnotherPointer anotherPointer)
         {
-            await CreateEventSystemAsync();
+            await CreateEventSystemAsync(UIPointerBehavior.SingleUnifiedPointer);
             var button = CreateButton(CreateCanvas());
             var position = PositionOf(button.gameObject);
             var (first, another, anotherTouchId) = AddPointers(anotherPointer);

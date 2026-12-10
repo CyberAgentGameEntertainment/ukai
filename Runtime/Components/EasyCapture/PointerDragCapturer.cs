@@ -25,16 +25,14 @@ namespace Ukai.Components.EasyCapture
     public sealed class PointerDragCapturer : MonoBehaviour
     {
         private readonly List<RaycastResult> _raycastBuffer = new();
-        private PointerTracker _pointerTracker = null!; // Set in Awake: a field initializer cannot bind methods
+        private PointerTracker<Drag> _pointerTracker = null!; // Set in Awake: a field initializer cannot bind methods
 
-        private GameObject? _dragReceiver;
-        private Vector2 _pressPosition;
-        private DragAction? _dragAction;
+        private bool _isDisabling;
 
         private void Awake()
         {
             InputModuleResolver.CheckEnvironment(this);
-            _pointerTracker = new PointerTracker(OnPressed, OnHeld, OnReleased, Clear);
+            _pointerTracker = new PointerTracker<Drag>(OnPressed, OnHeld, OnReleased, OnDiscarded);
         }
 
         private void Update()
@@ -44,63 +42,78 @@ namespace Ukai.Components.EasyCapture
 
         private void OnDisable()
         {
-            CaptureCancel();
+            _isDisabling = true;
             _pointerTracker.Discard();
+            _isDisabling = false;
         }
 
-        private void CaptureCancel()
+        private static void CaptureCancel(Drag drag)
         {
-            if (_dragAction != null)
+            if (drag.Action != null)
             {
-                CaptureController.Instance.CaptureActionAsync(_dragAction.CreateCancelAction(), false).Forget();
+                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateCancelAction(), false).Forget();
+                drag.Action = null;
             }
         }
 
-        private void Clear()
+        // Only a disabled capturer cancels: a drag discarded for another reason goes on in the game, and the
+        // replay handles a Start without its End.
+        private void OnDiscarded(Drag drag)
         {
-            _dragReceiver = null;
-            _dragAction = null;
+            if (_isDisabling)
+            {
+                CaptureCancel(drag);
+            }
         }
 
-        private void OnPressed(EventSystem eventSystem, Vector2 position)
+        private Drag OnPressed(EventSystem eventSystem, Vector2 position)
         {
             var hit = PointerRaycast.RaycastTopmost(eventSystem, position, _raycastBuffer);
-            _dragReceiver = ExecuteEvents.GetEventHandler<IDragHandler>(hit);
-            _pressPosition = position;
+            return new Drag(ExecuteEvents.GetEventHandler<IDragHandler>(hit), position);
         }
 
-        private void OnHeld(EventSystem eventSystem, Vector2 position)
+        private static void OnHeld(Drag drag, EventSystem eventSystem, Vector2 position)
         {
             // `== null` rather than `is null`: a destroyed receiver must count as null.
-            if (_dragReceiver == null)
+            if (drag.Receiver == null)
             {
-                CaptureCancel();
-                _dragAction = null;
+                CaptureCancel(drag);
                 return;
             }
 
-            if (_dragAction != null || !PointerRaycast.ExceedsDragThreshold(eventSystem, _pressPosition, position))
+            if (drag.Action != null || !PointerRaycast.ExceedsDragThreshold(eventSystem, drag.PressPosition, position))
             {
                 return;
             }
 
-            _dragAction = new DragAction(_dragReceiver, position);
-            CaptureController.Instance.CaptureActionAsync(_dragAction, false).Forget();
+            drag.Action = new DragAction(drag.Receiver, position);
+            CaptureController.Instance.CaptureActionAsync(drag.Action, false).Forget();
         }
 
-        private void OnReleased(EventSystem eventSystem, Vector2 position)
+        private static void OnReleased(Drag drag, EventSystem eventSystem, Vector2 position)
         {
             // `== null` rather than `is null`: a destroyed receiver must count as null.
-            if (_dragReceiver == null)
+            if (drag.Receiver == null)
             {
-                CaptureCancel();
+                CaptureCancel(drag);
             }
-            else if (_dragAction != null)
+            else if (drag.Action != null)
             {
-                CaptureController.Instance.CaptureActionAsync(_dragAction.CreateEndAction(position)).Forget();
+                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateEndAction(position)).Forget();
+            }
+        }
+
+        private sealed class Drag
+        {
+            public Drag(GameObject? receiver, Vector2 pressPosition)
+            {
+                Receiver = receiver;
+                PressPosition = pressPosition;
             }
 
-            Clear();
+            public GameObject? Receiver { get; }
+            public Vector2 PressPosition { get; }
+            public DragAction? Action { get; set; }
         }
     }
 }
