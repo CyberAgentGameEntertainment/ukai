@@ -311,7 +311,7 @@ namespace Ukai.VerifyStrategies
         private static Rect GetScreenRect(Fixture fixture)
         {
             var corners = new Vector3[4];
-            fixture.Graphic.rectTransform.GetWorldCorners(corners); // screen positions on a Screen Space - Overlay Canvas
+            fixture.Graphic.rectTransform.GetWorldCorners(corners); // screen positions on an overlay Canvas
             return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
@@ -741,8 +741,9 @@ namespace Ukai.VerifyStrategies
 
         [Test]
         [CreateScene]
-        public async Task FindCandidates_MultipleTextsAtScreenPosition_InputsOtherThanDrawingOrderDoNotAffectCandidateOrder(
-            [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
+        public async Task
+            FindCandidates_MultipleTextsAtScreenPosition_InputsOtherThanDrawingOrderDoNotAffectCandidateOrder(
+                [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
         {
             var expected = CreateThreeSiblingTexts(raycastTarget);
             CreateCover().SetActive(hiddenBehindOtherUi);

@@ -57,9 +57,8 @@ namespace Ukai.VerifyStrategies
             var candidates = new List<VerifyCandidate>(hits.Count);
             foreach (var hit in hits)
             {
-                var gameObject = hit.Graphic.gameObject;
-                candidates.Add(new VerifyCandidate($"{gameObject.name}: {hit.Text}",
-                    new VerifyTextAction(gameObject, hit.Text)));
+                candidates.Add(new VerifyCandidate($"{hit.GameObject.name}: {hit.Text}",
+                    new VerifyTextAction(hit.GameObject, hit.Text)));
             }
 
             return candidates;
@@ -82,18 +81,22 @@ namespace Ukai.VerifyStrategies
                 return;
             }
 
-            // By component type rather than by Graphic.canvas: a TextMeshPro placed under a Canvas is still
-            // drawn in 3D space.
-            var in3DSpace = graphic is TextMeshPro;
             Canvas? rootCanvas = null;
             Camera? camera;
-            if (in3DSpace)
+            var siblingIndexes = Array.Empty<int>();
+            var depth = 0f;
+
+            // By component type rather than by Graphic.canvas: a TextMeshPro placed under a Canvas is still
+            // drawn in 3D space.
+            if (graphic is TextMeshPro)
             {
                 camera = Camera.main;
                 if (camera == null)
                 {
                     return; // Nothing to judge the screen position from.
                 }
+
+                depth = camera.WorldToScreenPoint(graphic.transform.position).z;
             }
             else
             {
@@ -105,21 +108,23 @@ namespace Ukai.VerifyStrategies
 
                 rootCanvas = canvas.rootCanvas;
                 camera = GetCanvasCamera(rootCanvas);
+                siblingIndexes = GetSiblingIndexes(graphic.transform);
             }
 
-            if (!RectTransformUtility.RectangleContainsScreenPoint(graphic.rectTransform, screenPosition, camera))
+            if (RectTransformUtility.RectangleContainsScreenPoint(graphic.rectTransform, screenPosition, camera))
             {
-                return;
+                hits.Add(new Hit(graphic.gameObject, text ?? string.Empty, rootCanvas, siblingIndexes, depth));
             }
-
-            var depth = in3DSpace ? camera!.WorldToScreenPoint(graphic.transform.position).z : 0f;
-            hits.Add(new Hit(graphic, text ?? string.Empty, rootCanvas, GetSiblingIndexes(graphic.transform), depth));
         }
 
         /// <summary>
         /// Returns the camera the <c>RectTransform</c>s on the canvas are projected by; <c>null</c> when they are
         /// in screen coordinates.
         /// </summary>
+        /// <remarks>
+        /// Not <c>GetAssociatedCamera</c> of test-helper.ui: it returns <c>null</c> for a World Space canvas without
+        /// an event camera, which judges the canvas as if it were in screen coordinates.
+        /// </remarks>
         private static Camera? GetCanvasCamera(Canvas rootCanvas)
         {
             if (rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay)
@@ -152,14 +157,20 @@ namespace Ukai.VerifyStrategies
         {
             var xCanvas = x.RootCanvas;
             var yCanvas = y.RootCanvas;
-            if (xCanvas == null || yCanvas == null)
+            if (xCanvas == null && yCanvas == null)
             {
-                if (xCanvas == null && yCanvas == null)
-                {
-                    return x.Depth.CompareTo(y.Depth); // Both in 3D space: the nearer to the camera is in front.
-                }
+                return x.Depth.CompareTo(y.Depth); // Both in 3D space: the nearer to the camera is in front.
+            }
 
-                return xCanvas != null ? -1 : 1; // The order is undefined; texts on a Canvas come first.
+            // The order between a text on a Canvas and one in 3D space is undefined; those on a Canvas come first.
+            if (xCanvas == null)
+            {
+                return 1;
+            }
+
+            if (yCanvas == null)
+            {
+                return -1;
             }
 
             if (xCanvas != yCanvas)
@@ -191,15 +202,15 @@ namespace Ukai.VerifyStrategies
 
         private readonly struct Hit
         {
-            public readonly Graphic Graphic;
+            public readonly GameObject GameObject;
             public readonly string Text;
             public readonly Canvas? RootCanvas; // null for a TextMeshPro in 3D space
-            public readonly int[] SiblingIndexes; // from the scene root down to the text
+            public readonly int[] SiblingIndexes; // from the scene root down to the text; empty in 3D space
             public readonly float Depth; // distance from Camera.main, for a TextMeshPro in 3D space
 
-            public Hit(Graphic graphic, string text, Canvas? rootCanvas, int[] siblingIndexes, float depth)
+            public Hit(GameObject gameObject, string text, Canvas? rootCanvas, int[] siblingIndexes, float depth)
             {
-                Graphic = graphic;
+                GameObject = gameObject;
                 Text = text;
                 RootCanvas = rootCanvas;
                 SiblingIndexes = siblingIndexes;
