@@ -47,8 +47,11 @@ namespace Ukai.ReplayableActions
             Screenshot = null;
         }
 
+        // async without await: Awaitable has no completed instance to return, and an
+        // AwaitableCompletionSource would allocate per call.
+#pragma warning disable CS1998
         /// <inheritdoc/>
-        public override UniTask ReplayActionAsync(ReplayController controller,
+        public override async Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             var currentActiveSceneName = SceneManager.GetActiveScene().name;
@@ -57,9 +60,8 @@ namespace Ukai.ReplayableActions
                 throw new InvalidDataException(
                     $"Active scene mismatch: expected {ActiveSceneName}, but was {currentActiveSceneName}.");
             }
-
-            return UniTask.CompletedTask;
         }
+#pragma warning restore CS1998
 
         /// <inheritdoc/>
         [YamlIgnore]                       // Not serialized.

@@ -96,7 +96,7 @@ namespace Ukai.ReplayableActions
         /// <param name="controller"><see cref="ReplayController"/> instance.</param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public abstract UniTask ReplayActionAsync(ReplayController controller,
+        public abstract Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default);
     }
 }

@@ -74,13 +74,16 @@ namespace Ukai.ReplayableActions
             Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
+        // async without await: Awaitable has no completed instance to return, and an
+        // AwaitableCompletionSource would allocate per call.
+#pragma warning disable CS1998
         /// <inheritdoc/>
         /// <remarks>
         /// No operation because this action is ignored during replays.
         /// </remarks>
-        public override UniTask ReplayActionAsync(ReplayController _, CancellationToken __ = default)
+        public override async Awaitable ReplayActionAsync(ReplayController _, CancellationToken __ = default)
         {
-            return UniTask.CompletedTask;
         }
+#pragma warning restore CS1998
     }
 }

@@ -137,7 +137,7 @@ namespace Ukai
         /// <param name="config">Replay configurations.</param>
         /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
         /// <exception cref="InvalidOperationException"></exception>
-        public async UniTask StartReplayAsync(Config config, CancellationToken cancellationToken = default)
+        public async Awaitable StartReplayAsync(Config config, CancellationToken cancellationToken = default)
         {
             if (IsReplaying)
             {
@@ -288,7 +288,7 @@ namespace Ukai
             switch (parallelAction.ActionPhase)
             {
                 case ParallelActionPhase.Start:
-                    var task = parallelAction.ReplayActionAsync(this, linkedTokenSource.Token);
+                    var task = parallelAction.ReplayActionAsync(this, linkedTokenSource.Token).AsUniTask();
                     parallelActionTasks[parallelAction.ActionId] = task;
                     break;
 

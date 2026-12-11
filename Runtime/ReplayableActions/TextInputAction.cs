@@ -93,7 +93,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public override async UniTask ReplayActionAsync(ReplayController controller,
+        public override async Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             var matcher = new ComponentMatcher(name: InputTarget.Name, path: InputTarget.Path);
