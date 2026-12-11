@@ -95,13 +95,7 @@ namespace Ukai.UI
         private static readonly Dictionary<ListExit, Func<Task>> s_closeList = new()
         {
             { ListExit.CancelButtonOfList, () => ClickAsync(ListCancelButtonName) },
-            {
-                ListExit.AddVerifyActionButton, async () =>
-                {
-                    await ClickAsync(FirstCandidateName);
-                    await ClickAsync(AddVerifyActionButtonName);
-                }
-            },
+            { ListExit.AddVerifyActionButton, SelectFirstCandidateAndAddAsync },
         };
 
         private static readonly Dictionary<ClickedPosition, Func<Vector2>> s_clickedPositions = new()
@@ -156,17 +150,12 @@ namespace Ukai.UI
         }
 
         // Every captured action except those the capture start writes.
-        private static List<ReplayableAction> ReadActions(Config config)
-        {
-            using var reader = new YamlReader(new Config { FilePath = config.FilePath, ReadForwardQueueSize = 1000 });
-            reader.ReadForward();
-            return reader.ReadForwardQueue.Where(x => x is not (InitializeAction or VerifyActiveSceneAction)).ToList();
-        }
-
         private static async Task<List<ReplayableAction>> StopCaptureAndReadActionsAsync(Config config)
         {
             await CaptureController.Instance.StopCaptureAsync(config.Channel);
-            return ReadActions(config);
+            using var reader = new YamlReader(new Config { FilePath = config.FilePath, ReadForwardQueueSize = 1000 });
+            reader.ReadForward();
+            return reader.ReadForwardQueue.Where(x => x is not (InitializeAction or VerifyActiveSceneAction)).ToList();
         }
 
         private static RectTransform CreateGameRect(string name)
@@ -206,7 +195,7 @@ namespace Ukai.UI
         private static async Task ClickAsync(string name)
         {
             var result = await new GameObjectFinder().FindByNameAsync(name, interactable: true);
-            await new UguiClickOperator().OperateAsync(result.GameObject);
+            await new UguiClickOperator().OperateAsync(result.GameObject, result.RaycastResult);
             await Awaitable.NextFrameAsync();
         }
 
@@ -226,11 +215,16 @@ namespace Ukai.UI
             await Awaitable.NextFrameAsync();
         }
 
+        private static async Task SelectFirstCandidateAndAddAsync()
+        {
+            await ClickAsync(FirstCandidateName);
+            await ClickAsync(AddVerifyActionButtonName);
+        }
+
         private static async Task AddVerifyActionOfFirstCandidateAsync()
         {
             await ClickScreenAsync(GamePosition);
-            await ClickAsync(FirstCandidateName);
-            await ClickAsync(AddVerifyActionButtonName);
+            await SelectFirstCandidateAndAddAsync();
         }
 
         // Also false when no GameObject of the name exists under the UkaiCanvas.
@@ -248,7 +242,7 @@ namespace Ukai.UI
 
         private static string[] GetShownCandidateLabels()
         {
-            return GetShownCandidates().Select(x => x.GetComponentInChildren<Text>().text).ToArray();
+            return GetShownCandidates().Select(x => GetText(x.gameObject).text).ToArray();
         }
 
         // From the bottom left, clockwise.
@@ -682,7 +676,11 @@ namespace Ukai.UI
             CreateGameText("Hello");
             var config = await StartCaptureAsync();
             await ClickAsync(VerifyButtonName);
-            await Task.Delay(TimeSpan.FromSeconds(3)); // Real time, as the timestamps of the actions are
+            // The elapsed time is the input under test, so there is no transition to wait for; in real time, as
+            // the timestamps of the actions are.
+#pragma warning disable UTF4004
+            await Task.Delay(TimeSpan.FromSeconds(3));
+#pragma warning restore UTF4004
             await AddVerifyActionOfFirstCandidateAsync();
             Assume.That(await StopCaptureAndReadActionsAsync(config), Has.Exactly(1).InstanceOf<VerifyTextAction>());
 
@@ -713,8 +711,10 @@ namespace Ukai.UI
             var verifyButton = await FindAsync(VerifyButtonName);
             var stopButton = await FindAsync(StopButtonName);
             var progressText = await FindAsync("ProgressText", reachable: false);
-            Assert.That(verifyButton, Is.WithinContainer((RectTransform)window.transform), "Verify button in the CapturingWindow");
-            Assert.That(stopButton, Is.WithinContainer((RectTransform)window.transform), "Stop button in the CapturingWindow");
+            Assert.That(verifyButton, Is.WithinContainer((RectTransform)window.transform),
+                "Verify button in the CapturingWindow");
+            Assert.That(stopButton, Is.WithinContainer((RectTransform)window.transform),
+                "Stop button in the CapturingWindow");
             Assert.That(new[] { verifyButton, stopButton, progressText }, Is.Not.Overlapping, "overlap");
             Assert.That(GetText(verifyButton), Is.Not.TextOverflowing, "text of the Verify button");
             Assert.That(GetText(stopButton), Is.Not.TextOverflowing, "text of the Stop button");
@@ -733,7 +733,8 @@ namespace Ukai.UI
             var window = await FindAsync(WindowName);
             var cancelButton = await FindAsync(CancelButtonName);
             var progressText = await FindAsync("ProgressText", reachable: false);
-            Assert.That(cancelButton, Is.WithinContainer((RectTransform)window.transform), "Cancel button in the CapturingWindow");
+            Assert.That(cancelButton, Is.WithinContainer((RectTransform)window.transform),
+                "Cancel button in the CapturingWindow");
             Assert.That(new[] { cancelButton, progressText }, Is.Not.Overlapping, "overlap");
             Assert.That(GetText(cancelButton), Is.Not.TextOverflowing, "text of the Cancel button");
         }
@@ -761,8 +762,10 @@ namespace Ukai.UI
             Assume.That(candidates, Has.Length.EqualTo(candidateCount));
             Assert.That(window, Is.WithinScreen, "CapturingWindow in the screen");
             Assert.That(list, Is.WithinContainer((RectTransform)window.transform), "list in the CapturingWindow");
-            Assert.That(listCancelButton, Is.WithinContainer((RectTransform)window.transform), "Cancel button in the CapturingWindow");
-            Assert.That(addButton, Is.WithinContainer((RectTransform)window.transform), "Add VerifyAction button in the CapturingWindow");
+            Assert.That(listCancelButton, Is.WithinContainer((RectTransform)window.transform),
+                "Cancel button in the CapturingWindow");
+            Assert.That(addButton, Is.WithinContainer((RectTransform)window.transform),
+                "Add VerifyAction button in the CapturingWindow");
             // With the ProgressText, which is above the list: the constraint takes two or more elements, and the
             // list has one candidate in some cases.
             Assert.That(candidates.Select(x => x.gameObject).Append(progressText).ToArray(), Is.Not.Overlapping,
@@ -860,7 +863,10 @@ namespace Ukai.UI
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(GamePosition);
             await ClickAsync(FirstCandidateName);
-            await Task.Delay(TimeSpan.FromSeconds(0.2)); // The selection cross-fades in real time
+            // The Toggle cross-fades the selection in real time, and exposes no state to wait for.
+#pragma warning disable UTF4004
+            await Task.Delay(TimeSpan.FromSeconds(0.2));
+#pragma warning restore UTF4004
 
             await ScreenshotHelper.TakeScreenshotAsync();
         }

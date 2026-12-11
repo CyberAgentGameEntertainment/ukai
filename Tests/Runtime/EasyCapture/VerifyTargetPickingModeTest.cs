@@ -9,7 +9,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
@@ -27,6 +26,9 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
+// The namespace is that of the class under test, as in the other tests of this directory; Rider derives another
+// one from the path, because this package is embedded as a git submodule.
+// ReSharper disable once CheckNamespace
 namespace Ukai.EasyCapture
 {
     // The test cases of the object picking mode that need a ClickAction captured by the PointerClickCapturer,
@@ -133,7 +135,7 @@ namespace Ukai.EasyCapture
             await CaptureController.Instance.StopCaptureAsync();
             using var reader = new YamlReader(new Config { FilePath = _capturePath, ReadForwardQueueSize = 1000 });
             reader.ReadForward();
-            return reader.ReadForwardQueue.ToList();
+            return new List<ReplayableAction>(reader.ReadForwardQueue);
         }
 
         // Queued input is processed in the input update of the next frame, which runs before Update; the second
@@ -159,10 +161,7 @@ namespace Ukai.EasyCapture
         private static async Task ClickAsync(Mouse mouse, string name)
         {
             var result = await new GameObjectFinder().FindByNameAsync(name, interactable: true);
-            var position = RectTransformUtility.WorldToScreenPoint(null,
-                ((RectTransform)result.GameObject.transform).TransformPoint(
-                    ((RectTransform)result.GameObject.transform).rect.center));
-            await ClickAsync(mouse, position);
+            await ClickAsync(mouse, result.RaycastResult.screenPosition);
         }
 
         private static async Task ClickEachAsync(Mouse mouse, IEnumerable<string> names)
@@ -209,7 +208,11 @@ namespace Ukai.EasyCapture
             new GameObject("PointerClickCapturer").AddComponent<PointerClickCapturer>();
             await StartCaptureAsync();
             await ClickAsync(mouse, VerifyButtonName);
-            await Task.Delay(TimeSpan.FromSeconds(1)); // Real time, as the timestamps of the actions are
+            // The elapsed time is the input under test, so there is no transition to wait for; in real time, as
+            // the timestamps of the actions are.
+#pragma warning disable UTF4004
+            await Task.Delay(TimeSpan.FromSeconds(1));
+#pragma warning restore UTF4004
 
             await ClickAsync(mouse, CancelButtonName);
             await ClickAsync(mouse, gameButtonPosition);

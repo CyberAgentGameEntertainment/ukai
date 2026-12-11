@@ -32,7 +32,6 @@ namespace Ukai.UI
         private readonly Button _cancelButton;
         private readonly GameObject _candidateList;
         private readonly ScrollRect _candidateScroll;
-        private readonly ToggleGroup _candidateToggleGroup;
         private readonly Button _addVerifyActionButton;
         private readonly GameObject _candidateCellPrefab;
         private readonly IReadOnlyList<IVerifyStrategy> _verifyStrategies;
@@ -66,7 +65,6 @@ namespace Ukai.UI
             _cancelButton = _windowRoot.GetComponentInChildrenByName<Button>("CancelButton", true);
             _candidateScroll = _windowRoot.GetComponentInChildrenByName<ScrollRect>("CandidateScroll", true);
             _candidateList = _candidateScroll.transform.parent.gameObject;
-            _candidateToggleGroup = _candidateScroll.content.GetComponent<ToggleGroup>();
             _addVerifyActionButton =
                 _windowRoot.GetComponentInChildrenByName<Button>("AddVerifyActionButton", true);
 
@@ -147,6 +145,7 @@ namespace Ukai.UI
                 return;
             }
 
+            var toggleGroup = _candidateScroll.content.GetComponent<ToggleGroup>();
             foreach (var strategy in _verifyStrategies)
             {
                 foreach (var candidate in strategy.FindCandidates(screenPosition))
@@ -155,9 +154,9 @@ namespace Ukai.UI
                     cell.name = $"Candidate ({_candidates.Count.ToString()})";
                     cell.GetComponentInChildren<Text>().text = candidate.Label;
                     var toggle = cell.GetComponent<Toggle>();
-                    toggle.group = _candidateToggleGroup;
+                    toggle.group = toggleGroup;
                     toggle.onValueChanged.AddListener(_ =>
-                        _addVerifyActionButton.interactable = _candidateToggleGroup.AnyTogglesOn());
+                        _addVerifyActionButton.interactable = toggleGroup.AnyTogglesOn());
                     _candidates.Add((strategy, candidate, toggle));
                 }
             }
