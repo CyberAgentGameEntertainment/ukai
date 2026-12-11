@@ -6,7 +6,6 @@
 
 using System.Collections.Generic;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.Components;
 using Ukai.Visualizers;
 using UnityEngine;
@@ -22,7 +21,10 @@ namespace Ukai.TestDoubles
 
         public List<(GameObject? MovingObject, Vector3 Destination, float Duration)> Moves { get; } = new();
 
-        public override UniTask MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
+        // async without await: Awaitable has no completed instance to return, and an
+        // AwaitableCompletionSource would allocate per call.
+#pragma warning disable CS1998
+        public override async Awaitable MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
@@ -30,7 +32,7 @@ namespace Ukai.TestDoubles
             LastMovingObject = movingObject;
             LastDestination = destination;
             LastDuration = duration;
-            return UniTask.CompletedTask;
         }
+#pragma warning restore CS1998
     }
 }

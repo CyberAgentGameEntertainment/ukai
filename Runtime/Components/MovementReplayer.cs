@@ -5,7 +5,6 @@
 #nullable enable
 
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions;
 using Ukai.Visualizers;
 using UnityEngine;
@@ -29,7 +28,7 @@ namespace Ukai.Components
         /// <param name="visualizer"></param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public abstract UniTask MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
+        public abstract Awaitable MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default);
     }

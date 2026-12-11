@@ -109,7 +109,7 @@ namespace Ukai.Components
         ///   <item>Set a <c>Rabbit</c> to the <see cref="OnScreenStickMovementReplayer"/> in the scene.</item>
         /// </list>
         /// </remarks>
-        public override async UniTask MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
+        public override async Awaitable MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
@@ -194,7 +194,7 @@ namespace Ukai.Components
                 using var rabbitCts = new CancellationTokenSource();
                 _rabbit.ResetPosition(movingObject, destination);
                 _rabbit.MoveToAsync(null, destination, duration, verboseLogger, visualizer, rabbitCts.Token)
-                    .Forget(); // Note: not awaiting here to run in parallel
+                    .AsUniTask().Forget(); // Note: not awaiting here to run in parallel
 
                 try
                 {
