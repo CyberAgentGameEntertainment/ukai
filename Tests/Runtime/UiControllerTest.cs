@@ -118,7 +118,7 @@ screenshot: null
         public async Task OpenCaptureDialogAsync_ClickClose_EndsWithoutCapturing()
         {
             var config = new Config();
-            UiController.Instance.OpenCaptureDialogAsync(config).Forget();
+            UiController.Instance.OpenCaptureDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             await Click("CloseButton");
@@ -132,7 +132,7 @@ screenshot: null
         public async Task OpenCaptureDialogAsync_ClickStart_ShowsCapturingWindow()
         {
             var config = new Config();
-            UiController.Instance.OpenCaptureDialogAsync(config).Forget();
+            UiController.Instance.OpenCaptureDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             await Click("StartButton");
@@ -151,7 +151,7 @@ screenshot: null
         public async Task OpenCaptureDialogAsync_ClickStop_ShowsMetadataDialog()
         {
             var config = new Config();
-            UiController.Instance.OpenCaptureDialogAsync(config).Forget();
+            UiController.Instance.OpenCaptureDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             await Click("StartButton");
@@ -171,7 +171,7 @@ screenshot: null
         public async Task OpenCaptureDialogAsync_WhileRunning_ThrowsInvalidOperationException()
         {
             var config = new Config();
-            UiController.Instance.OpenCaptureDialogAsync(config).Forget();
+            UiController.Instance.OpenCaptureDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             try
@@ -191,7 +191,7 @@ screenshot: null
         {
             var path = CreateTempYamlFile();
             var config = new Config { CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty };
-            UiController.Instance.OpenReplayDialogAsync(config).Forget();
+            UiController.Instance.OpenReplayDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             await Click("CloseButton");
@@ -207,7 +207,7 @@ screenshot: null
             var path = CreateTempYamlFile();
             var config = new Config
                 { CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
-            UiController.Instance.OpenManageDialogAsync(config).Forget();
+            UiController.Instance.OpenManageDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             await Click("CloseButton");
@@ -226,7 +226,7 @@ screenshot: null
             var path = CreateTempYamlFile();
             var config = new Config
                 { CaptureDataDirectory = Path.GetDirectoryName(path) ?? string.Empty, FilePath = path };
-            UiController.Instance.OpenManageDialogAsync(config).Forget();
+            UiController.Instance.OpenManageDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             // Toggle the captured file's row on (Edit is disabled until exactly one row is checked),
@@ -545,7 +545,7 @@ screenshot: null
         {
             var config = new Config
                 { DeviceNames = new DeviceNameMapCache() }; // isolate from the process-wide Shared instance
-            UiController.Instance.OpenDeviceNameDialogAsync(config).Forget();
+            UiController.Instance.OpenDeviceNameDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "DeviceName"));
@@ -591,7 +591,7 @@ screenshot: null
         public async Task DeviceNameDialogRequestedWhileRunning_ThrowsInvalidOperationException()
         {
             var config = new Config { Backend = new SpyBackend() };
-            UiController.Instance.OpenDeviceNameDialogAsync(config).Forget();
+            UiController.Instance.OpenDeviceNameDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             try
@@ -613,7 +613,7 @@ screenshot: null
         public async Task DownloadDialogOpenedWithoutBackend_SearchQueryInputIsShown()
         {
             var config = new Config();
-            UiController.Instance.OpenDownloadDialogAsync(config).Forget();
+            UiController.Instance.OpenDownloadDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             var inputResult = await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField), "Query"));
@@ -653,7 +653,7 @@ screenshot: null
         public async Task DownloadDialogRequestedWhileRunning_ThrowsInvalidOperationException()
         {
             var config = new Config { Backend = new SpyBackend() };
-            UiController.Instance.OpenDownloadDialogAsync(config).Forget();
+            UiController.Instance.OpenDownloadDialogAsync(config).AsUniTask().Forget();
             await Awaitable.NextFrameAsync();
 
             try

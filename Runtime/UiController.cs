@@ -82,39 +82,49 @@ namespace Ukai
         /// <summary>
         /// Opens the capture dialog and drives the capture flow.
         /// </summary>
-        public UniTask OpenCaptureDialogAsync(Config config,
+        public async Awaitable OpenCaptureDialogAsync(Config config,
             CancellationToken cancellationToken = default)
-            => RunExclusiveAsync(RunCaptureFlowAsync, config, cancellationToken);
+        {
+            await RunExclusiveAsync(RunCaptureFlowAsync, config, cancellationToken);
+        }
 
         /// <summary>
         /// Opens the manage dialog and drives the manage flow.
         /// </summary>
-        public UniTask OpenManageDialogAsync(Config config,
+        public async Awaitable OpenManageDialogAsync(Config config,
             CancellationToken cancellationToken = default)
-            => RunExclusiveAsync(RunManageFlowAsync, config, cancellationToken);
+        {
+            await RunExclusiveAsync(RunManageFlowAsync, config, cancellationToken);
+        }
 
         /// <summary>
         /// Opens the replay dialog and drives the replay flow.
         /// </summary>
-        public UniTask OpenReplayDialogAsync(Config config,
+        public async Awaitable OpenReplayDialogAsync(Config config,
             CancellationToken cancellationToken = default)
-            => RunExclusiveAsync(RunReplayFlowAsync, config, cancellationToken);
+        {
+            await RunExclusiveAsync(RunReplayFlowAsync, config, cancellationToken);
+        }
 
         /// <summary>
         /// Opens the device name dialog. Its Save button is disabled when
         /// <see cref="Config.Backend"/> is unset; the dialog can still be closed with Cancel.
         /// </summary>
-        public UniTask OpenDeviceNameDialogAsync(Config config,
+        public async Awaitable OpenDeviceNameDialogAsync(Config config,
             CancellationToken cancellationToken = default)
-            => RunExclusiveAsync(RunDeviceNameFlowAsync, config, cancellationToken);
+        {
+            await RunExclusiveAsync(RunDeviceNameFlowAsync, config, cancellationToken);
+        }
 
         /// <summary>
         /// Opens the download dialog. Its Search and Download buttons are disabled when
         /// <see cref="Config.Backend"/> is unset; the dialog can still be closed with Close.
         /// </summary>
-        public UniTask OpenDownloadDialogAsync(Config config,
+        public async Awaitable OpenDownloadDialogAsync(Config config,
             CancellationToken cancellationToken = default)
-            => RunExclusiveAsync(RunDownloadFlowAsync, config, cancellationToken);
+        {
+            await RunExclusiveAsync(RunDownloadFlowAsync, config, cancellationToken);
+        }
 
         private async UniTask RunExclusiveAsync(Func<Config, CancellationToken, UniTask> flow,
             Config config, CancellationToken cancellationToken)
