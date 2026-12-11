@@ -51,7 +51,8 @@ namespace Ukai.EasyCapture
         {
             if (drag.Action != null)
             {
-                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateCancelAction(), false).AsUniTask().Forget();
+                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateCancelAction(), false).AsUniTask()
+                    .Forget();
                 drag.Action = null;
             }
         }
@@ -99,7 +100,8 @@ namespace Ukai.EasyCapture
             }
             else if (drag.Action != null)
             {
-                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateEndAction(position)).AsUniTask().Forget();
+                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateEndAction(position)).AsUniTask()
+                    .Forget();
             }
         }
 
