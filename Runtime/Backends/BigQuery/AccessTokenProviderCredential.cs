@@ -9,9 +9,9 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
-using Cysharp.Threading.Tasks;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Http;
+using UnityEngine;
 
 namespace Ukai.Backends.BigQuery
 {
@@ -21,9 +21,9 @@ namespace Ukai.Backends.BigQuery
     /// </summary>
     public sealed class AccessTokenProviderCredential : ICredential, IHttpExecuteInterceptor
     {
-        private readonly Func<CancellationToken, UniTask<string>> _accessTokenProvider;
+        private readonly Func<CancellationToken, Awaitable<string>> _accessTokenProvider;
 
-        public AccessTokenProviderCredential(Func<CancellationToken, UniTask<string>> accessTokenProvider)
+        public AccessTokenProviderCredential(Func<CancellationToken, Awaitable<string>> accessTokenProvider)
         {
             _accessTokenProvider = accessTokenProvider;
         }

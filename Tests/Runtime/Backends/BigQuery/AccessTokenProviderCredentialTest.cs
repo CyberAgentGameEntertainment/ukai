@@ -7,8 +7,8 @@
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Ukai.Backends.BigQuery
 {
@@ -21,11 +21,15 @@ namespace Ukai.Backends.BigQuery
             public int CallCount { get; private set; }
             public string Token { get; set; } = "TOKEN-123";
 
-            public UniTask<string> GetTokenAsync(CancellationToken cancellationToken)
+            // async without await: Awaitable has no FromResult, and an AwaitableCompletionSource
+            // would allocate per call.
+#pragma warning disable CS1998
+            public async Awaitable<string> GetTokenAsync(CancellationToken cancellationToken)
             {
                 CallCount++;
-                return UniTask.FromResult(Token);
+                return Token;
             }
+#pragma warning restore CS1998
         }
 
         [Test]

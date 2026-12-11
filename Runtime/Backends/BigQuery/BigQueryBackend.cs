@@ -44,7 +44,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <summary>Creates a client that fetches/refreshes a short-lived access token via the provider on every request.</summary>
-        public BigQueryBackend(string projectId, Func<CancellationToken, UniTask<string>> accessTokenProvider,
+        public BigQueryBackend(string projectId, Func<CancellationToken, Awaitable<string>> accessTokenProvider,
             string datasetId = DefaultDatasetId)
             : this(new BigQueryClientBuilder
             {
@@ -64,7 +64,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public async UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+        public async Awaitable<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
             CancellationToken cancellationToken = default)
         {
             var querySpec = BigQuerySqlBuilder.BuildSearchCaptureData(_captureDataTablePath, query);
@@ -79,7 +79,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public async UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
+        public async Awaitable<IReadOnlyList<string>> FetchTagCandidatesAsync(
             CancellationToken cancellationToken = default)
         {
             var querySpec = BigQuerySqlBuilder.BuildFetchTagCandidates(_tagCandidatesTablePath);
@@ -94,7 +94,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public async UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
+        public async Awaitable RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
             CancellationToken cancellationToken = default)
         {
             if (tags.Count == 0)
@@ -107,7 +107,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public async UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default)
+        public async Awaitable DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default)
         {
             var conditions = metadata.CaptureConditions;
             var querySpec = BigQuerySqlBuilder.BuildDeleteCaptureData(_captureDataTablePath,
@@ -116,7 +116,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public async UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
+        public async Awaitable<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
             FetchDeviceNameMapAsync(CancellationToken cancellationToken = default)
         {
             var querySpec = BigQuerySqlBuilder.BuildFetchDeviceNames(_deviceNamesTablePath);
@@ -131,7 +131,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public async UniTask RegisterDeviceNameAsync(string deviceName,
+        public async Awaitable RegisterDeviceNameAsync(string deviceName,
             CancellationToken cancellationToken = default)
         {
             var querySpec = BigQuerySqlBuilder.BuildInsertDeviceName(_deviceNamesTablePath,
@@ -140,7 +140,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public async UniTask UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml,
+        public async Awaitable UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml,
             string? captureRawYaml, CancellationToken cancellationToken = default)
         {
             var querySpec = BigQuerySqlBuilder.BuildInsertCaptureData(_captureDataTablePath, metadata,
@@ -149,7 +149,7 @@ namespace Ukai.Backends.BigQuery
         }
 
         /// <inheritdoc/>
-        public async UniTask<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(
+        public async Awaitable<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(
             Metadata metadata, CancellationToken cancellationToken = default)
         {
             var conditions = metadata.CaptureConditions;

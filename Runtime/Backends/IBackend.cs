@@ -6,8 +6,8 @@
 
 using System.Collections.Generic;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.Datastore;
+using UnityEngine;
 
 namespace Ukai.Backends
 {
@@ -34,7 +34,7 @@ namespace Ukai.Backends
         /// distinct by <see cref="System.StringComparer.Ordinal"/>) by that same caller, matching the
         /// guarantee <see cref="SearchQuery.Tags"/> documents -- implementations must not re-normalize.
         /// </remarks>
-        UniTask UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml, string? captureRawYaml,
+        Awaitable UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml, string? captureRawYaml,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -44,38 +44,38 @@ namespace Ukai.Backends
         /// Low-level transport call. UI code should not call this directly -- go through
         /// <c>CaptureDataTransfer.DownloadAsync</c>, which owns the downloaded-file layout rules above.
         /// </remarks>
-        UniTask<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(Metadata metadata,
+        Awaitable<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(Metadata metadata,
             CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Searches metadata on the backend. Every criterion on <paramref name="query"/> is AND-matched.
         /// </summary>
-        UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query, CancellationToken cancellationToken = default);
+        Awaitable<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Fetches the shared tag-candidate vocabulary.
         /// </summary>
-        UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(CancellationToken cancellationToken = default);
+        Awaitable<IReadOnlyList<string>> FetchTagCandidatesAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Registers tags not yet in the shared vocabulary. Already-known tags are ignored.
         /// </summary>
-        UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags, CancellationToken cancellationToken = default);
+        Awaitable RegisterTagCandidatesAsync(IReadOnlyList<string> tags, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Deletes the capture data and metadata from the backend.
         /// </summary>
-        UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default);
+        Awaitable DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Fetches the device name map from the backend.
         /// </summary>
-        UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>> FetchDeviceNameMapAsync(
+        Awaitable<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>> FetchDeviceNameMapAsync(
             CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Registers (overwrites) this device's name on the backend.
         /// </summary>
-        UniTask RegisterDeviceNameAsync(string deviceName, CancellationToken cancellationToken = default);
+        Awaitable RegisterDeviceNameAsync(string deviceName, CancellationToken cancellationToken = default);
     }
 }

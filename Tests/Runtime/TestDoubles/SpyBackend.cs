@@ -10,6 +10,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Backends;
 using Ukai.Datastore;
+using UnityEngine;
 
 namespace Ukai.TestDoubles
 {
@@ -73,7 +74,7 @@ namespace Ukai.TestDoubles
         public UniTaskCompletionSource? RegisterDeviceNameGate { get; set; }
         public Exception? RegisterDeviceNameAsyncException { get; set; }
 
-        public async UniTask UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml,
+        public async Awaitable UploadCaptureDataAsync(Metadata metadata, string metadataRawYaml,
             string? captureRawYaml, CancellationToken cancellationToken = default)
         {
             WasUploadCaptureDataAsyncCalled = true;
@@ -91,7 +92,7 @@ namespace Ukai.TestDoubles
             }
         }
 
-        public async UniTask<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(
+        public async Awaitable<(string CaptureRawYaml, string MetadataRawYaml)> FetchCaptureDataAsync(
             Metadata metadata, CancellationToken cancellationToken = default)
         {
             // Recorded before the gate: an in-progress (gated) download must still be observable as
@@ -111,7 +112,7 @@ namespace Ukai.TestDoubles
             return (FetchCaptureRawYamlResult, FetchMetadataRawYamlResult);
         }
 
-        public async UniTask<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
+        public async Awaitable<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query,
             CancellationToken cancellationToken = default)
         {
             WasSearchAsyncCalled = true;
@@ -130,7 +131,7 @@ namespace Ukai.TestDoubles
             return SearchResult;
         }
 
-        public async UniTask<IReadOnlyList<string>> FetchTagCandidatesAsync(
+        public async Awaitable<IReadOnlyList<string>> FetchTagCandidatesAsync(
             CancellationToken cancellationToken = default)
         {
             WasFetchTagCandidatesAsyncCalled = true;
@@ -149,7 +150,10 @@ namespace Ukai.TestDoubles
             return TagCandidatesResult;
         }
 
-        public UniTask RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
+        // async without await: Awaitable has no completed instance to return, and an
+        // AwaitableCompletionSource would allocate per call.
+#pragma warning disable CS1998
+        public async Awaitable RegisterTagCandidatesAsync(IReadOnlyList<string> tags,
             CancellationToken cancellationToken = default)
         {
             WasRegisterTagCandidatesAsyncCalled = true;
@@ -159,11 +163,9 @@ namespace Ukai.TestDoubles
             {
                 throw RegisterTagCandidatesAsyncException;
             }
-
-            return UniTask.CompletedTask;
         }
 
-        public UniTask DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default)
+        public async Awaitable DeleteAsync(Metadata metadata, CancellationToken cancellationToken = default)
         {
             WasDeleteAsyncCalled = true;
 
@@ -171,11 +173,10 @@ namespace Ukai.TestDoubles
             {
                 throw DeleteAsyncException;
             }
-
-            return UniTask.CompletedTask;
         }
+#pragma warning restore CS1998
 
-        public async UniTask<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
+        public async Awaitable<IReadOnlyList<(string DeviceUniqueIdentifier, string DeviceName)>>
             FetchDeviceNameMapAsync(CancellationToken cancellationToken = default)
         {
             FetchDeviceNameMapAsyncCallCount++;
@@ -193,7 +194,7 @@ namespace Ukai.TestDoubles
             return DeviceNameMapResult;
         }
 
-        public async UniTask RegisterDeviceNameAsync(string deviceName, CancellationToken cancellationToken = default)
+        public async Awaitable RegisterDeviceNameAsync(string deviceName, CancellationToken cancellationToken = default)
         {
             WasRegisterDeviceNameAsyncCalled = true;
             RegisteredDeviceName = deviceName;
