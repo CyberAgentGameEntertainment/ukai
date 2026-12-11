@@ -5,6 +5,8 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
+using Ukai.VerifyStrategies;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -29,7 +31,8 @@ namespace Ukai.UI
             set => _progressText.text = value;
         }
 
-        public CapturingWindow(Action onStopClick, int canvasSortingOrder)
+        public CapturingWindow(Action onStopClick, int canvasSortingOrder,
+            IReadOnlyList<IVerifyStrategy>? verifyStrategies = null)
         {
             var canvas = UkaiCanvas.GetInstance(canvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CapturingWindow");

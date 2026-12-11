@@ -64,7 +64,8 @@ namespace Ukai.Internals
 
             if (Config.ShowCapturingWindow)
             {
-                _capturingWindow = new CapturingWindow(stopButtonCallback, Config.CanvasSortingOrder);
+                _capturingWindow = new CapturingWindow(stopButtonCallback, Config.CanvasSortingOrder,
+                    Config.VerifyStrategies);
                 _capturingWindow.ProgressMessage = "Capturing...";
             }
         }
