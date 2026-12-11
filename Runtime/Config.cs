@@ -263,11 +263,12 @@ namespace Ukai
         /// <summary>
         /// Strategies that find the verify candidates and capture the verify action of the selected one.
         /// Add custom <see cref="IVerifyStrategy"/> implementations here.
+        /// Default is <see cref="VerifyTextStrategy"/> only.
         /// </summary>
         /// <remarks>
         /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
         /// </remarks>
-        public List<IVerifyStrategy> VerifyStrategies { get; } = new();
+        public List<IVerifyStrategy> VerifyStrategies { get; } = new() { new VerifyTextStrategy() };
 
         /// <summary>
         /// Paginators used to find objects on pageable or scrollable UI components during capture and replay.

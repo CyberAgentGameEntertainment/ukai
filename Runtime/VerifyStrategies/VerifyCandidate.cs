@@ -28,10 +28,10 @@ namespace Ukai.VerifyStrategies
         /// </summary>
         /// <param name="label">Label displayed in the list of verify candidates</param>
         /// <param name="action">Verify action to capture when this candidate is selected</param>
-#pragma warning disable CS8618
         public VerifyCandidate(string label, ReplayableAction action)
         {
+            Label = label;
+            Action = action;
         }
-#pragma warning restore CS8618
     }
 }
