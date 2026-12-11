@@ -86,7 +86,7 @@ namespace Ukai.EasyCapture
             var clickAction = clickReceiver.TryGetComponent<Button>(out var button)
                 ? new ClickAction(button, position)
                 : new ClickAction(clickReceiver, position);
-            CaptureController.Instance.CaptureActionAsync(clickAction).Forget();
+            CaptureController.Instance.CaptureActionAsync(clickAction).AsUniTask().Forget();
         }
 
         private sealed class Press

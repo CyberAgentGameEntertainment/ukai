@@ -41,7 +41,7 @@ namespace Ukai
                 await s_instance.DisposeAsync(cancellationToken);
             }
 
-            // IDISP003 does not recognize the UniTask-returning DisposeAsync above as disposal;
+            // IDISP003 does not recognize the Awaitable-returning DisposeAsync above as disposal;
             // it only knows Dispose() and IAsyncDisposable.DisposeAsync(), which returns ValueTask.
 #pragma warning disable IDISP003
             s_instance = null;
@@ -188,7 +188,7 @@ namespace Ukai
         /// Disposing channel resources, after any channel close in flight completes.
         /// </summary>
         /// <param name="cancellationToken">A token to observe while waiting for the close in flight.</param>
-        public async UniTask DisposeAsync(CancellationToken cancellationToken = default)
+        public async Awaitable DisposeAsync(CancellationToken cancellationToken = default)
         {
             if (_disposed)
             {
@@ -278,7 +278,7 @@ namespace Ukai
         /// Thrown when a capture is already in progress or if a replay is currently active.
         /// </exception>
         [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP003:Dispose previous before re-assigning")]
-        public async UniTask StartCaptureAsync(Config config, CancellationToken cancellationToken = default)
+        public async Awaitable StartCaptureAsync(Config config, CancellationToken cancellationToken = default)
         {
             var initAction = InitializeAction.FromCurrentEnvironment();
             await _channelsSemaphore.WaitAsync(cancellationToken);
@@ -303,7 +303,7 @@ namespace Ukai
                 channel.Initialize(() =>
                 {
                     // ReSharper disable once MethodSupportsCancellation
-                    Instance.StopCaptureAsync(config.Channel).Forget();
+                    Instance.StopCaptureAsync(config.Channel).AsUniTask().Forget();
                 });
 
                 _channels.Add(config.Channel, channel);
@@ -361,7 +361,7 @@ namespace Ukai
         /// <param name="channel">Channel number to stop</param>
         /// <param name="cancellationToken"></param>
         /// <exception cref="InvalidOperationException">Thrown when the channel is not capturing.</exception>
-        public async UniTask StopCaptureAsync(int channel = 0, CancellationToken cancellationToken = default)
+        public async Awaitable StopCaptureAsync(int channel = 0, CancellationToken cancellationToken = default)
         {
             if (!_channels.TryGetValue(channel, out var captureChannel))
             {
@@ -431,7 +431,7 @@ namespace Ukai
         /// <param name="action"></param>
         /// <param name="takeScreenshot"></param>
         /// <param name="cancellationToken"></param>
-        public async UniTask CaptureActionAsync(ReplayableAction action, bool takeScreenshot = true,
+        public async Awaitable CaptureActionAsync(ReplayableAction action, bool takeScreenshot = true,
             CancellationToken cancellationToken = default)
         {
             if (!IsCapturing)
@@ -462,7 +462,7 @@ namespace Ukai
         /// <param name="channel">Target channel</param>
         /// <param name="takeScreenshot"></param>
         /// <param name="cancellationToken"></param>
-        public async UniTask CaptureActionAsync(ReplayableAction action, int channel, bool takeScreenshot = true,
+        public async Awaitable CaptureActionAsync(ReplayableAction action, int channel, bool takeScreenshot = true,
             CancellationToken cancellationToken = default)
         {
             // Take the lock here too, not only on the all-channels overload: a close landing between the

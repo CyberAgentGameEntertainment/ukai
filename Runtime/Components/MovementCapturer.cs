@@ -63,7 +63,7 @@ namespace Ukai.Components
             if (_captureController.IsCapturing)
             {
                 _moveAction = new MoveAction(gameObject);
-                _captureController.CaptureActionAsync(_moveAction, false).Forget();
+                _captureController.CaptureActionAsync(_moveAction, false).AsUniTask().Forget();
                 _endCaptureTime = Time.unscaledTime + CaptureIntervalSeconds;
             }
             else
@@ -82,7 +82,7 @@ namespace Ukai.Components
 
             // Capture the position
             var position = gameObject.transform.position;
-            _captureController.CaptureActionAsync(_moveAction!.CreateEndAction(position)).Forget();
+            _captureController.CaptureActionAsync(_moveAction!.CreateEndAction(position)).AsUniTask().Forget();
 
             // Reset
             _moveAction = null;
@@ -103,7 +103,7 @@ namespace Ukai.Components
             }
 
             _moveAction = _moveAction.CreateEndAction(gameObject.transform.position);
-            captureController.CaptureActionAsync(_moveAction).Forget();
+            captureController.CaptureActionAsync(_moveAction).AsUniTask().Forget();
         }
 
         /// <summary>

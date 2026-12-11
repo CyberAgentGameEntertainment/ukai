@@ -68,7 +68,7 @@ namespace Ukai.ReplayableActions
         public int CallbackOrder => 10000; // Ensure this runs after other start callbacks.
 
         /// <inheritdoc/>
-        public async UniTask AfterStartAsync(int channel, CancellationToken cancellationToken = default)
+        public async Awaitable AfterStartAsync(int channel, CancellationToken cancellationToken = default)
         {
             var action = new VerifyActiveSceneAction();
             await CaptureController.Instance.CaptureActionAsync(action, channel, false, cancellationToken);

@@ -6,6 +6,7 @@
 
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
 
 namespace Ukai.TestDoubles
 {
@@ -27,7 +28,7 @@ namespace Ukai.TestDoubles
             _gate.TrySetResult();
         }
 
-        public async UniTask BeforeStopAsync(int channel, CancellationToken cancellationToken)
+        public async Awaitable BeforeStopAsync(int channel, CancellationToken cancellationToken)
         {
             await _gate.Task;
         }

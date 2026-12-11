@@ -5,7 +5,7 @@
 #nullable enable
 
 using System.Threading;
-using Cysharp.Threading.Tasks;
+using UnityEngine;
 using Ukai.ReplayableActions;
 
 namespace Ukai
@@ -30,6 +30,6 @@ namespace Ukai
         /// </remarks>
         /// <param name="channel">Target channel id</param>
         /// <param name="cancellationToken">Cancellation token</param>
-        UniTask BeforeStopAsync(int channel, CancellationToken cancellationToken);
+        Awaitable BeforeStopAsync(int channel, CancellationToken cancellationToken);
     }
 }
