@@ -18,6 +18,7 @@ using Ukai.Internals.Serialization;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
 using Ukai.UI;
+using Ukai.VerifyStrategies;
 using Ukai.Visualizers;
 using TestHelper.UI;
 using TestHelper.UI.Paginators;
@@ -258,6 +259,15 @@ namespace Ukai
         /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
         /// </remarks>
         public List<Type> ReplayableTypes { get; } = new(SerializerOptionsFactory.DefaultReplayableTypes);
+
+        /// <summary>
+        /// Strategies that find the verify candidates and capture the verify action of the selected one.
+        /// Add custom <see cref="IVerifyStrategy"/> implementations here.
+        /// </summary>
+        /// <remarks>
+        /// This property can not set on <see cref="CaptureDialog"/> and <see cref="ReplayDialog"/>.
+        /// </remarks>
+        public List<IVerifyStrategy> VerifyStrategies { get; } = new();
 
         /// <summary>
         /// Paginators used to find objects on pageable or scrollable UI components during capture and replay.
