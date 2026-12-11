@@ -613,7 +613,7 @@ namespace Ukai.UI
             Assume.That(EventSystem.current, Is.Null);
 
             // uGUI catches the exception a click handler throws, and logs it.
-            LogAssert.Expect(LogType.Exception, new Regex("Exception"));
+            LogAssert.Expect(LogType.Exception, new Regex("EventSystem"));
             await new UguiClickOperator().OperateAsync(verifyButton);
         }
 
