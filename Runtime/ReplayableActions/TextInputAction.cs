@@ -5,7 +5,6 @@
 #nullable enable
 
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
 using Ukai.Extensions;
 using TestHelper.UI.GameObjectMatchers;

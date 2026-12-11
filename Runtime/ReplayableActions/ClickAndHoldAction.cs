@@ -6,7 +6,6 @@
 
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using Ukai.ReplayableActions.Objects;

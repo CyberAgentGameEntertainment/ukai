@@ -6,7 +6,6 @@
 
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
@@ -94,7 +93,8 @@ namespace Ukai.ReplayableActions
         /// </summary>
         /// <param name="endPosition">End drag (drop) screen position</param>
         /// <param name="notes">Notes for the drag object and/or position</param>
-        [Obsolete("Use CreateEndAction(Vector2, string) instead. This overwrites the action, which may still be waiting to be captured.")]
+        [Obsolete(
+            "Use CreateEndAction(Vector2, string) instead. This overwrites the action, which may still be waiting to be captured.")]
         public void EndAction(Vector2 endPosition, string? notes = null)
         {
             EndPosition = endPosition;
