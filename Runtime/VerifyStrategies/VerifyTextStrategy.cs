@@ -35,8 +35,8 @@ namespace Ukai.VerifyStrategies
             var hits = new List<Hit>();
 #if UNITY_6000_4_OR_NEWER
             // Unity 6000.4 drops the FindObjectsSortMode parameter.
-            var uguiTexts = Object.FindObjectsByType<Text>();
-            var tmpTexts = Object.FindObjectsByType<TMP_Text>();
+            var uguiTexts = Object.FindObjectsByType<Text>(FindObjectsInactive.Exclude);
+            var tmpTexts = Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude);
 #else
             var uguiTexts = Object.FindObjectsByType<Text>(FindObjectsSortMode.None);
             var tmpTexts = Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None);
@@ -173,18 +173,21 @@ namespace Ukai.VerifyStrategies
                 return -1;
             }
 
-            if (xCanvas != yCanvas)
+            var xOverlay = xCanvas.renderMode == RenderMode.ScreenSpaceOverlay;
+            var yOverlay = yCanvas.renderMode == RenderMode.ScreenSpaceOverlay;
+            if (xOverlay != yOverlay)
             {
-                var xOverlay = xCanvas.renderMode == RenderMode.ScreenSpaceOverlay;
-                var yOverlay = yCanvas.renderMode == RenderMode.ScreenSpaceOverlay;
-                if (xOverlay != yOverlay)
-                {
-                    return xOverlay ? -1 : 1; // An overlay is drawn after everything a camera draws.
-                }
+                return xOverlay ? -1 : 1; // An overlay is drawn after everything a camera draws.
+            }
 
+            if (xCanvas.sortingOrder != yCanvas.sortingOrder)
+            {
                 return yCanvas.sortingOrder.CompareTo(xCanvas.sortingOrder);
             }
 
+            // Canvases of the same sorting order are compared by hierarchy order too, rather than as equal:
+            // equal across canvases but ordered within one is not transitive, and the sort may then misorder
+            // the texts of one canvas.
             // Hierarchy order rather than Graphic.depth: the depth is -1 until the canvas renders the graphic,
             // and stays -1 while it has no geometry, e.g., an empty string.
             // Nested canvases that override sorting are not considered: they are compared by hierarchy order too.
