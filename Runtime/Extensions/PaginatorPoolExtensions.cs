@@ -91,7 +91,7 @@ namespace Ukai.Extensions
             var paginator = await pool.RentPaginatorAsync(pageableObject, finder, cancellationToken);
             try
             {
-                var result = await finder.FindByMatcherAsync(matcher, interactable: true, paginator: paginator,
+                var result = await finder.FindByMatcherAsync(matcher, reachable, interactable, paginator,
                     cancellationToken: cancellationToken);
                 return (result, paginator != null);
             }

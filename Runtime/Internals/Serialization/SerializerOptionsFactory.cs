@@ -36,6 +36,7 @@ namespace Ukai.Internals.Serialization
             typeof(ToggleAction),
             typeof(TransformAction),
             typeof(VerifyActiveSceneAction),
+            typeof(VerifyTextAction),
 
             // built-in objects
             typeof(ReplayableButton),
