@@ -6,7 +6,6 @@
 
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using VYaml.Annotations;
@@ -164,8 +163,11 @@ namespace Ukai.ReplayableActions
             Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
+        // async without await: Awaitable has no completed instance to return, and an
+        // AwaitableCompletionSource would allocate per call.
+#pragma warning disable CS1998
         /// <inheritdoc/>
-        public override UniTask ReplayActionAsync(ReplayController controller,
+        public override async Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             if (SchemaVersion != CurrentSchemaVersion)
@@ -175,7 +177,7 @@ namespace Ukai.ReplayableActions
             }
 
             controller.InitialCondition = this;
-            return UniTask.CompletedTask;
         }
+#pragma warning restore CS1998
     }
 }

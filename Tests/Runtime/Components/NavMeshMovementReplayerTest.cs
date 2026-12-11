@@ -87,7 +87,7 @@ namespace Ukai.Components
 
             _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer(),
                     cts.Token)
-                .Forget();
+                .AsUniTask().Forget();
             // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
             // rather than by an observable state, so there is no condition to wait for.
 #pragma warning disable UTF4004
@@ -112,7 +112,7 @@ namespace Ukai.Components
             var duration = 1.0f;
 
             _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer())
-                .Forget();
+                .AsUniTask().Forget();
             // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
             // rather than by an observable state, so there is no condition to wait for.
 #pragma warning disable UTF4004
@@ -135,7 +135,7 @@ namespace Ukai.Components
             var duration = 1.0f;
 
             _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, new DebugMovementVisualizer())
-                .Forget();
+                .AsUniTask().Forget();
             // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
             // rather than by an observable state, so there is no condition to wait for.
 #pragma warning disable UTF4004
@@ -157,7 +157,7 @@ namespace Ukai.Components
             var duration = 1.0f;
             var visualizer = new DebugMovementVisualizer();
 
-            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, visualizer).Forget();
+            _sut.MoveToAsync(_capsule, destination, duration, Debug.unityLogger, visualizer).AsUniTask().Forget();
             // The move is interrupted part-way on purpose, and "part-way" is defined by elapsed time
             // rather than by an observable state, so there is no condition to wait for.
 #pragma warning disable UTF4004

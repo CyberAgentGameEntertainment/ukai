@@ -5,7 +5,6 @@
 #nullable enable
 
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions.Objects;
 using TestHelper.UI.GameObjectMatchers;
 using UnityEngine;
@@ -79,7 +78,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public override async UniTask ReplayActionAsync(ReplayController controller,
+        public override async Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             var matcher = new ComponentMatcher(componentType: typeof(Transform), name: TransformTarget.Name,

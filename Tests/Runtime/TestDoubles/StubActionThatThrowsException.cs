@@ -5,8 +5,8 @@
 #nullable enable
 
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions;
+using UnityEngine;
 using VYaml.Annotations;
 using DelayType = Ukai.ReplayableActions.DelayType;
 
@@ -24,7 +24,7 @@ namespace Ukai.TestDoubles
         [YamlIgnore]
         public override bool IgnoreClipping => false;
 
-        public override UniTask ReplayActionAsync(ReplayController controller,
+        public override Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             throw StubExceptions.Create(ExceptionType);

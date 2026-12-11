@@ -6,7 +6,7 @@
 
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
+using UnityEngine;
 using Ukai.ReplayableActions;
 
 namespace Ukai
@@ -26,7 +26,7 @@ namespace Ukai
         /// <remarks>
         /// If you capture any actions in this method, use the <see cref="CaptureController.CaptureActionAsync(ReplayableAction,int,bool,CancellationToken)"/> method with <see cref="channel"/>.
         /// </remarks>
-        UniTask AfterStartedAsync(int channel);
+        Awaitable AfterStartedAsync(int channel);
 
         /// <summary>
         /// Callbacks immediately before capture stopped.
@@ -35,6 +35,6 @@ namespace Ukai
         /// <remarks>
         /// If you capture any actions in this method, use the <see cref="CaptureController.CaptureActionAsync(ReplayableAction,int,bool,CancellationToken)"/> method with <see cref="channel"/>.
         /// </remarks>
-        UniTask BeforeStoppedAsync(int channel);
+        Awaitable BeforeStoppedAsync(int channel);
     }
 }

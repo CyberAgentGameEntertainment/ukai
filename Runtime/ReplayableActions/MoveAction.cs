@@ -6,7 +6,6 @@
 
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.Components;
 using Ukai.GameObjectMatchers;
 using Ukai.ReplayableActions.Objects;
@@ -74,7 +73,8 @@ namespace Ukai.ReplayableActions
         /// Set end move state.
         /// </summary>
         /// <param name="endPosition">End object position in the world space.</param>
-        [Obsolete("Use CreateEndAction(Vector3) instead. This overwrites the action, which may still be waiting to be captured.")]
+        [Obsolete(
+            "Use CreateEndAction(Vector3) instead. This overwrites the action, which may still be waiting to be captured.")]
         public void EndAction(Vector3 endPosition)
         {
             Position = endPosition;
@@ -106,7 +106,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public override async UniTask ReplayActionAsync(ReplayController controller,
+        public override async Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             try

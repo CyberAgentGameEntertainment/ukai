@@ -38,7 +38,7 @@ namespace Ukai.Internals
             }
 
             var action = new SceneActivatedAction(newActiveScene);
-            captureController.CaptureActionAsync(action, false).Forget();
+            captureController.CaptureActionAsync(action, false).AsUniTask().Forget();
         }
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -50,7 +50,7 @@ namespace Ukai.Internals
             }
 
             var action = new SceneLoadedAction(scene, mode);
-            captureController.CaptureActionAsync(action, false).Forget();
+            captureController.CaptureActionAsync(action, false).AsUniTask().Forget();
         }
     }
 }

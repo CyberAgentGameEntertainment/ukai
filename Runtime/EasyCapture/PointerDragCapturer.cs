@@ -51,7 +51,8 @@ namespace Ukai.EasyCapture
         {
             if (drag.Action != null)
             {
-                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateCancelAction(), false).Forget();
+                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateCancelAction(), false).AsUniTask()
+                    .Forget();
                 drag.Action = null;
             }
         }
@@ -87,7 +88,7 @@ namespace Ukai.EasyCapture
             }
 
             drag.Action = new DragAction(drag.Receiver, position);
-            CaptureController.Instance.CaptureActionAsync(drag.Action, false).Forget();
+            CaptureController.Instance.CaptureActionAsync(drag.Action, false).AsUniTask().Forget();
         }
 
         private static void OnReleased(Drag drag, EventSystem eventSystem, Vector2 position)
@@ -99,7 +100,8 @@ namespace Ukai.EasyCapture
             }
             else if (drag.Action != null)
             {
-                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateEndAction(position)).Forget();
+                CaptureController.Instance.CaptureActionAsync(drag.Action.CreateEndAction(position)).AsUniTask()
+                    .Forget();
             }
         }
 

@@ -6,8 +6,8 @@
 
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using Ukai.ReplayableActions;
+using UnityEngine;
 using DelayType = Ukai.ReplayableActions.DelayType;
 
 namespace Ukai.TestDoubles
@@ -23,7 +23,7 @@ namespace Ukai.TestDoubles
             DelayType = delayType;
         }
 
-        public override UniTask ReplayActionAsync(ReplayController controller,
+        public override Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();

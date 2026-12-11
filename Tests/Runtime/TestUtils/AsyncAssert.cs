@@ -7,12 +7,13 @@
 using System;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
 
 namespace Ukai.TestUtils
 {
     /// <summary>
     /// Exception-catching helpers for async assertions, shared by every fixture that awaits a UniTask
-    /// expected to throw.
+    /// or an Awaitable expected to throw.
     /// </summary>
     internal static class AsyncAssert
     {
@@ -39,6 +40,13 @@ namespace Ukai.TestUtils
             }
 
             return null;
+        }
+
+        /// <inheritdoc cref="CatchAsync{TException}(Func{UniTask})"/>
+        internal static Task<TException?> CatchAsync<TException>(Func<Awaitable> action)
+            where TException : Exception
+        {
+            return CatchAsync<TException>(() => action().AsUniTask());
         }
     }
 }

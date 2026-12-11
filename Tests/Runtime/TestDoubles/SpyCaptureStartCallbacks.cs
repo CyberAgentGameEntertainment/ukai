@@ -5,7 +5,7 @@
 #nullable enable
 
 using System.Threading;
-using Cysharp.Threading.Tasks;
+using UnityEngine;
 
 namespace Ukai.TestDoubles
 {
@@ -16,16 +16,18 @@ namespace Ukai.TestDoubles
 
         public int CallbackOrder => 0;
 
-        public UniTask AfterStartAsync(int channel, CancellationToken cancellationToken)
+        // async without await: Awaitable has no completed instance to return, and an
+        // AwaitableCompletionSource would allocate per call.
+#pragma warning disable CS1998
+        public async Awaitable AfterStartAsync(int channel, CancellationToken cancellationToken)
         {
             WasAfterStartAsyncCalled = true;
-            return UniTask.CompletedTask;
         }
 
-        public UniTask BeforeStopAsync(int channel, CancellationToken cancellationToken)
+        public async Awaitable BeforeStopAsync(int channel, CancellationToken cancellationToken)
         {
             WasBeforeStopAsyncCalled = true;
-            return UniTask.CompletedTask;
         }
+#pragma warning restore CS1998
     }
 }

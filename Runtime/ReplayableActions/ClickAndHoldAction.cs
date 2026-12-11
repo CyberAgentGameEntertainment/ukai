@@ -6,7 +6,6 @@
 
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
 using Ukai.ReplayableActions.Objects;
@@ -132,7 +131,7 @@ namespace Ukai.ReplayableActions
         }
 
         /// <inheritdoc/>
-        public override async UniTask ReplayActionAsync(ReplayController controller,
+        public override async Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
             IGameObjectMatcher matcher = ClickTarget switch

@@ -5,7 +5,7 @@
 #nullable enable
 
 using System.Threading;
-using Cysharp.Threading.Tasks;
+using UnityEngine;
 using Ukai.ReplayableActions;
 
 namespace Ukai.TestDoubles
@@ -18,13 +18,13 @@ namespace Ukai.TestDoubles
     {
         public int CallbackOrder => 0;
 
-        public async UniTask AfterStartAsync(int channel, CancellationToken cancellationToken)
+        public async Awaitable AfterStartAsync(int channel, CancellationToken cancellationToken)
         {
             await CaptureController.Instance.CaptureActionAsync(new NoteAction("after start"), false,
                 cancellationToken);
         }
 
-        public async UniTask BeforeStopAsync(int channel, CancellationToken cancellationToken)
+        public async Awaitable BeforeStopAsync(int channel, CancellationToken cancellationToken)
         {
             await CaptureController.Instance.CaptureActionAsync(new NoteAction("before stop"), false,
                 cancellationToken);

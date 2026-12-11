@@ -44,7 +44,7 @@ namespace Ukai.Components
         /// <remarks>
         /// <c>movingObject</c> is not used. Uses the <c>GameObject</c> that this component is attached to.
         /// </remarks>
-        public override async UniTask MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
+        public override async Awaitable MoveToAsync(GameObject? movingObject, Vector3 destination, float duration,
             ILogger? verboseLogger = null, IMovementVisualizer? visualizer = null,
             CancellationToken cancellationToken = default)
         {
