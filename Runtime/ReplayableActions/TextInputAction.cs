@@ -98,7 +98,7 @@ namespace Ukai.ReplayableActions
             var matcher = new ComponentMatcher(name: InputTarget.Name, path: InputTarget.Path);
             var finder = controller.Finder;
             var (result, _) = await controller.Config.PaginatorPool.FindWithPaginatorAsync(Paginator, finder,
-                matcher, cancellationToken);
+                matcher, reachable: true, interactable: true, cancellationToken: cancellationToken);
 
             var @operator = controller.OperatorPool.Rent<UguiTextInputOperator>();
             try

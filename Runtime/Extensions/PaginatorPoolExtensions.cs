@@ -78,12 +78,15 @@ namespace Ukai.Extensions
         /// <param name="pool">Pool to rent a paginator from.</param>
         /// <param name="pageableObject">Pageable object captured.</param>
         /// <param name="finder">Finder to find the pageable object and the target object.</param>
-        /// <param name="matcher">Matcher of the target object; it must be interactable.</param>
+        /// <param name="matcher">Matcher of the target object.</param>
+        /// <param name="reachable">Find only an object reachable from the user.</param>
+        /// <param name="interactable">Find only an interactable object.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Found result, and whether a paginator was used.</returns>
         public static async UniTask<(GameObjectFinderResult result, bool paginated)> FindWithPaginatorAsync(
             this PaginatorPool pool, IReplayableObject? pageableObject, GameObjectFinder finder,
-            IGameObjectMatcher matcher, CancellationToken cancellationToken = default)
+            IGameObjectMatcher matcher, bool reachable, bool interactable,
+            CancellationToken cancellationToken = default)
         {
             var paginator = await pool.RentPaginatorAsync(pageableObject, finder, cancellationToken);
             try

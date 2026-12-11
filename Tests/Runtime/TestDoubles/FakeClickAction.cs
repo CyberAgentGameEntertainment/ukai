@@ -113,7 +113,7 @@ namespace Ukai.TestDoubles
             };
             var finder = controller.Finder;
             var (result, paginated) = await controller.Config.PaginatorPool.FindWithPaginatorAsync(Paginator, finder,
-                matcher, cancellationToken);
+                matcher, reachable: true, interactable: true, cancellationToken: cancellationToken);
 
             RaycastResult raycastResult;
             if (!paginated && ClickPosition != default)
