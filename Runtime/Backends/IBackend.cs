@@ -50,7 +50,8 @@ namespace Ukai.Backends
         /// <summary>
         /// Searches metadata on the backend. Every criterion on <paramref name="query"/> is AND-matched.
         /// </summary>
-        Awaitable<IReadOnlyList<Metadata>> SearchAsync(SearchQuery query, CancellationToken cancellationToken = default);
+        Awaitable<IReadOnlyList<Metadata>>
+            SearchAsync(SearchQuery query, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Fetches the shared tag-candidate vocabulary.
