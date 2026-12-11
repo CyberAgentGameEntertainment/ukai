@@ -54,7 +54,7 @@ namespace Ukai.ReplayableActions
 
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
-        public override string? IconText => Target.Name;
+        public override string IconText => Target.Name;
 
         /// <summary>
         /// Constructor that leaves every property at its default value.

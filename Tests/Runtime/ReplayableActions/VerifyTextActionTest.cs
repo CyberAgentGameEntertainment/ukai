@@ -358,8 +358,9 @@ expected: ""Score: 100""
             var sut = CreateSystemUnderTest(text.gameObject, "Score: 100");
             var controller = SetupController(new Config { TimeoutSeconds = 0.1f });
 
-            var actual = await AsyncAssert.CatchAsync<MultipleGameObjectsMatchingException>(
-                () => sut.ReplayActionAsync(controller));
+            var actual =
+                await AsyncAssert.CatchAsync<MultipleGameObjectsMatchingException>(() =>
+                    sut.ReplayActionAsync(controller));
 
             Assert.That(actual, Is.Not.Null);
         }
