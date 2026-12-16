@@ -11,14 +11,14 @@ using UnityEngine;
 
 namespace Ukai.TestDoubles
 {
-    // Records the screen positions and the candidates it receives. Returns candidates as StubVerifyStrategy does,
-    // and captures nothing.
+    // Records the screen positions, and the candidates with the expected values, it receives. Returns candidates as
+    // StubVerifyStrategy does, and captures nothing.
     public class SpyVerifyStrategy : StubVerifyStrategy
     {
         public List<Vector2> ScreenPositions { get; } = new();
-        public List<VerifyCandidate> CapturedCandidates { get; } = new();
+        public List<(VerifyCandidate Candidate, string Expected)> Captures { get; } = new();
 
-        public SpyVerifyStrategy(params string[] labels) : base(labels)
+        public SpyVerifyStrategy(params VerifyCandidate[] candidates) : base(candidates)
         {
         }
 
@@ -28,11 +28,11 @@ namespace Ukai.TestDoubles
             return base.FindCandidates(screenPosition);
         }
 
-        public override Awaitable CaptureAsync(VerifyCandidate candidate,
+        public override Awaitable CaptureAsync(VerifyCandidate candidate, string expected,
             CancellationToken cancellationToken = default)
         {
-            CapturedCandidates.Add(candidate);
-            return base.CaptureAsync(candidate, cancellationToken);
+            Captures.Add((candidate, expected));
+            return base.CaptureAsync(candidate, expected, cancellationToken);
         }
     }
 }

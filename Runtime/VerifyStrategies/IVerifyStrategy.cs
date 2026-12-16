@@ -27,11 +27,13 @@ namespace Ukai.VerifyStrategies
         IReadOnlyList<VerifyCandidate> FindCandidates(Vector2 screenPosition);
 
         /// <summary>
-        /// Captures the verify action of the selected verify candidate.
+        /// Captures the verify action of the selected verify candidate with the expected value the tester entered.
         /// Sets the frame count and the time of the action to those at the call of this method.
         /// </summary>
         /// <param name="candidate">Verify candidate this strategy returned from <see cref="FindCandidates"/></param>
+        /// <param name="expected">Expected value the tester entered; initially <see cref="VerifyCandidate.Value"/></param>
         /// <param name="cancellationToken"></param>
-        Awaitable CaptureAsync(VerifyCandidate candidate, CancellationToken cancellationToken = default);
+        Awaitable CaptureAsync(VerifyCandidate candidate, string expected,
+            CancellationToken cancellationToken = default);
     }
 }

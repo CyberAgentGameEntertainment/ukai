@@ -18,8 +18,8 @@ using TestHelper.Attributes;
 using TestHelper.Constraints;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
+using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
-using TestHelper.UI.Paginators;
 using Ukai.Internals;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
@@ -27,6 +27,7 @@ using Ukai.VerifyStrategies;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Utils;
 using UnityEngine.UI;
 using Is = TestHelper.Constraints.Is;
 using Object = UnityEngine.Object;
@@ -40,68 +41,104 @@ namespace Ukai.UI
         {
             WaitingForClick,
             CandidateListShown,
+            InputDialogShown,
         }
 
         public enum Exit
         {
             CancelButton,
-            AddVerifyActionButton,
+            OkButtonOfInputDialog,
             CaptureStopped,
         }
 
-        public enum ListExit
+        public enum Modal
         {
-            CancelButtonOfList,
-            AddVerifyActionButton,
+            CandidateList,
+            InputDialog,
         }
 
         public enum ClickedPosition
         {
             OnGameButton,
-            OnPositionWithAnotherCandidate,
+            OnPositionWithOtherCandidates,
+            OnCancelButtonOfCapturingWindow,
+        }
+
+        public enum ScreenArea
+        {
+            Center,
+            NearBottomLeftCorner,
+            NearBottomRightCorner,
+            NearTopLeftCorner,
+            NearTopRightCorner,
         }
 
         private const string WindowName = "CapturingWindow(Clone)";
         private const string VerifyButtonName = "VerifyButton";
         private const string StopButtonName = "StopButton";
         private const string CancelButtonName = "CancelButton";
-        private const string CandidateListName = "CandidateList";
-        private const string ListCancelButtonName = "CandidateListCancelButton";
-        private const string AddVerifyActionButtonName = "AddVerifyActionButton";
+        private const string ProgressTextName = "ProgressText";
+        private const string ListName = "VerifyCandidateList(Clone)";
+        private const string ListPanelName = "CandidateListPanel";
+        private const string ListHeaderName = "CandidateListHeader";
         private const string FirstCandidateName = "Candidate (0)";
+        private const string DialogName = "VerifyExpectedDialog(Clone)";
+        private const string DialogPanelName = "DialogPanel";
+        private const string DialogTitleName = "DialogTitle";
+        private const string TargetPathName = "TargetPath";
+        private const string InputFieldName = "ExpectedInputField";
+        private const string DialogCancelButtonName = "ExpectedCancelButton";
+        private const string OkButtonName = "ExpectedOkButton";
+        private const string PickingMessage = "Verify mode:\nPick verify object";
 
-        // Where the tests place the game UI: below the CapturingWindow, also while it shows the candidate list.
+        // Where the tests place the game UI: below the CapturingWindow.
         private static Vector2 GamePosition => new(Screen.width / 2f, Screen.height / 4f);
 
-        // Away from the game UI and the CapturingWindow.
+        // Where the tests click to show the candidate list: its frame covers neither the game UI nor the
+        // CapturingWindow.
+        private static Vector2 ListPosition => new(Screen.width * 0.75f, Screen.height * 0.6f);
+
+        // Away from the game UI, the CapturingWindow, and the candidate list shown at ListPosition.
         private static readonly Vector2 s_anotherPosition = Vector2.one;
 
-        // Each starts in the object picking mode, waiting for a click.
+        private static readonly Vector2EqualityComparer s_withinOnePixel = new(1f);
+
+        // Each starts in the object picking mode, waiting for a click, with two or more candidates at ListPosition.
         private static readonly Dictionary<PickingState, Func<Task>> s_enterState = new()
         {
             { PickingState.WaitingForClick, () => Task.CompletedTask },
-            { PickingState.CandidateListShown, () => ClickScreenAsync(GamePosition) },
+            { PickingState.CandidateListShown, () => ClickScreenAsync(ListPosition) },
+            { PickingState.InputDialogShown, ShowInputDialogOfFirstCandidateAsync },
         };
 
-        // Each starts in the object picking mode, waiting for a click.
+        // Each starts in the object picking mode, waiting for a click, with two or more candidates at ListPosition.
         private static readonly Dictionary<Exit, Func<Task>> s_exit = new()
         {
             { Exit.CancelButton, () => ClickAsync(CancelButtonName) },
-            { Exit.AddVerifyActionButton, AddVerifyActionOfFirstCandidateAsync },
+            { Exit.OkButtonOfInputDialog, ClickOkOfFirstCandidateAsync },
             { Exit.CaptureStopped, StopCaptureAsync },
         };
 
-        // Each starts with the candidate list shown.
-        private static readonly Dictionary<ListExit, Func<Task>> s_closeList = new()
+        private static readonly Dictionary<Modal, PickingState> s_stateOfModal = new()
         {
-            { ListExit.CancelButtonOfList, () => ClickAsync(ListCancelButtonName) },
-            { ListExit.AddVerifyActionButton, SelectFirstCandidateAndAddAsync },
+            { Modal.CandidateList, PickingState.CandidateListShown },
+            { Modal.InputDialog, PickingState.InputDialogShown },
         };
 
         private static readonly Dictionary<ClickedPosition, Func<Vector2>> s_clickedPositions = new()
         {
             { ClickedPosition.OnGameButton, () => GamePosition },
-            { ClickedPosition.OnPositionWithAnotherCandidate, () => s_anotherPosition },
+            { ClickedPosition.OnPositionWithOtherCandidates, () => s_anotherPosition },
+            { ClickedPosition.OnCancelButtonOfCapturingWindow, () => GetScreenPosition(CancelButtonName) },
+        };
+
+        private static readonly Dictionary<ScreenArea, Func<Vector2>> s_screenAreas = new()
+        {
+            { ScreenArea.Center, () => new Vector2(Screen.width / 2f, Screen.height / 2f) },
+            { ScreenArea.NearBottomLeftCorner, () => new Vector2(1, 1) },
+            { ScreenArea.NearBottomRightCorner, () => new Vector2(Screen.width - 1, 1) },
+            { ScreenArea.NearTopLeftCorner, () => new Vector2(1, Screen.height - 1) },
+            { ScreenArea.NearTopRightCorner, () => new Vector2(Screen.width - 1, Screen.height - 1) },
         };
 
         [SetUp]
@@ -158,6 +195,13 @@ namespace Ukai.UI
             return reader.ReadForwardQueue.Where(x => x is not (InitializeAction or VerifyActiveSceneAction)).ToList();
         }
 
+        // Candidates of the values "Value 0", "Value 1", ... and the paths "/Path/0", "/Path/1", ...
+        private static VerifyCandidate[] CreateCandidates(int count)
+        {
+            return Enumerable.Range(0, count)
+                .Select(x => new VerifyCandidate($"/Path/{x.ToString()}", $"Value {x.ToString()}")).ToArray();
+        }
+
         private static RectTransform CreateGameRect(string name)
         {
             var canvas = new GameObject("Canvas").AddComponent<Canvas>();
@@ -179,11 +223,13 @@ namespace Ukai.UI
             return gameObject.AddComponent<SpyButton>();
         }
 
-        private static void CreateGameText(string text)
+        // Its path is "/Canvas/GameText".
+        private static Text CreateGameText(string text)
         {
             var component = CreateGameRect("GameText").gameObject.AddComponent<Text>();
             component.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             component.text = text;
+            return component;
         }
 
         private static async Task<GameObject> FindAsync(string name, bool reachable = true)
@@ -200,7 +246,8 @@ namespace Ukai.UI
         }
 
         // Clicks what a pointer at the position reaches, as a user's click does: an operator given a GameObject sends
-        // the click to it even when something covers it.
+        // the click to it even when something covers it. Nothing is clicked when what the pointer reaches handles
+        // no click.
         private static async Task ClickScreenAsync(Vector2 screenPosition)
         {
             await Awaitable.NextFrameAsync(); // Graphics are hit only after their first render
@@ -209,65 +256,72 @@ namespace Ukai.UI
                 results);
             Assume.That(results, Is.Not.Empty);
             var receiver = ExecuteEvents.GetEventHandler<IPointerClickHandler>(results[0].gameObject);
-            Assume.That(receiver, Is.Not.Null);
+            if (receiver != null)
+            {
+                await new UguiClickOperator().OperateAsync(receiver, results[0]);
+            }
 
-            await new UguiClickOperator().OperateAsync(receiver, results[0]);
             await Awaitable.NextFrameAsync();
         }
 
-        private static async Task SelectFirstCandidateAndAddAsync()
+        private static async Task ShowInputDialogOfFirstCandidateAsync()
         {
+            await ClickScreenAsync(ListPosition);
             await ClickAsync(FirstCandidateName);
-            await ClickAsync(AddVerifyActionButtonName);
         }
 
-        private static async Task AddVerifyActionOfFirstCandidateAsync()
+        private static async Task ClickOkOfFirstCandidateAsync()
+        {
+            await ShowInputDialogOfFirstCandidateAsync();
+            await ClickAsync(OkButtonName);
+        }
+
+        // Clicks the game text, which is the only candidate there, and the OK button of its input dialog.
+        private static async Task ClickOkOfGameTextAsync()
         {
             await ClickScreenAsync(GamePosition);
-            await SelectFirstCandidateAndAddAsync();
+            await ClickAsync(OkButtonName);
+        }
+
+        private static Transform? FindInUkaiCanvas(string name)
+        {
+            return UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(x => x.name == name && x.gameObject.activeInHierarchy);
         }
 
         // Also false when no GameObject of the name exists under the UkaiCanvas.
-        private static bool IsShown(string name)
-        {
-            return UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponentsInChildren<Transform>(true)
-                .Any(x => x.name == name && x.gameObject.activeInHierarchy);
-        }
+        private static bool IsShown(string name) => FindInUkaiCanvas(name) != null;
 
-        // Every candidate of the list is a Toggle, and the Ukai UI shows no other Toggle while capturing.
-        private static Toggle[] GetShownCandidates()
-        {
-            return UkaiCanvas.GetInstance(0).CanvasRoot!.GetComponentsInChildren<Toggle>();
-        }
-
-        private static string[] GetShownCandidateLabels()
-        {
-            return GetShownCandidates().Select(x => GetText(x.gameObject).text).ToArray();
-        }
-
-        // From the bottom left, clockwise.
-        private static Vector3[] GetWorldCorners(GameObject gameObject)
+        // The center of the GameObject under the UkaiCanvas, which is an overlay: its world positions are screen
+        // positions.
+        private static Vector2 GetScreenPosition(string name)
         {
             var corners = new Vector3[4];
-            ((RectTransform)gameObject.transform).GetWorldCorners(corners);
-            return corners;
+            ((RectTransform)FindInUkaiCanvas(name)!).GetWorldCorners(corners);
+            return (corners[0] + corners[2]) / 2;
+        }
+
+        // Every Button of the list frame is a list item.
+        private static Button[] GetShownItems()
+        {
+            return FindInUkaiCanvas(ListPanelName)!.GetComponentsInChildren<Button>();
+        }
+
+        private static string[] GetShownItemTexts()
+        {
+            return GetShownItems().Select(x => GetText(x.gameObject).text).ToArray();
         }
 
         private static Text GetText(GameObject gameObject) => gameObject.GetComponentInChildren<Text>();
 
-        private static string[] CreateLabels(int count, int length = 5)
+        private static async Task<string> GetTextAsync(string name)
         {
-            return Enumerable.Range(0, count).Select(_ => new string('W', length)).ToArray();
+            return (await FindAsync(name, reachable: false)).GetComponent<Text>().text;
         }
 
-        private static async Task ScrollToEndAsync(ScrollRect scrollRect)
+        private static async Task<string> GetInputFieldTextAsync()
         {
-            var paginator = new UguiScrollRectPaginator(scrollRect);
-            await paginator.ResetAsync();
-            while (paginator.HasNextPage())
-            {
-                await paginator.NextPageAsync();
-            }
+            return (await FindAsync(InputFieldName)).GetComponent<InputField>().text;
         }
 
         [Test]
@@ -302,32 +356,6 @@ namespace Ukai.UI
             Assert.That(await StopCaptureAndReadActionsAsync(config), Is.Empty, "captured actions");
         }
 
-        [TestCase(1)]
-        [TestCase(3)]
-        [Category("Integration")]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickScreenWithCandidatesInPickingMode_ShowsCandidateList(int candidateCount)
-        {
-            var labels = Enumerable.Range(0, candidateCount).Select(x => $"Label {x.ToString()}").ToArray();
-            await StartCaptureAsync(new[] { new StubVerifyStrategy(labels) });
-            await ClickAsync(VerifyButtonName);
-
-            await ClickScreenAsync(GamePosition);
-
-            var window = await FindAsync(WindowName);
-            var list = await FindAsync(CandidateListName);
-            var listCancelButton = await FindAsync(ListCancelButtonName);
-            var addButton = await FindAsync(AddVerifyActionButtonName);
-            var scrollBottom = GetWorldCorners(list.GetComponentInChildren<ScrollRect>().gameObject)[0].y;
-            Assert.That(list, Is.WithinContainer((RectTransform)window.transform), "list in the CapturingWindow");
-            Assert.That(GetShownCandidateLabels(), Is.EqualTo(labels), "labels");
-            Assert.That(GetWorldCorners(listCancelButton)[1].y, Is.LessThanOrEqualTo(scrollBottom),
-                "Cancel button below the list");
-            Assert.That(GetWorldCorners(addButton)[1].y, Is.LessThanOrEqualTo(scrollBottom),
-                "Add VerifyAction button below the list");
-        }
-
         [TestCase(0)]
         [TestCase(1)]
         [Category("Integration")]
@@ -342,33 +370,214 @@ namespace Ukai.UI
 
             await ClickScreenAsync(GamePosition);
 
-            Assert.That(IsShown(CandidateListName), Is.False, "list");
+            Assert.That(IsShown(ListName), Is.False, "list");
+            Assert.That(IsShown(DialogName), Is.False, "input dialog");
             Assert.That(IsShown(CancelButtonName), Is.True, "Cancel button");
             Assert.That(IsShown(VerifyButtonName), Is.False, "Verify button");
             Assert.That(IsShown(StopButtonName), Is.False, "Stop button");
 
             var stub = new StubVerifyStrategy();
-            stub.SetCandidatesAt(s_anotherPosition, "Label");
+            stub.SetCandidatesAt(s_anotherPosition, CreateCandidates(2));
             config.VerifyStrategies.Add(stub);
             await ClickScreenAsync(s_anotherPosition);
-            Assert.That(GetShownCandidateLabels(), Is.EqualTo(new[] { "Label" }), "list after the following click");
+            Assert.That(IsShown(ListName), Is.True, "list after the following click");
+        }
+
+        [TestCase(1, 0)]
+        [TestCase(0, 1)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickScreenWithOneCandidateInPickingMode_ShowsInputDialogWithoutList(
+            int candidatesOfFirstStrategy, int candidatesOfSecondStrategy)
+        {
+            var candidate = new VerifyCandidate("/Canvas/GameText", "Hello");
+            var strategies = new[]
+            {
+                new StubVerifyStrategy(Enumerable.Repeat(candidate, candidatesOfFirstStrategy).ToArray()),
+                new StubVerifyStrategy(Enumerable.Repeat(candidate, candidatesOfSecondStrategy).ToArray()),
+            };
+            await StartCaptureAsync(strategies);
+            await ClickAsync(VerifyButtonName);
+
+            await ClickScreenAsync(GamePosition);
+
+            Assert.That(IsShown(ListName), Is.False, "list");
+            Assert.That(await GetTextAsync(DialogTitleName), Is.EqualTo("Enter expected value"), "header");
+            Assert.That(await GetTextAsync(TargetPathName), Is.EqualTo("/Canvas/GameText"), "second line");
+            Assert.That(await GetInputFieldTextAsync(), Is.EqualTo("Hello"), "InputField");
+            Assert.That(GetText(await FindAsync(DialogCancelButtonName)).text, Is.EqualTo("Cancel"), "Cancel button");
+            Assert.That(GetText(await FindAsync(OkButtonName)).text, Is.EqualTo("OK"), "OK button");
+        }
+
+        [TestCase(2)]
+        [TestCase(3)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickScreenWithTwoOrMoreCandidatesInPickingMode_ShowsCandidateList(int candidateCount)
+        {
+            var expected = Enumerable.Range(0, candidateCount)
+                .Select(x => $"Value {x.ToString()} (/Path/{x.ToString()})").ToArray();
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(candidateCount)) });
+            await ClickAsync(VerifyButtonName);
+
+            await ClickScreenAsync(ListPosition);
+
+            Assert.That(await GetTextAsync(ListHeaderName), Is.EqualTo("Select verify object"), "header");
+            Assert.That(GetShownItemTexts(), Is.EqualTo(expected), "items");
+            Assert.That(IsShown(DialogName), Is.False, "input dialog");
         }
 
         [Test]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task SelectCandidateAndClickAddVerifyActionButton_CapturesVerifyTextActionAndReturnsToCaptureMode()
+        public async Task ClickScreenWithCandidatesFromMultipleStrategies_ListShowsCandidatesOfAllStrategies()
+        {
+            var strategies = new[]
+            {
+                new StubVerifyStrategy(new VerifyCandidate("/A", "a")),
+                new StubVerifyStrategy(new VerifyCandidate("/B", "b"), new VerifyCandidate("/C", "c")),
+            };
+            await StartCaptureAsync(strategies);
+            await ClickAsync(VerifyButtonName);
+
+            await ClickScreenAsync(ListPosition);
+
+            Assert.That(GetShownItemTexts(), Is.EquivalentTo(new[] { "a (/A)", "b (/B)", "c (/C)" }));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickScreenWithTwoOrMoreCandidatesInPickingMode_ListPivotIsAtClickedPosition()
+        {
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
+            await ClickAsync(VerifyButtonName);
+
+            await ClickScreenAsync(ListPosition);
+
+            var panel = await FindAsync(ListPanelName, reachable: false);
+            Assert.That((Vector2)panel.transform.position, Is.EqualTo(ListPosition).Using(s_withinOnePixel));
+        }
+
+        [TestCase(0)]
+        [TestCase(2)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickCandidateInList_ClosesListAndShowsInputDialogOfClickedCandidate(int clickedIndex)
+        {
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(3)) });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(ListPosition);
+
+            await ClickAsync($"Candidate ({clickedIndex.ToString()})");
+
+            Assert.That(IsShown(ListName), Is.False, "list");
+            Assert.That(await GetTextAsync(TargetPathName), Is.EqualTo($"/Path/{clickedIndex.ToString()}"),
+                "second line");
+            Assert.That(await GetInputFieldTextAsync(), Is.EqualTo($"Value {clickedIndex.ToString()}"), "InputField");
+        }
+
+        [TestCase(ClickedPosition.OnGameButton)]
+        [TestCase(ClickedPosition.OnPositionWithOtherCandidates)]
+        [TestCase(ClickedPosition.OnCancelButtonOfCapturingWindow)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickOutsideCandidateListFrame_ClosesListAndStaysInPickingMode(
+            ClickedPosition clickedPosition)
+        {
+            var spyButton = CreateGameButton();
+            var spy = new SpyVerifyStrategy(CreateCandidates(2));
+            var config = await StartCaptureAsync(new[] { spy });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(ListPosition);
+
+            await ClickScreenAsync(s_clickedPositions[clickedPosition]());
+
+            Assert.That(IsShown(ListName), Is.False, "list");
+            Assert.That(IsShown(DialogName), Is.False, "input dialog");
+            Assert.That(IsShown(CancelButtonName), Is.True, "Cancel button");
+            Assert.That(IsShown(VerifyButtonName), Is.False, "Verify button");
+            Assert.That(IsShown(StopButtonName), Is.False, "Stop button");
+            Assert.That(spyButton.ClickCount, Is.EqualTo(0), "clicks of the game Button");
+            Assert.That(spy.ScreenPositions, Is.EqualTo(new[] { ListPosition }), "positions candidates are found at");
+
+            await ClickScreenAsync(ListPosition);
+            Assert.That(IsShown(ListName), Is.True, "list after the following click");
+            Assert.That(await StopCaptureAndReadActionsAsync(config), Is.Empty, "captured actions");
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickHeaderOfCandidateList_NothingHappens()
+        {
+            var spy = new SpyVerifyStrategy(CreateCandidates(2));
+            await StartCaptureAsync(new[] { spy });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(ListPosition);
+
+            await ClickScreenAsync(GetScreenPosition(ListHeaderName));
+
+            Assert.That(GetShownItemTexts(), Has.Length.EqualTo(2), "items");
+            Assert.That(IsShown(DialogName), Is.False, "input dialog");
+            Assert.That(spy.ScreenPositions, Is.EqualTo(new[] { ListPosition }), "positions candidates are found at");
+        }
+
+        [TestCase(1, DialogName)]
+        [TestCase(2, ListName)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickCancelButtonOfInputDialog_ClosesDialogAndStaysInPickingModeWithoutList(
+            int candidateCount, string modalOfFollowingClick)
+        {
+            var config = await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(candidateCount)) });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(ListPosition);
+            await ClickEachShownAsync(Enumerable.Repeat(FirstCandidateName, candidateCount - 1));
+
+            await ClickAsync(DialogCancelButtonName);
+
+            Assert.That(IsShown(DialogName), Is.False, "input dialog");
+            Assert.That(IsShown(ListName), Is.False, "list");
+            Assert.That(IsShown(CancelButtonName), Is.True, "Cancel button");
+            Assert.That(IsShown(VerifyButtonName), Is.False, "Verify button");
+            Assert.That(IsShown(StopButtonName), Is.False, "Stop button");
+
+            await ClickScreenAsync(ListPosition);
+            Assert.That(IsShown(modalOfFollowingClick), Is.True, "modal after the following click");
+            Assert.That(await StopCaptureAndReadActionsAsync(config), Is.Empty, "captured actions");
+        }
+
+        private static async Task ClickEachShownAsync(IEnumerable<string> names)
+        {
+            foreach (var name in names)
+            {
+                await ClickAsync(name);
+            }
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickOkButtonOfInputDialog_CapturesVerifyTextActionAndReturnsToCaptureMode()
         {
             CreateGameText("Hello");
             var config = await StartCaptureAsync();
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(GamePosition);
 
-            await ClickAsync(FirstCandidateName);
-            await ClickAsync(AddVerifyActionButtonName);
+            await ClickAsync(OkButtonName);
 
-            Assert.That(IsShown(CandidateListName), Is.False, "list");
+            Assert.That(IsShown(DialogName), Is.False, "input dialog");
             Assert.That(IsShown(VerifyButtonName), Is.True, "Verify button");
             Assert.That(IsShown(StopButtonName), Is.True, "Stop button");
             Assert.That(IsShown(CancelButtonName), Is.False, "Cancel button");
@@ -381,41 +590,16 @@ namespace Ukai.UI
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickCancelButtonOfCandidateList_ClosesListAndStaysInPickingMode()
-        {
-            var config = await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
-            await ClickAsync(VerifyButtonName);
-            await ClickScreenAsync(GamePosition);
-
-            await ClickAsync(ListCancelButtonName);
-
-            Assert.That(IsShown(CandidateListName), Is.False, "list");
-            Assert.That(IsShown(CancelButtonName), Is.True, "Cancel button");
-            Assert.That(IsShown(VerifyButtonName), Is.False, "Verify button");
-            Assert.That(IsShown(StopButtonName), Is.False, "Stop button");
-
-            await ClickScreenAsync(GamePosition);
-            Assert.That(GetShownCandidateLabels(), Is.EqualTo(new[] { "Label" }), "list after the following click");
-            Assert.That(await StopCaptureAndReadActionsAsync(config), Is.Empty, "captured actions");
-        }
-
-        [TestCase(ClickedPosition.OnGameButton)]
-        [TestCase(ClickedPosition.OnPositionWithAnotherCandidate)]
-        [Category("Integration")]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickScreenWhileCandidateListShown_NothingHappens(ClickedPosition clickedPosition)
+        public async Task ClickOutsideInputDialog_NothingHappens()
         {
             var spyButton = CreateGameButton();
-            var stub = new StubVerifyStrategy("Label");
-            stub.SetCandidatesAt(s_anotherPosition, "Another");
-            var config = await StartCaptureAsync(new[] { stub });
+            var config = await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(1)) });
             await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(s_anotherPosition);
+
             await ClickScreenAsync(GamePosition);
 
-            await ClickScreenAsync(s_clickedPositions[clickedPosition]());
-
-            Assert.That(GetShownCandidateLabels(), Is.EqualTo(new[] { "Label" }), "labels");
+            Assert.That(IsShown(DialogName), Is.True, "input dialog");
             Assert.That(spyButton.ClickCount, Is.EqualTo(0), "clicks of the game Button");
             Assert.That(await StopCaptureAndReadActionsAsync(config), Is.Empty, "captured actions");
         }
@@ -424,32 +608,18 @@ namespace Ukai.UI
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CandidateListShown_AddVerifyActionButtonIsInteractableOnlyWhileCandidateIsSelected()
+        public async Task ClickOkButtonOfInputDialogAfterTextDestroyed_LogsWarningAndReturnsToCaptureModeWithoutCapturing()
         {
-            await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
+            var gameText = CreateGameText("Hello");
+            var config = await StartCaptureAsync();
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(GamePosition);
-            var addButton = (await FindAsync(AddVerifyActionButtonName)).GetComponent<Button>();
-            Assert.That(addButton.interactable, Is.False, "while no candidate is selected");
+            Object.DestroyImmediate(gameText.gameObject);
+            LogAssert.Expect(LogType.Warning, new Regex("/Canvas/GameText"));
 
-            await ClickAsync(FirstCandidateName);
+            await ClickAsync(OkButtonName);
 
-            Assert.That(addButton.interactable, Is.True, "after a candidate is selected");
-        }
-
-        [Test]
-        [Category("Integration")]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickCancelButtonOfPickingModeWhileCandidateListShown_ClosesListAndReturnsToCaptureMode()
-        {
-            var config = await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
-            await ClickAsync(VerifyButtonName);
-            await ClickScreenAsync(GamePosition);
-
-            await ClickAsync(CancelButtonName);
-
-            Assert.That(IsShown(CandidateListName), Is.False, "list");
+            Assert.That(IsShown(DialogName), Is.False, "input dialog");
             Assert.That(IsShown(VerifyButtonName), Is.True, "Verify button");
             Assert.That(IsShown(StopButtonName), Is.True, "Stop button");
             Assert.That(IsShown(CancelButtonName), Is.False, "Cancel button");
@@ -458,58 +628,171 @@ namespace Ukai.UI
 
         [TestCase(PickingState.WaitingForClick)]
         [TestCase(PickingState.CandidateListShown)]
+        [TestCase(PickingState.InputDialogShown)]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task StopCaptureInPickingMode_ClosesCapturingWindow(PickingState state)
+        public async Task StopCaptureInPickingMode_ClosesCapturingWindowAndShownModal(PickingState state)
         {
             var spyButton = CreateGameButton();
-            await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
             await ClickAsync(VerifyButtonName);
             await s_enterState[state]();
 
             await StopCaptureAsync();
 
             Assert.That(IsShown(WindowName), Is.False, "CapturingWindow");
+            Assert.That(IsShown(ListName), Is.False, "list");
+            Assert.That(IsShown(DialogName), Is.False, "input dialog");
             await ClickScreenAsync(GamePosition);
             Assert.That(spyButton.ClickCount, Is.EqualTo(1), "clicks of the game Button");
         }
 
-        [Test]
+        [TestCase(Modal.CandidateList)]
+        [TestCase(Modal.InputDialog)]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task AddVerifyActionWhileMultipleChannelsCapturing_WritesVerifyTextActionToAllChannels()
+        public async Task CandidateListOrInputDialogShown_CancelButtonOfCapturingWindowIsNotReachable(Modal modal)
         {
-            CreateGameText("Hello");
-            var config0 = await StartCaptureAsync();
-            // Without its CapturingWindow: two windows would overlap, with GameObjects of the same names.
-            var config1 = await StartCaptureAsync(channel: 1, showCapturingWindow: false);
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
+            await ClickAsync(VerifyButtonName);
+            await new GameObjectFinder().FindByNameAsync(CancelButtonName); // reachable without a modal
+            await s_enterState[s_stateOfModal[modal]]();
+
+            try
+            {
+                await new GameObjectFinder(0.1d).FindByNameAsync(CancelButtonName);
+                Assert.Fail("Expected exception was not thrown");
+            }
+            catch (TimeoutException expectedException)
+            {
+                Assert.That(expectedException.Message, Does.Contain("not reachable"));
+            }
+        }
+
+        [TestCase(PickingState.WaitingForClick)]
+        [TestCase(PickingState.CandidateListShown)]
+        [TestCase(PickingState.InputDialogShown)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task InPickingMode_TextShowsPickVerifyObjectMessage(PickingState state)
+        {
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
+
+            await ClickAsync(VerifyButtonName);
+            await s_enterState[state]();
+
+            Assert.That(await GetTextAsync(ProgressTextName), Is.EqualTo(PickingMessage));
+        }
+
+        // The strategy is a stub, which captures nothing: capturing an action shows it in the text.
+        [TestCase(Exit.CancelButton)]
+        [TestCase(Exit.OkButtonOfInputDialog)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ExitPickingMode_ClearsText(Exit exit)
+        {
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
             await ClickAsync(VerifyButtonName);
 
-            await AddVerifyActionOfFirstCandidateAsync();
+            await s_exit[exit]();
 
-            var actions0 = await StopCaptureAndReadActionsAsync(config0);
-            var actions1 = await StopCaptureAndReadActionsAsync(config1);
-            Assert.That(actions0, Has.Exactly(1).Matches<ReplayableAction>(x =>
-                x is VerifyTextAction { Expected: "Hello" }), "channel 0");
-            Assert.That(actions1, Has.Exactly(1).Matches<ReplayableAction>(x =>
-                x is VerifyTextAction { Expected: "Hello" }), "channel 1");
+            Assert.That(await GetTextAsync(ProgressTextName), Is.Empty);
         }
 
         [Test]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickScreenWithCandidatesFromMultipleStrategies_ListShowsCandidatesOfAllStrategies()
+        public async Task ShowAndCloseCandidateListAndInputDialog_CapturingWindowSizeIsNotChanged()
         {
-            var strategies = new[] { new StubVerifyStrategy("A"), new StubVerifyStrategy("B", "C") };
-            await StartCaptureAsync(strategies);
-            await ClickAsync(VerifyButtonName);
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
+            var window = (RectTransform)(await FindAsync(WindowName)).transform;
+            var expected = window.rect.size;
 
+            await ClickAsync(VerifyButtonName);
+            Assert.That(window.rect.size, Is.EqualTo(expected), "while waiting for a click");
+
+            await ClickScreenAsync(ListPosition);
+            Assert.That(window.rect.size, Is.EqualTo(expected), "while the list is shown");
+
+            await ClickAsync(FirstCandidateName);
+            Assert.That(window.rect.size, Is.EqualTo(expected), "while the input dialog is shown");
+
+            await ClickAsync(OkButtonName);
+            Assert.That(window.rect.size, Is.EqualTo(expected), "after returning to capture mode");
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task Capturing_CapturingWindowWidthEqualsWidthOfCaptureDialogAndReplayDialog()
+        {
+            await StartCaptureAsync();
+
+            var window = (RectTransform)(await FindAsync(WindowName)).transform;
+            Assert.That(window.rect.width, Is.EqualTo(528f)); // the panels of CaptureDialog and ReplayDialog
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task GameTextChangedAfterClick_InputFieldShowsStringAtClick()
+        {
+            var gameText = CreateGameText("Before");
+            await StartCaptureAsync();
+            await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(GamePosition);
 
-            Assert.That(GetShownCandidateLabels(), Is.EquivalentTo(new[] { "A", "B", "C" }));
+            gameText.text = "After";
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(await GetInputFieldTextAsync(), Is.EqualTo("Before"));
+        }
+
+        [TestCase("Hello")]
+        [TestCase("")]
+        [TestCase("Line1\nLine2")]
+        [TestCase("<b>Score</b>: 100")]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickOkButtonOfInputDialogWithoutEditing_CapturesInitialValueAsExpected(string value)
+        {
+            var candidate = new VerifyCandidate(string.Empty, value);
+            var spy = new SpyVerifyStrategy(candidate);
+            await StartCaptureAsync(new[] { spy });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(GamePosition);
+
+            await ClickAsync(OkButtonName);
+
+            Assert.That(spy.Captures, Is.EqualTo(new[] { (candidate, value) }));
+        }
+
+        [TestCase("World")]
+        [TestCase("")]
+        [TestCase("Line1\nLine2")]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickOkButtonOfInputDialogAfterEditing_CapturesEditedStringAsExpected(string edited)
+        {
+            var candidate = new VerifyCandidate(string.Empty, "Hello");
+            var spy = new SpyVerifyStrategy(candidate);
+            await StartCaptureAsync(new[] { spy });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(GamePosition);
+            await new UguiTextInputOperator().OperateAsync(await FindAsync(InputFieldName), edited);
+
+            await ClickAsync(OkButtonName);
+
+            Assert.That(spy.Captures, Is.EqualTo(new[] { (candidate, edited) }));
         }
 
         [Test]
@@ -528,55 +811,96 @@ namespace Ukai.UI
             Assert.That(spy1.ScreenPositions, Is.EqualTo(new[] { new Vector2(100, 200) }), "second strategy");
         }
 
-        [Test]
+        [TestCase(0)]
+        [TestCase(1)]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task AddVerifyActionOfCandidateOfFirstStrategy_CapturesByFirstStrategy()
+        public async Task ClickOkButtonForCandidateOfFirstStrategy_CapturesByFirstStrategy(
+            int candidatesOfSecondStrategy)
         {
-            var spy0 = new SpyVerifyStrategy("First");
-            var spy1 = new SpyVerifyStrategy("Second");
+            var first = new VerifyCandidate("/First", "first");
+            var spy0 = new SpyVerifyStrategy(first);
+            var spy1 = new SpyVerifyStrategy(Enumerable.Repeat(new VerifyCandidate("/Second", "second"),
+                candidatesOfSecondStrategy).ToArray());
             await StartCaptureAsync(new[] { spy0, spy1 });
             await ClickAsync(VerifyButtonName);
-            await ClickScreenAsync(GamePosition);
-            var candidate = GetShownCandidates().Single(x => GetText(x.gameObject).text == "First");
+            await ClickScreenAsync(ListPosition);
+            // The list is shown only with the candidate of the second strategy.
+            await ClickEachListItemAsync(Enumerable.Repeat("first (/First)", candidatesOfSecondStrategy));
 
-            await new UguiClickOperator().OperateAsync(candidate.gameObject);
-            await ClickAsync(AddVerifyActionButtonName);
+            await ClickAsync(OkButtonName);
 
-            Assert.That(spy0.CapturedCandidates.Select(x => x.Label), Is.EqualTo(new[] { "First" }), "first strategy");
-            Assert.That(spy1.CapturedCandidates, Is.Empty, "second strategy");
+            Assert.That(spy0.Captures, Is.EqualTo(new[] { (first, "first") }), "first strategy");
+            Assert.That(spy1.Captures, Is.Empty, "second strategy");
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task ClickOkButtonForCandidateOfSecondStrategy_CapturesBySecondStrategy(
+            int candidatesOfFirstStrategy)
+        {
+            var second = new VerifyCandidate("/Second", "second");
+            var spy0 = new SpyVerifyStrategy(Enumerable.Repeat(new VerifyCandidate("/First", "first"),
+                candidatesOfFirstStrategy).ToArray());
+            var spy1 = new SpyVerifyStrategy(second);
+            await StartCaptureAsync(new[] { spy0, spy1 });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(ListPosition);
+            // The list is shown only with the candidate of the first strategy.
+            await ClickEachListItemAsync(Enumerable.Repeat("second (/Second)", candidatesOfFirstStrategy));
+
+            await ClickAsync(OkButtonName);
+
+            Assert.That(spy1.Captures, Is.EqualTo(new[] { (second, "second") }), "second strategy");
+            Assert.That(spy0.Captures, Is.Empty, "first strategy");
+        }
+
+        private static async Task ClickEachListItemAsync(IEnumerable<string> itemTexts)
+        {
+            foreach (var itemText in itemTexts)
+            {
+                var result = await new GameObjectFinder().FindByMatcherAsync(new ButtonMatcher(text: itemText),
+                    interactable: true);
+                await new UguiClickOperator().OperateAsync(result.GameObject, result.RaycastResult);
+                await Awaitable.NextFrameAsync();
+            }
         }
 
         [Test]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task AddVerifyActionOfCandidateOfSecondStrategy_CapturesBySecondStrategy()
+        public async Task ClickOkButtonOfInputDialogWhileMultipleChannelsCapturing_WritesVerifyTextActionToAllChannels()
         {
-            var spy0 = new SpyVerifyStrategy("First");
-            var spy1 = new SpyVerifyStrategy("Second");
-            await StartCaptureAsync(new[] { spy0, spy1 });
+            CreateGameText("Hello");
+            var config0 = await StartCaptureAsync();
+            // Without its CapturingWindow: two windows would overlap, with GameObjects of the same names.
+            var config1 = await StartCaptureAsync(channel: 1, showCapturingWindow: false);
             await ClickAsync(VerifyButtonName);
-            await ClickScreenAsync(GamePosition);
-            var candidate = GetShownCandidates().Single(x => GetText(x.gameObject).text == "Second");
 
-            await new UguiClickOperator().OperateAsync(candidate.gameObject);
-            await ClickAsync(AddVerifyActionButtonName);
+            await ClickOkOfGameTextAsync();
 
-            Assert.That(spy1.CapturedCandidates.Select(x => x.Label), Is.EqualTo(new[] { "Second" }),
-                "second strategy");
-            Assert.That(spy0.CapturedCandidates, Is.Empty, "first strategy");
+            var actions0 = await StopCaptureAndReadActionsAsync(config0);
+            var actions1 = await StopCaptureAndReadActionsAsync(config1);
+            Assert.That(actions0, Has.Exactly(1).Matches<ReplayableAction>(x =>
+                x is VerifyTextAction { Expected: "Hello" }), "channel 0");
+            Assert.That(actions1, Has.Exactly(1).Matches<ReplayableAction>(x =>
+                x is VerifyTextAction { Expected: "Hello" }), "channel 1");
         }
 
         [TestCase(PickingState.WaitingForClick)]
         [TestCase(PickingState.CandidateListShown)]
+        [TestCase(PickingState.InputDialogShown)]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task InPickingMode_SendNavigationEventsIsFalse(PickingState state)
         {
-            await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
             EventSystem.current.sendNavigationEvents = true;
 
             await ClickAsync(VerifyButtonName);
@@ -591,7 +915,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ExitPickingMode_RestoresSendNavigationEvents([Values] bool valueAtEntry, [Values] Exit exit)
         {
-            await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
             EventSystem.current.sendNavigationEvents = valueAtEntry;
             await ClickAsync(VerifyButtonName);
 
@@ -624,14 +948,18 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task InPickingMode_TimeScaleIsNotChanged()
         {
-            await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
 
             await ClickAsync(VerifyButtonName);
             Assert.That(Time.timeScale, Is.EqualTo(0.5f), "while waiting for a click");
 
-            await ClickScreenAsync(GamePosition);
+            await ClickScreenAsync(ListPosition);
             Assert.That(Time.timeScale, Is.EqualTo(0.5f), "while the candidate list is shown");
 
+            await ClickAsync(FirstCandidateName);
+            Assert.That(Time.timeScale, Is.EqualTo(0.5f), "while the input dialog is shown");
+
+            await ClickAsync(DialogCancelButtonName);
             await ClickAsync(CancelButtonName);
             Assert.That(Time.timeScale, Is.EqualTo(0.5f), "after returning to capture mode");
         }
@@ -652,13 +980,13 @@ namespace Ukai.UI
         }
 
         [TestCase(Exit.CancelButton)]
-        [TestCase(Exit.AddVerifyActionButton)]
+        [TestCase(Exit.OkButtonOfInputDialog)]
         [Category("Integration")]
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ClickGameUiAfterExitingPickingMode_GameUiReceivesClick(Exit exit)
         {
             var spyButton = CreateGameButton();
-            await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
             await ClickAsync(VerifyButtonName);
             await s_exit[exit]();
 
@@ -671,7 +999,7 @@ namespace Ukai.UI
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task AddVerifyActionAfterTimeElapsedInPickingMode_ReplayDoesNotWaitForElapsedTime()
+        public async Task ClickOkButtonOfInputDialogAfterTimeElapsedInPickingMode_ReplayDoesNotWaitForElapsedTime()
         {
             CreateGameText("Hello");
             var config = await StartCaptureAsync();
@@ -681,7 +1009,7 @@ namespace Ukai.UI
 #pragma warning disable UTF4004
             await Task.Delay(TimeSpan.FromSeconds(3));
 #pragma warning restore UTF4004
-            await AddVerifyActionOfFirstCandidateAsync();
+            await ClickOkOfGameTextAsync();
             Assume.That(await StopCaptureAndReadActionsAsync(config), Has.Exactly(1).InstanceOf<VerifyTextAction>());
 
             // The whole replay, which ends with the VerifyTextAction, takes less than the 1 second allowed between
@@ -710,7 +1038,7 @@ namespace Ukai.UI
             var window = await FindAsync(WindowName);
             var verifyButton = await FindAsync(VerifyButtonName);
             var stopButton = await FindAsync(StopButtonName);
-            var progressText = await FindAsync("ProgressText", reachable: false);
+            var progressText = await FindAsync(ProgressTextName, reachable: false);
             Assert.That(verifyButton, Is.WithinContainer((RectTransform)window.transform),
                 "Verify button in the CapturingWindow");
             Assert.That(stopButton, Is.WithinContainer((RectTransform)window.transform),
@@ -732,85 +1060,87 @@ namespace Ukai.UI
 
             var window = await FindAsync(WindowName);
             var cancelButton = await FindAsync(CancelButtonName);
-            var progressText = await FindAsync("ProgressText", reachable: false);
+            var progressText = await FindAsync(ProgressTextName, reachable: false);
             Assert.That(cancelButton, Is.WithinContainer((RectTransform)window.transform),
                 "Cancel button in the CapturingWindow");
             Assert.That(new[] { cancelButton, progressText }, Is.Not.Overlapping, "overlap");
             Assert.That(GetText(cancelButton), Is.Not.TextOverflowing, "text of the Cancel button");
+            Assert.That(progressText, Is.Not.TextOverflowing, "text of the object picking mode");
         }
 
-        [TestCase(1, 5)]
-        [TestCase(3, 5)]
-        [TestCase(31, 5)]
-        [TestCase(1, 200)]
+        private static readonly TestCaseData[] s_listLayouts =
+        {
+            new(ScreenArea.Center, "Value", "/Path"),
+            new(ScreenArea.NearBottomLeftCorner, "Value", "/Path"),
+            new(ScreenArea.NearBottomRightCorner, "Value", "/Path"),
+            new(ScreenArea.NearTopLeftCorner, "Value", "/Path"),
+            new(ScreenArea.NearTopRightCorner, "Value", "/Path"),
+            new TestCaseData(ScreenArea.Center, new string('W', 200), "/Path")
+                .SetName("{m}(Center, value of 200 characters)"),
+            new(ScreenArea.Center, "Line1\nLine2", "/Path"),
+            new TestCaseData(ScreenArea.Center, "Value", new string('W', 200))
+                .SetName("{m}(Center, path of 200 characters)"),
+        };
+
+        [TestCaseSource(nameof(s_listLayouts))]
         [Category("Integration")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CandidateListShown_LayoutIsCorrect(int candidateCount, int labelLength)
+        public async Task CandidateListShown_LayoutIsCorrect(ScreenArea clickedArea, string value, string path)
         {
-            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateLabels(candidateCount, labelLength)) });
+            var candidates = Enumerable.Repeat(new VerifyCandidate(path, value), 3).ToArray();
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(candidates) });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(s_screenAreas[clickedArea]());
+            Canvas.ForceUpdateCanvases();
+            await Awaitable.NextFrameAsync();
+
+            var panel = await FindAsync(ListPanelName, reachable: false);
+            var header = await FindAsync(ListHeaderName, reachable: false);
+            var items = GetShownItems().Select(x => x.gameObject).ToArray();
+            Assume.That(items, Has.Length.EqualTo(3));
+            Assert.That(panel, Is.WithinScreen, "list frame in the screen");
+            Assert.That(items.Append(header).ToArray(), Is.All.WithinContainer((RectTransform)panel.transform),
+                "header and items in the list frame");
+            Assert.That(items.Append(header).ToArray(), Is.Not.Overlapping, "overlap");
+            Assert.That(items.Select(GetText).Append(header.GetComponent<Text>()).ToArray(),
+                Is.All.Not.TextOverflowing, "texts");
+        }
+
+        private static readonly TestCaseData[] s_dialogLayouts =
+        {
+            new("Value", "/Path"),
+            new TestCaseData(new string('W', 200), "/Path").SetName("{m}(value of 200 characters)"),
+            new TestCaseData(string.Join("\n", Enumerable.Repeat("Line", 10)), "/Path")
+                .SetName("{m}(value of 10 lines)"),
+            new TestCaseData("Value", new string('W', 200)).SetName("{m}(path of 200 characters)"),
+        };
+
+        [TestCaseSource(nameof(s_dialogLayouts))]
+        [Category("Integration")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task InputDialogShown_LayoutIsCorrect(string value, string path)
+        {
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(new VerifyCandidate(path, value)) });
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(GamePosition);
             Canvas.ForceUpdateCanvases();
             await Awaitable.NextFrameAsync();
 
-            var window = await FindAsync(WindowName);
-            var list = await FindAsync(CandidateListName);
-            var listCancelButton = await FindAsync(ListCancelButtonName);
-            var addButton = await FindAsync(AddVerifyActionButtonName);
-            var progressText = await FindAsync("ProgressText", reachable: false);
-            var candidates = GetShownCandidates();
-            Assume.That(candidates, Has.Length.EqualTo(candidateCount));
-            Assert.That(window, Is.WithinScreen, "CapturingWindow in the screen");
-            Assert.That(list, Is.WithinContainer((RectTransform)window.transform), "list in the CapturingWindow");
-            Assert.That(listCancelButton, Is.WithinContainer((RectTransform)window.transform),
-                "Cancel button in the CapturingWindow");
-            Assert.That(addButton, Is.WithinContainer((RectTransform)window.transform),
-                "Add VerifyAction button in the CapturingWindow");
-            // With the ProgressText, which is above the list: the constraint takes two or more elements, and the
-            // list has one candidate in some cases.
-            Assert.That(candidates.Select(x => x.gameObject).Append(progressText).ToArray(), Is.Not.Overlapping,
-                "overlap");
-            Assert.That(candidates.Select(x => GetText(x.gameObject)).ToArray(), Is.All.Not.TextOverflowing,
-                "labels");
-        }
-
-        [Test]
-        [Category("Integration")]
-        [Category("Acceptance")]
-        [Timeout(30000)] // The helper that scrolls to the end has no time limit
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CandidateListWithManyCandidates_ScrollsVertically()
-        {
-            await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateLabels(31)) });
-            await ClickAsync(VerifyButtonName);
-            await ClickScreenAsync(GamePosition);
-            var scrollRect = (await FindAsync(CandidateListName)).GetComponentInChildren<ScrollRect>();
-            var lastCandidate = GetShownCandidates().Last();
-            Assume.That(lastCandidate, Is.Not.WithinContainer(scrollRect.viewport).Vertically());
-
-            await ScrollToEndAsync(scrollRect);
-            Canvas.ForceUpdateCanvases();
-
-            Assert.That(lastCandidate, Is.WithinContainer(scrollRect.viewport).Vertically());
-        }
-
-        [TestCase(ListExit.CancelButtonOfList)]
-        [TestCase(ListExit.AddVerifyActionButton)]
-        [Category("Integration")]
-        [Category("Acceptance")]
-        [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CloseCandidateList_CapturingWindowShrinks(ListExit exit)
-        {
-            await StartCaptureAsync(new[] { new StubVerifyStrategy("Label") });
-            var window = (RectTransform)(await FindAsync(WindowName)).transform;
-            var heightBeforeList = window.rect.height;
-            await ClickAsync(VerifyButtonName);
-            await ClickScreenAsync(GamePosition);
-            Assert.That(window.rect.height, Is.GreaterThan(heightBeforeList), "while the list is shown");
-
-            await s_closeList[exit]();
-
-            Assert.That(window.rect.height, Is.EqualTo(heightBeforeList), "after the list is closed");
+            var panel = await FindAsync(DialogPanelName, reachable: false);
+            var title = await FindAsync(DialogTitleName, reachable: false);
+            var targetPath = await FindAsync(TargetPathName, reachable: false);
+            var inputField = await FindAsync(InputFieldName);
+            var cancelButton = await FindAsync(DialogCancelButtonName);
+            var okButton = await FindAsync(OkButtonName);
+            var elements = new[] { title, targetPath, inputField, cancelButton, okButton };
+            Assert.That(panel, Is.WithinScreen, "dialog in the screen");
+            Assert.That((Vector2)GetScreenPosition(DialogPanelName),
+                Is.EqualTo(new Vector2(Screen.width, Screen.height) / 2).Using(s_withinOnePixel),
+                "dialog at the screen center");
+            Assert.That(elements, Is.All.WithinContainer((RectTransform)panel.transform), "elements in the dialog");
+            Assert.That(elements, Is.Not.Overlapping, "overlap");
+            Assert.That(new[] { title, targetPath, GetText(cancelButton).gameObject, GetText(okButton).gameObject },
+                Is.All.Not.TextOverflowing, "texts");
         }
 
         [Test]
@@ -834,6 +1164,8 @@ namespace Ukai.UI
         [Category("VisualVerification")]
         [Description("After running this test, verify the screenshots from the following perspectives: " +
                      "The Cancel button is displayed where the Verify and Stop buttons were; " +
+                     "the text reads \"Verify mode:\" and \"Pick verify object\" on two lines, legible, " +
+                     "glyphs render, not clipped by the window; " +
                      "text/background contrast and typography of the Cancel button; " +
                      "the game screen behind the transparent Image is visible without tint or dimming; " +
                      "no distortion or unintended clipping")]
@@ -847,26 +1179,55 @@ namespace Ukai.UI
             await ScreenshotHelper.TakeScreenshotAsync();
         }
 
+        [TestCase(ScreenArea.Center)]
+        [TestCase(ScreenArea.NearBottomRightCorner)]
+        [Category("Integration")]
+        [Category("VisualVerification")]
+        [Description("After running this test, verify the screenshots from the following perspectives: " +
+                     "The list is at the clicked position (the screen center, or the bottom right corner of the " +
+                     "screen), inside the screen; " +
+                     "it is drawn in front of the game screen, which is visible without tint or dimming; " +
+                     "the header \"Select verify object\" is above the items and distinguishable from them; " +
+                     "each of the 3 items is legible (text/background contrast), glyphs render, font size, style, " +
+                     "and family are consistent across the items; " +
+                     "the tags <b> and </b> appear as literal characters, nothing is bold; " +
+                     "no scroll bar; no distortion or unintended clipping")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CandidateListShown_ListIsDisplayedAtClickedPosition(ScreenArea clickedArea)
+        {
+            CreateGameText("Hello");
+            var candidates = new[]
+            {
+                new VerifyCandidate("/Canvas/Title", "Title: Hello"),
+                new VerifyCandidate("/Canvas/Score", "Score: 100"),
+                new VerifyCandidate("/Canvas/Hint", "Hint: <b>Tap</b>"),
+            };
+            await StartCaptureAsync(new[] { new StubVerifyStrategy(candidates) });
+            await ClickAsync(VerifyButtonName);
+            await ClickScreenAsync(s_screenAreas[clickedArea]());
+
+            await ScreenshotHelper.TakeScreenshotAsync();
+        }
+
         [Test]
         [Category("Integration")]
         [Category("VisualVerification")]
         [Description("After running this test, verify the screenshots from the following perspectives: " +
-                     "With 3 candidates, one of them selected: each label is legible (text/background contrast), " +
-                     "glyphs render, font size, style, and family are consistent across the items; " +
-                     "the selected candidate is distinguishable from the others; " +
-                     "the Cancel button and the Add VerifyAction button are displayed below the list; " +
+                     "The dialog is at the screen center, in front of the game screen and the CapturingWindow; " +
+                     "the header \"Enter expected value\" is at the top; " +
+                     "the path \"/Canvas/GameText\" is on the second line in a smaller font than the header; " +
+                     "the InputField is in the middle and shows <b> and </b> as literal characters, nothing bold; " +
+                     "the Cancel and OK buttons are at the bottom; " +
+                     "text/background contrast of every text; " +
+                     "font family and style are consistent with the CapturingWindow; " +
                      "no distortion or unintended clipping")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CandidateListShown_CandidateLabelsAreLegible()
+        public async Task InputDialogShown_DialogIsDisplayedAtScreenCenter()
         {
-            await StartCaptureAsync(new[] { new StubVerifyStrategy("Title: Hello", "Score: 100", "Hint: <b>Tap</b>") });
+            CreateGameText("Hint: <b>Tap</b>");
+            await StartCaptureAsync();
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(GamePosition);
-            await ClickAsync(FirstCandidateName);
-            // The Toggle cross-fades the selection in real time, and exposes no state to wait for.
-#pragma warning disable UTF4004
-            await Task.Delay(TimeSpan.FromSeconds(0.2));
-#pragma warning restore UTF4004
 
             await ScreenshotHelper.TakeScreenshotAsync();
         }

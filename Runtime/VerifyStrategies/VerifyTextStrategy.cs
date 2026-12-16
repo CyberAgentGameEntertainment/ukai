@@ -57,22 +57,19 @@ namespace Ukai.VerifyStrategies
             var candidates = new List<VerifyCandidate>(hits.Count);
             foreach (var hit in hits)
             {
-                candidates.Add(new VerifyCandidate($"{hit.GameObject.name}: {hit.Text}",
-                    new VerifyTextAction(hit.GameObject, hit.Text)));
+                candidates.Add(new VerifyCandidate(string.Empty, string.Empty));
             }
 
             return candidates;
         }
 
         /// <inheritdoc/>
-        public async Awaitable CaptureAsync(VerifyCandidate candidate, CancellationToken cancellationToken = default)
+#pragma warning disable CS1998
+        public async Awaitable CaptureAsync(VerifyCandidate candidate, string expected,
+            CancellationToken cancellationToken = default)
         {
-            // Overwritten rather than kept: the constructor stamped them when FindCandidates created the action.
-            candidate.Action.FrameCount = Time.frameCount;
-            candidate.Action.UnscaledTime = Time.unscaledTime;
-
-            await CaptureController.Instance.CaptureActionAsync(candidate.Action, cancellationToken: cancellationToken);
         }
+#pragma warning restore CS1998
 
         private static void AddIfHit(List<Hit> hits, Graphic graphic, string? text, Vector2 screenPosition)
         {

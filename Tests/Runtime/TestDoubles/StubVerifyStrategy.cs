@@ -5,28 +5,27 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Ukai.VerifyStrategies;
 using UnityEngine;
 
 namespace Ukai.TestDoubles
 {
-    // Returns the candidates of the given labels at every screen position, except the positions given their own
-    // candidates by SetCandidatesAt. Captures nothing.
+    // Returns the given candidates at every screen position, except the positions given their own candidates by
+    // SetCandidatesAt. Captures nothing.
     public class StubVerifyStrategy : IVerifyStrategy
     {
         private readonly IReadOnlyList<VerifyCandidate> _candidates;
         private readonly Dictionary<Vector2, IReadOnlyList<VerifyCandidate>> _candidatesAt = new();
 
-        public StubVerifyStrategy(params string[] labels)
+        public StubVerifyStrategy(params VerifyCandidate[] candidates)
         {
-            _candidates = CreateCandidates(labels);
+            _candidates = candidates;
         }
 
-        public void SetCandidatesAt(Vector2 screenPosition, params string[] labels)
+        public void SetCandidatesAt(Vector2 screenPosition, params VerifyCandidate[] candidates)
         {
-            _candidatesAt[screenPosition] = CreateCandidates(labels);
+            _candidatesAt[screenPosition] = candidates;
         }
 
         public virtual IReadOnlyList<VerifyCandidate> FindCandidates(Vector2 screenPosition)
@@ -37,15 +36,10 @@ namespace Ukai.TestDoubles
         // async without await: Awaitable has no completed instance to return, and an
         // AwaitableCompletionSource would allocate per call.
 #pragma warning disable CS1998
-        public virtual async Awaitable CaptureAsync(VerifyCandidate candidate,
+        public virtual async Awaitable CaptureAsync(VerifyCandidate candidate, string expected,
             CancellationToken cancellationToken = default)
         {
         }
 #pragma warning restore CS1998
-
-        private static IReadOnlyList<VerifyCandidate> CreateCandidates(IEnumerable<string> labels)
-        {
-            return labels.Select(label => new VerifyCandidate(label, new DummyAction())).ToList();
-        }
     }
 }

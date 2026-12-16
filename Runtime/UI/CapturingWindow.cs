@@ -152,7 +152,7 @@ namespace Ukai.UI
                 {
                     var cell = Object.Instantiate(_candidateCellPrefab, _candidateScroll.content, false);
                     cell.name = $"Candidate ({_candidates.Count.ToString()})";
-                    cell.GetComponentInChildren<Text>().text = candidate.Label;
+                    cell.GetComponentInChildren<Text>().text = string.Empty;
                     var toggle = cell.GetComponent<Toggle>();
                     toggle.group = toggleGroup;
                     toggle.onValueChanged.AddListener(_ =>
@@ -200,7 +200,7 @@ namespace Ukai.UI
             // Returns to capture mode before capturing rather than after: the screenshot of the verify action is
             // taken at the end of the frame, and would show the candidate list.
             ExitPickingMode();
-            strategy.CaptureAsync(candidate).AsUniTask().Forget();
+            strategy.CaptureAsync(candidate, string.Empty).AsUniTask().Forget();
         }
 
         private static void SetWindowPosition(GameObject window)

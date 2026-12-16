@@ -4,34 +4,33 @@
 
 #nullable enable
 
-using Ukai.ReplayableActions;
-
 namespace Ukai.VerifyStrategies
 {
     /// <summary>
-    /// Verify action that can be captured for the screen position the tester clicked.
+    /// Verify target found at the screen position the tester clicked, with its value at the time of the click.
     /// </summary>
     public sealed class VerifyCandidate
     {
         /// <summary>
-        /// Label displayed in the list of verify candidates.
+        /// Hierarchy path of the verify target.
         /// </summary>
-        public string Label { get; }
+        public string Path { get; }
 
         /// <summary>
-        /// Verify action to capture when this candidate is selected.
+        /// Value of the verify target at the time of the click; the initial value of the expected value the tester
+        /// edits.
         /// </summary>
-        public ReplayableAction Action { get; }
+        public string Value { get; }
 
         /// <summary>
         /// Constructor.
         /// </summary>
-        /// <param name="label">Label displayed in the list of verify candidates</param>
-        /// <param name="action">Verify action to capture when this candidate is selected</param>
-        public VerifyCandidate(string label, ReplayableAction action)
+        /// <param name="path">Hierarchy path of the verify target</param>
+        /// <param name="value">Value of the verify target at the time of the click</param>
+        public VerifyCandidate(string path, string value)
         {
-            Label = label;
-            Action = action;
+            Path = path;
+            Value = value;
         }
     }
 }

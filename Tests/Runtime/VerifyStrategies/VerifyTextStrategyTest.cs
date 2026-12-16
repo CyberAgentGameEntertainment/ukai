@@ -9,7 +9,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -19,13 +18,15 @@ using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TMPro;
+using Ukai.Internals;
 using Ukai.ReplayableActions;
 using Ukai.ReplayableActions.Objects;
 using Ukai.TestDoubles;
-using Ukai.TestUtils;
 using Ukai.UI;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Ukai.VerifyStrategies
 {
@@ -301,11 +302,25 @@ namespace Ukai.VerifyStrategies
             return path;
         }
 
-        private static async Task<string> StopCaptureAndReadVerifyTextActionAsync(string path)
+        private static async Task<List<VerifyTextAction>> StopCaptureAndReadVerifyTextActionsAsync(string path)
         {
             await CaptureController.Instance.StopCaptureAsync();
-            var entries = await YamlUtils.ReadActionFromYamlAsync(path, nameof(VerifyTextAction));
-            return entries.Single();
+            using var reader = new YamlReader(new Config { FilePath = path, ReadForwardQueueSize = 1000 });
+            reader.ReadForward();
+            return reader.ReadForwardQueue.OfType<VerifyTextAction>().ToList();
+        }
+
+        // Captures the verify action of the only candidate at the screen center, and returns it as written to the
+        // capture data.
+        private static async Task<VerifyTextAction> FindAndCaptureAsync(string expected = "")
+        {
+            var path = await StartCaptureAsync();
+            var sut = new VerifyTextStrategy();
+            var candidate = sut.FindCandidates(ScreenCenter).Single();
+
+            await sut.CaptureAsync(candidate, expected);
+
+            return (await StopCaptureAndReadVerifyTextActionsAsync(path)).Single();
         }
 
         private static Rect GetScreenRect(Fixture fixture)
@@ -317,12 +332,7 @@ namespace Ukai.VerifyStrategies
 
         private static IEnumerable<string> TargetNames(IReadOnlyList<VerifyCandidate> candidates)
         {
-            return candidates.Select(candidate => ((VerifyTextAction)candidate.Action).Target.Name);
-        }
-
-        private static VerifyTextAction SingleAction(IReadOnlyList<VerifyCandidate> candidates)
-        {
-            return (VerifyTextAction)candidates.Single().Action;
+            return candidates.Select(candidate => candidate.Path.Split('/')[^1]);
         }
 
         // --- Decision Table Testing (Every rule, Boundary value coverage) ---
@@ -467,32 +477,17 @@ namespace Ukai.VerifyStrategies
             Assert.That(TargetNames(actual), Is.EquivalentTo(new[] { "UiText", "TextMeshProIn3DSpace" }));
         }
 
-        [TestCase("A")]
-        [TestCase("Hello")]
-        [CreateScene]
-        [Category("Acceptance")]
-        public async Task FindCandidates_TextAtScreenPosition_ReturnsCandidateWithLabelOfGameObjectNameAndTextString(
-            string text)
-        {
-            await CreateFixtureAsync(s_textKinds[TextKind.Text], text);
-            var sut = new VerifyTextStrategy();
-
-            var actual = sut.FindCandidates(ScreenCenter);
-
-            Assert.That(actual.Single().Label, Does.Contain(LabelName).And.Contain(text));
-        }
-
         [Test]
         [CreateScene]
         [Category("Acceptance")]
-        public async Task FindCandidates_EmptyTextAtScreenPosition_ReturnsCandidateExpectingEmptyString()
+        public async Task FindCandidates_EmptyTextAtScreenPosition_ReturnsCandidateWithEmptyValue()
         {
             await CreateFixtureAsync(s_textKinds[TextKind.Text], string.Empty);
             var sut = new VerifyTextStrategy();
 
             var actual = sut.FindCandidates(ScreenCenter);
 
-            Assert.That(SingleAction(actual).Expected, Is.Empty);
+            Assert.That(actual.Single().Value, Is.Empty);
         }
 
         [Test]
@@ -506,112 +501,112 @@ namespace Ukai.VerifyStrategies
 
             var actual = sut.FindCandidates(ScreenCenter);
 
-            Assert.That(actual.Single().Label, Does.Contain("<b>Score</b>: 100"), "label");
-            Assert.That(SingleAction(actual).Expected, Is.EqualTo("<b>Score</b>: 100"), "expected");
+            Assert.That(actual.Single().Value, Is.EqualTo("<b>Score</b>: 100"));
         }
 
         [TestCase("A")]
         [TestCase("Hello")]
+        [TestCase("Line1\nLine2")]
         [CreateScene]
         [Category("Acceptance")]
-        public async Task FindCandidates_TextAtScreenPosition_ReturnsCandidateWithVerifyTextActionExpectingTextString(
-            string text)
+        public async Task FindCandidates_TextAtScreenPosition_ReturnsCandidateWithValueOfTextString(string text)
         {
             await CreateFixtureAsync(s_textKinds[TextKind.Text], text);
             var sut = new VerifyTextStrategy();
 
             var actual = sut.FindCandidates(ScreenCenter);
 
-            Assert.That(SingleAction(actual).Expected, Is.EqualTo(text));
+            Assert.That(actual.Single().Value, Is.EqualTo(text));
         }
 
         [Test]
         [CreateScene]
         [Category("Acceptance")]
-        public async Task FindCandidates_TextAtScreenPosition_ReturnsCandidateWithActionTargetingTextByNameAndPath()
+        public async Task FindCandidates_TextAtScreenPosition_ReturnsCandidateWithPathOfText()
         {
             await CreateFixtureAsync(s_textKinds[TextKind.Text]);
             var sut = new VerifyTextStrategy();
 
             var actual = sut.FindCandidates(ScreenCenter);
 
-            Assert.That(SingleAction(actual).Target, Is.EqualTo(new ReplayableObject(LabelName, LabelPath)));
+            Assert.That(actual.Single().Path, Is.EqualTo(LabelPath));
+        }
+
+        [Test]
+        [CreateScene]
+        public async Task FindCandidates_TextChangedAfterReturn_CandidateValueIsStringAtFindCandidates()
+        {
+            var fixture = await CreateFixtureAsync(s_textKinds[TextKind.Text], "Before");
+            var sut = new VerifyTextStrategy();
+
+            var actual = sut.FindCandidates(ScreenCenter);
+            ((Text)fixture.Graphic).text = "After";
+
+            Assert.That(actual.Single().Value, Is.EqualTo("Before"));
         }
 
         [Test]
         [CreateScene]
         [Category("Acceptance")]
-        public async Task FindCandidates_TextInsidePageableObject_ReturnsCandidateWithActionHavingPaginator()
+        public async Task CaptureAsync_CandidateFromFindCandidates_CapturesVerifyTextActionTargetingTextByNameAndPath()
+        {
+            await CreateFixtureAsync(s_textKinds[TextKind.Text]);
+
+            var actual = await FindAndCaptureAsync();
+
+            Assert.That(actual.Target, Is.EqualTo(new ReplayableObject(LabelName, LabelPath)));
+        }
+
+        [TestCase("")]
+        [TestCase("A")]
+        [TestCase("Hello")]
+        [TestCase("Line1\nLine2")]
+        [TestCase("<b>Score</b>: 100")]
+        [CreateScene]
+        [Category("Acceptance")]
+        public async Task CaptureAsync_ExpectedGiven_CapturesGivenExpected(string expected)
+        {
+            await CreateFixtureAsync(s_textKinds[TextKind.Text]);
+
+            var actual = await FindAndCaptureAsync(expected);
+
+            Assert.That(actual.Expected, Is.EqualTo(expected));
+        }
+
+        [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public async Task CaptureAsync_CandidateOfTextInsidePageableObject_CapturesActionWithPaginator()
         {
             var fixture = await CreateFixtureAsync(s_textKinds[TextKind.Text]);
             fixture.Panel.AddComponent<FakePageable>();
-            await StartCaptureAsync();
-            var sut = new VerifyTextStrategy();
 
-            var actual = sut.FindCandidates(ScreenCenter);
-            await CaptureController.Instance.StopCaptureAsync(); // teardown
+            var actual = await FindAndCaptureAsync();
 
-            Assert.That(SingleAction(actual).Paginator, Is.EqualTo(new ReplayableObject("Panel", PanelPath)));
+            Assert.That(actual.Paginator, Is.EqualTo(new ReplayableObject("Panel", PanelPath)));
         }
 
         [Test]
         [CreateScene]
-        public async Task FindCandidates_TextOutsidePageableObject_ReturnsCandidateWithActionHavingNoPaginator()
+        public async Task CaptureAsync_CandidateOfTextOutsidePageableObject_CapturesActionWithoutPaginator()
         {
             await CreateFixtureAsync(s_textKinds[TextKind.Text]);
-            await StartCaptureAsync();
-            var sut = new VerifyTextStrategy();
 
-            var actual = sut.FindCandidates(ScreenCenter);
-            await CaptureController.Instance.StopCaptureAsync(); // teardown
+            var actual = await FindAndCaptureAsync();
 
-            Assert.That(SingleAction(actual).Paginator, Is.Null);
+            Assert.That(actual.Paginator, Is.Null);
         }
 
         [Test]
         [CreateScene]
         [Category("Acceptance")]
-        public async Task FindCandidates_TextAtScreenPosition_ReturnsCandidateWithActionNotAutoSkippable()
+        public async Task CaptureAsync_CandidateFromFindCandidates_CapturesActionNotAutoSkippable()
         {
             await CreateFixtureAsync(s_textKinds[TextKind.Text]);
-            var sut = new VerifyTextStrategy();
 
-            var actual = sut.FindCandidates(ScreenCenter);
+            var actual = await FindAndCaptureAsync();
 
-            Assert.That(SingleAction(actual).AutoSkippable, Is.False);
-        }
-
-        [Test]
-        [CreateScene]
-        [Category("Acceptance")]
-        public async Task CaptureAsync_CandidateFromFindCandidates_CapturesCandidateAction()
-        {
-            await CreateFixtureAsync(s_textKinds[TextKind.Text], "Hello");
-            var path = await StartCaptureAsync();
-            var sut = new VerifyTextStrategy();
-            var candidate = sut.FindCandidates(ScreenCenter).Single();
-
-            await sut.CaptureAsync(candidate);
-
-            var actual = await StopCaptureAndReadVerifyTextActionAsync(path);
-            Assert.That(actual, Does.Contain($"path: {LabelPath}\n").And.Contain("expected: Hello\n"));
-        }
-
-        [Test]
-        [CreateScene]
-        [Category("Acceptance")]
-        public async Task CaptureAsync_TextChangedAfterFindCandidates_CapturesStringAtFindCandidates()
-        {
-            var fixture = await CreateFixtureAsync(s_textKinds[TextKind.Text], "Before");
-            var path = await StartCaptureAsync();
-            var sut = new VerifyTextStrategy();
-            var candidate = sut.FindCandidates(ScreenCenter).Single();
-            ((Text)fixture.Graphic).text = "After";
-
-            await sut.CaptureAsync(candidate);
-
-            var actual = await StopCaptureAndReadVerifyTextActionAsync(path);
-            Assert.That(actual, Does.Contain("expected: Before\n"));
+            Assert.That(actual.AutoSkippable, Is.False);
         }
 
         [Test]
@@ -628,13 +623,28 @@ namespace Ukai.VerifyStrategies
             var expectedFrameCount = Time.frameCount;
             var expectedUnscaledTime = Time.unscaledTime;
 
-            await sut.CaptureAsync(candidate);
+            await sut.CaptureAsync(candidate, string.Empty);
 
-            var actual = await StopCaptureAndReadVerifyTextActionAsync(path);
-            var actualUnscaledTime = float.Parse(Regex.Match(actual, @"unscaledTime: (\S+)\n").Groups[1].Value,
-                CultureInfo.InvariantCulture);
-            Assert.That(actual, Does.Contain($"frameCount: {expectedFrameCount.ToString()}\n"), "frame count");
-            Assert.That(actualUnscaledTime, Is.EqualTo(expectedUnscaledTime).Within(0.0001f), "time");
+            var actual = (await StopCaptureAndReadVerifyTextActionsAsync(path)).Single();
+            Assert.That(actual.FrameCount, Is.EqualTo(expectedFrameCount), "frame count");
+            Assert.That(actual.UnscaledTime, Is.EqualTo(expectedUnscaledTime).Within(0.0001f), "time");
+        }
+
+        [Test]
+        [CreateScene]
+        [Category("Acceptance")]
+        public async Task CaptureAsync_TextDestroyedAfterFindCandidates_LogsWarningAndCapturesNothing()
+        {
+            var fixture = await CreateFixtureAsync(s_textKinds[TextKind.Text]);
+            var path = await StartCaptureAsync();
+            var sut = new VerifyTextStrategy();
+            var candidate = sut.FindCandidates(ScreenCenter).Single();
+            Object.DestroyImmediate(fixture.Label);
+            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape(LabelPath)));
+
+            await sut.CaptureAsync(candidate, string.Empty);
+
+            Assert.That(await StopCaptureAndReadVerifyTextActionsAsync(path), Is.Empty);
         }
 
         // --- Combinatorial Testing (All combinations) ---
@@ -757,7 +767,7 @@ namespace Ukai.VerifyStrategies
 
         [Test]
         [CreateScene]
-        public async Task FindCandidates_TextAtScreenPosition_InputsOtherThanTextStringDoNotAffectLabel(
+        public async Task FindCandidates_TextAtScreenPosition_InputsOtherThanTextStringDoNotAffectValue(
             [Values] TextKind textKind, [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
         {
             await CreateFixtureAsync(s_textKinds[textKind], "Hello", raycastTarget: raycastTarget,
@@ -766,26 +776,12 @@ namespace Ukai.VerifyStrategies
 
             var actual = sut.FindCandidates(ScreenCenter);
 
-            Assert.That(actual.Single().Label, Does.Contain(LabelName).And.Contain("Hello"));
+            Assert.That(actual.Single().Value, Is.EqualTo("Hello"));
         }
 
         [Test]
         [CreateScene]
-        public async Task FindCandidates_TextAtScreenPosition_InputsOtherThanTextStringDoNotAffectExpected(
-            [Values] TextKind textKind, [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
-        {
-            await CreateFixtureAsync(s_textKinds[textKind], "Hello", raycastTarget: raycastTarget,
-                hiddenBehindOtherUi: hiddenBehindOtherUi);
-            var sut = new VerifyTextStrategy();
-
-            var actual = sut.FindCandidates(ScreenCenter);
-
-            Assert.That(SingleAction(actual).Expected, Is.EqualTo("Hello"));
-        }
-
-        [Test]
-        [CreateScene]
-        public async Task FindCandidates_TextAtScreenPosition_InputsOtherThanNameAndPathDoNotAffectActionTarget(
+        public async Task FindCandidates_TextAtScreenPosition_InputsOtherThanPathDoNotAffectPath(
             [Values] TextKind textKind, [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
         {
             await CreateFixtureAsync(s_textKinds[textKind], raycastTarget: raycastTarget,
@@ -794,40 +790,72 @@ namespace Ukai.VerifyStrategies
 
             var actual = sut.FindCandidates(ScreenCenter);
 
-            Assert.That(SingleAction(actual).Target, Is.EqualTo(new ReplayableObject(LabelName, LabelPath)));
+            Assert.That(actual.Single().Path, Is.EqualTo(LabelPath));
         }
 
         [Test]
         [CreateScene]
-        public async Task FindCandidates_TextInsidePageableObject_InputsOtherThanPageableObjectDoNotAffectPaginator(
-            [Values] TextKind textKind, [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
+        public async Task CaptureAsync_ExpectedGiven_InputsOtherThanExpectedDoNotAffectCapturedExpected(
+            [Values] TextKind textKind, [Values] bool expectedEqualsValue)
+        {
+            await CreateFixtureAsync(s_textKinds[textKind], Choose(expectedEqualsValue, "Before", "Hello"));
+
+            var actual = await FindAndCaptureAsync("Hello");
+
+            Assert.That(actual.Expected, Is.EqualTo("Hello"));
+        }
+
+        [Test]
+        [CreateScene]
+        public async Task CaptureAsync_CandidateFromFindCandidates_InputsOtherThanNameAndPathDoNotAffectCapturedTarget(
+            [Values] TextKind textKind, [Values] bool expectedEqualsValue)
+        {
+            await CreateFixtureAsync(s_textKinds[textKind]);
+
+            var actual = await FindAndCaptureAsync(Choose(expectedEqualsValue, "Hello", string.Empty));
+
+            Assert.That(actual.Target, Is.EqualTo(new ReplayableObject(LabelName, LabelPath)));
+        }
+
+        [Test]
+        [CreateScene]
+        public async Task
+            CaptureAsync_CandidateOfTextInsidePageableObject_InputsOtherThanPageableObjectDoNotAffectPaginator(
+                [Values] TextKind textKind, [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
         {
             var fixture = await CreateFixtureAsync(s_textKinds[textKind], raycastTarget: raycastTarget,
                 hiddenBehindOtherUi: hiddenBehindOtherUi);
             fixture.Panel.AddComponent<FakePageable>();
-            await StartCaptureAsync();
-            var sut = new VerifyTextStrategy();
 
-            var actual = sut.FindCandidates(ScreenCenter);
-            await CaptureController.Instance.StopCaptureAsync(); // teardown
+            var actual = await FindAndCaptureAsync();
 
-            Assert.That(SingleAction(actual).Paginator, Is.EqualTo(new ReplayableObject("Panel", PanelPath)));
+            Assert.That(actual.Paginator, Is.EqualTo(new ReplayableObject("Panel", PanelPath)));
         }
 
         [Test]
         [CreateScene]
-        public async Task FindCandidates_TextOutsidePageableObject_InputsOtherThanPageableObjectDoNotAffectPaginator(
-            [Values] TextKind textKind, [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
+        public async Task
+            CaptureAsync_CandidateOfTextOutsidePageableObject_InputsOtherThanPageableObjectDoNotAffectPaginator(
+                [Values] TextKind textKind, [Values] bool raycastTarget, [Values] bool hiddenBehindOtherUi)
         {
             await CreateFixtureAsync(s_textKinds[textKind], raycastTarget: raycastTarget,
                 hiddenBehindOtherUi: hiddenBehindOtherUi);
-            await StartCaptureAsync();
-            var sut = new VerifyTextStrategy();
 
-            var actual = sut.FindCandidates(ScreenCenter);
-            await CaptureController.Instance.StopCaptureAsync(); // teardown
+            var actual = await FindAndCaptureAsync();
 
-            Assert.That(SingleAction(actual).Paginator, Is.Null);
+            Assert.That(actual.Paginator, Is.Null);
+        }
+
+        [Test]
+        [CreateScene]
+        public async Task CaptureAsync_CandidateFromFindCandidates_InputsOtherThanStrategyDoNotAffectAutoSkippable(
+            [Values] TextKind textKind, [Values] bool expectedEqualsValue)
+        {
+            await CreateFixtureAsync(s_textKinds[textKind]);
+
+            var actual = await FindAndCaptureAsync(Choose(expectedEqualsValue, "Hello", string.Empty));
+
+            Assert.That(actual.AutoSkippable, Is.False);
         }
     }
 }

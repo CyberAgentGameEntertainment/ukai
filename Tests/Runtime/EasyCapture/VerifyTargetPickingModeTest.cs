@@ -18,6 +18,7 @@ using Ukai.Internals;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
 using Ukai.UI;
+using Ukai.VerifyStrategies;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -42,16 +43,16 @@ namespace Ukai.EasyCapture
         {
             GameButtonBehindTransparentImage,
             CandidateInList,
-            CancelButtonOfList,
-            AddVerifyActionButton,
+            OutsideCandidateListFrame,
+            InputFieldOfInputDialog,
+            CancelButtonOfInputDialog,
+            OkButtonOfInputDialog,
         }
 
         private const string VerifyButtonName = "VerifyButton";
         private const string CancelButtonName = "CancelButton";
         private const string GameButtonName = "GameButton";
         private const string FirstCandidateName = "Candidate (0)";
-        private const string ListCancelButtonName = "CandidateListCancelButton";
-        private const string AddVerifyActionButtonName = "AddVerifyActionButton";
 
         // The GameObjects of the Ukai UI to click in order after the click on the game Button, which shows the
         // candidate list; the last one is the clicked object of the test case.
@@ -59,8 +60,10 @@ namespace Ukai.EasyCapture
         {
             { ClickedObject.GameButtonBehindTransparentImage, Array.Empty<string>() },
             { ClickedObject.CandidateInList, new[] { FirstCandidateName } },
-            { ClickedObject.CancelButtonOfList, new[] { ListCancelButtonName } },
-            { ClickedObject.AddVerifyActionButton, new[] { FirstCandidateName, AddVerifyActionButtonName } },
+            { ClickedObject.OutsideCandidateListFrame, new[] { "CandidateListOutside" } },
+            { ClickedObject.InputFieldOfInputDialog, new[] { FirstCandidateName, "ExpectedInputField" } },
+            { ClickedObject.CancelButtonOfInputDialog, new[] { FirstCandidateName, "ExpectedCancelButton" } },
+            { ClickedObject.OkButtonOfInputDialog, new[] { FirstCandidateName, "ExpectedOkButton" } },
         };
 
         private InputTestFixture _input = null!;
@@ -104,7 +107,7 @@ namespace Ukai.EasyCapture
             }
         }
 
-        // Below the CapturingWindow, also while it shows the candidate list.
+        // Below the CapturingWindow.
         private static Vector2 CreateGameButton()
         {
             var canvas = new GameObject("Canvas").AddComponent<Canvas>();
@@ -125,7 +128,8 @@ namespace Ukai.EasyCapture
             _capturePath = PathHelper.CreateTemporaryFilePath("yaml");
             var config = new Config { FilePath = _capturePath, TakeScreenshot = false };
             config.VerifyStrategies.Clear();
-            config.VerifyStrategies.Add(new StubVerifyStrategy("Label"));
+            config.VerifyStrategies.Add(new StubVerifyStrategy(new VerifyCandidate(string.Empty, string.Empty),
+                new VerifyCandidate(string.Empty, string.Empty)));
             await CaptureController.Instance.StartCaptureAsync(config);
         }
 
@@ -174,8 +178,10 @@ namespace Ukai.EasyCapture
 
         [TestCase(ClickedObject.GameButtonBehindTransparentImage)]
         [TestCase(ClickedObject.CandidateInList)]
-        [TestCase(ClickedObject.CancelButtonOfList)]
-        [TestCase(ClickedObject.AddVerifyActionButton)]
+        [TestCase(ClickedObject.OutsideCandidateListFrame)]
+        [TestCase(ClickedObject.InputFieldOfInputDialog)]
+        [TestCase(ClickedObject.CancelButtonOfInputDialog)]
+        [TestCase(ClickedObject.OkButtonOfInputDialog)]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
