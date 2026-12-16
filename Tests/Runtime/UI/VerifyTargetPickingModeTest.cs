@@ -51,12 +51,6 @@ namespace Ukai.UI
             CaptureStopped,
         }
 
-        public enum Modal
-        {
-            CandidateList,
-            InputDialog,
-        }
-
         public enum ClickedPosition
         {
             OnGameButton,
@@ -117,12 +111,6 @@ namespace Ukai.UI
             { Exit.CancelButton, () => ClickAsync(CancelButtonName) },
             { Exit.OkButtonOfInputDialog, ClickOkOfFirstCandidateAsync },
             { Exit.CaptureStopped, StopCaptureAsync },
-        };
-
-        private static readonly Dictionary<Modal, PickingState> s_stateOfModal = new()
-        {
-            { Modal.CandidateList, PickingState.CandidateListShown },
-            { Modal.InputDialog, PickingState.InputDialogShown },
         };
 
         private static readonly Dictionary<ClickedPosition, Func<Vector2>> s_clickedPositions = new()
@@ -541,7 +529,8 @@ namespace Ukai.UI
             var config = await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(candidateCount)) });
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(ListPosition);
-            await ClickEachShownAsync(Enumerable.Repeat(FirstCandidateName, candidateCount - 1));
+            // The list is shown only with two or more candidates.
+            await ClickEachListItemAsync(Enumerable.Repeat("Value 0 (/Path/0)", candidateCount - 1));
 
             await ClickAsync(DialogCancelButtonName);
 
@@ -554,14 +543,6 @@ namespace Ukai.UI
             await ClickScreenAsync(ListPosition);
             Assert.That(IsShown(modalOfFollowingClick), Is.True, "modal after the following click");
             Assert.That(await StopCaptureAndReadActionsAsync(config), Is.Empty, "captured actions");
-        }
-
-        private static async Task ClickEachShownAsync(IEnumerable<string> names)
-        {
-            foreach (var name in names)
-            {
-                await ClickAsync(name);
-            }
         }
 
         [Test]
@@ -608,7 +589,8 @@ namespace Ukai.UI
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ClickOkButtonOfInputDialogAfterTextDestroyed_LogsWarningAndReturnsToCaptureModeWithoutCapturing()
+        public async Task
+            ClickOkButtonOfInputDialogAfterTextDestroyed_LogsWarningAndReturnsToCaptureModeWithoutCapturing()
         {
             var gameText = CreateGameText("Hello");
             var config = await StartCaptureAsync();
@@ -648,17 +630,18 @@ namespace Ukai.UI
             Assert.That(spyButton.ClickCount, Is.EqualTo(1), "clicks of the game Button");
         }
 
-        [TestCase(Modal.CandidateList)]
-        [TestCase(Modal.InputDialog)]
+        [TestCase(PickingState.CandidateListShown)]
+        [TestCase(PickingState.InputDialogShown)]
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CandidateListOrInputDialogShown_CancelButtonOfCapturingWindowIsNotReachable(Modal modal)
+        public async Task CandidateListOrInputDialogShown_CancelButtonOfCapturingWindowIsNotReachable(
+            PickingState state)
         {
             await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
             await ClickAsync(VerifyButtonName);
             await new GameObjectFinder().FindByNameAsync(CancelButtonName); // reachable without a modal
-            await s_enterState[s_stateOfModal[modal]]();
+            await s_enterState[state]();
 
             try
             {
@@ -1135,7 +1118,7 @@ namespace Ukai.UI
             var okButton = await FindAsync(OkButtonName);
             var elements = new[] { title, targetPath, inputField, cancelButton, okButton };
             Assert.That(panel, Is.WithinScreen, "dialog in the screen");
-            Assert.That((Vector2)GetScreenPosition(DialogPanelName),
+            Assert.That(GetScreenPosition(DialogPanelName),
                 Is.EqualTo(new Vector2(Screen.width, Screen.height) / 2).Using(s_withinOnePixel),
                 "dialog at the screen center");
             Assert.That(elements, Is.All.WithinContainer((RectTransform)panel.transform), "elements in the dialog");

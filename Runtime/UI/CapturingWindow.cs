@@ -169,9 +169,9 @@ namespace Ukai.UI
             // The pivot of the frame is put at the clicked position, and shifted back into the screen.
             // Rebuilt here rather than left to the next layout pass: the shift needs the size of the frame.
             LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
-            var canvasRect = ((RectTransform)list.transform.parent).rect;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)list.transform.parent,
-                screenPosition, null, out var position);
+            var canvas = (RectTransform)list.transform.parent;
+            var canvasRect = canvas.rect;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, screenPosition, null, out var position);
             position -= canvasRect.min; // The frame is anchored to the bottom left of the canvas.
             var min = Vector2.Scale(panel.rect.size, panel.pivot);
             var max = canvasRect.size - Vector2.Scale(panel.rect.size, Vector2.one - panel.pivot);

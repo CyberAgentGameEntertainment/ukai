@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using TestHelper.UI.Extensions;
 using TMPro;
@@ -29,16 +30,16 @@ namespace Ukai.VerifyStrategies
     /// </remarks>
     public sealed class VerifyTextStrategy : IVerifyStrategy
     {
-        // The text of each candidate the last FindCandidates returned.
+        // The text of each candidate FindCandidates returned.
+        // A weak table rather than a Dictionary cleared on each FindCandidates: an entry lives as long as its
+        // candidate, so a candidate stays valid whatever is found after it.
         // Kept here rather than in VerifyCandidate: a candidate is a pair of strings the UI displays, common to
         // every strategy, and has no place for what one strategy captures from.
-        private readonly Dictionary<VerifyCandidate, GameObject> _targets = new();
+        private readonly ConditionalWeakTable<VerifyCandidate, GameObject> _targets = new();
 
         /// <inheritdoc/>
         public IReadOnlyList<VerifyCandidate> FindCandidates(Vector2 screenPosition)
         {
-            _targets.Clear();
-
             // Not a raycast: it misses the texts that are not raycast targets and those behind other UI.
             var hits = new List<Hit>();
 #if UNITY_6000_4_OR_NEWER
@@ -78,14 +79,14 @@ namespace Ukai.VerifyStrategies
         /// Captures nothing and logs a warning when the text is destroyed after <see cref="FindCandidates"/>.
         /// </remarks>
         /// <exception cref="ArgumentException">
-        /// The candidate is not one the last call of <see cref="FindCandidates"/> returned.
+        /// The candidate is not one <see cref="FindCandidates"/> of this strategy returned.
         /// </exception>
         public async Awaitable CaptureAsync(VerifyCandidate candidate, string expected,
             CancellationToken cancellationToken = default)
         {
             if (!_targets.TryGetValue(candidate, out var target))
             {
-                throw new ArgumentException("The candidate is not one the last FindCandidates returned.",
+                throw new ArgumentException("The candidate is not one FindCandidates of this strategy returned.",
                     nameof(candidate));
             }
 
@@ -234,9 +235,9 @@ namespace Ukai.VerifyStrategies
         {
             public readonly GameObject GameObject;
             public readonly string Text;
-            public readonly Canvas? RootCanvas; // null for a TextMeshPro in 3D space
+            public readonly Canvas? RootCanvas;   // null for a TextMeshPro in 3D space
             public readonly int[] SiblingIndexes; // from the scene root down to the text; empty in 3D space
-            public readonly float Depth; // distance from Camera.main, for a TextMeshPro in 3D space
+            public readonly float Depth;          // distance from Camera.main, for a TextMeshPro in 3D space
 
             public Hit(GameObject gameObject, string text, Canvas? rootCanvas, int[] siblingIndexes, float depth)
             {
