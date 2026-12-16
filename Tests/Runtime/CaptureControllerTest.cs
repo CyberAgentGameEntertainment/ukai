@@ -89,6 +89,24 @@ namespace Ukai
         }
 
         [Test]
+        public async Task StartCaptureAsync_CallbacksUnregistered_DoesNotCallThem()
+        {
+            var spy = new SpyCaptureCallbacks();
+            var controller = CaptureController.Instance;
+            controller.ClearStartCallbacks();
+            controller.ClearStopCallbacks();
+            controller.RegisterStartCallbacks(spy);
+            controller.UnregisterStartCallbacks(spy);
+
+            await controller.StartCaptureAsync(new Config());
+
+            Assert.That(spy.WasAfterStartAsyncCalled, Is.False);
+
+            // teardown
+            await controller.StopCaptureAsync();
+        }
+
+        [Test]
         public async Task StopCaptureAsync_CallbacksBeforeStopAsync()
         {
             var spy = new SpyCaptureCallbacks();
@@ -619,31 +637,20 @@ notes: null
         [Test]
         [Timeout(10000)]
         [Category("Acceptance")]
-        public async Task Dispose_StopInFlight_KeepsOtherChannelsOpenWithoutFaultingTheStop()
+        public async Task DisposeInstanceAsync_StopInFlight_InstanceReturnsNewController()
         {
-            var config0 = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 0 };
-            var config1 = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 1 };
-            var controller = CaptureController.Instance;
-            LogAssert.Expect(LogType.Warning, "CaptureController: Disposed while a channel close was in flight, " +
-                                              "so the channels stay open. Use DisposeAsync to wait for the close.");
+            var config = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 0 };
+            var oldController = CaptureController.Instance;
+            await oldController.StartCaptureAsync(config);
 
-            await controller.StartCaptureAsync(config0);
-            await controller.StartCaptureAsync(config1);
+            var stopping = oldController.StopCaptureAsync(channel: 0); // suspends while closing the channel
+            var disposing = CaptureController.DisposeInstanceAsync(); // waits for the close in flight
 
-            var stopping = controller.StopCaptureAsync(channel: 0); // suspends while closing channel 0
-            // IDISP007 and IDISP016 describe the very thing under test: the singleton is disposed
-            // through the obsolete synchronous path, and stays usable afterwards because that path
-            // leaves the channels open. Awaiting DisposeAsync here would silence them and test the
-            // other path instead.
-#pragma warning disable CS0618, IDISP007, IDISP016
-            controller.Dispose(); // the obsolete synchronous path, as the editor initializer calls it
-#pragma warning restore CS0618, IDISP007, IDISP016
+            Assert.That(CaptureController.Instance, Is.Not.SameAs(oldController));
 
             await stopping;
-            Assert.That(controller.IsCapturingChannel(1), Is.True);
-
-            // teardown
-            await controller.DisposeAsync();
+            await disposing;
+            await CaptureController.DisposeInstanceAsync();
         }
 
         [Test]

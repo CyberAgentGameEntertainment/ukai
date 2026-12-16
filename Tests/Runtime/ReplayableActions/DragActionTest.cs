@@ -69,60 +69,6 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [CreateScene]
-        [Category("IgnoreCI")]
-        [Obsolete]
-        public async Task EndAction_WithNote_ModProperties()
-        {
-            var expectedPosition = new Vector2(100, 200);
-            var expectedNotes = "notes in the end action";
-            var expectedDuration = 0.2f;
-
-            var gameObject = new GameObject();
-            var beginPosition = new Vector2(-200, -100);
-            var sut = new DragAction(gameObject, beginPosition, "notes");
-
-            // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and CreateEndAction, so there is no transition to wait for.
-#pragma warning disable UTF4004
-            await Awaitable.WaitForSecondsAsync(expectedDuration);
-#pragma warning restore UTF4004
-            sut.EndAction(expectedPosition, expectedNotes);
-
-            Assert.That(sut.EndPosition, Is.EqualTo(expectedPosition));
-            Assert.That(sut.Notes, Is.EqualTo(expectedNotes));
-            Assert.That(sut.ActionPhase, Is.EqualTo(ParallelActionPhase.End));
-            Assert.That(sut.Duration, Is.EqualTo(expectedDuration).Within(0.05f));
-        }
-
-        [Test]
-        [CreateScene]
-        [Category("IgnoreCI")]
-        [Obsolete]
-        public async Task EndAction_WithoutNote_ModProperties()
-        {
-            var expectedPosition = new Vector2(100, 200);
-            var expectedNotes = "notes in the start action";
-            var expectedDuration = 0.2f;
-
-            var gameObject = new GameObject();
-            var beginPosition = new Vector2(-200, -100);
-            var sut = new DragAction(gameObject, beginPosition, expectedNotes);
-
-            // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and CreateEndAction, so there is no transition to wait for.
-#pragma warning disable UTF4004
-            await Awaitable.WaitForSecondsAsync(expectedDuration);
-#pragma warning restore UTF4004
-            sut.EndAction(expectedPosition); // without note
-
-            Assert.That(sut.EndPosition, Is.EqualTo(expectedPosition));
-            Assert.That(sut.Notes, Is.EqualTo(expectedNotes));
-            Assert.That(sut.ActionPhase, Is.EqualTo(ParallelActionPhase.End));
-            Assert.That(sut.Duration, Is.EqualTo(expectedDuration).Within(0.05f));
-        }
-
-        [Test]
-        [CreateScene]
         public void CreateEndAction_ReturnsEndActionOfSameActionId()
         {
             var expectedPosition = new Vector2(100, 200);

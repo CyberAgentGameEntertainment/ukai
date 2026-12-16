@@ -70,21 +70,6 @@ namespace Ukai.ReplayableActions
         }
 
         /// <summary>
-        /// Set end move state.
-        /// </summary>
-        /// <param name="endPosition">End object position in the world space.</param>
-        [Obsolete(
-            "Use CreateEndAction(Vector3) instead. This overwrites the action, which may still be waiting to be captured.")]
-        public void EndAction(Vector3 endPosition)
-        {
-            Position = endPosition;
-            ActionPhase = ParallelActionPhase.End;
-            Duration = Time.unscaledTime - UnscaledTime;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
-        }
-
-        /// <summary>
         /// Not supported because the end move action needs the end position.
         /// Use <see cref="CreateEndAction(Vector3)"/> instead.
         /// </summary>
