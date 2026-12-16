@@ -89,6 +89,24 @@ namespace Ukai
         }
 
         [Test]
+        public async Task StartCaptureAsync_CallbacksUnregistered_DoesNotCallThem()
+        {
+            var spy = new SpyCaptureCallbacks();
+            var controller = CaptureController.Instance;
+            controller.ClearStartCallbacks();
+            controller.ClearStopCallbacks();
+            controller.RegisterStartCallbacks(spy);
+            controller.UnregisterStartCallbacks(spy);
+
+            await controller.StartCaptureAsync(new Config());
+
+            Assert.That(spy.WasAfterStartAsyncCalled, Is.False);
+
+            // teardown
+            await controller.StopCaptureAsync();
+        }
+
+        [Test]
         public async Task StopCaptureAsync_CallbacksBeforeStopAsync()
         {
             var spy = new SpyCaptureCallbacks();
@@ -614,6 +632,25 @@ notes: null
 
             // teardown
             await controller.StopCaptureAsync(channel: 0);
+        }
+
+        [Test]
+        [Timeout(10000)]
+        [Category("Acceptance")]
+        public async Task DisposeInstanceAsync_StopInFlight_InstanceReturnsNewController()
+        {
+            var config = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 0 };
+            var oldController = CaptureController.Instance;
+            await oldController.StartCaptureAsync(config);
+
+            var stopping = oldController.StopCaptureAsync(channel: 0); // suspends while closing the channel
+            var disposing = CaptureController.DisposeInstanceAsync(); // waits for the close in flight
+
+            Assert.That(CaptureController.Instance, Is.Not.SameAs(oldController));
+
+            await stopping;
+            await disposing;
+            await CaptureController.DisposeInstanceAsync();
         }
 
         [Test]

@@ -36,16 +36,14 @@ namespace Ukai
         /// <param name="cancellationToken">A token to observe while waiting for the close in flight.</param>
         internal static async UniTask DisposeInstanceAsync(CancellationToken cancellationToken = default)
         {
-            if (s_instance != null)
-            {
-                await s_instance.DisposeAsync(cancellationToken);
-            }
-
-            // IDISP003 does not recognize the Awaitable-returning DisposeAsync above as disposal;
-            // it only knows Dispose() and IAsyncDisposable.DisposeAsync(), which returns ValueTask.
-#pragma warning disable IDISP003
+            var instance = s_instance;
+            // Cleared before the wait, not after it: Instance must not hand a controller that is being
+            // disposed to a new session while a channel close in flight holds the wait open.
             s_instance = null;
-#pragma warning restore IDISP003
+            if (instance != null)
+            {
+                await instance.DisposeAsync(cancellationToken);
+            }
         }
 
         /// <summary>
@@ -92,10 +90,14 @@ namespace Ukai
         /// Guards <see cref="_channels"/>. Held across every enumeration of it and across every open and
         /// close, so that a channel can neither appear nor disappear while an action is being written.
         /// </summary>
+        // IDISP006 asks for IDisposable, but a synchronous Dispose cannot wait for a channel close in flight,
+        // so DisposeAsync is the only disposal path.
+#pragma warning disable IDISP006
         private readonly SemaphoreSlim _channelsSemaphore = new SemaphoreSlim(1, 1);
 
         private readonly Dictionary<int, CaptureChannel> _channels = new Dictionary<int, CaptureChannel>();
         private readonly SceneEventCapturer _sceneEventCapturer = new SceneEventCapturer();
+#pragma warning restore IDISP006
 
         private bool _disposed;
 
