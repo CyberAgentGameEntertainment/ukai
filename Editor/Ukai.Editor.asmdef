@@ -2,7 +2,8 @@
   "name": "Ukai.Editor",
   "rootNamespace": "Ukai",
     "references": [
-      "Ukai"
+      "Ukai",
+      "UniTask"
     ],
     "includePlatforms": [
         "Editor"

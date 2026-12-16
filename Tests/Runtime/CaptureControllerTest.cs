@@ -619,36 +619,6 @@ notes: null
         [Test]
         [Timeout(10000)]
         [Category("Acceptance")]
-        public async Task Dispose_StopInFlight_KeepsOtherChannelsOpenWithoutFaultingTheStop()
-        {
-            var config0 = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 0 };
-            var config1 = new Config { FilePath = PathHelper.CreateTemporaryFilePath("yaml"), Channel = 1 };
-            var controller = CaptureController.Instance;
-            LogAssert.Expect(LogType.Warning, "CaptureController: Disposed while a channel close was in flight, " +
-                                              "so the channels stay open. Use DisposeAsync to wait for the close.");
-
-            await controller.StartCaptureAsync(config0);
-            await controller.StartCaptureAsync(config1);
-
-            var stopping = controller.StopCaptureAsync(channel: 0); // suspends while closing channel 0
-            // IDISP007 and IDISP016 describe the very thing under test: the singleton is disposed
-            // through the obsolete synchronous path, and stays usable afterwards because that path
-            // leaves the channels open. Awaiting DisposeAsync here would silence them and test the
-            // other path instead.
-#pragma warning disable CS0618, IDISP007, IDISP016
-            controller.Dispose(); // the obsolete synchronous path, as the editor initializer calls it
-#pragma warning restore CS0618, IDISP007, IDISP016
-
-            await stopping;
-            Assert.That(controller.IsCapturingChannel(1), Is.True);
-
-            // teardown
-            await controller.DisposeAsync();
-        }
-
-        [Test]
-        [Timeout(10000)]
-        [Category("Acceptance")]
         public async Task DisposeAsync_IssuedTwiceWhileWriting_DisposesOnce()
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");

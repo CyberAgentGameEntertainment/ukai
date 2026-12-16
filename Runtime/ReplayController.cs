@@ -81,12 +81,6 @@ namespace Ukai
         /// </summary>
         public ILogger? VerboseLogger { get; private set; }
 
-        /// <summary>
-        /// Take screenshot in replay operation set if you need.
-        /// </summary>
-        [Obsolete("ScreenshotOptions is moved to Config.", true)]
-        public ScreenshotOptions? ScreenshotOptions { get; private set; } = null;
-
         private ActionSequenceWindow? _actionSequenceWindow;
         private IVisualizer? _uguiVisualizer; // for dispose
 

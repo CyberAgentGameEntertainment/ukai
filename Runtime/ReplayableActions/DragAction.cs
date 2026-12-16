@@ -89,27 +89,6 @@ namespace Ukai.ReplayableActions
         }
 
         /// <summary>
-        /// Set end drag state.
-        /// </summary>
-        /// <param name="endPosition">End drag (drop) screen position</param>
-        /// <param name="notes">Notes for the drag object and/or position</param>
-        [Obsolete(
-            "Use CreateEndAction(Vector2, string) instead. This overwrites the action, which may still be waiting to be captured.")]
-        public void EndAction(Vector2 endPosition, string? notes = null)
-        {
-            EndPosition = endPosition;
-            if (!string.IsNullOrEmpty(notes))
-            {
-                Notes = notes;
-            }
-
-            ActionPhase = ParallelActionPhase.End;
-            Duration = Time.unscaledTime - UnscaledTime;
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
-        }
-
-        /// <summary>
         /// Not supported because the end drag action needs the end position.
         /// Use <see cref="CreateEndAction(Vector2,string)"/> instead.
         /// </summary>

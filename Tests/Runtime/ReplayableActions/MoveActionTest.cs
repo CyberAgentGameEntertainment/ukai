@@ -65,30 +65,6 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [CreateScene]
-        [Category("IgnoreCI")]
-        [Obsolete]
-        public async Task EndAction_ModProperties()
-        {
-            var expectedPosition = new Vector3(1f, 2f, 3f);
-            var expectedDuration = 0.2f;
-
-            var gameObject = new GameObject();
-            var sut = new MoveAction(gameObject);
-
-            // The elapsed time is the value under test: Duration is the wall clock between the action's
-            // construction and CreateEndAction, so there is no transition to wait for.
-#pragma warning disable UTF4004
-            await Awaitable.WaitForSecondsAsync(expectedDuration);
-#pragma warning restore UTF4004
-            sut.EndAction(expectedPosition);
-
-            Assert.That(sut.Position, Is.EqualTo(expectedPosition));
-            Assert.That(sut.ActionPhase, Is.EqualTo(ParallelActionPhase.End));
-            Assert.That(sut.Duration, Is.EqualTo(expectedDuration).Within(0.05f));
-        }
-
-        [Test]
-        [CreateScene]
         public void CreateEndAction_ReturnsEndActionOfSameActionId()
         {
             var expectedPosition = new Vector3(1f, 2f, 3f);

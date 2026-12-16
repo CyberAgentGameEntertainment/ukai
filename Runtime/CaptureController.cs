@@ -21,7 +21,7 @@ namespace Ukai
     /// <summary>
     /// Capturing user operations.
     /// </summary>
-    public sealed class CaptureController : IDisposable
+    public sealed class CaptureController
     {
         private static CaptureController? s_instance;
 
@@ -46,21 +46,6 @@ namespace Ukai
 #pragma warning disable IDISP003
             s_instance = null;
 #pragma warning restore IDISP003
-        }
-
-        /// <summary>
-        /// Disposing the singleton instance without waiting for a channel close in flight.
-        /// </summary>
-        /// <remarks>
-        /// Carries the limitation described on <see cref="Dispose"/>: an instance with a channel close in
-        /// flight keeps its channels open.
-        /// </remarks>
-        [Obsolete("Use DisposeInstanceAsync instead. This cannot wait for a channel close in flight, " +
-                  "so it leaves the channels open when one is.")]
-        internal static void DisposeInstance()
-        {
-            s_instance?.Dispose();
-            s_instance = null;
         }
 
         /// <summary>
@@ -224,43 +209,6 @@ namespace Ukai
                 _channelsSemaphore.Dispose();
                 _sceneEventCapturer.Dispose();
             }
-        }
-
-        /// <summary>
-        /// Disposing channel resources without waiting for a channel close in flight.
-        /// </summary>
-        /// <remarks>
-        /// Incomplete by construction: a channel close in flight cannot be waited for here, because its
-        /// continuation needs the thread a synchronous wait would hold, so this leaves the channels open
-        /// and logs a warning instead. <see cref="DisposeAsync"/> is the variant that waits.
-        /// </remarks>
-        [Obsolete("Use DisposeAsync instead. This cannot wait for a channel close in flight, " +
-                  "so it leaves the channels open when one is.")]
-        public void Dispose()
-        {
-            if (_disposed)
-            {
-                return;
-            }
-
-            // Skip the teardown rather than tearing down anyway: a stop resuming from its close into a
-            // disposed semaphore throws, and leaving the channels to the garbage collector is the lesser fault.
-            if (!_channelsSemaphore.Wait(0))
-            {
-                Debug.LogWarning("CaptureController: Disposed while a channel close was in flight, " +
-                                 "so the channels stay open. Use DisposeAsync to wait for the close.");
-                return;
-            }
-
-            foreach (var channel in _channels.Values)
-            {
-                channel.Dispose();
-            }
-
-            _channels.Clear();
-            _disposed = true;
-            _channelsSemaphore.Dispose();
-            _sceneEventCapturer.Dispose();
         }
 
         /// <summary>

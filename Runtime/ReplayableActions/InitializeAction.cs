@@ -85,14 +85,6 @@ namespace Ukai.ReplayableActions
         /// </summary>
         public string ActiveSceneName { get; set; }
 
-        /// <summary>
-        /// Not used; the replay uses <see cref="Config.TimeoutSeconds"/>.
-        /// </summary>
-        // [YamlIgnore] keeps the key out of new capture data, and VYaml skips the key in existing capture data.
-        [Obsolete("Not used. The replay uses Config.TimeoutSeconds.")]
-        [YamlIgnore]
-        public double TimeoutSeconds { get; set; }
-
         /// <inheritdoc/>
         [YamlIgnore] // Not serialized.
         public override DelayType DelayType => DelayType.NoDelay;
@@ -125,19 +117,6 @@ namespace Ukai.ReplayableActions
             action.SetupFromCurrentEnvironment();
             return action;
         }
-
-        /// <summary>
-        /// Constructor to use when capturing an action.
-        /// </summary>
-        /// <param name="timeoutSeconds">Not used</param>
-        [Obsolete("The timeoutSeconds is not used. The replay uses Config.TimeoutSeconds.")]
-#pragma warning disable CS8618 // Set in SetupFromCurrentEnvironment
-        public InitializeAction(double timeoutSeconds)
-        {
-            SetupFromCurrentEnvironment();
-            TimeoutSeconds = timeoutSeconds;
-        }
-#pragma warning restore CS8618
 
         private void SetupFromCurrentEnvironment()
         {
