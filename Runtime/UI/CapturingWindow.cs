@@ -162,7 +162,7 @@ namespace Ukai.UI
                 var (strategy, candidate) = candidates[i];
                 var cell = Object.Instantiate(cellPrefab, panel, false);
                 cell.name = $"Candidate ({i.ToString()})";
-                cell.GetComponentInChildren<Text>().text = $"{candidate.Value} ({candidate.Path})";
+                cell.GetComponentInChildren<Text>().text = $"\"{candidate.Value}\" in {candidate.Path}";
                 cell.GetComponent<Button>().onClick.AddListener(() => ShowExpectedDialog(strategy, candidate));
             }
 

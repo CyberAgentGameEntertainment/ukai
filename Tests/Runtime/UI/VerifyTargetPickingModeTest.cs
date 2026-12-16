@@ -406,7 +406,7 @@ namespace Ukai.UI
         public async Task ClickScreenWithTwoOrMoreCandidatesInPickingMode_ShowsCandidateList(int candidateCount)
         {
             var expected = Enumerable.Range(0, candidateCount)
-                .Select(x => $"Value {x.ToString()} (/Path/{x.ToString()})").ToArray();
+                .Select(x => $"\"Value {x.ToString()}\" in /Path/{x.ToString()}").ToArray();
             await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(candidateCount)) });
             await ClickAsync(VerifyButtonName);
 
@@ -433,7 +433,7 @@ namespace Ukai.UI
 
             await ClickScreenAsync(ListPosition);
 
-            Assert.That(GetShownItemTexts(), Is.EquivalentTo(new[] { "a (/A)", "b (/B)", "c (/C)" }));
+            Assert.That(GetShownItemTexts(), Is.EquivalentTo(new[] { "\"a\" in /A", "\"b\" in /B", "\"c\" in /C" }));
         }
 
         [Test]
@@ -530,7 +530,7 @@ namespace Ukai.UI
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(ListPosition);
             // The list is shown only with two or more candidates.
-            await ClickEachListItemAsync(Enumerable.Repeat("Value 0 (/Path/0)", candidateCount - 1));
+            await ClickEachListItemAsync(Enumerable.Repeat("\"Value 0\" in /Path/0", candidateCount - 1));
 
             await ClickAsync(DialogCancelButtonName);
 
@@ -810,7 +810,7 @@ namespace Ukai.UI
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(ListPosition);
             // The list is shown only with the candidate of the second strategy.
-            await ClickEachListItemAsync(Enumerable.Repeat("first (/First)", candidatesOfSecondStrategy));
+            await ClickEachListItemAsync(Enumerable.Repeat("\"first\" in /First", candidatesOfSecondStrategy));
 
             await ClickAsync(OkButtonName);
 
@@ -834,7 +834,7 @@ namespace Ukai.UI
             await ClickAsync(VerifyButtonName);
             await ClickScreenAsync(ListPosition);
             // The list is shown only with the candidate of the first strategy.
-            await ClickEachListItemAsync(Enumerable.Repeat("second (/Second)", candidatesOfFirstStrategy));
+            await ClickEachListItemAsync(Enumerable.Repeat("\"second\" in /Second", candidatesOfFirstStrategy));
 
             await ClickAsync(OkButtonName);
 
