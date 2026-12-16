@@ -85,7 +85,7 @@ namespace Ukai.Extensions
         /// <returns>Found result, and whether a paginator was used.</returns>
         public static async UniTask<(GameObjectFinderResult result, bool paginated)> FindWithPaginatorAsync(
             this PaginatorPool pool, IReplayableObject? pageableObject, GameObjectFinder finder,
-            IGameObjectMatcher matcher, bool reachable, bool interactable,
+            IGameObjectMatcher matcher, bool reachable = true, bool interactable = true,
             CancellationToken cancellationToken = default)
         {
             var paginator = await pool.RentPaginatorAsync(pageableObject, finder, cancellationToken);

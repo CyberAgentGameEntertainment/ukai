@@ -145,7 +145,7 @@ namespace Ukai.ReplayableActions
 
             var finder = controller.Finder;
             var (result, paginated) = await controller.Config.PaginatorPool.FindWithPaginatorAsync(Paginator, finder,
-                matcher, reachable: true, interactable: true, cancellationToken: cancellationToken);
+                matcher, cancellationToken: cancellationToken);
 
             RaycastResult raycastResult;
             if (!paginated && ClickPosition != default)
