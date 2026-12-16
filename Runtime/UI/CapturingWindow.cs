@@ -241,12 +241,6 @@ namespace Ukai.UI
             rectTransform.anchoredPosition = new Vector2(x, y);
         }
 
-        public void SetErrorMessage(string message)
-        {
-            ProgressMessage = $"<color=red>{message}</color>";
-            _stopButton.gameObject.SetActive(false);
-        }
-
         public void Dispose()
         {
             if (_windowRoot == null)
