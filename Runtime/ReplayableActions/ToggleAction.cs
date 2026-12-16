@@ -100,7 +100,7 @@ namespace Ukai.ReplayableActions
 
             var finder = controller.Finder;
             var (result, _) = await controller.Config.PaginatorPool.FindWithPaginatorAsync(Paginator, finder,
-                matcher, cancellationToken);
+                matcher, cancellationToken: cancellationToken);
 
             var @operator = controller.OperatorPool.Rent<UguiToggleOperator>();
             try

@@ -61,6 +61,15 @@ namespace Ukai.UI
             Assert.That(rectTransform.anchoredPosition, Is.EqualTo(new Vector2(0f, 324f)));
         }
 
+        [Test]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public void Constructor_ProgressMessageIsCaptureModeMessage()
+        {
+            using var sut = new CapturingWindow(null!, CanvasSortingOrder);
+
+            Assert.That(sut.ProgressMessage, Is.EqualTo("<b>Capture mode:</b>\n"));
+        }
+
         [TestCase(-1f, 240f)]
         [TestCase(1024f, 240f)]
         [TestCase(320f, -1f)]

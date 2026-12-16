@@ -5,7 +5,12 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using Ukai.Extensions;
+using Ukai.VerifyStrategies;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -22,6 +27,18 @@ namespace Ukai.UI
 
         private readonly GameObject _windowRoot;
         private readonly Text _progressText;
+        private readonly Button _stopButton;
+        private readonly Button _verifyButton;
+        private readonly Button _cancelButton;
+        private readonly IReadOnlyList<IVerifyStrategy> _verifyStrategies;
+
+        // Exists only in the object picking mode.
+        private GameObject? _clickBlocker;
+
+        // The candidate list or the input dialog, while one of them is shown.
+        private GameObject? _modal;
+        private EventSystem? _eventSystemAtEntry;
+        private bool _sendNavigationEventsAtEntry;
 
         public string ProgressMessage
         {
@@ -29,17 +46,181 @@ namespace Ukai.UI
             set => _progressText.text = value;
         }
 
-        public CapturingWindow(Action onStopClick, int canvasSortingOrder)
+        public CapturingWindow(Action onStopClick, int canvasSortingOrder,
+            IReadOnlyList<IVerifyStrategy>? verifyStrategies = null)
         {
+            _verifyStrategies = verifyStrategies ?? Array.Empty<IVerifyStrategy>();
+
             var canvas = UkaiCanvas.GetInstance(canvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CapturingWindow");
             _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
-            _progressText = _windowRoot.GetComponentInChildren<Text>();
+            _progressText = _windowRoot.GetComponentInChildrenByName<Text>("ProgressText");
+            _stopButton = _windowRoot.GetComponentInChildrenByName<Button>("StopButton");
+            _verifyButton = _windowRoot.GetComponentInChildrenByName<Button>("VerifyButton");
+            _cancelButton = _windowRoot.GetComponentInChildrenByName<Button>("CancelButton", true);
 
-            var stopButton = _windowRoot.GetComponentInChildren<Button>();
-            stopButton.onClick.AddListener(() => onStopClick.Invoke());
+            _stopButton.onClick.AddListener(() => onStopClick.Invoke());
+            _verifyButton.onClick.AddListener(EnterPickingMode);
+            _cancelButton.onClick.AddListener(ExitPickingMode);
 
             SetWindowPosition(_windowRoot);
+            ShowCaptureModeMessage();
+        }
+
+        private void ShowCaptureModeMessage()
+        {
+            ProgressMessage = "<b>Capture mode:</b>\n";
+        }
+
+        private void EnterPickingMode()
+        {
+            var eventSystem = EventSystem.current;
+            if (eventSystem == null)
+            {
+                throw new InvalidOperationException("The object picking mode requires an EventSystem.");
+            }
+
+            _eventSystemAtEntry = eventSystem;
+            _sendNavigationEventsAtEntry = eventSystem.sendNavigationEvents;
+            eventSystem.sendNavigationEvents = false;
+
+            // EventTrigger rather than a component of its own: the transparent Image only needs its clicks handed
+            // over, and receiving the other pointer events too changes nothing, as it is at the very back.
+            var clickBlocker = new GameObject("VerifyTargetPickingBlocker", typeof(RectTransform), typeof(Image),
+                typeof(EventTrigger)) { layer = _windowRoot.layer };
+            var rectTransform = (RectTransform)clickBlocker.transform;
+            rectTransform.SetParent(_windowRoot.transform.parent, false);
+            rectTransform.SetAsFirstSibling();
+            rectTransform.anchorMin = Vector2.zero;
+            rectTransform.anchorMax = Vector2.one;
+            rectTransform.sizeDelta = Vector2.zero;
+            clickBlocker.GetComponent<Image>().color = Color.clear;
+            var pointerClick = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+            pointerClick.callback.AddListener(eventData => OnScreenClicked(((PointerEventData)eventData).position));
+            clickBlocker.GetComponent<EventTrigger>().triggers.Add(pointerClick);
+            _clickBlocker = clickBlocker;
+
+            SetPickingModeButtonsShown(true);
+            ProgressMessage = "<b>Verify mode:</b>\nPick verify object";
+        }
+
+        private void ExitPickingMode()
+        {
+            if (_clickBlocker == null)
+            {
+                return;
+            }
+
+            CloseModal();
+            ShowCaptureModeMessage();
+            Object.Destroy(_clickBlocker);
+            _clickBlocker = null;
+
+            // To the EventSystem of the entry rather than EventSystem.current: the value belongs to it, and the
+            // current one may be another by now.
+            if (_eventSystemAtEntry != null)
+            {
+                _eventSystemAtEntry.sendNavigationEvents = _sendNavigationEventsAtEntry;
+            }
+
+            _eventSystemAtEntry = null;
+            SetPickingModeButtonsShown(false);
+        }
+
+        private void SetPickingModeButtonsShown(bool shown)
+        {
+            _verifyButton.gameObject.SetActive(!shown);
+            _stopButton.gameObject.SetActive(!shown);
+            _cancelButton.gameObject.SetActive(shown);
+        }
+
+        private void OnScreenClicked(Vector2 screenPosition)
+        {
+            var candidates = new List<(IVerifyStrategy Strategy, VerifyCandidate Candidate)>();
+            foreach (var strategy in _verifyStrategies)
+            {
+                foreach (var candidate in strategy.FindCandidates(screenPosition))
+                {
+                    candidates.Add((strategy, candidate));
+                }
+            }
+
+            if (candidates.Count == 1)
+            {
+                ShowExpectedDialog(candidates[0].Strategy, candidates[0].Candidate);
+            }
+            else if (candidates.Count > 1)
+            {
+                ShowCandidateList(candidates, screenPosition);
+            }
+        }
+
+        private void ShowCandidateList(List<(IVerifyStrategy Strategy, VerifyCandidate Candidate)> candidates,
+            Vector2 screenPosition)
+        {
+            var list = ShowModal("VerifyCandidateList");
+            list.GetComponentInChildrenByName<Button>("CandidateListOutside").onClick.AddListener(CloseModal);
+
+            var panel = list.GetComponentInChildrenByName<RectTransform>("CandidateListPanel");
+            var cellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/VerifyCandidateCell");
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                var (strategy, candidate) = candidates[i];
+                var cell = Object.Instantiate(cellPrefab, panel, false);
+                cell.name = $"Candidate ({i.ToString()})";
+                cell.GetComponentInChildren<Text>().text = $"\"{candidate.Value}\" in {candidate.Path}";
+                cell.GetComponent<Button>().onClick.AddListener(() => ShowExpectedDialog(strategy, candidate));
+            }
+
+            // The pivot of the frame is put at the clicked position, and shifted back into the screen.
+            // Rebuilt here rather than left to the next layout pass: the shift needs the size of the frame.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
+            var canvas = (RectTransform)list.transform.parent;
+            var canvasRect = canvas.rect;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, screenPosition, null, out var position);
+            position -= canvasRect.min; // The frame is anchored to the bottom left of the canvas.
+            var min = Vector2.Scale(panel.rect.size, panel.pivot);
+            var max = canvasRect.size - Vector2.Scale(panel.rect.size, Vector2.one - panel.pivot);
+            panel.anchoredPosition = new Vector2(Mathf.Clamp(position.x, min.x, max.x),
+                Mathf.Clamp(position.y, min.y, max.y));
+        }
+
+        private void ShowExpectedDialog(IVerifyStrategy strategy, VerifyCandidate candidate)
+        {
+            var dialog = ShowModal("VerifyExpectedDialog");
+            dialog.GetComponentInChildrenByName<Text>("TargetPath").text = candidate.Path;
+            var inputField = dialog.GetComponentInChildrenByName<InputField>("ExpectedInputField");
+            inputField.text = candidate.Value;
+            dialog.GetComponentInChildrenByName<Button>("ExpectedCancelButton").onClick.AddListener(CloseModal);
+            dialog.GetComponentInChildrenByName<Button>("ExpectedOkButton").onClick.AddListener(() =>
+            {
+                var expected = inputField.text;
+
+                // Returns to capture mode before capturing rather than after: the screenshot of the verify action
+                // is taken at the end of the frame, and would show the dialog.
+                ExitPickingMode();
+                strategy.CaptureAsync(candidate, expected).AsUniTask().Forget();
+            });
+        }
+
+        // The modal replaces the one shown, and is the last sibling: in front of the CapturingWindow, which it
+        // blocks.
+        private GameObject ShowModal(string prefabName)
+        {
+            CloseModal();
+            var prefab = Resources.Load<GameObject>($"jp.co.cyberagent.ukai/Prefabs/{prefabName}");
+            _modal = Object.Instantiate(prefab, _windowRoot.transform.parent, false);
+            return _modal;
+        }
+
+        private void CloseModal()
+        {
+            if (_modal != null)
+            {
+                Object.Destroy(_modal);
+            }
+
+            _modal = null;
         }
 
         private static void SetWindowPosition(GameObject window)
@@ -60,19 +241,14 @@ namespace Ukai.UI
             rectTransform.anchoredPosition = new Vector2(x, y);
         }
 
-        public void SetErrorMessage(string message)
-        {
-            ProgressMessage = $"<color=red>{message}</color>";
-            var stopButton = _windowRoot.GetComponentInChildren<Button>();
-            stopButton.gameObject.SetActive(false);
-        }
-
         public void Dispose()
         {
             if (_windowRoot == null)
             {
                 return;
             }
+
+            ExitPickingMode();
 
             var rectTransform = _windowRoot.GetComponent<RectTransform>();
             PlayerPrefs.SetFloat(PlayerPrefsKeyX, rectTransform.anchoredPosition.x);
