@@ -30,17 +30,13 @@ namespace Ukai.UI
         private readonly Button _stopButton;
         private readonly Button _verifyButton;
         private readonly Button _cancelButton;
-        private readonly GameObject _candidateList;
-        private readonly ScrollRect _candidateScroll;
-        private readonly Button _addVerifyActionButton;
-        private readonly GameObject _candidateCellPrefab;
         private readonly IReadOnlyList<IVerifyStrategy> _verifyStrategies;
-
-        // The candidates the list shows, each with the strategy that returned it and its Toggle.
-        private readonly List<(IVerifyStrategy Strategy, VerifyCandidate Candidate, Toggle Toggle)> _candidates = new();
 
         // Exists only in the object picking mode.
         private GameObject? _clickBlocker;
+
+        // The candidate list or the input dialog, while one of them is shown.
+        private GameObject? _modal;
         private EventSystem? _eventSystemAtEntry;
         private bool _sendNavigationEventsAtEntry;
 
@@ -57,23 +53,15 @@ namespace Ukai.UI
 
             var canvas = UkaiCanvas.GetInstance(canvasSortingOrder).CanvasRoot!;
             var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CapturingWindow");
-            _candidateCellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/VerifyCandidateCell");
             _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
             _progressText = _windowRoot.GetComponentInChildrenByName<Text>("ProgressText");
             _stopButton = _windowRoot.GetComponentInChildrenByName<Button>("StopButton");
             _verifyButton = _windowRoot.GetComponentInChildrenByName<Button>("VerifyButton");
             _cancelButton = _windowRoot.GetComponentInChildrenByName<Button>("CancelButton", true);
-            _candidateScroll = _windowRoot.GetComponentInChildrenByName<ScrollRect>("CandidateScroll", true);
-            _candidateList = _candidateScroll.transform.parent.gameObject;
-            _addVerifyActionButton =
-                _windowRoot.GetComponentInChildrenByName<Button>("AddVerifyActionButton", true);
 
             _stopButton.onClick.AddListener(() => onStopClick.Invoke());
             _verifyButton.onClick.AddListener(EnterPickingMode);
             _cancelButton.onClick.AddListener(ExitPickingMode);
-            _windowRoot.GetComponentInChildrenByName<Button>("CandidateListCancelButton", true).onClick
-                .AddListener(() => SetCandidateListShown(false));
-            _addVerifyActionButton.onClick.AddListener(AddVerifyAction);
 
             SetWindowPosition(_windowRoot);
         }
@@ -107,6 +95,7 @@ namespace Ukai.UI
             _clickBlocker = clickBlocker;
 
             SetPickingModeButtonsShown(true);
+            ProgressMessage = "Verify mode:\nPick verify object";
         }
 
         private void ExitPickingMode()
@@ -116,7 +105,8 @@ namespace Ukai.UI
                 return;
             }
 
-            SetCandidateListShown(false);
+            CloseModal();
+            ProgressMessage = string.Empty;
             Object.Destroy(_clickBlocker);
             _clickBlocker = null;
 
@@ -140,67 +130,91 @@ namespace Ukai.UI
 
         private void OnScreenClicked(Vector2 screenPosition)
         {
-            if (_candidateList.activeSelf)
-            {
-                return;
-            }
-
-            var toggleGroup = _candidateScroll.content.GetComponent<ToggleGroup>();
+            var candidates = new List<(IVerifyStrategy Strategy, VerifyCandidate Candidate)>();
             foreach (var strategy in _verifyStrategies)
             {
                 foreach (var candidate in strategy.FindCandidates(screenPosition))
                 {
-                    var cell = Object.Instantiate(_candidateCellPrefab, _candidateScroll.content, false);
-                    cell.name = $"Candidate ({_candidates.Count.ToString()})";
-                    cell.GetComponentInChildren<Text>().text = string.Empty;
-                    var toggle = cell.GetComponent<Toggle>();
-                    toggle.group = toggleGroup;
-                    toggle.onValueChanged.AddListener(_ =>
-                        _addVerifyActionButton.interactable = toggleGroup.AnyTogglesOn());
-                    _candidates.Add((strategy, candidate, toggle));
+                    candidates.Add((strategy, candidate));
                 }
             }
 
-            SetCandidateListShown(_candidates.Count > 0);
+            if (candidates.Count == 1)
+            {
+                ShowExpectedDialog(candidates[0].Strategy, candidates[0].Candidate);
+            }
+            else if (candidates.Count > 1)
+            {
+                ShowCandidateList(candidates, screenPosition);
+            }
         }
 
-        // The window grows downward by the height of the list, and shrinks back.
-        private void SetCandidateListShown(bool shown)
+        private void ShowCandidateList(List<(IVerifyStrategy Strategy, VerifyCandidate Candidate)> candidates,
+            Vector2 screenPosition)
         {
-            if (_candidateList.activeSelf == shown)
+            var list = ShowModal("VerifyCandidateList");
+            list.GetComponentInChildrenByName<Button>("CandidateListOutside").onClick.AddListener(CloseModal);
+
+            var panel = list.GetComponentInChildrenByName<RectTransform>("CandidateListPanel");
+            var cellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/VerifyCandidateCell");
+            for (var i = 0; i < candidates.Count; i++)
             {
-                return;
+                var (strategy, candidate) = candidates[i];
+                var cell = Object.Instantiate(cellPrefab, panel, false);
+                cell.name = $"Candidate ({i.ToString()})";
+                cell.GetComponentInChildren<Text>().text = $"{candidate.Value} ({candidate.Path})";
+                cell.GetComponent<Button>().onClick.AddListener(() => ShowExpectedDialog(strategy, candidate));
             }
 
-            _candidateList.SetActive(shown);
-            _addVerifyActionButton.interactable = false;
-            _candidateScroll.content.anchoredPosition = Vector2.zero;
-            if (!shown)
-            {
-                foreach (var (_, _, toggle) in _candidates)
-                {
-                    Object.Destroy(toggle.gameObject);
-                }
-
-                _candidates.Clear();
-            }
-
-            // Moved by half of the height rather than changing the pivot to the top: the saved window position
-            // is the anchored position of the center pivot.
-            var height = ((RectTransform)_candidateList.transform).rect.height * (shown ? 1 : -1);
-            var rectTransform = (RectTransform)_windowRoot.transform;
-            rectTransform.sizeDelta += new Vector2(0, height);
-            rectTransform.anchoredPosition -= new Vector2(0, height / 2);
+            // The pivot of the frame is put at the clicked position, and shifted back into the screen.
+            // Rebuilt here rather than left to the next layout pass: the shift needs the size of the frame.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
+            var canvasRect = ((RectTransform)list.transform.parent).rect;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)list.transform.parent,
+                screenPosition, null, out var position);
+            position -= canvasRect.min; // The frame is anchored to the bottom left of the canvas.
+            var min = Vector2.Scale(panel.rect.size, panel.pivot);
+            var max = canvasRect.size - Vector2.Scale(panel.rect.size, Vector2.one - panel.pivot);
+            panel.anchoredPosition = new Vector2(Mathf.Clamp(position.x, min.x, max.x),
+                Mathf.Clamp(position.y, min.y, max.y));
         }
 
-        private void AddVerifyAction()
+        private void ShowExpectedDialog(IVerifyStrategy strategy, VerifyCandidate candidate)
         {
-            var (strategy, candidate, _) = _candidates.Find(x => x.Toggle.isOn);
+            var dialog = ShowModal("VerifyExpectedDialog");
+            dialog.GetComponentInChildrenByName<Text>("TargetPath").text = candidate.Path;
+            var inputField = dialog.GetComponentInChildrenByName<InputField>("ExpectedInputField");
+            inputField.text = candidate.Value;
+            dialog.GetComponentInChildrenByName<Button>("ExpectedCancelButton").onClick.AddListener(CloseModal);
+            dialog.GetComponentInChildrenByName<Button>("ExpectedOkButton").onClick.AddListener(() =>
+            {
+                var expected = inputField.text;
 
-            // Returns to capture mode before capturing rather than after: the screenshot of the verify action is
-            // taken at the end of the frame, and would show the candidate list.
-            ExitPickingMode();
-            strategy.CaptureAsync(candidate, string.Empty).AsUniTask().Forget();
+                // Returns to capture mode before capturing rather than after: the screenshot of the verify action
+                // is taken at the end of the frame, and would show the dialog.
+                ExitPickingMode();
+                strategy.CaptureAsync(candidate, expected).AsUniTask().Forget();
+            });
+        }
+
+        // The modal replaces the one shown, and is the last sibling: in front of the CapturingWindow, which it
+        // blocks.
+        private GameObject ShowModal(string prefabName)
+        {
+            CloseModal();
+            var prefab = Resources.Load<GameObject>($"jp.co.cyberagent.ukai/Prefabs/{prefabName}");
+            _modal = Object.Instantiate(prefab, _windowRoot.transform.parent, false);
+            return _modal;
+        }
+
+        private void CloseModal()
+        {
+            if (_modal != null)
+            {
+                Object.Destroy(_modal);
+            }
+
+            _modal = null;
         }
 
         private static void SetWindowPosition(GameObject window)
@@ -234,7 +248,6 @@ namespace Ukai.UI
                 return;
             }
 
-            // Before saving the position: the window is moved while it shows the candidate list.
             ExitPickingMode();
 
             var rectTransform = _windowRoot.GetComponent<RectTransform>();

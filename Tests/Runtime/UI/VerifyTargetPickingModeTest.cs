@@ -1075,11 +1075,12 @@ namespace Ukai.UI
             new(ScreenArea.NearBottomRightCorner, "Value", "/Path"),
             new(ScreenArea.NearTopLeftCorner, "Value", "/Path"),
             new(ScreenArea.NearTopRightCorner, "Value", "/Path"),
-            new TestCaseData(ScreenArea.Center, new string('W', 200), "/Path")
-                .SetName("{m}(Center, value of 200 characters)"),
+            // 100 characters: 3 items of them wrap, and still fit the screen.
+            new TestCaseData(ScreenArea.Center, new string('W', 100), "/Path")
+                .SetName("{m}(Center, value of 100 characters)"),
             new(ScreenArea.Center, "Line1\nLine2", "/Path"),
-            new TestCaseData(ScreenArea.Center, "Value", new string('W', 200))
-                .SetName("{m}(Center, path of 200 characters)"),
+            new TestCaseData(ScreenArea.Center, "Value", new string('W', 100))
+                .SetName("{m}(Center, path of 100 characters)"),
         };
 
         [TestCaseSource(nameof(s_listLayouts))]

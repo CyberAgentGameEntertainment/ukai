@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using TestHelper.UI.Extensions;
 using TMPro;
 using Ukai.ReplayableActions;
 using Ukai.UI;
@@ -28,9 +29,16 @@ namespace Ukai.VerifyStrategies
     /// </remarks>
     public sealed class VerifyTextStrategy : IVerifyStrategy
     {
+        // The text of each candidate the last FindCandidates returned.
+        // Kept here rather than in VerifyCandidate: a candidate is a pair of strings the UI displays, common to
+        // every strategy, and has no place for what one strategy captures from.
+        private readonly Dictionary<VerifyCandidate, GameObject> _targets = new();
+
         /// <inheritdoc/>
         public IReadOnlyList<VerifyCandidate> FindCandidates(Vector2 screenPosition)
         {
+            _targets.Clear();
+
             // Not a raycast: it misses the texts that are not raycast targets and those behind other UI.
             var hits = new List<Hit>();
 #if UNITY_6000_4_OR_NEWER
@@ -57,19 +65,41 @@ namespace Ukai.VerifyStrategies
             var candidates = new List<VerifyCandidate>(hits.Count);
             foreach (var hit in hits)
             {
-                candidates.Add(new VerifyCandidate(string.Empty, string.Empty));
+                var candidate = new VerifyCandidate(hit.GameObject.transform.GetPath(), hit.Text);
+                candidates.Add(candidate);
+                _targets.Add(candidate, hit.GameObject);
             }
 
             return candidates;
         }
 
         /// <inheritdoc/>
-#pragma warning disable CS1998
+        /// <remarks>
+        /// Captures nothing and logs a warning when the text is destroyed after <see cref="FindCandidates"/>.
+        /// </remarks>
+        /// <exception cref="ArgumentException">
+        /// The candidate is not one the last call of <see cref="FindCandidates"/> returned.
+        /// </exception>
         public async Awaitable CaptureAsync(VerifyCandidate candidate, string expected,
             CancellationToken cancellationToken = default)
         {
+            if (!_targets.TryGetValue(candidate, out var target))
+            {
+                throw new ArgumentException("The candidate is not one the last FindCandidates returned.",
+                    nameof(candidate));
+            }
+
+            if (target == null)
+            {
+                // A warning rather than an exception: the game keeps running while the tester enters the
+                // expected value, so the text disappearing is not a defect of the caller.
+                Debug.LogWarning($"Verify action is not captured: GameObject ({candidate.Path}) is destroyed.");
+                return;
+            }
+
+            await CaptureController.Instance.CaptureActionAsync(new VerifyTextAction(target, expected),
+                cancellationToken: cancellationToken);
         }
-#pragma warning restore CS1998
 
         private static void AddIfHit(List<Hit> hits, Graphic graphic, string? text, Vector2 screenPosition)
         {
