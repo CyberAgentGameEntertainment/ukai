@@ -83,7 +83,8 @@ namespace Ukai.UI
         private const string InputFieldName = "ExpectedInputField";
         private const string DialogCancelButtonName = "ExpectedCancelButton";
         private const string OkButtonName = "ExpectedOkButton";
-        private const string PickingMessage = "Verify mode:\nPick verify object";
+        private const string PickingMessage = "<b>Verify mode:</b>\nPick verify object";
+        private const string CaptureModeMessage = "<b>Capture mode:</b>\n";
 
         // Where the tests place the game UI: below the CapturingWindow.
         private static Vector2 GamePosition => new(Screen.width / 2f, Screen.height / 4f);
@@ -676,14 +677,14 @@ namespace Ukai.UI
         [Category("Integration")]
         [Category("Acceptance")]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task ExitPickingMode_ClearsText(Exit exit)
+        public async Task ExitPickingMode_TextShowsCaptureModeMessage(Exit exit)
         {
             await StartCaptureAsync(new[] { new StubVerifyStrategy(CreateCandidates(2)) });
             await ClickAsync(VerifyButtonName);
 
             await s_exit[exit]();
 
-            Assert.That(await GetTextAsync(ProgressTextName), Is.Empty);
+            Assert.That(await GetTextAsync(ProgressTextName), Is.EqualTo(CaptureModeMessage));
         }
 
         [Test]
@@ -1148,7 +1149,7 @@ namespace Ukai.UI
         [Category("VisualVerification")]
         [Description("After running this test, verify the screenshots from the following perspectives: " +
                      "The Cancel button is displayed where the Verify and Stop buttons were; " +
-                     "the text reads \"Verify mode:\" and \"Pick verify object\" on two lines, legible, " +
+                     "the text reads \"Verify mode:\" in bold and \"Pick verify object\" on two lines, legible, " +
                      "glyphs render, not clipped by the window; " +
                      "text/background contrast and typography of the Cancel button; " +
                      "the game screen behind the transparent Image is visible without tint or dimming; " +

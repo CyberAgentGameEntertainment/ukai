@@ -64,6 +64,12 @@ namespace Ukai.UI
             _cancelButton.onClick.AddListener(ExitPickingMode);
 
             SetWindowPosition(_windowRoot);
+            ShowCaptureModeMessage();
+        }
+
+        private void ShowCaptureModeMessage()
+        {
+            ProgressMessage = "<b>Capture mode:</b>\n";
         }
 
         private void EnterPickingMode()
@@ -95,7 +101,7 @@ namespace Ukai.UI
             _clickBlocker = clickBlocker;
 
             SetPickingModeButtonsShown(true);
-            ProgressMessage = "Verify mode:\nPick verify object";
+            ProgressMessage = "<b>Verify mode:</b>\nPick verify object";
         }
 
         private void ExitPickingMode()
@@ -106,7 +112,7 @@ namespace Ukai.UI
             }
 
             CloseModal();
-            ProgressMessage = string.Empty;
+            ShowCaptureModeMessage();
             Object.Destroy(_clickBlocker);
             _clickBlocker = null;
 
