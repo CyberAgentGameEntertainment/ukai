@@ -287,8 +287,11 @@ namespace Ukai.UI
         {
             // A counter rather than restoring on each end of frame: a request made after rendering waits for the
             // next end of frame, and the restore of an earlier request must not show the windows before then.
-            s_hideRequests++;
-            SetAllAlpha(0f);
+            if (++s_hideRequests == 1)
+            {
+                SetAllAlpha(0f);
+            }
+
             try
             {
                 // Started without an await before it, so it completes at the same end of frame as the screenshot

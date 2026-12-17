@@ -1128,13 +1128,13 @@ notes: null
         public enum CallTiming
         {
             BeforeRendering,
-            AfterRendering,
+            AfterRendering
         }
 
         public enum ScreenshotDisabledBy
         {
             ConfigTakeScreenshot,
-            TakeScreenshotArgument,
+            TakeScreenshotArgument
         }
 
         private static Config CreateHideFlagConfig(int channel = 0, bool hideCapturingWindowInScreenshot = false,
@@ -1146,7 +1146,7 @@ notes: null
                 Channel = channel,
                 HideCapturingWindowInScreenshot = hideCapturingWindowInScreenshot,
                 ShowCapturingWindow = showCapturingWindow,
-                TakeScreenshot = takeScreenshot,
+                TakeScreenshot = takeScreenshot
             };
 
             // The temporary path is named after the test, so screenshots of an earlier run would satisfy the wait.
@@ -1204,13 +1204,14 @@ notes: null
             await UniTask.WaitUntil(() => File.Exists(path));
         }
 
-        private static async Task WaitForCaptureStoppedAsync(int channel)
-        {
-            while (CaptureController.Instance.IsCapturingChannel(channel))
-            {
-                await Awaitable.NextFrameAsync();
-            }
-        }
+        private static async Task WaitForCaptureStoppedAsync(int channel) =>
+            await UniTask.WaitUntil(() => !CaptureController.Instance.IsCapturingChannel(channel));
+
+        private static bool ConfigTakesScreenshot(ScreenshotDisabledBy disabledBy) =>
+            disabledBy != ScreenshotDisabledBy.ConfigTakeScreenshot;
+
+        private static bool ArgumentTakesScreenshot(ScreenshotDisabledBy disabledBy) =>
+            disabledBy != ScreenshotDisabledBy.TakeScreenshotArgument;
 
         // A full-screen game screen under the CapturingWindow, so that the screenshot shows what the window covers.
         private static void CreateGameScreen()
@@ -1322,19 +1323,20 @@ notes: null
         [Description("After running this test, verify the screenshots from the following perspectives: " +
                      "Capture_0002.png of the flag-off channel (the screenshot of the NoteAction) contains the " +
                      "CapturingWindow")]
-        public async Task HideFlagOnChannelWithoutScreenshotAndOffChannelTakesScreenshot_ScreenshotContainsCapturingWindow(
-            ScreenshotDisabledBy disabledBy)
+        public async Task
+            HideFlagOnChannelWithoutScreenshotAndOffChannelTakesScreenshot_ScreenshotContainsCapturingWindow(
+                ScreenshotDisabledBy disabledBy)
         {
             ResetCapturingWindowScreen();
             CreateGameScreen();
             var flagOnConfig = CreateHideFlagConfig(channel: 0, hideCapturingWindowInScreenshot: true,
-                takeScreenshot: disabledBy != ScreenshotDisabledBy.ConfigTakeScreenshot);
+                takeScreenshot: ConfigTakesScreenshot(disabledBy));
             var flagOffConfig = CreateHideFlagConfig(channel: 1, hideCapturingWindowInScreenshot: false);
             await StartCaptureAndWaitForNextFrameAsync(flagOnConfig, flagOffConfig);
             var controller = CaptureController.Instance;
 
             await controller.CaptureActionAsync(new NoteAction(), channel: 0,
-                takeScreenshot: disabledBy != ScreenshotDisabledBy.TakeScreenshotArgument);
+                takeScreenshot: ArgumentTakesScreenshot(disabledBy));
             var flagOffAction = new NoteAction();
             await controller.CaptureActionAsync(flagOffAction, channel: 1);
 
@@ -1422,12 +1424,12 @@ notes: null
             ResetCapturingWindowScreen();
             await StartCaptureAndWaitForNextFrameAsync(CreateHideFlagConfig(
                 hideCapturingWindowInScreenshot: true,
-                takeScreenshot: disabledBy != ScreenshotDisabledBy.ConfigTakeScreenshot));
+                takeScreenshot: ConfigTakesScreenshot(disabledBy)));
             var capturingWindow = FindCapturingWindow();
             Assume.That(IsHidden(capturingWindow), Is.False);
 
             await CaptureController.Instance.CaptureActionAsync(new NoteAction(),
-                takeScreenshot: disabledBy != ScreenshotDisabledBy.TakeScreenshotArgument);
+                takeScreenshot: ArgumentTakesScreenshot(disabledBy));
 
             Assert.That(IsHidden(capturingWindow), Is.False);
         }
@@ -1541,18 +1543,19 @@ notes: null
         [Test]
         [GameViewResolution(GameViewResolution.VGA)]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CaptureActionAsync_ScreenshotDisabled_InputsOtherThanScreenshotSettingsDoNotAffectCapturingWindowVisibility(
-            [Values] ScreenshotDisabledBy disabledBy, [Values] bool hideFlag)
+        public async Task
+            CaptureActionAsync_ScreenshotDisabled_InputsOtherThanScreenshotSettingsDoNotAffectCapturingWindowVisibility(
+                [Values] ScreenshotDisabledBy disabledBy, [Values] bool hideFlag)
         {
             ResetCapturingWindowScreen();
             await StartCaptureAndWaitForNextFrameAsync(CreateHideFlagConfig(
                 hideCapturingWindowInScreenshot: hideFlag,
-                takeScreenshot: disabledBy != ScreenshotDisabledBy.ConfigTakeScreenshot));
+                takeScreenshot: ConfigTakesScreenshot(disabledBy)));
             var capturingWindow = FindCapturingWindow();
             Assume.That(IsHidden(capturingWindow), Is.False);
 
             await CaptureController.Instance.CaptureActionAsync(new NoteAction(),
-                takeScreenshot: disabledBy != ScreenshotDisabledBy.TakeScreenshotArgument);
+                takeScreenshot: ArgumentTakesScreenshot(disabledBy));
 
             Assert.That(IsHidden(capturingWindow), Is.False);
         }
@@ -1565,8 +1568,9 @@ notes: null
         [CreateScene(camera: true, unloadOthers: true)]
         // Waits for the screenshot write, which a slow write left over from a preceding test can delay.
         [Category("IgnoreCI")]
-        public async Task CaptureActionAsync_NoCapturingWindowOnScreen_InputsOtherThanCapturingWindowPresenceDoNotAffectScreenshot(
-            [Values] bool hideFlag)
+        public async Task
+            CaptureActionAsync_NoCapturingWindowOnScreen_InputsOtherThanCapturingWindowPresenceDoNotAffectScreenshot(
+                [Values] bool hideFlag)
         {
             ResetCapturingWindowScreen();
             var config = CreateHideFlagConfig(hideCapturingWindowInScreenshot: hideFlag, showCapturingWindow: false);
