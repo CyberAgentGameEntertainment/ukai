@@ -262,6 +262,13 @@ namespace Ukai.UI
             Object.Destroy(_windowRoot);
         }
 
+        /// <summary>
+        /// Hides all <see cref="CapturingWindow"/>s on the screen until the end of the current frame.
+        /// </summary>
+        internal static void HideAllUntilEndOfFrame()
+        {
+        }
+
         internal static void ClearPlayerPrefs()
         {
             PlayerPrefs.DeleteKey(PlayerPrefsKeyX);

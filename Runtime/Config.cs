@@ -78,6 +78,15 @@ namespace Ukai
         public int ScreenshotScalePercent { get; set; } = 100;
 
         /// <summary>
+        /// Hide the <see cref="CapturingWindow"/> during the frame this channel takes a screenshot,
+        /// so that the screenshot shows the game screen under the window.
+        /// </summary>
+        /// <remarks>
+        /// All <see cref="CapturingWindow"/>s on the screen disappear for that frame, the screen being shared by all channels.
+        /// </remarks>
+        public bool HideCapturingWindowInScreenshot { get; set; }
+
+        /// <summary>
         /// Show the <see cref="CapturingWindow"/> during capture.
         /// </summary>
         /// <remarks>
