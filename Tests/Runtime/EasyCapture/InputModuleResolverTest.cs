@@ -54,8 +54,7 @@ namespace Ukai.EasyCapture
 
         private ILogHandler _originalLogHandler = null!;
         private SpyLogHandler _spyLogHandler = null!;
-        private InputSettings _originalInputSettings = null!;
-        private InputSettings? _temporaryInputSettings;
+        private InputSettings.UpdateMode _originalUpdateMode;
 
         [SetUp]
         public void SetUp()
@@ -63,28 +62,23 @@ namespace Ukai.EasyCapture
             _originalLogHandler = Debug.unityLogger.logHandler;
             _spyLogHandler = new SpyLogHandler();
             Debug.unityLogger.logHandler = _spyLogHandler;
-            _originalInputSettings = InputSystem.settings;
+            _originalUpdateMode = InputSystem.settings.updateMode;
         }
 
         [TearDown]
         public void TearDown()
         {
             Debug.unityLogger.logHandler = _originalLogHandler;
-            InputSystem.settings = _originalInputSettings;
-            if (_temporaryInputSettings != null)
-            {
-                Object.Destroy(_temporaryInputSettings);
-                _temporaryInputSettings = null;
-            }
+            InputSystem.settings.updateMode = _originalUpdateMode;
         }
 
         private int ErrorCount => _spyLogHandler.Logs.Count(x => x.LogType == LogType.Error);
 
-        private void SetUpdateMode(InputSettings.UpdateMode updateMode)
+        // Not swapping in a new InputSettings: Input System 1.20+ destroys the replaced settings when they are the
+        // temporary HideAndDontSave instance, so they could no longer be restored.
+        private static void SetUpdateMode(InputSettings.UpdateMode updateMode)
         {
-            _temporaryInputSettings = ScriptableObject.CreateInstance<InputSettings>();
-            _temporaryInputSettings.updateMode = updateMode;
-            InputSystem.settings = _temporaryInputSettings;
+            InputSystem.settings.updateMode = updateMode;
         }
 
         private static async Task<EventSystem> CreateEventSystemAsync(Type moduleType)
