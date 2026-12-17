@@ -18,6 +18,9 @@ namespace Ukai.UI
         public InputField ScreenshotScaleInputField { get; private set; } = null!;
 
         [field: SerializeField]
+        public Toggle HideCapturingWindowInScreenshotToggle { get; private set; } = null!;
+
+        [field: SerializeField]
         public Button CloseButton { get; private set; } = null!;
 
         [field: SerializeField]
