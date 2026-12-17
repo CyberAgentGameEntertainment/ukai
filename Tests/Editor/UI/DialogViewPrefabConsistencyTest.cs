@@ -44,6 +44,7 @@ namespace Ukai.Editor.UI
             ["CaptureDialog"] = new Dictionary<string, string>
             {
                 { "ScreenshotScaleInputField", "ScreenshotScale" },
+                { "HideCapturingWindowInScreenshotToggle", "HideCapturingWindowInScreenshot" },
                 { "CloseButton", "CloseButton" },
                 { "StartButton", "StartButton" },
             },
