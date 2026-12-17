@@ -91,17 +91,20 @@ namespace Ukai.UI
             await new UguiToggleOperator().OperateAsync(toggle.gameObject, isOn);
         }
 
-        private Config ReplaceSut(bool hideCapturingWindowInScreenshot = false)
+        private async UniTask<Config> ReplaceSutAsync(bool hideCapturingWindowInScreenshot = false)
         {
             _config = new Config { HideCapturingWindowInScreenshot = hideCapturingWindowInScreenshot };
             _sut?.Dispose();
+            // Dispose destroys the dialog at the end of the frame; until then the finder could pick the old
+            // dialog's controls, whose buttons are not wired to any ShowDialogAsync.
+            await Awaitable.NextFrameAsync();
             _sut = new CaptureDialog(_config);
             return _config;
         }
 
         private async UniTask<bool> GetToggleIsOnOfNewDialogAsync(bool hideCapturingWindowInScreenshot)
         {
-            ReplaceSut(hideCapturingWindowInScreenshot);
+            await ReplaceSutAsync(hideCapturingWindowInScreenshot);
             _sut!.ShowDialogAsync().Forget();
             await Awaitable.NextFrameAsync();
 
@@ -111,7 +114,7 @@ namespace Ukai.UI
 
         private async UniTask SaveToggleValueByStartAsync(bool isOn)
         {
-            ReplaceSut();
+            await ReplaceSutAsync();
             var resultTask = _sut!.ShowDialogAsync();
             await SetHideCapturingWindowInScreenshotToggle(isOn);
             await Click("StartButton");
@@ -307,7 +310,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ToggleIsOnAndStartClicked_ConfigAndSavedValueAreOn()
         {
-            var config = ReplaceSut(false);
+            var config = await ReplaceSutAsync(false);
             var resultTask = _sut!.ShowDialogAsync();
             await ClickHideCapturingWindowInScreenshotToggle();
             await Click("StartButton");
@@ -325,7 +328,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ToggleIsOffAndStartClicked_ConfigAndSavedValueAreOff()
         {
-            var config = ReplaceSut(true);
+            var config = await ReplaceSutAsync(true);
             var resultTask = _sut!.ShowDialogAsync();
             await ClickHideCapturingWindowInScreenshotToggle();
             await Click("StartButton");
@@ -343,7 +346,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task ToggleSwitchedAndCloseClicked_ConfigAndSavedValueAreUnchanged([Values] bool initial)
         {
-            var config = ReplaceSut(initial);
+            var config = await ReplaceSutAsync(initial);
             var resultTask = _sut!.ShowDialogAsync();
             await ClickHideCapturingWindowInScreenshotToggle();
             await Click("CloseButton");
@@ -375,7 +378,7 @@ namespace Ukai.UI
         [CreateScene(camera: true, unloadOthers: true)]
         public async Task CanceledAfterToggleSwitched_ConfigAndSavedValueAreUnchanged([Values] bool initial)
         {
-            var config = ReplaceSut(initial);
+            var config = await ReplaceSutAsync(initial);
             using var cts = new CancellationTokenSource();
             var resultTask = _sut!.ShowDialogAsync(cts.Token);
             await ClickHideCapturingWindowInScreenshotToggle();
@@ -426,7 +429,7 @@ namespace Ukai.UI
         public async Task ToggleIsOnAndStartClicked_InputsOtherThanToggleValueDoNotAffectConfigAndSavedValue(
             [Values] bool initial)
         {
-            var config = ReplaceSut(initial);
+            var config = await ReplaceSutAsync(initial);
             var resultTask = _sut!.ShowDialogAsync();
             await SetHideCapturingWindowInScreenshotToggle(true);
             await Click("StartButton");
@@ -444,7 +447,7 @@ namespace Ukai.UI
         public async Task ToggleIsOffAndStartClicked_InputsOtherThanToggleValueDoNotAffectConfigAndSavedValue(
             [Values] bool initial)
         {
-            var config = ReplaceSut(initial);
+            var config = await ReplaceSutAsync(initial);
             var resultTask = _sut!.ShowDialogAsync();
             await SetHideCapturingWindowInScreenshotToggle(false);
             await Click("StartButton");

@@ -20,9 +20,12 @@ namespace Ukai.UI
     {
         private const string PlayerPrefsKeyPrefix = "ukai.ui.capturedialog.";
         private const string PlayerPrefsKeyScreenshotScale = PlayerPrefsKeyPrefix + "screenshot-scale-percent";
+        private const string PlayerPrefsKeyHideCapturingWindowInScreenshot =
+            PlayerPrefsKeyPrefix + "hide-capturing-window-in-screenshot";
 
         private readonly GameObject _dialogRoot;
         private readonly InputField _screenshotScaleInputField;
+        private readonly Toggle _hideCapturingWindowInScreenshotToggle;
         private readonly Button _closeButton;
         private readonly Button _startButton;
 
@@ -40,6 +43,10 @@ namespace Ukai.UI
             _screenshotScaleInputField = view.ScreenshotScaleInputField;
             _screenshotScaleInputField.text =
                 PlayerPrefs.GetInt(PlayerPrefsKeyScreenshotScale, _config.ScreenshotScalePercent).ToString();
+            _hideCapturingWindowInScreenshotToggle = view.HideCapturingWindowInScreenshotToggle;
+            _hideCapturingWindowInScreenshotToggle.isOn = PlayerPrefs.GetInt(
+                PlayerPrefsKeyHideCapturingWindowInScreenshot,
+                _config.HideCapturingWindowInScreenshot ? 1 : 0) != 0;
             _closeButton = view.CloseButton;
             _startButton = view.StartButton;
         }
@@ -67,7 +74,11 @@ namespace Ukai.UI
                     _config.ScreenshotScalePercent = scale;
                 }
 
+                _config.HideCapturingWindowInScreenshot = _hideCapturingWindowInScreenshotToggle.isOn;
+
                 PlayerPrefs.SetInt(PlayerPrefsKeyScreenshotScale, _config.ScreenshotScalePercent);
+                PlayerPrefs.SetInt(PlayerPrefsKeyHideCapturingWindowInScreenshot,
+                    _config.HideCapturingWindowInScreenshot ? 1 : 0);
                 // PlayerPrefs.Save (banned as RS0030) is allowed here: the Start button commit is an
                 // explicit save point, not the player loop.
 #pragma warning disable RS0030
@@ -100,6 +111,7 @@ namespace Ukai.UI
         internal static void ClearPlayerPrefs()
         {
             PlayerPrefs.DeleteKey(PlayerPrefsKeyScreenshotScale);
+            PlayerPrefs.DeleteKey(PlayerPrefsKeyHideCapturingWindowInScreenshot);
             // PlayerPrefs.Save (banned as RS0030) is allowed here: an explicit reset entry point,
             // not the player loop.
 #pragma warning disable RS0030
