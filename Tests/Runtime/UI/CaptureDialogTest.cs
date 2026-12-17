@@ -91,12 +91,12 @@ namespace Ukai.UI
             await new UguiToggleOperator().OperateAsync(toggle.gameObject, isOn);
         }
 
-        private async UniTask<Config> ReplaceSutAsync(bool hideCapturingWindowInScreenshot = false)
+        private async UniTask<Config> ReplaceSutAsync(bool hideCapturingWindowInScreenshot)
         {
             _config = new Config { HideCapturingWindowInScreenshot = hideCapturingWindowInScreenshot };
             _sut?.Dispose();
-            // Dispose destroys the dialog at the end of the frame; until then the finder could pick the old
-            // dialog's controls, whose buttons are not wired to any ShowDialogAsync.
+            // A dialog is active from construction, even before ShowDialogAsync, and Dispose destroys it only at
+            // the end of the frame; until then the finder could pick the old dialog's unwired buttons.
             await Awaitable.NextFrameAsync();
             _sut = new CaptureDialog(_config);
             return _config;
@@ -112,13 +112,14 @@ namespace Ukai.UI
             return toggle.isOn;
         }
 
-        private async UniTask SaveToggleValueByStartAsync(bool isOn)
+        private async UniTask<Config> SaveToggleValueByStartAsync(bool isOn, bool initial = false)
         {
-            await ReplaceSutAsync();
+            var config = await ReplaceSutAsync(initial);
             var resultTask = _sut!.ShowDialogAsync();
             await SetHideCapturingWindowInScreenshotToggle(isOn);
             await Click("StartButton");
             await resultTask;
+            return config;
         }
 
         private static int? GetIntFromPlayerPrefs(string key)
@@ -429,11 +430,7 @@ namespace Ukai.UI
         public async Task ToggleIsOnAndStartClicked_InputsOtherThanToggleValueDoNotAffectConfigAndSavedValue(
             [Values] bool initial)
         {
-            var config = await ReplaceSutAsync(initial);
-            var resultTask = _sut!.ShowDialogAsync();
-            await SetHideCapturingWindowInScreenshotToggle(true);
-            await Click("StartButton");
-            await resultTask;
+            var config = await SaveToggleValueByStartAsync(true, initial);
 
             var actualSaved = await GetToggleIsOnOfNewDialogAsync(false);
 
@@ -447,11 +444,7 @@ namespace Ukai.UI
         public async Task ToggleIsOffAndStartClicked_InputsOtherThanToggleValueDoNotAffectConfigAndSavedValue(
             [Values] bool initial)
         {
-            var config = await ReplaceSutAsync(initial);
-            var resultTask = _sut!.ShowDialogAsync();
-            await SetHideCapturingWindowInScreenshotToggle(false);
-            await Click("StartButton");
-            await resultTask;
+            var config = await SaveToggleValueByStartAsync(false, initial);
 
             var actualSaved = await GetToggleIsOnOfNewDialogAsync(true);
 

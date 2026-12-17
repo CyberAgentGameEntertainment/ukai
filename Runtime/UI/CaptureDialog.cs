@@ -20,6 +20,7 @@ namespace Ukai.UI
     {
         private const string PlayerPrefsKeyPrefix = "ukai.ui.capturedialog.";
         private const string PlayerPrefsKeyScreenshotScale = PlayerPrefsKeyPrefix + "screenshot-scale-percent";
+
         private const string PlayerPrefsKeyHideCapturingWindowInScreenshot =
             PlayerPrefsKeyPrefix + "hide-capturing-window-in-screenshot";
 
