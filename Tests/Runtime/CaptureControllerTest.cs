@@ -39,6 +39,15 @@ namespace Ukai
             ParallelReplayableAction.ResetActionId();
         }
 
+        [TearDown]
+        public async Task TearDown()
+        {
+            // Releases the channels a test leaves capturing, e.g., the HideCapturingWindowInScreenshot tests, so that
+            // no output file or CapturingWindow outlives this fixture; then forgets the window position they dragged.
+            await CaptureController.DisposeInstanceAsync();
+            UI.CapturingWindow.ClearPlayerPrefs();
+        }
+
         [Test]
         public void Instance_ShouldReturnSingletonInstance()
         {
