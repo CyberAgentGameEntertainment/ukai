@@ -11,6 +11,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Ukai.Internals;
 using Ukai.ReplayableActions;
+using Ukai.UI;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using UnityEngine;
@@ -446,6 +447,13 @@ namespace Ukai
             if (takeScreenshot && channel.Config.TakeScreenshot)
             {
                 action.Screenshot = channel.Config.ScreenshotFilenameStrategy.GetFilename();
+
+                // Right before the screenshot rather than on entry: a call that waited for the lock reaches here in
+                // the frame the screenshot is taken.
+                if (channel.Config.HideCapturingWindowInScreenshot)
+                {
+                    CapturingWindow.HideAllUntilEndOfFrame();
+                }
 
                 // ReSharper disable once MethodSupportsCancellation
                 ScreenshotHelper.TakeScreenshotAsync(

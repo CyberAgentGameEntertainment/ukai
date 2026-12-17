@@ -31,6 +31,11 @@ namespace Ukai.UI
         private readonly Button _verifyButton;
         private readonly Button _cancelButton;
         private readonly IReadOnlyList<IVerifyStrategy> _verifyStrategies;
+        private readonly CanvasGroup _canvasGroup;
+
+        // All windows on the screen, of every channel: the screen is shared by all channels.
+        private static readonly List<CapturingWindow> s_windows = new();
+        private static int s_hideRequests;
 
         // Exists only in the object picking mode.
         private GameObject? _clickBlocker;
@@ -58,6 +63,10 @@ namespace Ukai.UI
             _stopButton = _windowRoot.GetComponentInChildrenByName<Button>("StopButton");
             _verifyButton = _windowRoot.GetComponentInChildrenByName<Button>("VerifyButton");
             _cancelButton = _windowRoot.GetComponentInChildrenByName<Button>("CancelButton", true);
+            // Added here rather than to the prefab: only this class sets its alpha.
+            _canvasGroup = _windowRoot.AddComponent<CanvasGroup>();
+            _canvasGroup.alpha = s_hideRequests > 0 ? 0f : 1f;
+            s_windows.Add(this);
 
             _stopButton.onClick.AddListener(() => onStopClick.Invoke());
             _verifyButton.onClick.AddListener(EnterPickingMode);
@@ -243,6 +252,8 @@ namespace Ukai.UI
 
         public void Dispose()
         {
+            // Removed before the null check: a window whose root is already destroyed must not stay in the list.
+            s_windows.Remove(this);
             if (_windowRoot == null)
             {
                 return;
@@ -267,6 +278,44 @@ namespace Ukai.UI
         /// </summary>
         internal static void HideAllUntilEndOfFrame()
         {
+            // Not awaited by the caller: the capture completes in the frame it is called, and the caller's
+            // CancellationToken is not passed, since a cancel would leave the windows hidden.
+            HideAllUntilEndOfFrameAsync().Forget();
+        }
+
+        private static async UniTaskVoid HideAllUntilEndOfFrameAsync()
+        {
+            // A counter rather than restoring on each end of frame: a request made after rendering waits for the
+            // next end of frame, and the restore of an earlier request must not show the windows before then.
+            s_hideRequests++;
+            SetAllAlpha(0f);
+            try
+            {
+                // Started without an await before it, so it completes at the same end of frame as the screenshot
+                // requested right after; the frame is rendered by then, whichever of the two resumes first.
+                await Awaitable.EndOfFrameAsync();
+            }
+            finally
+            {
+                s_hideRequests--;
+                if (s_hideRequests == 0)
+                {
+                    SetAllAlpha(1f);
+                }
+            }
+        }
+
+        // CanvasGroup.alpha rather than SetActive(false): deactivating interrupts the drag of WindowDragHandler and
+        // the clicks on the buttons.
+        private static void SetAllAlpha(float alpha)
+        {
+            // A window destroyed with its canvas, without Dispose, is dropped here; `== null` rather than `?.`, which
+            // skips the destroyed-object check of UnityEngine.Object.
+            s_windows.RemoveAll(window => window._canvasGroup == null);
+            foreach (var window in s_windows)
+            {
+                window._canvasGroup.alpha = alpha;
+            }
         }
 
         internal static void ClearPlayerPrefs()
