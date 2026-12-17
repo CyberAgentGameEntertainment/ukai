@@ -990,7 +990,7 @@ namespace Ukai.UI
             // The elapsed time is the input under test, so there is no transition to wait for; in real time, as
             // the timestamps of the actions are.
 #pragma warning disable UTF4004
-            await Task.Delay(TimeSpan.FromSeconds(3));
+            await Task.Delay(TimeSpan.FromSeconds(2));
 #pragma warning restore UTF4004
             await ClickOkOfGameTextAsync();
             Assume.That(await StopCaptureAndReadActionsAsync(config), Has.Exactly(1).InstanceOf<VerifyTextAction>());

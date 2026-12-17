@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using TestHelper.Attributes;
 using Ukai.ReplayableActions;
 using Ukai.TestDoubles;
 using UnityEngine;
@@ -149,21 +150,23 @@ namespace Ukai.Internals
 
         [Test]
         [Category("IgnoreCI")]
+        [TimeScale(4.0f)]
         public async Task WaitForNextActionAsync_TimeDelayMode_PositiveTimeDifference_DelaysCorrectly()
         {
             var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())
                 { _lastTimestamp = 4.5f };
             var nextAction = CreateFakeAction(frameCount: 9999, timestamp: 6.7f); // frameCount is dummy value
 
-            var startTime = Time.unscaledTime;
+            var startTime = Time.time;
             await sut.WaitForNextActionAsync(nextAction);
-            var endTime = Time.unscaledTime;
+            var endTime = Time.time;
 
             Assert.That(endTime - startTime, Is.GreaterThan(2.2f).And.LessThan(3.0f));
         }
 
         [Test]
         [Category("IgnoreCI")]
+        [TimeScale(4.0f)]
         public async Task WaitForNextActionAsync_TimeDelayMode_MultiFrameAction_DelaysCorrectly()
         {
             var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())
@@ -171,9 +174,9 @@ namespace Ukai.Internals
             var nextAction = CreateFakeMultiFrameAction(frameCount: 9999, timestamp: 10.0f,
                 durationFrames: 999, duration: 3.0f); // frameCount and durationFrames is dummy value
 
-            var startTime = Time.unscaledTime;
+            var startTime = Time.time;
             await sut.WaitForNextActionAsync(nextAction);
-            var endTime = Time.unscaledTime;
+            var endTime = Time.time;
 
             Assert.That(endTime - startTime, Is.GreaterThan(2.5f).And.LessThan(3.0f)); // 10.0 - 4.5 - 3.0
         }
