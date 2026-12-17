@@ -2,7 +2,6 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
-// Test-basis: https://github.com/SGE-CoreTech/UkaiWorkspace/issues/45
 // Test-basis: GLOSSARY.md
 
 #nullable enable

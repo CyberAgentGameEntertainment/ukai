@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 // Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
+// Test-basis: GLOSSARY.md
 
 #nullable enable
 
@@ -18,6 +19,8 @@ using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
+using TestHelper.UI;
+using TestHelper.UI.Operators;
 using TestHelper.UI.Paginators;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -33,6 +36,15 @@ namespace Ukai
         {
             await CaptureController.DisposeInstanceAsync();
             ParallelReplayableAction.ResetActionId();
+        }
+
+        [TearDown]
+        public async Task TearDown()
+        {
+            // Releases the channels a test leaves capturing, e.g., the HideCapturingWindowInScreenshot tests, so that
+            // no output file or CapturingWindow outlives this fixture; then forgets the window position they dragged.
+            await CaptureController.DisposeInstanceAsync();
+            UI.CapturingWindow.ClearPlayerPrefs();
         }
 
         [Test]
@@ -1115,6 +1127,468 @@ notes: null
             await controller.StopCaptureAsync(); // teardown
 
             Assert.That(actual, Is.Not.Null.And.SameAs(firstConfig.PaginatorPool));
+        }
+
+        // --- HideCapturingWindowInScreenshot ---
+
+        private const string CapturingWindowName = "CapturingWindow(Clone)";
+
+        public enum CallTiming
+        {
+            BeforeRendering,
+            AfterRendering
+        }
+
+        public enum ScreenshotDisabledBy
+        {
+            ConfigTakeScreenshot,
+            TakeScreenshotArgument
+        }
+
+        private static Config CreateHideFlagConfig(int channel = 0, bool hideCapturingWindowInScreenshot = false,
+            bool showCapturingWindow = true, bool takeScreenshot = true)
+        {
+            var config = new Config
+            {
+                FilePath = PathHelper.CreateTemporaryFilePath("yaml"),
+                Channel = channel,
+                HideCapturingWindowInScreenshot = hideCapturingWindowInScreenshot,
+                ShowCapturingWindow = showCapturingWindow,
+                TakeScreenshot = takeScreenshot
+            };
+
+            // The temporary path is named after the test, so screenshots of an earlier run would satisfy the wait.
+            if (Directory.Exists(config.ScreenshotDirectory))
+            {
+                Directory.Delete(config.ScreenshotDirectory, true);
+            }
+
+            return config;
+        }
+
+        private static void ResetCapturingWindowScreen()
+        {
+            UI.UkaiCanvas.DisposeInstance();
+            UI.CapturingWindow.ClearPlayerPrefs();
+        }
+
+        private static async Task StartCaptureAndWaitForNextFrameAsync(params Config[] configs)
+        {
+            foreach (var config in configs)
+            {
+                await CaptureController.Instance.StartCaptureAsync(config);
+            }
+
+            // The screenshot of the InitializeAction hides the CapturingWindow in the frame the capture starts.
+            await Awaitable.NextFrameAsync();
+        }
+
+        private static GameObject[] FindCapturingWindows()
+        {
+#if UNITY_6000_4_OR_NEWER
+            var handlers = UnityEngine.Object.FindObjectsByType<UI.WindowDragHandler>(FindObjectsInactive.Exclude);
+#else
+            var handlers = UnityEngine.Object.FindObjectsByType<UI.WindowDragHandler>(FindObjectsSortMode.None);
+#endif
+            return handlers.Where(x => x.name == CapturingWindowName).Select(x => x.gameObject).ToArray();
+        }
+
+        private static GameObject FindCapturingWindow() => FindCapturingWindows().Single();
+
+        private static bool IsHidden(GameObject capturingWindow) =>
+            capturingWindow.TryGetComponent<CanvasGroup>(out var canvasGroup) && canvasGroup.alpha == 0f;
+
+        private static async Task WaitForCallTimingAsync(CallTiming callTiming)
+        {
+            if (callTiming == CallTiming.AfterRendering)
+            {
+                await Awaitable.EndOfFrameAsync();
+            }
+        }
+
+        private static async Task WaitForScreenshotSavedAsync(Config config, string filename)
+        {
+            var path = Path.Combine(config.ScreenshotDirectory, filename);
+            await UniTask.WaitUntil(() => File.Exists(path));
+        }
+
+        private static async Task WaitForCaptureStoppedAsync(int channel) =>
+            await UniTask.WaitUntil(() => !CaptureController.Instance.IsCapturingChannel(channel));
+
+        private static bool ConfigTakesScreenshot(ScreenshotDisabledBy disabledBy) =>
+            disabledBy != ScreenshotDisabledBy.ConfigTakeScreenshot;
+
+        private static bool ArgumentTakesScreenshot(ScreenshotDisabledBy disabledBy) =>
+            disabledBy != ScreenshotDisabledBy.TakeScreenshotArgument;
+
+        // A full-screen game screen under the CapturingWindow, so that the screenshot shows what the window covers.
+        private static void CreateGameScreen()
+        {
+            var canvas = new GameObject("GameScreenCanvas", typeof(Canvas));
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var image = new GameObject("GameScreen", typeof(RectTransform), typeof(Image));
+            var rectTransform = (RectTransform)image.transform;
+            rectTransform.SetParent(canvas.transform, false);
+            rectTransform.anchorMin = Vector2.zero;
+            rectTransform.anchorMax = Vector2.one;
+            rectTransform.sizeDelta = Vector2.zero;
+            image.GetComponent<Image>().color = Color.green;
+        }
+
+        [TestCase(CallTiming.BeforeRendering)]
+        [TestCase(CallTiming.AfterRendering)]
+        // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
+        // exist when run in batch mode, which this attribute provides as a side effect.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Integration")]
+        [Category("VisualVerification")]
+        [Category("Acceptance")]
+        [Category("IgnoreCI")]
+        [Description("After running this test, verify the screenshots from the following perspectives: " +
+                     "Capture_0002.png (the screenshot of the NoteAction) does not contain the CapturingWindow, " +
+                     "and the green game screen is visible where the window was (top center)")]
+        public async Task HideFlagOn_ScreenshotDoesNotContainCapturingWindow(CallTiming callTiming)
+        {
+            ResetCapturingWindowScreen();
+            CreateGameScreen();
+            var config = CreateHideFlagConfig(hideCapturingWindowInScreenshot: true);
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new NoteAction();
+
+            await WaitForCallTimingAsync(callTiming);
+            await CaptureController.Instance.CaptureActionAsync(action);
+
+            await WaitForScreenshotSavedAsync(config, action.Screenshot!);
+        }
+
+        [Test]
+        // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
+        // exist when run in batch mode, which this attribute provides as a side effect.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Integration")]
+        [Category("VisualVerification")]
+        [Category("IgnoreCI")]
+        [Description("After running this test, verify the screenshots from the following perspectives: " +
+                     "Capture_0002.png (the screenshot of the NoteAction) contains the CapturingWindow")]
+        public async Task HideFlagOff_ScreenshotContainsCapturingWindow()
+        {
+            ResetCapturingWindowScreen();
+            CreateGameScreen();
+            var config = CreateHideFlagConfig(hideCapturingWindowInScreenshot: false);
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new NoteAction();
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+
+            await WaitForScreenshotSavedAsync(config, action.Screenshot!);
+        }
+
+        [Test]
+        // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
+        // exist when run in batch mode, which this attribute provides as a side effect.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Integration")]
+        [Category("VisualVerification")]
+        [Category("Acceptance")]
+        [Category("IgnoreCI")]
+        [Description("After running this test, verify the screenshots from the following perspectives: " +
+                     "both Capture_0002.png screenshots (the NoteAction of the flag-off channel and of the flag-on " +
+                     "channel) do not contain the CapturingWindow, and the green game screen is visible where the " +
+                     "windows were (top center)")]
+        public async Task HideFlagOnAndOffChannelsTakeScreenshotsInSameFrame_NeitherScreenshotContainsCapturingWindow()
+        {
+            ResetCapturingWindowScreen();
+            CreateGameScreen();
+            // The flag-off channel is the lower channel, so it takes its screenshot before the flag-on channel hides
+            // the windows.
+            var flagOffConfig = CreateHideFlagConfig(channel: 0, hideCapturingWindowInScreenshot: false);
+            var flagOnConfig = CreateHideFlagConfig(channel: 1, hideCapturingWindowInScreenshot: true);
+            await StartCaptureAndWaitForNextFrameAsync(flagOffConfig, flagOnConfig);
+            var action = new NoteAction();
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+
+            await WaitForScreenshotSavedAsync(flagOffConfig, action.Screenshot!);
+            await WaitForScreenshotSavedAsync(flagOnConfig, action.Screenshot!);
+        }
+
+        [TestCase(ScreenshotDisabledBy.ConfigTakeScreenshot)]
+        [TestCase(ScreenshotDisabledBy.TakeScreenshotArgument)]
+        // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
+        // exist when run in batch mode, which this attribute provides as a side effect.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Integration")]
+        [Category("VisualVerification")]
+        [Category("IgnoreCI")]
+        [Description("After running this test, verify the screenshots from the following perspectives: " +
+                     "Capture_0002.png of the flag-off channel (the screenshot of the NoteAction) contains the " +
+                     "CapturingWindow")]
+        public async Task
+            HideFlagOnChannelWithoutScreenshotAndOffChannelTakesScreenshot_ScreenshotContainsCapturingWindow(
+                ScreenshotDisabledBy disabledBy)
+        {
+            ResetCapturingWindowScreen();
+            CreateGameScreen();
+            var flagOnConfig = CreateHideFlagConfig(channel: 0, hideCapturingWindowInScreenshot: true,
+                takeScreenshot: ConfigTakesScreenshot(disabledBy));
+            var flagOffConfig = CreateHideFlagConfig(channel: 1, hideCapturingWindowInScreenshot: false);
+            await StartCaptureAndWaitForNextFrameAsync(flagOnConfig, flagOffConfig);
+            var controller = CaptureController.Instance;
+
+            await controller.CaptureActionAsync(new NoteAction(), channel: 0,
+                takeScreenshot: ArgumentTakesScreenshot(disabledBy));
+            var flagOffAction = new NoteAction();
+            await controller.CaptureActionAsync(flagOffAction, channel: 1);
+
+            await WaitForScreenshotSavedAsync(flagOffConfig, flagOffAction.Screenshot!);
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_HideFlagOn_HidesCapturingWindowInCaptureFrame()
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(
+                CreateHideFlagConfig(hideCapturingWindowInScreenshot: true));
+            var capturingWindow = FindCapturingWindow();
+            Assume.That(IsHidden(capturingWindow), Is.False);
+
+            await CaptureController.Instance.CaptureActionAsync(new NoteAction());
+
+            Assert.That(IsHidden(capturingWindow), Is.True);
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_HideFlagOnInFrameAfterCaptureFrame_CapturingWindowStaysHidden()
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(
+                CreateHideFlagConfig(hideCapturingWindowInScreenshot: true));
+            var capturingWindow = FindCapturingWindow();
+            Assume.That(IsHidden(capturingWindow), Is.False);
+            var controller = CaptureController.Instance;
+            await controller.CaptureActionAsync(new NoteAction());
+            await Awaitable.NextFrameAsync();
+
+            await controller.CaptureActionAsync(new NoteAction());
+
+            Assert.That(IsHidden(capturingWindow), Is.True);
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task NoScreenshotInFrameAfterCaptureFrame_CapturingWindowIsVisible()
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(
+                CreateHideFlagConfig(hideCapturingWindowInScreenshot: true));
+            var capturingWindow = FindCapturingWindow();
+            await CaptureController.Instance.CaptureActionAsync(new NoteAction());
+
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(IsHidden(capturingWindow), Is.False);
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task NoScreenshotWhileCapturingWindowIsVisible_CapturingWindowStaysVisible()
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(
+                CreateHideFlagConfig(hideCapturingWindowInScreenshot: true));
+            var capturingWindow = FindCapturingWindow();
+            Assume.That(IsHidden(capturingWindow), Is.False);
+
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(IsHidden(capturingWindow), Is.False);
+        }
+
+        [TestCase(ScreenshotDisabledBy.ConfigTakeScreenshot)]
+        [TestCase(ScreenshotDisabledBy.TakeScreenshotArgument)]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_ScreenshotDisabled_CapturingWindowStaysVisible(
+            ScreenshotDisabledBy disabledBy)
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(CreateHideFlagConfig(
+                hideCapturingWindowInScreenshot: true,
+                takeScreenshot: ConfigTakesScreenshot(disabledBy)));
+            var capturingWindow = FindCapturingWindow();
+            Assume.That(IsHidden(capturingWindow), Is.False);
+
+            await CaptureController.Instance.CaptureActionAsync(new NoteAction(),
+                takeScreenshot: ArgumentTakesScreenshot(disabledBy));
+
+            Assert.That(IsHidden(capturingWindow), Is.False);
+        }
+
+        [Test]
+        // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
+        // exist when run in batch mode, which this attribute provides as a side effect.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        // Waits for the screenshot write, which a slow write left over from a preceding test can delay.
+        [Category("IgnoreCI")]
+        public async Task CaptureActionAsync_NoCapturingWindowOnScreen_TakesScreenshotWithoutCapturingWindow()
+        {
+            ResetCapturingWindowScreen();
+            var config = CreateHideFlagConfig(hideCapturingWindowInScreenshot: true, showCapturingWindow: false);
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new NoteAction();
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+            await WaitForScreenshotSavedAsync(config, action.Screenshot!);
+
+            Assert.That(FindCapturingWindows(), Is.Empty);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_HideFlagOnAndCapturingWindowsOfAnyChannelOnScreen_HidesAllCapturingWindows(
+            bool flagOnChannelShowsCapturingWindow)
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(
+                CreateHideFlagConfig(channel: 0, hideCapturingWindowInScreenshot: true,
+                    showCapturingWindow: flagOnChannelShowsCapturingWindow),
+                CreateHideFlagConfig(channel: 1, hideCapturingWindowInScreenshot: false));
+            var capturingWindows = FindCapturingWindows();
+            Assume.That(capturingWindows, Is.Not.Empty.And.None.Matches<GameObject>(IsHidden));
+
+            await CaptureController.Instance.CaptureActionAsync(new NoteAction(), channel: 0);
+
+            Assert.That(capturingWindows, Has.All.Matches<GameObject>(IsHidden));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_HideFlagOn_CapturingWindowPositionIsUnchanged()
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(
+                CreateHideFlagConfig(hideCapturingWindowInScreenshot: true));
+            var rectTransform = (RectTransform)FindCapturingWindow().transform;
+            var expected = rectTransform.anchoredPosition;
+
+            await CaptureController.Instance.CaptureActionAsync(new NoteAction());
+            var actualInCaptureFrame = rectTransform.anchoredPosition;
+            await Awaitable.NextFrameAsync();
+            var actualInNextFrame = rectTransform.anchoredPosition;
+
+            Assert.That(actualInCaptureFrame, Is.EqualTo(expected), "position in the capture frame");
+            Assert.That(actualInNextFrame, Is.EqualTo(expected), "position in the next frame");
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_HideFlagOnDuringWindowDrag_CapturingWindowFollowsDrag()
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(
+                CreateHideFlagConfig(hideCapturingWindowInScreenshot: true));
+            var capturingWindow = FindCapturingWindow();
+            var destination = (Vector2)capturingWindow.transform.position + new Vector2(100f, 0f);
+            // Slow enough that the drag lasts several frames, so the capture frame falls in the middle of it.
+            var drag = new UguiDragAndDropOperator(dragSpeed: 300).OperateAsync(capturingWindow, destination);
+            await Awaitable.NextFrameAsync();
+
+            await CaptureController.Instance.CaptureActionAsync(new NoteAction());
+            await drag;
+
+            var actual = (Vector2)capturingWindow.transform.position;
+            Assert.That(Vector2.Distance(actual, destination), Is.LessThan(1f));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_HideFlagOnAndStopButtonClickedInCaptureFrame_StopsCapture()
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(
+                CreateHideFlagConfig(hideCapturingWindowInScreenshot: true));
+            var stopButton = await new GameObjectFinder().FindByNameAsync("StopButton");
+
+            await CaptureController.Instance.CaptureActionAsync(new NoteAction());
+            await new UguiClickOperator().OperateAsync(stopButton.GameObject, stopButton.RaycastResult);
+            await WaitForCaptureStoppedAsync(0);
+
+            Assert.That(CaptureController.Instance.IsCapturingChannel(0), Is.False);
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task
+            CaptureActionAsync_ScreenshotDisabled_InputsOtherThanScreenshotSettingsDoNotAffectCapturingWindowVisibility(
+                [Values] ScreenshotDisabledBy disabledBy, [Values] bool hideFlag)
+        {
+            ResetCapturingWindowScreen();
+            await StartCaptureAndWaitForNextFrameAsync(CreateHideFlagConfig(
+                hideCapturingWindowInScreenshot: hideFlag,
+                takeScreenshot: ConfigTakesScreenshot(disabledBy)));
+            var capturingWindow = FindCapturingWindow();
+            Assume.That(IsHidden(capturingWindow), Is.False);
+
+            await CaptureController.Instance.CaptureActionAsync(new NoteAction(),
+                takeScreenshot: ArgumentTakesScreenshot(disabledBy));
+
+            Assert.That(IsHidden(capturingWindow), Is.False);
+        }
+
+        [Test]
+        // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
+        // exist when run in batch mode, which this attribute provides as a side effect.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        // Waits for the screenshot write, which a slow write left over from a preceding test can delay.
+        [Category("IgnoreCI")]
+        public async Task
+            CaptureActionAsync_NoCapturingWindowOnScreen_InputsOtherThanCapturingWindowPresenceDoNotAffectScreenshot(
+                [Values] bool hideFlag)
+        {
+            ResetCapturingWindowScreen();
+            var config = CreateHideFlagConfig(hideCapturingWindowInScreenshot: hideFlag, showCapturingWindow: false);
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new NoteAction();
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+            await WaitForScreenshotSavedAsync(config, action.Screenshot!);
+
+            Assert.That(FindCapturingWindows(), Is.Empty);
         }
     }
 }
