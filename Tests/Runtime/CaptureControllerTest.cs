@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 // Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
-// Test-basis: https://github.com/SGE-CoreTech/UkaiWorkspace/issues/20
 // Test-basis: GLOSSARY.md
 
 #nullable enable

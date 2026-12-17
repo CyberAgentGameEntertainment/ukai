@@ -2,7 +2,6 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
-// Test-basis: https://github.com/SGE-CoreTech/UkaiWorkspace/issues/20
 // Test-basis: docs/design/IntegrationGuide/Integration_ja.md
 
 #nullable enable
