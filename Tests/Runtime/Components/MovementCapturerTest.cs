@@ -104,7 +104,7 @@ position: \[-?\d+\.?\d*, -?\d+\.?\d*, -?\d+\.?\d*\]
             var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
-            sut.CaptureIntervalSeconds = 2;
+            sut.CaptureIntervalSeconds = 1;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { FilePath = path };
@@ -115,14 +115,14 @@ position: \[-?\d+\.?\d*, -?\d+\.?\d*, -?\d+\.?\d*\]
             // The capture fires on the component's own interval and is not observable until
             // StopCaptureAsync, so the interval is the only thing there is to wait on.
 #pragma warning disable UTF4004
-            await Task.Delay(TimeSpan.FromSeconds(sut.CaptureIntervalSeconds * 1.1f)); // wait for capture interval
+            await Task.Delay(TimeSpan.FromSeconds(sut.CaptureIntervalSeconds * 1.5f)); // wait for capture interval
 #pragma warning restore UTF4004
 
             sut.transform.position = new Vector3(5f, 1f, 7f); // move2
             // The capture fires on the component's own interval and is not observable until
             // StopCaptureAsync, so the interval is the only thing there is to wait on.
 #pragma warning disable UTF4004
-            await Task.Delay(TimeSpan.FromSeconds(sut.CaptureIntervalSeconds * 1.1f)); // wait for capture interval
+            await Task.Delay(TimeSpan.FromSeconds(sut.CaptureIntervalSeconds * 1.5f)); // wait for capture interval
 #pragma warning restore UTF4004
 
             await captureController.StopCaptureAsync();
@@ -149,12 +149,12 @@ screenshot: Capture_0002\.png
 autoSkippable: false
 actionId: 0
 actionPhase: end
-duration: 2\.?\d*
+duration: 1\.?\d*
 movingObject: \!ReplayableObject
   name: Capsule
   path: /Capsule
 position: \[2, 1, 3\]
-")); // Note: move to (2,1,3), duration around 2 seconds
+")); // Note: move to (2,1,3), duration around 1 second
 
             Assert.That(yaml[3], Does.Match(@"\!MoveAction
 frameCount: \d+
@@ -163,12 +163,12 @@ screenshot: Capture_0003\.png
 autoSkippable: false
 actionId: 1
 actionPhase: end
-duration: 2\.?\d*
+duration: 1\.?\d*
 movingObject: \!ReplayableObject
   name: Capsule
   path: /Capsule
 position: \[5, 1, 7\]
-")); // Note: move to (5,1,7), duration around 2 seconds
+")); // Note: move to (5,1,7), duration around 1 second
         }
 
         [Test]
@@ -180,7 +180,7 @@ position: \[5, 1, 7\]
             var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
-            sut.CaptureIntervalSeconds = 2;
+            sut.CaptureIntervalSeconds = 1;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { FilePath = path };
@@ -234,7 +234,7 @@ position: \[2, 1, 3\]
             var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
-            sut.CaptureIntervalSeconds = 2;
+            sut.CaptureIntervalSeconds = 1;
 
             var path = PathHelper.CreateTemporaryFilePath("yaml");
             var captureConfig = new Config { FilePath = path };
@@ -263,7 +263,7 @@ position: \[2, 1, 3\]
             var capsule = capsuleResult.GameObject;
 
             var sut = capsule.AddComponent<MovementCapturer>();
-            sut.CaptureIntervalSeconds = 2;
+            sut.CaptureIntervalSeconds = 1;
 
             sut.transform.position = new Vector3(2f, 1f, 3f); // move
             // Nothing is expected to happen here, so there is no condition to wait for; the window only
