@@ -657,7 +657,7 @@ notes: null
             await oldController.StartCaptureAsync(config);
 
             var stopping = oldController.StopCaptureAsync(channel: 0); // suspends while closing the channel
-            var disposing = CaptureController.DisposeInstanceAsync(); // waits for the close in flight
+            var disposing = CaptureController.DisposeInstanceAsync();  // waits for the close in flight
 
             Assert.That(CaptureController.Instance, Is.Not.SameAs(oldController));
 
@@ -1157,6 +1157,7 @@ notes: null
                 ShowCapturingWindow = showCapturingWindow,
                 TakeScreenshot = takeScreenshot
             };
+            config.ReplayableTypes.Add(typeof(DummyAction));
 
             // The temporary path is named after the test, so screenshots of an earlier run would satisfy the wait.
             if (Directory.Exists(config.ScreenshotDirectory))
@@ -1259,20 +1260,12 @@ notes: null
 
         // --- AlwaysFullSizeScreenshot ---
 
-        private static Config CreateScreenshotConfig(int screenshotScalePercent, bool takeScreenshot = true)
-        {
-            var config = CreateHideFlagConfig(takeScreenshot: takeScreenshot);
-            config.ScreenshotScalePercent = screenshotScalePercent;
-            config.ReplayableTypes.Add(typeof(StubAlwaysFullSizeScreenshotAction));
-            return config;
-        }
-
         private static async Task<Vector2Int> LoadScreenshotSizeAsync(Config config, string filename)
         {
-            await WaitForScreenshotSavedAsync(config, filename);
             var path = Path.Combine(config.ScreenshotDirectory, filename);
             var texture = new Texture2D(1, 1);
-            // The file appears before its write completes, so a read can find it truncated or locked.
+            // Retries rather than waiting for the file to exist: the file appears before its write completes, so a
+            // read can find it truncated or locked.
             await UniTask.WaitUntil(() => TryLoadImage(path, texture));
             var size = new Vector2Int(texture.width, texture.height);
             UnityEngine.Object.Destroy(texture);
@@ -1300,7 +1293,7 @@ notes: null
         [Category("Acceptance")]
         public async Task CaptureActionAsync_ScreenshotDisabled_DoesNotTakeScreenshot(ScreenshotDisabledBy disabledBy)
         {
-            var config = CreateScreenshotConfig(100, takeScreenshot: ConfigTakesScreenshot(disabledBy));
+            var config = CreateHideFlagConfig(takeScreenshot: ConfigTakesScreenshot(disabledBy));
             await StartCaptureAndWaitForNextFrameAsync(config);
             var action = new NoteAction();
 
@@ -1315,12 +1308,13 @@ notes: null
         [GameViewResolution(GameViewResolution.VGA)]
         [Timeout(10000)]
         [CreateScene(camera: true, unloadOthers: true)]
-        public async Task CaptureActionAsync_ScreenshotDisabled_InputsOtherThanScreenshotSettingsDoNotAffectScreenshotAbsence(
-            [Values] ScreenshotDisabledBy disabledBy, [Values] bool alwaysFullSize)
+        public async Task
+            CaptureActionAsync_ScreenshotDisabled_InputsOtherThanScreenshotSettingsDoNotAffectScreenshotAbsence(
+                [Values] ScreenshotDisabledBy disabledBy, [Values] bool alwaysFullSize)
         {
-            var config = CreateScreenshotConfig(100, takeScreenshot: ConfigTakesScreenshot(disabledBy));
+            var config = CreateHideFlagConfig(takeScreenshot: ConfigTakesScreenshot(disabledBy));
             await StartCaptureAndWaitForNextFrameAsync(config);
-            var action = new StubAlwaysFullSizeScreenshotAction(alwaysFullSize);
+            var action = new DummyAction(alwaysFullSizeScreenshot: alwaysFullSize);
 
             await CaptureController.Instance.CaptureActionAsync(action,
                 takeScreenshot: ArgumentTakesScreenshot(disabledBy));
@@ -1337,9 +1331,10 @@ notes: null
             CaptureActionAsync_ScreenshotScalePercentIsZeroOrLess_InputsOtherThanScreenshotSettingsDoNotAffectScreenshotAbsence(
                 [Values] bool alwaysFullSize)
         {
-            var config = CreateScreenshotConfig(-1);
+            var config = CreateHideFlagConfig();
+            config.ScreenshotScalePercent = -1;
             await StartCaptureAndWaitForNextFrameAsync(config);
-            var action = new StubAlwaysFullSizeScreenshotAction(alwaysFullSize);
+            var action = new DummyAction(alwaysFullSizeScreenshot: alwaysFullSize);
 
             await CaptureController.Instance.CaptureActionAsync(action);
             // The screenshot write is fire-and-forget, so an exception it throws is logged in a later frame.
@@ -1357,12 +1352,14 @@ notes: null
         [Category("Acceptance")]
         // Waits for the screenshot write, which a slow write left over from a preceding test can delay.
         [Category("IgnoreCI")]
-        public async Task CaptureActionAsync_AlwaysFullSizeScreenshotIsFalse_SavesScreenshotScaledByScreenshotScalePercent(
-            int scalePercent)
+        public async Task
+            CaptureActionAsync_AlwaysFullSizeScreenshotIsFalse_SavesScreenshotScaledByScreenshotScalePercent(
+                int scalePercent)
         {
-            var config = CreateScreenshotConfig(scalePercent);
+            var config = CreateHideFlagConfig();
+            config.ScreenshotScalePercent = scalePercent;
             await StartCaptureAndWaitForNextFrameAsync(config);
-            var action = new StubAlwaysFullSizeScreenshotAction(false);
+            var action = new DummyAction(alwaysFullSizeScreenshot: false);
 
             await CaptureController.Instance.CaptureActionAsync(action);
 
@@ -1382,9 +1379,10 @@ notes: null
         [Category("IgnoreCI")]
         public async Task CaptureActionAsync_AlwaysFullSizeScreenshotIsTrue_SavesFullSizeScreenshot(int scalePercent)
         {
-            var config = CreateScreenshotConfig(scalePercent);
+            var config = CreateHideFlagConfig();
+            config.ScreenshotScalePercent = scalePercent;
             await StartCaptureAndWaitForNextFrameAsync(config);
-            var action = new StubAlwaysFullSizeScreenshotAction(true);
+            var action = new DummyAction(alwaysFullSizeScreenshot: true);
 
             await CaptureController.Instance.CaptureActionAsync(action);
 
@@ -1404,9 +1402,9 @@ notes: null
         {
             Metadata? stoppedMetadata = null;
             CaptureController.Instance.CaptureStopped += (_, metadata) => stoppedMetadata = metadata;
-            var config = CreateScreenshotConfig(100);
+            var config = CreateHideFlagConfig();
             await StartCaptureAndWaitForNextFrameAsync(config);
-            var action = new StubAlwaysFullSizeScreenshotAction(alwaysFullSize);
+            var action = new DummyAction(alwaysFullSizeScreenshot: alwaysFullSize);
 
             await CaptureController.Instance.CaptureActionAsync(action);
             await WaitForScreenshotSavedAsync(config, action.Screenshot!);
@@ -1423,13 +1421,12 @@ notes: null
             [Values] bool alwaysFullSize)
         {
             ResetCapturingWindowScreen();
-            var config = CreateHideFlagConfig(hideCapturingWindowInScreenshot: true);
-            config.ReplayableTypes.Add(typeof(StubAlwaysFullSizeScreenshotAction));
-            await StartCaptureAndWaitForNextFrameAsync(config);
+            await StartCaptureAndWaitForNextFrameAsync(CreateHideFlagConfig(hideCapturingWindowInScreenshot: true));
             var capturingWindow = FindCapturingWindow();
             Assume.That(IsHidden(capturingWindow), Is.False);
 
-            await CaptureController.Instance.CaptureActionAsync(new StubAlwaysFullSizeScreenshotAction(alwaysFullSize));
+            await CaptureController.Instance.CaptureActionAsync(
+                new DummyAction(alwaysFullSizeScreenshot: alwaysFullSize));
 
             Assert.That(IsHidden(capturingWindow), Is.True);
         }

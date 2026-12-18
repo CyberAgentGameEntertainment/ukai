@@ -10,6 +10,7 @@ using System;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using NUnit.Framework;
+using Ukai.Internals.Serialization;
 
 namespace Ukai.ReplayableActions
 {
@@ -25,8 +26,8 @@ namespace Ukai.ReplayableActions
             Assert.That(sut.AutoSkippable, Is.False);
         }
 
-        private static Type[] BuiltInActionTypes() => typeof(ReplayableAction).Assembly.GetTypes()
-            .Where(x => !x.IsAbstract && x.IsSubclassOf(typeof(ReplayableAction)))
+        private static Type[] BuiltInActionTypes() => SerializerOptionsFactory.DefaultReplayableTypes
+            .Where(x => x.IsSubclassOf(typeof(ReplayableAction)))
             .ToArray();
 
         [TestCaseSource(nameof(BuiltInActionTypes))]
