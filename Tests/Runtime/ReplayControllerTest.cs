@@ -260,6 +260,65 @@ screenshot: null
                 .Using(new Vector2EqualityComparer(0.1f)));
         }
 
+        // GameView resolution cannot be controlled in a player build, so the scaling uses the
+        // actual player resolution and the expected value no longer holds. Editor only.
+        [TestCase(600, 480, 183.33f, 75f)] // longRatio=0.667 x shortRatio=0.5
+        [TestCase(480, 600, 183.33f, 75f)] // portrait capture: longRatio=0.667 x shortRatio=0.5
+        [TestCase(400, 400, 260f, 90f)]    // square capture: longRatio=1.0 x shortRatio=0.6
+        [Category("Acceptance")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task
+            GetScaledScreenEndPositionWithFixedAspectRatio_RatiosSetByInitialCondition_ReturnsScaledEndPosition(
+                int captureWidth, int captureHeight, float expectedX, float expectedY)
+        {
+            await UniTask.NextFrame();
+
+            var sut = ReplayController.Instance;
+            sut.InitialCondition = new InitializeAction { ScreenWidth = captureWidth, ScreenHeight = captureHeight };
+
+            var actual = sut.GetScaledScreenEndPositionWithFixedAspectRatio(
+                new Vector2(200f, 100f), new Vector2(300f, 150f));
+            Assert.That(actual, Is.EqualTo(new Vector2(expectedX, expectedY))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        // Split from the parameterized test above because the GameView resolution is set per test method.
+        [Test]
+        [Category("Acceptance")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(400, 400)]
+        public async Task
+            GetScaledScreenEndPositionWithFixedAspectRatio_RatiosSetByInitialConditionToSquareReplay_ReturnsScaledEndPosition()
+        {
+            await UniTask.NextFrame();
+
+            var sut = ReplayController.Instance;
+            sut.InitialCondition = new InitializeAction
+                { ScreenWidth = 400, ScreenHeight = 240 }; // WQVGA capture: longRatio=1.0, shortRatio=1.667
+
+            var actual = sut.GetScaledScreenEndPositionWithFixedAspectRatio(
+                new Vector2(200f, 100f), new Vector2(300f, 150f));
+            Assert.That(actual, Is.EqualTo(new Vector2(366.67f, 183.33f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        public async Task GetScaledScreenEndPositionWithFixedAspectRatio_BeforeAnyReplay_ReturnsCapturedEndPosition()
+        {
+            await UniTask.NextFrame();
+
+            var sut = ReplayController.Instance;
+
+            var actual = sut.GetScaledScreenEndPositionWithFixedAspectRatio(
+                new Vector2(200f, 100f), new Vector2(300f, 150f));
+            Assert.That(actual, Is.EqualTo(new Vector2(300f, 150f))
+                .Using(new Vector2EqualityComparer(0.1f)));
+        }
+
         [Test]
         [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]

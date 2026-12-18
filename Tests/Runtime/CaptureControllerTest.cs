@@ -280,7 +280,7 @@ paginator: null
 
             // Start: pointer down
             var gameObject = new GameObject("ClickTargetGameObject");
-            var action = new DragAction(gameObject, new Vector2(2f, 3f), "foo bar");
+            var action = new DragAction(gameObject, new Vector2(2f, 3f), notes: "foo bar");
             await controller.CaptureActionAsync(action, false);
             // The elapsed time is the value under test: Duration is the wall clock between the action's
             // construction and CreateEndAction, so there is no transition to wait for.
@@ -308,6 +308,7 @@ dragTarget: \!ReplayableObject
   path: /ClickTargetGameObject
 beginPosition: \[2, 3\]
 endPosition: \[0, 0\]
+fixedAspectRatio: false
 notes: foo bar
 "));
             Assert.That(yaml[1], Does.Match(@"\!DragAction
@@ -323,6 +324,7 @@ dragTarget: \!ReplayableObject
   path: /ClickTargetGameObject
 beginPosition: \[2, 3\]
 endPosition: \[10, 20\]
+fixedAspectRatio: false
 notes: foo bar baz
 "));
         }
@@ -378,6 +380,7 @@ dragTarget: \!ReplayableObject
   path: /ClickTargetGameObject
 beginPosition: \[2, 3\]
 endPosition: \[0, 0\]
+fixedAspectRatio: false
 notes: null
 "));
             Assert.That(yaml[1], Does.Match(@"\!DragAction
@@ -393,6 +396,7 @@ dragTarget: \!ReplayableObject
   path: /ClickTarget2
 beginPosition: \[4, 5\]
 endPosition: \[0, 0\]
+fixedAspectRatio: false
 notes: null
 "));
             Assert.That(yaml[2], Does.Match(@"\!DragAction
@@ -408,6 +412,7 @@ dragTarget: \!ReplayableObject
   path: /ClickTarget2
 beginPosition: \[4, 5\]
 endPosition: \[10, 20\]
+fixedAspectRatio: false
 notes: null
 "));
             Assert.That(yaml[3], Does.Match(@"\!DragAction
@@ -423,6 +428,7 @@ dragTarget: \!ReplayableObject
   path: /ClickTargetGameObject
 beginPosition: \[2, 3\]
 endPosition: \[30, 40\]
+fixedAspectRatio: false
 notes: null
 "));
         }
