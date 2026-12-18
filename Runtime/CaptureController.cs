@@ -444,7 +444,8 @@ namespace Ukai
                 return;
             }
 
-            if (takeScreenshot && channel.Config.TakeScreenshot)
+            // ScreenshotHelper throws on a scale that yields a zero-size texture, so a non-positive percent means no screenshot.
+            if (takeScreenshot && channel.Config.TakeScreenshot && channel.Config.ScreenshotScalePercent > 0)
             {
                 action.Screenshot = channel.Config.ScreenshotFilenameStrategy.GetFilename();
 
