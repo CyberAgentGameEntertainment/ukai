@@ -17,10 +17,5 @@ namespace Ukai.TestDoubles
     {
         [YamlIgnore]
         public override DelayType DelayType => DelayType.DelayBeforeAction;
-
-        [YamlConstructor]
-        public StubDelayedNoteAction()
-        {
-        }
     }
 }

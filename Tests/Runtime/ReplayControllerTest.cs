@@ -88,20 +88,11 @@ screenshot: null
             return new Config { FilePath = path, Verbose = true, LogException = true };
         }
 
-        private float _timeScaleBeforeTest;
-
         [SetUp]
         public async Task SetUp()
         {
-            _timeScaleBeforeTest = Time.timeScale;
             await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            Time.timeScale = _timeScaleBeforeTest;
         }
 
         [Test]
@@ -677,11 +668,13 @@ screenshot: null
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == SecondNoteActionLog));
+            Assert.That(spyLogger.Logs,
+                Has.Some.Matches<(LogType, string Message)>(x => x.Message == SecondNoteActionLog));
         }
 
         [Test]
         [Timeout(10000)] // the replay does not complete when it waits in scaled time at time scale 0
+        [TimeScale(1f)]  // restores Time.timeScale after the test; the body sets the parameterized value
         public async Task StartReplayAsync_UseTimeScaleIsFalse_InputsOtherThanUseTimeScaleDoNotAffectTimeScale(
             [Values(0, 50)] int fastReplayPercent,
             [Values(0, 3)] int fastReplayTimeScale,
@@ -718,7 +711,8 @@ screenshot: null
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == SecondNoteActionLog));
+            Assert.That(spyLogger.Logs,
+                Has.Some.Matches<(LogType, string Message)>(x => x.Message == SecondNoteActionLog));
         }
 
         [Test]
