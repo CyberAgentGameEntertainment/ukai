@@ -39,6 +39,14 @@ namespace Ukai.ReplayableActions
         public Vector2 EndPosition { get; set; }
 
         /// <summary>
+        /// Whether the replay keeps the aspect ratio of the swipe vector (e.g., for an on-screen stick):
+        /// the end position is the scaled begin position plus the captured swipe vector scaled by the short side ratio
+        /// of the screen resolution at capture and playback.
+        /// If <c>false</c>, the begin and end positions are each scaled per axis.
+        /// </summary>
+        public bool FixedAspectRatio { get; set; }
+
+        /// <summary>
         /// Notes for the swipe object and/or position.
         /// It can be used as additional information for buttons with multiple responsibilities or when the position is meaningful.
         /// Ignored during replays.
@@ -76,9 +84,10 @@ namespace Ukai.ReplayableActions
         /// <param name="endPosition">End swipe (drop) screen position</param>
         /// <param name="duration">Duration of the action (start to end) in seconds.</param>
         /// <param name="durationFrames">Duration of the action (start to end) in frames.</param>
+        /// <param name="fixedAspectRatio">Whether the replay keeps the aspect ratio of the swipe vector</param>
         /// <param name="notes">Notes for the swipe object and/or position</param>
         public SwipeAction(GameObject gameObject, Vector2 beginPosition, Vector2 endPosition, float duration,
-            int durationFrames, string? notes = null)
+            int durationFrames, bool fixedAspectRatio = false, string? notes = null)
         {
             SwipeTarget = new ReplayableObject(gameObject);
             BeginPosition = beginPosition;

@@ -11,6 +11,7 @@ using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.TestTools.Utils;
 
 namespace Ukai.ReplayableActions
@@ -18,6 +19,19 @@ namespace Ukai.ReplayableActions
     [TestFixture]
     public class SwipeActionTest
     {
+        private const string ParallelActionTestScenePath = "../../Scenes/ParallelActionTest.unity";
+
+        // The error of Vector2EqualityComparer is relative to the larger magnitude, so an error of 1f, as in the
+        // round-trip tests, would accept both the per-axis and the short-side-ratio drop positions.
+        private static readonly Vector2EqualityComparer s_dropPositionComparer = new(0.01f);
+
+        [SetUp]
+        public void SetUp()
+        {
+            // The singleton outlives each test, and a replay in an earlier fixture leaves its state there.
+            ReplayController.DisposeInstance();
+        }
+
         [Test]
         [CreateScene]
         public void Constructor_PropertiesSets()
@@ -92,5 +106,101 @@ namespace Ukai.ReplayableActions
             var actual = RectTransformUtility.WorldToScreenPoint(null, swipeTarget.transform.position);
             Assert.That(actual, Is.EqualTo(endPosition).Using(new Vector2EqualityComparer(1f)));
         }
+    
+        [TestCase("", TestName = "{m}(absent)")]
+        [TestCase("fixedAspectRatio: false\n", TestName = "{m}(false)")]
+        [Category("Acceptance")]
+        public void YamlFixedAspectRatioKeyIsAbsentOrFalse_FixedAspectRatioIsFalse(string fixedAspectRatioKey)
+        {
+            var actual = (SwipeAction)new Config().DeserializeFromString<ReplayableAction>(
+                CreateSwipeActionYaml(fixedAspectRatioKey));
+
+            Assert.That(actual.FixedAspectRatio, Is.False);
+        }
+
+        [Test]
+        public void YamlFixedAspectRatioKeyIsTrue_FixedAspectRatioIsTrue()
+        {
+            var actual = (SwipeAction)new Config().DeserializeFromString<ReplayableAction>(
+                CreateSwipeActionYaml("fixedAspectRatio: true\n"));
+
+            Assert.That(actual.FixedAspectRatio, Is.True);
+        }
+
+        // GameView resolution cannot be controlled in a player build. Editor only.
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene(ParallelActionTestScenePath)]
+        public async Task ReplayActionAsync_FixedAspectRatioIsFalse_SwipeTargetIsDroppedAtEndPositionScaledPerAxis()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var sut = CreateSwipeAction(fixedAspectRatio: false);
+
+            await sut.ReplayActionAsync(CreateReplayControllerCapturedOn600X480());
+
+            var actual = RectTransformUtility.WorldToScreenPoint(null, swipeTarget.transform.position);
+            Assert.That(actual, Is.EqualTo(new Vector2(200f, 75f)).Using(s_dropPositionComparer));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene(ParallelActionTestScenePath)]
+        public async Task
+            ReplayActionAsync_FixedAspectRatioIsTrue_SwipeTargetIsDroppedAtEndPositionScaledByShortSideRatio()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var sut = CreateSwipeAction(fixedAspectRatio: true);
+
+            await sut.ReplayActionAsync(CreateReplayControllerCapturedOn600X480());
+
+            var actual = RectTransformUtility.WorldToScreenPoint(null, swipeTarget.transform.position);
+            Assert.That(actual, Is.EqualTo(new Vector2(183.33f, 75f)).Using(s_dropPositionComparer));
+        }
+
+        private static async Task<GameObject> FindDraggableImageAsync()
+        {
+            var result = await new GameObjectFinder(0.1D).FindByNameAsync("DraggableImage", reachable: false);
+            return result.GameObject;
+        }
+
+        // The ratios are fixed when InitialCondition is set, so call it after the GameView resolution is applied.
+        private static ReplayController CreateReplayControllerCapturedOn600X480()
+        {
+            var controller = ReplayController.Instance;
+            controller.SetupTools(new Config { LogException = true });
+            controller.InitialCondition = new InitializeAction { ScreenWidth = 600, ScreenHeight = 480 };
+            return controller;
+        }
+
+        // A duration of 0 makes the drag operator fall back to its default speed.
+        private static SwipeAction CreateSwipeAction(bool fixedAspectRatio) => new()
+        {
+            SwipeTarget = new ReplayableObject(name: "DraggableImage", path: "/Canvas/DraggableImage"),
+            BeginPosition = new Vector2(200f, 100f),
+            EndPosition = new Vector2(300f, 150f),
+            FixedAspectRatio = fixedAspectRatio,
+        };
+
+        private static string CreateSwipeActionYaml(string fixedAspectRatioKey) => $@"!SwipeAction
+swipeTarget: !ReplayableObject
+  name: SwipeTarget
+  path: /SwipeTarget
+beginPosition: [0, 0]
+endPosition: [0, 0]
+{fixedAspectRatioKey}notes: null
+frameCount: 0
+unscaledTime: 0
+screenshot: null
+duration: 0
+durationFrames: 0
+";
     }
 }
