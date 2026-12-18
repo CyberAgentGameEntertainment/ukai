@@ -2,8 +2,13 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/Design/MoveOnField_ja.md
+// Test-basis: docs/design/IntegrationGuide/MoveOnField_ja.md
+// Test-basis: docs/design/IntegrationGuide/Integration_ja.md
+
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,10 +19,12 @@ using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
+using Ukai.TestDoubles;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Utils;
+using Object = UnityEngine.Object;
 
 namespace Ukai.Components
 {
@@ -73,10 +80,12 @@ namespace Ukai.Components
 
             private GameObject _capsule;
             private OnScreenStickMovementReplayer _sut;
+            private float _timeScaleBeforeTest;
 
             [SetUp]
             public async Task SetUp()
             {
+                _timeScaleBeforeTest = Time.timeScale;
                 await Awaitable.NextFrameAsync();
 
                 var capsuleResult = await s_finder.FindByNameAsync("Capsule", reachable: false);
@@ -84,6 +93,124 @@ namespace Ukai.Components
 
                 var onScreenStickResult = await s_finder.FindByNameAsync("OnScreenStick", reachable: false);
                 _sut = onScreenStickResult.GameObject.AddComponent<OnScreenStickMovementReplayer>();
+            }
+
+            [TearDown]
+            public void TearDown()
+            {
+                Time.timeScale = _timeScaleBeforeTest;
+            }
+
+            private static readonly Vector3 s_destinationAwayFromCapsule = new(0f, 1f, 9f);
+
+            private const float RespawnJumpThreshold = 0.1f;
+
+            private static float HorizontalDistance(Vector3 a, Vector3 b)
+            {
+                return Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+            }
+
+            private CancellationTokenSource StartMoveWithStuckCapsule()
+            {
+                _capsule.GetComponent<FakeCharacterController>().enabled = false; // the capsule cannot move
+                _sut.StuckDetectionInterval = 1.0f;
+                _sut.StuckDetermineDistance = 0.1f;
+
+                var cts = new CancellationTokenSource();
+                _sut.MoveToAsync(_capsule, s_destinationAwayFromCapsule, 0f, Debug.unityLogger,
+                        cancellationToken: cts.Token)
+                    .AsUniTask().Forget();
+                return cts;
+            }
+
+            // Returns the unscaled time elapsed since startTime at which the Rabbit jumped back toward the capsule,
+            // or null when it did not jump back before the observation is over.
+            private async Task<float?> ObserveRabbitRespawnAsync(float startTime, Func<bool> isObservationOver)
+            {
+                var rabbit = _sut._rabbit!;
+                var lastDistance = HorizontalDistance(rabbit.transform.position, _capsule.transform.position);
+                while (!isObservationOver())
+                {
+                    await Awaitable.NextFrameAsync();
+                    var distance = HorizontalDistance(rabbit.transform.position, _capsule.transform.position);
+                    if (distance < lastDistance - RespawnJumpThreshold)
+                    {
+                        return Time.unscaledTime - startTime;
+                    }
+
+                    lastDistance = distance;
+                }
+
+                return null;
+            }
+
+            [Test]
+            [LoadScene(TestScene)]
+            [Timeout(10000)]
+            [Category("IgnoreCI")] // Flaky test: depends on frame timing
+            public async Task
+                MoveToAsync_StuckAndUnscaledTimeOneFrameShortOfStuckDetectionIntervalElapsed_DoesNotRespawnRabbit()
+            {
+                var startTime = Time.unscaledTime;
+                using var cts = StartMoveWithStuckCapsule();
+
+                var actual = await ObserveRabbitRespawnAsync(startTime,
+                    () => Time.unscaledTime - startTime >= 1.0f);
+                cts.Cancel();
+
+                // A respawn observed in the frame that reaches the interval is allowed; frames before it are not.
+                Assert.That(actual, Is.Null.Or.GreaterThanOrEqualTo(1.0f));
+            }
+
+            [Test]
+            [LoadScene(TestScene)]
+            [Timeout(10000)]
+            [Category("Acceptance")]
+            [Category("IgnoreCI")] // Flaky test: depends on frame timing
+            public async Task MoveToAsync_StuckAndUnscaledTimeOfStuckDetectionIntervalPlusOneFrameElapsed_RespawnsRabbit()
+            {
+                var startTime = Time.unscaledTime;
+                using var cts = StartMoveWithStuckCapsule();
+
+                var actual = await ObserveRabbitRespawnAsync(startTime,
+                    () => Time.unscaledTime - startTime - Time.unscaledDeltaTime >= 1.0f);
+                cts.Cancel();
+
+                Assert.That(actual, Is.Not.Null);
+            }
+
+            [Test]
+            [LoadScene(TestScene)]
+            [Timeout(10000)]
+            public async Task MoveToAsync_StuckAndUnscaledTimeShorterThanStuckDetectionIntervalElapsed_TimeScaleDoesNotAffectRabbitRespawn(
+                [Values(0.5f, 10f)] float timeScale)
+            {
+                Time.timeScale = timeScale;
+                var startTime = Time.unscaledTime;
+                using var cts = StartMoveWithStuckCapsule();
+
+                var actual = await ObserveRabbitRespawnAsync(startTime,
+                    () => Time.unscaledTime - startTime >= 0.5f);
+                cts.Cancel();
+
+                Assert.That(actual, Is.Null);
+            }
+
+            [Test]
+            [LoadScene(TestScene)]
+            [Timeout(10000)]
+            public async Task MoveToAsync_StuckAndUnscaledTimeOfStuckDetectionIntervalElapsed_TimeScaleDoesNotAffectRabbitRespawn(
+                [Values(0.5f, 10f)] float timeScale)
+            {
+                Time.timeScale = timeScale;
+                var startTime = Time.unscaledTime;
+                using var cts = StartMoveWithStuckCapsule();
+
+                var actual = await ObserveRabbitRespawnAsync(startTime,
+                    () => Time.unscaledTime - startTime >= 1.5f);
+                cts.Cancel();
+
+                Assert.That(actual, Is.Not.Null);
             }
 
             [Test]
