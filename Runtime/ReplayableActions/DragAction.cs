@@ -84,7 +84,8 @@ namespace Ukai.ReplayableActions
         /// <param name="beginPosition">Begin drag screen position</param>
         /// <param name="fixedAspectRatio">Whether the replay keeps the aspect ratio of the drag vector</param>
         /// <param name="notes">Notes for the drag object and/or position</param>
-        public DragAction(GameObject gameObject, Vector2 beginPosition, bool fixedAspectRatio = false, string? notes = null)
+        public DragAction(GameObject gameObject, Vector2 beginPosition, bool fixedAspectRatio = false,
+            string? notes = null)
         {
             DragTarget = new ReplayableObject(gameObject);
             BeginPosition = beginPosition;

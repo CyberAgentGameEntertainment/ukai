@@ -277,7 +277,8 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
-            var sut = CreateDragAction(fixedAspectRatio: false, endEntryFixedAspectRatio: false, endEntryDuration: 2.0f);
+            var sut = CreateDragAction(fixedAspectRatio: false, endEntryFixedAspectRatio: false,
+                endEntryDuration: 2.0f);
 
             await sut.ReplayActionAsync(CreateReplayControllerCapturedOn600X480());
 

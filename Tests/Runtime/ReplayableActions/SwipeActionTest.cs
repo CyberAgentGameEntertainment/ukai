@@ -106,7 +106,7 @@ namespace Ukai.ReplayableActions
             var actual = RectTransformUtility.WorldToScreenPoint(null, swipeTarget.transform.position);
             Assert.That(actual, Is.EqualTo(endPosition).Using(new Vector2EqualityComparer(1f)));
         }
-    
+
         [TestCase("", TestName = "{m}(absent)")]
         [TestCase("fixedAspectRatio: false\n", TestName = "{m}(false)")]
         [Category("Acceptance")]
