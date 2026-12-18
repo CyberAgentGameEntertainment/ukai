@@ -155,6 +155,19 @@ namespace Ukai
         public int FastReplayTimeScale { get; set; } = 2;
 
         /// <summary>
+        /// Use <see cref="Time.timeScale"/> during replay if true: fast replay changes it,
+        /// and <see cref="Ukai.DelayMode.DelayByTimestamp"/> waits the captured time differences in scaled time.
+        /// If false, fast replay is disabled even when <see cref="FastReplay"/> is true,
+        /// and <see cref="Ukai.DelayMode.DelayByTimestamp"/> waits in unscaled time.
+        /// Default is true.
+        /// </summary>
+        /// <remarks>
+        /// Set false for a game title that changes <see cref="Time.timeScale"/> itself, e.g., slow motion or pausing with zero,
+        /// so that the replay keeps the captured timing and does not overwrite the value the game sets.
+        /// </remarks>
+        public bool UseTimeScale { get; set; } = true;
+
+        /// <summary>
         /// Game-title oriented custom properties.
         /// <list type="bullet">
         ///   <item>key (string): Display label of property. </item>

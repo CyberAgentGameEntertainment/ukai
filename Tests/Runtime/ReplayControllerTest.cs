@@ -88,11 +88,20 @@ screenshot: null
             return new Config { FilePath = path, Verbose = true, LogException = true };
         }
 
+        private float _timeScaleBeforeTest;
+
         [SetUp]
         public async Task SetUp()
         {
+            _timeScaleBeforeTest = Time.timeScale;
             await CaptureController.DisposeInstanceAsync();
             ReplayController.DisposeInstance();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Time.timeScale = _timeScaleBeforeTest;
         }
 
         [Test]
@@ -579,6 +588,137 @@ clickPosition: [2, 3]
             await task;
 
             Assert.That(Time.timeScale, Is.EqualTo(2.0f)); // reverted
+        }
+
+        private const string SecondNoteActionLog = "Note: second";
+
+        // Not NoteAction: the Delayer does not wait before it.
+        // The first action is delayed too: without a wait before it, the replay passes the fast-replay period
+        // within StartReplayAsync's synchronous part, before the test can observe Time.timeScale.
+        private static Config CreateConfigWithTwoDelayedActionsOneSecondApart(SpyLogger? spyLogger = null)
+        {
+            var path = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(path, @"---
+!StubDelayedNoteAction
+notes: first
+frameCount: 1
+unscaledTime: 1.0
+screenshot: null
+---
+!StubDelayedNoteAction
+notes: second
+frameCount: 2
+unscaledTime: 2.0
+screenshot: null
+");
+            var config = new Config
+            {
+                FilePath = path, ShowActionSequenceWindow = false, Logger = spyLogger, Verbose = spyLogger != null,
+            };
+            config.ReplayableTypes.Add(typeof(StubDelayedNoteAction));
+            return config;
+        }
+
+        private static async Task<List<float>> ReplayAndObserveTimeScaleAsync(Config config)
+        {
+            var task = ReplayController.Instance.StartReplayAsync(config);
+            var observed = new List<float> { Time.timeScale };
+            while (!task.IsCompleted)
+            {
+                await UniTask.Yield();
+                observed.Add(Time.timeScale);
+            }
+
+            await task;
+            observed.Add(Time.timeScale);
+            return observed;
+        }
+
+        [Test]
+        [TimeScale(1.0f)]
+        [Timeout(10000)] // the replay does not complete when it waits in scaled time at time scale 0
+        public async Task StartReplayAsync_UseTimeScaleIsTrueAndFastReplayIsFalse_DoesNotChangeTimeScale()
+        {
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart();
+            config.UseTimeScale = true;
+            config.FastReplay = false;
+
+            var actual = await ReplayAndObserveTimeScaleAsync(config);
+
+            Assert.That(actual, Is.All.EqualTo(1.0f));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [TimeScale(1.0f)]
+        [Timeout(10000)] // the replay does not complete when it waits in scaled time at time scale 0
+        public async Task StartReplayAsync_UseTimeScaleIsFalse_DoesNotChangeTimeScale([Values] bool fastReplay)
+        {
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart();
+            config.UseTimeScale = false;
+            config.FastReplay = fastReplay;
+            config.FastReplayTimeScale = 2;
+
+            var actual = await ReplayAndObserveTimeScaleAsync(config);
+
+            Assert.That(actual, Is.All.EqualTo(1.0f));
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [Timeout(10000)] // the replay does not complete when it waits in scaled time at time scale 0
+        [TimeScale(0f)]
+        public async Task StartReplayAsync_UseTimeScaleIsFalseWithDelayByTimestampAndTimeScaleZero_StartsNextAction()
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart(spyLogger);
+            config.UseTimeScale = false;
+            config.DelayMode = DelayMode.DelayByTimestamp;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == SecondNoteActionLog));
+        }
+
+        [Test]
+        [Timeout(10000)] // the replay does not complete when it waits in scaled time at time scale 0
+        public async Task StartReplayAsync_UseTimeScaleIsFalse_InputsOtherThanUseTimeScaleDoNotAffectTimeScale(
+            [Values(0, 50)] int fastReplayPercent,
+            [Values(0, 3)] int fastReplayTimeScale,
+            [Values] DelayMode delayMode,
+            [Values(0f, 1f)] float timeScale)
+        {
+            Time.timeScale = timeScale;
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart();
+            config.UseTimeScale = false;
+            config.DelayMode = delayMode;
+            config.FastReplay = true;
+            config.FastReplayPercent = fastReplayPercent;
+            config.FastReplayActionCount = 2 * fastReplayPercent / 100; // as ReplayDialog does for the 2 actions
+            config.FastReplayTimeScale = fastReplayTimeScale;
+
+            var actual = await ReplayAndObserveTimeScaleAsync(config);
+
+            Assert.That(actual, Is.All.EqualTo(timeScale));
+        }
+
+        [Test]
+        [Timeout(10000)] // the replay does not complete when it waits in scaled time at time scale 0
+        [TimeScale(0f)]
+        public async Task
+            StartReplayAsync_UseTimeScaleIsFalseWithDelayByTimestampAndTimeScaleZero_InputsOtherThanUseTimeScaleDelayModeAndTimeScaleDoNotAffectStartOfNextAction(
+                [Values] bool fastReplay)
+        {
+            var spyLogger = new SpyLogger();
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart(spyLogger);
+            config.UseTimeScale = false;
+            config.DelayMode = DelayMode.DelayByTimestamp;
+            config.FastReplay = fastReplay;
+            config.FastReplayTimeScale = 0;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            Assert.That(spyLogger.Logs, Has.Some.Matches<(LogType, string Message)>(x => x.Message == SecondNoteActionLog));
         }
 
         [Test]
