@@ -25,15 +25,20 @@ namespace Ukai.TestDoubles
         [YamlIgnore]
         public override string? IconText { get; }
 
+        [YamlIgnore]
+        public override bool AlwaysFullSizeScreenshot { get; }
+
         [YamlConstructor]
         public DummyAction()
         {
         }
 
-        public DummyAction(DelayType delayType = DelayType.NoDelay, string? iconText = null)
+        public DummyAction(DelayType delayType = DelayType.NoDelay, string? iconText = null,
+            bool alwaysFullSizeScreenshot = false)
         {
             DelayType = delayType;
             IconText = iconText;
+            AlwaysFullSizeScreenshot = alwaysFullSizeScreenshot;
         }
 
         public override Awaitable ReplayActionAsync(ReplayController controller,
