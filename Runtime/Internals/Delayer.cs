@@ -16,6 +16,7 @@ namespace Ukai.Internals
     internal class Delayer
     {
         private readonly DelayMode _delayMode;
+        private readonly bool _useTimeScale;
         private readonly IReplayStateController _replayStateController;
         private readonly ActionSequenceWindow? _actionSequenceWindow;
 
@@ -27,10 +28,11 @@ namespace Ukai.Internals
 
         public float LastTimestamp => _lastTimestamp;
 
-        public Delayer(DelayMode delayMode, IReplayStateController replayController,
+        public Delayer(DelayMode delayMode, IReplayStateController replayController, bool useTimeScale = true,
             ActionSequenceWindow? actionSequenceWindow = null)
         {
             _delayMode = delayMode;
+            _useTimeScale = useTimeScale;
             _replayStateController = replayController;
             _actionSequenceWindow = actionSequenceWindow;
             _lastFrameCount = 0;
@@ -137,16 +139,8 @@ namespace Ukai.Internals
                     break;
                 }
 
-                if (timeDiff > 1f)
-                {
-                    await UniTask.Delay(TimeSpan.FromSeconds(1D), ignoreTimeScale: false,
-                        cancellationToken: cancellationToken);
-                }
-                else
-                {
-                    await UniTask.Delay(TimeSpan.FromSeconds(timeDiff), ignoreTimeScale: false,
-                        cancellationToken: cancellationToken);
-                }
+                await UniTask.Delay(TimeSpan.FromSeconds(Math.Min(timeDiff, 1f)), ignoreTimeScale: !_useTimeScale,
+                    cancellationToken: cancellationToken);
 
                 timeDiff -= 1f;
             }

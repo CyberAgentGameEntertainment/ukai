@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/Design/Replay_ja.md
+
 #nullable enable
 
 using System;
@@ -413,6 +415,100 @@ namespace Ukai.Internals
             var endTime = Time.unscaledTime;
 
             Assert.That(endTime - startTime, Is.LessThan(1.0f));
+        }
+
+        [Test]
+        [TimeScale(0f)]
+        public async Task
+            WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsTrueAndTimeScaleIsZero_DoesNotComplete()
+        {
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController(), true)
+                { _lastTimestamp = 4.5f };
+            var nextAction = CreateFakeAction(timestamp: 6.7f);
+
+            using var cts = new CancellationTokenSource();
+            var completed = false;
+            sut.WaitForNextActionAsync(nextAction, cts.Token).ContinueWith(() => completed = true)
+                .SuppressCancellationThrow().Forget();
+            // Nothing is expected to happen here, so there is no condition to wait for; the window, longer than
+            // the time difference, only gives the code under test its chance to complete before the absence is asserted.
+#pragma warning disable UTF4004
+            await UniTask.Delay(TimeSpan.FromSeconds(2.5D), ignoreTimeScale: true, cancellationToken: cts.Token);
+#pragma warning restore UTF4004
+            cts.Cancel();
+
+            Assert.That(completed, Is.False);
+        }
+
+        [Test]
+        [TimeScale(2.0f)]
+        public async Task
+            WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsFalse_WaitsTimeDifferenceInUnscaledTime()
+        {
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController(), false)
+                { _lastTimestamp = 4.5f };
+            var nextAction = CreateFakeAction(timestamp: 6.7f);
+
+            var startTime = Time.unscaledTime;
+            await sut.WaitForNextActionAsync(nextAction);
+            var endTime = Time.unscaledTime;
+
+            Assert.That(endTime - startTime, Is.GreaterThan(2.2f).And.LessThan(3.0f));
+        }
+
+        [Test]
+        [TimeScale(1f)] // restores Time.timeScale after the test; the body sets the parameterized value
+        public async Task WaitForNextActionAsync_NoDelayMode_InputsOtherThanDelayModeDoNotAffectDelay(
+            [Values] bool useTimeScale,
+            [Values(0f, 2f)] float timeScale)
+        {
+            Time.timeScale = timeScale;
+            var sut = new Delayer(DelayMode.NoDelay, new MockReplayStateController(), useTimeScale);
+            var nextAction = CreateFakeAction();
+
+            var startFrame = Time.frameCount;
+            await sut.WaitForNextActionAsync(nextAction);
+            var endFrame = Time.frameCount;
+
+            Assert.That(endFrame - startFrame, Is.EqualTo(0).Or.EqualTo(1));
+        }
+
+        [Test]
+        [TimeScale(1f)] // restores Time.timeScale after the test; the body sets the parameterized value
+        public async Task
+            WaitForNextActionAsync_FrameDelayMode_PositiveFrameDifference_InputsOtherThanFrameDifferenceDoNotAffectFrameDelay(
+                [Values] bool useTimeScale,
+                [Values(0f, 2f)] float timeScale)
+        {
+            Time.timeScale = timeScale;
+            var sut = new Delayer(DelayMode.DelayByFrameCount, new MockReplayStateController(), useTimeScale)
+                { _lastFrameCount = 3 };
+            var nextAction = CreateFakeAction(frameCount: 7);
+
+            var startFrame = Time.frameCount;
+            await sut.WaitForNextActionAsync(nextAction);
+            var endFrame = Time.frameCount;
+
+            Assert.That(endFrame - startFrame, Is.EqualTo(4));
+        }
+
+        [Test]
+        [Timeout(10000)]
+        [TimeScale(1f)] // restores Time.timeScale after the test; the body sets the parameterized value
+        public async Task
+            WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsFalse_InputsOtherThanTimeDifferenceDoNotAffectWaitTime(
+                [Values(0f, 2f)] float timeScale)
+        {
+            Time.timeScale = timeScale;
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController(), false)
+                { _lastTimestamp = 4.5f };
+            var nextAction = CreateFakeAction(timestamp: 6.7f);
+
+            var startTime = Time.unscaledTime;
+            await sut.WaitForNextActionAsync(nextAction);
+            var endTime = Time.unscaledTime;
+
+            Assert.That(endTime - startTime, Is.GreaterThan(2.2f).And.LessThan(3.0f));
         }
     }
 }
