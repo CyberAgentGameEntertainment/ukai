@@ -57,7 +57,7 @@ namespace Ukai.Components
         public float RabbitMaxSpeed { get; set; } = 10.0f;
 
         /// <summary>
-        /// Interval to detect if <c>movingObject</c> is stuck.
+        /// Interval to detect if <c>movingObject</c> is stuck, in unscaled time (not affected by <see cref="Time.timeScale"/>).
         /// </summary>
         [field: SerializeField]
         public float StuckDetectionInterval { get; set; } = 1.0f;
@@ -215,7 +215,8 @@ namespace Ukai.Components
 
             while (!cancellationToken.IsCancellationRequested)
             {
-                await UniTask.Delay(TimeSpan.FromSeconds(StuckDetectionInterval), cancellationToken: cancellationToken);
+                await UniTask.Delay(TimeSpan.FromSeconds(StuckDetectionInterval), ignoreTimeScale: true,
+                    cancellationToken: cancellationToken);
 
                 if (this == null || movingObject == null)
                 {
