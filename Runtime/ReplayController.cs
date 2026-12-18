@@ -135,7 +135,11 @@ namespace Ukai
         public Vector2 GetScaledScreenEndPositionWithFixedAspectRatio(Vector2 capturedBeginPosition,
             Vector2 capturedEndPosition)
         {
-            return default;
+            // Scaling the drag vector per axis like the begin position would bend its direction when the aspect
+            // ratio changes, and scaling the begin position by the short side ratio too would misplace the begin
+            // of UI not anchored to the bottom left.
+            return GetScaledScreenPosition(capturedBeginPosition) +
+                   (capturedEndPosition - capturedBeginPosition) * _screenShortSideRatio;
         }
 
         /// <summary>
