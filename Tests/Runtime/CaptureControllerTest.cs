@@ -1235,6 +1235,27 @@ notes: null
             image.GetComponent<Image>().color = Color.green;
         }
 
+        [TestCase(0)]
+        [TestCase(-1)]
+        // ScreenshotHelper requires a GameView to exist when run in batch mode.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CaptureActionAsync_ScreenshotScalePercentIsZeroOrLess_DoesNotTakeScreenshot(int scalePercent)
+        {
+            var config = CreateHideFlagConfig();
+            config.ScreenshotScalePercent = scalePercent;
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new NoteAction();
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+            // The screenshot write is fire-and-forget, so an exception it throws is logged in a later frame.
+            await Awaitable.NextFrameAsync();
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(action.Screenshot, Is.Null);
+        }
+
         [TestCase(CallTiming.BeforeRendering)]
         [TestCase(CallTiming.AfterRendering)]
         // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to
