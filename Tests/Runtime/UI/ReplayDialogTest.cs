@@ -1099,15 +1099,9 @@ namespace Ukai.UI
 
         private static async UniTask<bool> IsDisplayed(Type componentType, string name)
         {
-            try
-            {
-                await s_finder.FindByMatcherAsync(new ComponentMatcher(componentType, name));
-                return true;
-            }
-            catch (TimeoutException)
-            {
-                return false;
-            }
+            var notFound = await AsyncAssert.CatchAsync<TimeoutException>((Func<UniTask>)(async () =>
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(componentType, name))));
+            return notFound == null;
         }
 
         private static async UniTask AssertFastReplayRowDisplayed(bool expected)
@@ -1121,13 +1115,8 @@ namespace Ukai.UI
             DelayMode delayMode = default, bool savedFastReplay = false)
         {
             _config.UseTimeScale = useTimeScale;
-            _config.DelayMode = delayMode;
             WriteIntToPlayerPrefs(PlayerPrefsKeyFastReplay, Convert.ToInt32(savedFastReplay));
-            var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
-            sut.ShowDialogAsync().Forget();
-            await Awaitable.NextFrameAsync();
-            // ReSharper disable once NotDisposedResourceIsReturned
-            return sut;
+            return await ShowDialog(delayMode, fastReplay: false);
         }
 
         [Test]
@@ -1174,43 +1163,13 @@ namespace Ukai.UI
             await AssertFastReplayRowDisplayed(true);
         }
 
-        // StubDelayedNoteAction, not NoteAction: the Delayer does not wait before a NoteAction, so the replay
-        // would pass the fast-replay period within StartReplayAsync's synchronous part, before the test can
-        // observe Time.timeScale. The metadata gives the action count that the fast-replay percent applies to.
+        // The metadata gives the action count that the fast-replay percent applies to.
         private static YamlEntity CreateYamlEntityWithTwoDelayedActionsOneSecondApart()
         {
-            var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(yamlPath, @"---
-!StubDelayedNoteAction
-notes: first
-frameCount: 1
-unscaledTime: 1.0
-screenshot: null
----
-!StubDelayedNoteAction
-notes: second
-frameCount: 2
-unscaledTime: 2.0
-screenshot: null
-");
+            var yamlPath = TimeScaleReplayUtil.CreateYamlWithTwoDelayedActionsOneSecondApart();
             var metaPath = Config.GetMetadataPath(yamlPath);
             File.WriteAllText(metaPath, "!Metadata\nactionCount: 2\n");
             return new YamlEntity(yamlPath, metaPath, new Config());
-        }
-
-        private static async Task<List<float>> ReplayAndObserveTimeScaleAsync(Config config)
-        {
-            var task = ReplayController.Instance.StartReplayAsync(config);
-            var observed = new List<float> { Time.timeScale };
-            while (!task.IsCompleted)
-            {
-                await UniTask.Yield();
-                observed.Add(Time.timeScale);
-            }
-
-            await task;
-            observed.Add(Time.timeScale);
-            return observed;
         }
 
         [Test]
@@ -1232,7 +1191,7 @@ screenshot: null
             await Awaitable.NextFrameAsync();
             await Click("StartButton");
 
-            var actual = await ReplayAndObserveTimeScaleAsync(_config);
+            var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(_config);
 
             Assert.That(actual, Is.All.EqualTo(1.0f));
         }

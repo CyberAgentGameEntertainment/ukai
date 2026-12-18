@@ -583,46 +583,17 @@ clickPosition: [2, 3]
 
         private const string SecondNoteActionLog = "Note: second";
 
-        // Not NoteAction: the Delayer does not wait before it.
-        // The first action is delayed too: without a wait before it, the replay passes the fast-replay period
-        // within StartReplayAsync's synchronous part, before the test can observe Time.timeScale.
         private static Config CreateConfigWithTwoDelayedActionsOneSecondApart(SpyLogger? spyLogger = null)
         {
-            var path = PathHelper.CreateTemporaryFilePath("yaml");
-            File.WriteAllText(path, @"---
-!StubDelayedNoteAction
-notes: first
-frameCount: 1
-unscaledTime: 1.0
-screenshot: null
----
-!StubDelayedNoteAction
-notes: second
-frameCount: 2
-unscaledTime: 2.0
-screenshot: null
-");
             var config = new Config
             {
-                FilePath = path, ShowActionSequenceWindow = false, Logger = spyLogger, Verbose = spyLogger != null,
+                FilePath = TimeScaleReplayUtil.CreateYamlWithTwoDelayedActionsOneSecondApart(),
+                ShowActionSequenceWindow = false,
+                Logger = spyLogger,
+                Verbose = spyLogger != null,
             };
             config.ReplayableTypes.Add(typeof(StubDelayedNoteAction));
             return config;
-        }
-
-        private static async Task<List<float>> ReplayAndObserveTimeScaleAsync(Config config)
-        {
-            var task = ReplayController.Instance.StartReplayAsync(config);
-            var observed = new List<float> { Time.timeScale };
-            while (!task.IsCompleted)
-            {
-                await UniTask.Yield();
-                observed.Add(Time.timeScale);
-            }
-
-            await task;
-            observed.Add(Time.timeScale);
-            return observed;
         }
 
         [Test]
@@ -634,7 +605,7 @@ screenshot: null
             config.UseTimeScale = true;
             config.FastReplay = false;
 
-            var actual = await ReplayAndObserveTimeScaleAsync(config);
+            var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);
 
             Assert.That(actual, Is.All.EqualTo(1.0f));
         }
@@ -650,7 +621,7 @@ screenshot: null
             config.FastReplay = fastReplay;
             config.FastReplayTimeScale = 2;
 
-            var actual = await ReplayAndObserveTimeScaleAsync(config);
+            var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);
 
             Assert.That(actual, Is.All.EqualTo(1.0f));
         }
@@ -690,7 +661,7 @@ screenshot: null
             config.FastReplayActionCount = 2 * fastReplayPercent / 100; // as ReplayDialog does for the 2 actions
             config.FastReplayTimeScale = fastReplayTimeScale;
 
-            var actual = await ReplayAndObserveTimeScaleAsync(config);
+            var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);
 
             Assert.That(actual, Is.All.EqualTo(timeScale));
         }

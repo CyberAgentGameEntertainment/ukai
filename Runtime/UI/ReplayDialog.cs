@@ -375,6 +375,7 @@ namespace Ukai.UI
                 PlayerPrefs.SetInt(PlayerPrefsKeyFastReplayPercent, _config.FastReplayPercent);
                 PlayerPrefs.SetInt(PlayerPrefsKeyFastReplayTimeScale, _config.FastReplayTimeScale);
             }
+
             PlayerPrefs.SetInt(PlayerPrefsKeyLogException, _config.LogException ? 1 : 0);
             PlayerPrefs.SetInt(PlayerPrefsKeyVerboseLog, _config.Verbose ? 1 : 0);
             PlayerPrefs.SetInt(PlayerPrefsKeyVisualiser, _config.Visualiser ? 1 : 0);
