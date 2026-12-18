@@ -1257,6 +1257,183 @@ notes: null
             Assert.That(action.Screenshot, Is.Null);
         }
 
+        // --- AlwaysFullSizeScreenshot ---
+
+        private static Config CreateScreenshotConfig(int screenshotScalePercent, bool takeScreenshot = true)
+        {
+            var config = CreateHideFlagConfig(takeScreenshot: takeScreenshot);
+            config.ScreenshotScalePercent = screenshotScalePercent;
+            config.ReplayableTypes.Add(typeof(StubAlwaysFullSizeScreenshotAction));
+            return config;
+        }
+
+        private static async Task<Vector2Int> LoadScreenshotSizeAsync(Config config, string filename)
+        {
+            await WaitForScreenshotSavedAsync(config, filename);
+            var path = Path.Combine(config.ScreenshotDirectory, filename);
+            var texture = new Texture2D(1, 1);
+            // The file appears before its write completes, so a read can find it truncated or locked.
+            await UniTask.WaitUntil(() => TryLoadImage(path, texture));
+            var size = new Vector2Int(texture.width, texture.height);
+            UnityEngine.Object.Destroy(texture);
+            return size;
+        }
+
+        private static bool TryLoadImage(string path, Texture2D texture)
+        {
+            try
+            {
+                return texture.LoadImage(File.ReadAllBytes(path));
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
+
+        [TestCase(ScreenshotDisabledBy.ConfigTakeScreenshot)]
+        [TestCase(ScreenshotDisabledBy.TakeScreenshotArgument)]
+        // ScreenshotHelper requires a GameView to exist when run in batch mode.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        public async Task CaptureActionAsync_ScreenshotDisabled_DoesNotTakeScreenshot(ScreenshotDisabledBy disabledBy)
+        {
+            var config = CreateScreenshotConfig(100, takeScreenshot: ConfigTakesScreenshot(disabledBy));
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new NoteAction();
+
+            await CaptureController.Instance.CaptureActionAsync(action,
+                takeScreenshot: ArgumentTakesScreenshot(disabledBy));
+
+            Assert.That(action.Screenshot, Is.Null);
+        }
+
+        [Test]
+        // ScreenshotHelper requires a GameView to exist when run in batch mode.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CaptureActionAsync_ScreenshotDisabled_InputsOtherThanScreenshotSettingsDoNotAffectScreenshotAbsence(
+            [Values] ScreenshotDisabledBy disabledBy, [Values] bool alwaysFullSize)
+        {
+            var config = CreateScreenshotConfig(100, takeScreenshot: ConfigTakesScreenshot(disabledBy));
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new StubAlwaysFullSizeScreenshotAction(alwaysFullSize);
+
+            await CaptureController.Instance.CaptureActionAsync(action,
+                takeScreenshot: ArgumentTakesScreenshot(disabledBy));
+
+            Assert.That(action.Screenshot, Is.Null);
+        }
+
+        [Test]
+        // ScreenshotHelper requires a GameView to exist when run in batch mode.
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task
+            CaptureActionAsync_ScreenshotScalePercentIsZeroOrLess_InputsOtherThanScreenshotSettingsDoNotAffectScreenshotAbsence(
+                [Values] bool alwaysFullSize)
+        {
+            var config = CreateScreenshotConfig(-1);
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new StubAlwaysFullSizeScreenshotAction(alwaysFullSize);
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+            // The screenshot write is fire-and-forget, so an exception it throws is logged in a later frame.
+            await Awaitable.NextFrameAsync();
+            await Awaitable.NextFrameAsync();
+
+            Assert.That(action.Screenshot, Is.Null);
+        }
+
+        [TestCase(1)]
+        [TestCase(53)]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        // Waits for the screenshot write, which a slow write left over from a preceding test can delay.
+        [Category("IgnoreCI")]
+        public async Task CaptureActionAsync_AlwaysFullSizeScreenshotIsFalse_SavesScreenshotScaledByScreenshotScalePercent(
+            int scalePercent)
+        {
+            var config = CreateScreenshotConfig(scalePercent);
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new StubAlwaysFullSizeScreenshotAction(false);
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+
+            var actual = await LoadScreenshotSizeAsync(config, action.Screenshot!);
+            // The specification states no rounding of a fractional pixel size, so any rounding is accepted.
+            Assert.That(actual.x, Is.EqualTo(Screen.width * scalePercent / 100f).Within(1), "width");
+            Assert.That(actual.y, Is.EqualTo(Screen.height * scalePercent / 100f).Within(1), "height");
+        }
+
+        [TestCase(1)]
+        [TestCase(53)]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        [Category("Acceptance")]
+        // Waits for the screenshot write, which a slow write left over from a preceding test can delay.
+        [Category("IgnoreCI")]
+        public async Task CaptureActionAsync_AlwaysFullSizeScreenshotIsTrue_SavesFullSizeScreenshot(int scalePercent)
+        {
+            var config = CreateScreenshotConfig(scalePercent);
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new StubAlwaysFullSizeScreenshotAction(true);
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+
+            var actual = await LoadScreenshotSizeAsync(config, action.Screenshot!);
+            Assert.That(actual, Is.EqualTo(new Vector2Int(Screen.width, Screen.height)));
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        // Waits for the screenshot write, which a slow write left over from a preceding test can delay.
+        [Category("IgnoreCI")]
+        public async Task
+            CaptureActionAsync_ScreenshotTaken_InputsOtherThanScreenshotSettingsDoNotAffectFileNameAndLastScreenshot(
+                [Values] bool alwaysFullSize)
+        {
+            Metadata? stoppedMetadata = null;
+            CaptureController.Instance.CaptureStopped += (_, metadata) => stoppedMetadata = metadata;
+            var config = CreateScreenshotConfig(100);
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var action = new StubAlwaysFullSizeScreenshotAction(alwaysFullSize);
+
+            await CaptureController.Instance.CaptureActionAsync(action);
+            await WaitForScreenshotSavedAsync(config, action.Screenshot!);
+            await CaptureController.Instance.StopCaptureAsync(channel: 0);
+
+            Assert.That(Path.Combine(config.ScreenshotDirectory, action.Screenshot!), Does.Exist, "screenshot file");
+            Assert.That(stoppedMetadata!.LastScreenshot, Is.EqualTo(action.Screenshot), "LastScreenshot");
+        }
+
+        [Test]
+        [GameViewResolution(GameViewResolution.VGA)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task CaptureActionAsync_HideFlagOn_InputsOtherThanHideFlagDoNotAffectCapturingWindowHiding(
+            [Values] bool alwaysFullSize)
+        {
+            ResetCapturingWindowScreen();
+            var config = CreateHideFlagConfig(hideCapturingWindowInScreenshot: true);
+            config.ReplayableTypes.Add(typeof(StubAlwaysFullSizeScreenshotAction));
+            await StartCaptureAndWaitForNextFrameAsync(config);
+            var capturingWindow = FindCapturingWindow();
+            Assume.That(IsHidden(capturingWindow), Is.False);
+
+            await CaptureController.Instance.CaptureActionAsync(new StubAlwaysFullSizeScreenshotAction(alwaysFullSize));
+
+            Assert.That(IsHidden(capturingWindow), Is.True);
+        }
+
         [TestCase(CallTiming.BeforeRendering)]
         [TestCase(CallTiming.AfterRendering)]
         // The resolution itself does not matter here; ScreenshotHelper just requires a GameView to

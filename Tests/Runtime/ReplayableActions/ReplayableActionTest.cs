@@ -2,8 +2,13 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: GLOSSARY.md
+
 #nullable enable
 
+using System;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using NUnit.Framework;
 
 namespace Ukai.ReplayableActions
@@ -18,6 +23,21 @@ namespace Ukai.ReplayableActions
             var sut = new NoteAction();
 
             Assert.That(sut.AutoSkippable, Is.False);
+        }
+
+        private static Type[] BuiltInActionTypes() => typeof(ReplayableAction).Assembly.GetTypes()
+            .Where(x => !x.IsAbstract && x.IsSubclassOf(typeof(ReplayableAction)))
+            .ToArray();
+
+        [TestCaseSource(nameof(BuiltInActionTypes))]
+        [Category("Acceptance")]
+        public void AlwaysFullSizeScreenshot_BuiltInAction_ReturnsFalse(Type actionType)
+        {
+            // Without running a constructor: the built-in types do not share a constructor signature, and the
+            // property depends on the type only.
+            var sut = (ReplayableAction)RuntimeHelpers.GetUninitializedObject(actionType);
+
+            Assert.That(sut.AlwaysFullSizeScreenshot, Is.False);
         }
     }
 }

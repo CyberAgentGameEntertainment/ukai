@@ -90,6 +90,13 @@ namespace Ukai.ReplayableActions
         public virtual string? IconText => null;
 
         /// <summary>
+        /// If <c>true</c>, the screenshot of this action is saved at full size regardless of <see cref="Config.ScreenshotScalePercent"/>.
+        /// This property is not serialized. Returns a specific value for each subtype.
+        /// </summary>
+        [YamlIgnore] // Not serialized.
+        public virtual bool AlwaysFullSizeScreenshot => false;
+
+        /// <summary>
         /// Replay acton.
         /// </summary>
         /// <param name="controller"><see cref="ReplayController"/> instance.</param>
