@@ -53,7 +53,7 @@ namespace Ukai.UI
             _hasBackend = _config.Backend != null;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/DownloadDialog");
+            var prefab = PrefabCatalogs.Ui.Get("DownloadDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var view = _dialogRoot.GetComponent<DownloadDialogView>();

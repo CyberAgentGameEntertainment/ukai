@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using Ukai.Extensions;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -69,7 +70,7 @@ namespace Ukai.UI.Common
             _content = scroll.content;
             _metrics = metrics;
             _measurer = measurer ?? new LayoutItemWidthMeasurer();
-            _cellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ListViewCell");
+            _cellPrefab = PrefabCatalogs.Ui.Get("ListViewCell");
 
             // Parked cells inherit inactivity from this always-inactive root (no per-cell SetActive
             // bookkeeping), and parking them outside the content keeps the content's children exactly

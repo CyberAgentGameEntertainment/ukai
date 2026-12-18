@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Ukai.Extensions;
+using Ukai.Internals;
 using Ukai.VerifyStrategies;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -57,7 +58,7 @@ namespace Ukai.UI
             _verifyStrategies = verifyStrategies ?? Array.Empty<IVerifyStrategy>();
 
             var canvas = UkaiCanvas.GetInstance(canvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CapturingWindow");
+            var prefab = PrefabCatalogs.Ui.Get("CapturingWindow");
             _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
             _progressText = _windowRoot.GetComponentInChildrenByName<Text>("ProgressText");
             _stopButton = _windowRoot.GetComponentInChildrenByName<Button>("StopButton");
@@ -171,7 +172,7 @@ namespace Ukai.UI
             list.GetComponentInChildrenByName<Button>("CandidateListOutside").onClick.AddListener(CloseModal);
 
             var panel = list.GetComponentInChildrenByName<RectTransform>("CandidateListPanel");
-            var cellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/VerifyCandidateCell");
+            var cellPrefab = PrefabCatalogs.Ui.Get("VerifyCandidateCell");
             for (var i = 0; i < candidates.Count; i++)
             {
                 var (strategy, candidate) = candidates[i];
@@ -217,7 +218,7 @@ namespace Ukai.UI
         private GameObject ShowModal(string prefabName)
         {
             CloseModal();
-            var prefab = Resources.Load<GameObject>($"jp.co.cyberagent.ukai/Prefabs/{prefabName}");
+            var prefab = PrefabCatalogs.Ui.Get(prefabName);
             _modal = Object.Instantiate(prefab, _windowRoot.transform.parent, false);
             return _modal;
         }

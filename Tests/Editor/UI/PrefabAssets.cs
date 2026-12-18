@@ -16,6 +16,6 @@ namespace Ukai.Editor.UI
     {
         internal static GameObject Load(string name) =>
             AssetDatabase.LoadAssetAtPath<GameObject>(
-                $"Packages/jp.co.cyberagent.ukai/Resources/jp.co.cyberagent.ukai/Prefabs/{name}.prefab");
+                $"Packages/jp.co.cyberagent.ukai/RuntimeAssets/Prefabs/{name}.prefab");
     }
 }

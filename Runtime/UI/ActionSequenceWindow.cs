@@ -91,7 +91,7 @@ namespace Ukai.UI
             _iconPool = new ActionIconPool(config);
 
             var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ActionSequenceWindow");
+            var prefab = PrefabCatalogs.Ui.Get("ActionSequenceWindow");
             _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var background = _windowRoot.GetComponentInChildren<Image>();

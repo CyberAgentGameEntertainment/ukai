@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -25,7 +26,7 @@ namespace Ukai.Visualizers
         public void VisualizeDestinationAndPath(NavMeshAgent navMeshAgent)
         {
             // destination marker
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Cone");
+            var prefab = PrefabCatalogs.Visualizer.Get("Cone");
             var cone = Object.Instantiate(prefab, GetVisualizeObjectsRoot(), false);
             cone.name = "Destination";
             cone.transform.position = navMeshAgent.destination;
@@ -75,7 +76,7 @@ namespace Ukai.Visualizers
             rabbitRoot.transform.SetParent(GetVisualizeObjectsRoot());
             // Note: Rabbit is not a visualizer object, but it is moved for management.
 
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Rabbit");
+            var prefab = PrefabCatalogs.Visualizer.Get("Rabbit");
             var rabbit = Object.Instantiate(prefab, rabbitRoot, false);
             rabbit.transform.localPosition = new Vector3(0f, SampleGroundHeight(rabbitRoot.transform.position), 0f);
         }

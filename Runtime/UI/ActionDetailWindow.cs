@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Ukai.Extensions;
+using Ukai.Internals;
 using Ukai.ReplayableActions;
 using UnityEngine;
 using UnityEngine.UI;
@@ -55,7 +56,7 @@ namespace Ukai.UI
             _config = config;
 
             var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ActionDetailWindow");
+            var prefab = PrefabCatalogs.Ui.Get("ActionDetailWindow");
             _windowRoot = Object.Instantiate(prefab!, canvas.transform, false);
             _windowRoot.SetActive(false);
 

@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98d7e105eb474bccba7c43dde46d6c4, type: 3}
+  m_Name: VisualizerPrefabCatalog
+  m_EditorClassIdentifier: Ukai::Ukai.Internals.PrefabCatalog
+  <Prefabs>k__BackingField:
+  - {fileID: 93879230669273484, guid: 41a550a98272b4579851be1ad24c845d, type: 3}
+  - {fileID: 4422116713121199955, guid: 252add6a370fd43d2862c826f1e7fc13, type: 3}
