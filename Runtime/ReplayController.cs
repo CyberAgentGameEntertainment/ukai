@@ -126,6 +126,19 @@ namespace Ukai
         }
 
         /// <summary>
+        /// Drag end screen position that keeps the direction of the captured drag vector:
+        /// the begin position scaled by <see cref="GetScaledScreenPosition"/>, plus the captured drag vector
+        /// scaled by the short side ratio of the screen resolution at capture and playback.
+        /// </summary>
+        /// <param name="capturedBeginPosition">Drag begin screen position at capture.</param>
+        /// <param name="capturedEndPosition">Drag end screen position at capture.</param>
+        public Vector2 GetScaledScreenEndPositionWithFixedAspectRatio(Vector2 capturedBeginPosition,
+            Vector2 capturedEndPosition)
+        {
+            return default;
+        }
+
+        /// <summary>
         /// Start replaying captured actions.
         /// </summary>
         /// <param name="config">Replay configurations.</param>
