@@ -118,6 +118,7 @@ namespace Ukai.Editor.UI
                 { "StartButton", "StartButton" },
                 { "EditMetadataButton", "EditMetadataButton" },
                 { "ReplayTabLayout", "ReplayTab" },
+                { "FastReplayLayout", "FastReplay" },
                 { "CustomPropertiesLayout", "CustomProperties" },
                 { "DialogBodyLayout", "DialogBody" },
             },

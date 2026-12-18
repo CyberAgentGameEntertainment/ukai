@@ -20,6 +20,7 @@ using TestHelper.RuntimeInternals;
 using TestHelper.UI;
 using TestHelper.UI.GameObjectMatchers;
 using TestHelper.UI.Operators;
+using Ukai.TestDoubles;
 using Ukai.TestUtils;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,6 +36,9 @@ namespace Ukai.UI
 
         private const string PlayerPrefsKeyPrefix = "ukai.ui.replaydialog.";
         private const string PlayerPrefsKeyTimeout = PlayerPrefsKeyPrefix + "timeout";
+        private const string PlayerPrefsKeyFastReplay = PlayerPrefsKeyPrefix + "fast-replay";
+        private const string PlayerPrefsKeyFastReplayPercent = PlayerPrefsKeyPrefix + "fast-replay-percent";
+        private const string PlayerPrefsKeyFastReplayTimeScale = PlayerPrefsKeyPrefix + "fast-replay-timescale";
         private const string TestDirectoryPath = "/Path/To/YAML/";
 
         private static IEnumerable<YamlEntity> TestYamlEntities()
@@ -1089,6 +1093,148 @@ namespace Ukai.UI
 
             Canvas.ForceUpdateCanvases();
             await ScreenshotHelper.TakeScreenshotAsync();
+        }
+
+        // --- UseTimeScale ---
+
+        private static async UniTask<bool> IsDisplayed(Type componentType, string name)
+        {
+            try
+            {
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(componentType, name));
+                return true;
+            }
+            catch (TimeoutException)
+            {
+                return false;
+            }
+        }
+
+        private static async UniTask AssertFastReplayRowDisplayed(bool expected)
+        {
+            Assert.That(await IsDisplayed(typeof(Toggle), "FastReplayEnabled"), Is.EqualTo(expected), "toggle");
+            Assert.That(await IsDisplayed(typeof(InputField), "FastReplayPercent"), Is.EqualTo(expected), "percent");
+            Assert.That(await IsDisplayed(typeof(InputField), "FastReplayTimeScale"), Is.EqualTo(expected), "speed");
+        }
+
+        private async UniTask<ReplayDialog> ShowDialogWithUseTimeScale(bool useTimeScale,
+            DelayMode delayMode = default, bool savedFastReplay = false)
+        {
+            _config.UseTimeScale = useTimeScale;
+            _config.DelayMode = delayMode;
+            WriteIntToPlayerPrefs(PlayerPrefsKeyFastReplay, Convert.ToInt32(savedFastReplay));
+            var sut = new ReplayDialog(_config, TestYamlEntities().ToList());
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+            // ReSharper disable once NotDisposedResourceIsReturned
+            return sut;
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task UseTimeScaleFalse_FastReplayRowIsNotDisplayed()
+        {
+            using var sut = await ShowDialogWithUseTimeScale(false);
+
+            await AssertFastReplayRowDisplayed(false);
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task UseTimeScaleTrue_FastReplayRowIsDisplayed()
+        {
+            using var sut = await ShowDialogWithUseTimeScale(true);
+
+            await AssertFastReplayRowDisplayed(true);
+        }
+
+        [Test]
+        [Pairwise]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task UseTimeScaleFalse_InputsOtherThanUseTimeScaleDoNotAffectFastReplayRowVisibility(
+            [Values] DelayMode delayMode,
+            [Values] bool savedFastReplay)
+        {
+            using var sut = await ShowDialogWithUseTimeScale(false, delayMode, savedFastReplay);
+
+            await AssertFastReplayRowDisplayed(false);
+        }
+
+        [Test]
+        [Pairwise]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task UseTimeScaleTrue_InputsOtherThanUseTimeScaleDoNotAffectFastReplayRowVisibility(
+            [Values] DelayMode delayMode,
+            [Values] bool savedFastReplay)
+        {
+            using var sut = await ShowDialogWithUseTimeScale(true, delayMode, savedFastReplay);
+
+            await AssertFastReplayRowDisplayed(true);
+        }
+
+        // StubDelayedNoteAction, not NoteAction: the Delayer does not wait before a NoteAction, so the replay
+        // would pass the fast-replay period within StartReplayAsync's synchronous part, before the test can
+        // observe Time.timeScale. The metadata gives the action count that the fast-replay percent applies to.
+        private static YamlEntity CreateYamlEntityWithTwoDelayedActionsOneSecondApart()
+        {
+            var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
+            File.WriteAllText(yamlPath, @"---
+!StubDelayedNoteAction
+notes: first
+frameCount: 1
+unscaledTime: 1.0
+screenshot: null
+---
+!StubDelayedNoteAction
+notes: second
+frameCount: 2
+unscaledTime: 2.0
+screenshot: null
+");
+            var metaPath = Config.GetMetadataPath(yamlPath);
+            File.WriteAllText(metaPath, "!Metadata\nactionCount: 2\n");
+            return new YamlEntity(yamlPath, metaPath, new Config());
+        }
+
+        private static async Task<List<float>> ReplayAndObserveTimeScaleAsync(Config config)
+        {
+            var task = ReplayController.Instance.StartReplayAsync(config);
+            var observed = new List<float> { Time.timeScale };
+            while (!task.IsCompleted)
+            {
+                await UniTask.Yield();
+                observed.Add(Time.timeScale);
+            }
+
+            await task;
+            observed.Add(Time.timeScale);
+            return observed;
+        }
+
+        [Test]
+        [Category("Acceptance")]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        [CreateScene(camera: true, unloadOthers: true)]
+        public async Task UseTimeScaleFalseAndFastReplaySavedOnAndClickStart_TimeScaleIsUnchangedDuringReplay()
+        {
+            _config.UseTimeScale = false;
+            _config.ShowActionSequenceWindow = false;
+            _config.ReplayableTypes.Add(typeof(StubDelayedNoteAction));
+            WriteIntToPlayerPrefs(PlayerPrefsKeyFastReplay, 1);
+            WriteIntToPlayerPrefs(PlayerPrefsKeyFastReplayPercent, 90);
+            WriteIntToPlayerPrefs(PlayerPrefsKeyFastReplayTimeScale, 2);
+            using var sut = new ReplayDialog(_config,
+                new List<YamlEntity> { CreateYamlEntityWithTwoDelayedActionsOneSecondApart() });
+            sut.ShowDialogAsync().Forget();
+            await Awaitable.NextFrameAsync();
+            await Click("StartButton");
+
+            var actual = await ReplayAndObserveTimeScaleAsync(_config);
+
+            Assert.That(actual, Is.All.EqualTo(1.0f));
         }
     }
 }

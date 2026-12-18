@@ -57,6 +57,9 @@ namespace Ukai.UI
         public VerticalLayoutGroup ReplayTabLayout { get; private set; } = null!;
 
         [field: SerializeField]
+        public HorizontalLayoutGroup FastReplayLayout { get; private set; } = null!;
+
+        [field: SerializeField]
         public VerticalLayoutGroup CustomPropertiesLayout { get; private set; } = null!;
 
         [field: SerializeField]
