@@ -168,7 +168,7 @@ namespace Ukai
                     $"State transition: {State.ToString()} to {ReplayState.Replaying.ToString()}");
                 State = ReplayState.Replaying;
 
-                var delayer = new Delayer(config.DelayMode, config.UseTimeScale, this, _actionSequenceWindow);
+                var delayer = new Delayer(config.DelayMode, this, config.UseTimeScale, _actionSequenceWindow);
                 var parallelActionTasks = new Dictionary<uint, UniTask>();
 
                 await RunReplayLoopAsync(yamlReader, delayer, fastReplayController, parallelActionTasks,

@@ -28,7 +28,7 @@ namespace Ukai.Internals
 
         public float LastTimestamp => _lastTimestamp;
 
-        public Delayer(DelayMode delayMode, bool useTimeScale, IReplayStateController replayController,
+        public Delayer(DelayMode delayMode, IReplayStateController replayController, bool useTimeScale = true,
             ActionSequenceWindow? actionSequenceWindow = null)
         {
             _delayMode = delayMode;

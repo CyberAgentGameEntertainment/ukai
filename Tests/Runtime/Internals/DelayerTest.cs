@@ -23,20 +23,6 @@ namespace Ukai.Internals
     [TestFixture]
     public class DelayerTest
     {
-        private float _timeScaleBeforeTest;
-
-        [SetUp]
-        public void SetUp()
-        {
-            _timeScaleBeforeTest = Time.timeScale;
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            Time.timeScale = _timeScaleBeforeTest;
-        }
-
         private static ReplayableAction CreateFakeAction(int frameCount = 0, float timestamp = 0f,
             DelayType delayType = DelayType.DelayBeforeAction)
         {
@@ -59,7 +45,7 @@ namespace Ukai.Internals
         [Test]
         public void Constructor_WithoutLastAction_CreateInstance()
         {
-            var sut = new Delayer(DelayMode.NoDelay, true, new MockReplayStateController());
+            var sut = new Delayer(DelayMode.NoDelay, new MockReplayStateController());
 
             Assert.That(sut._lastFrameCount, Is.EqualTo(0));
             Assert.That(sut._lastTimestamp, Is.EqualTo(0f));
@@ -68,7 +54,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_NoDelayMode_NoDelay()
         {
-            var sut = new Delayer(DelayMode.NoDelay, true, new MockReplayStateController());
+            var sut = new Delayer(DelayMode.NoDelay, new MockReplayStateController());
             var nextAction = CreateFakeAction(3, 4.5f);
 
             var startFrame = Time.frameCount;
@@ -81,7 +67,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_FrameDelayMode_ZeroFrameDifference_NoDelay()
         {
-            var sut = new Delayer(DelayMode.DelayByFrameCount, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByFrameCount, new MockReplayStateController())
                 { _lastFrameCount = 3 };
             var nextAction = CreateFakeAction(frameCount: 3, timestamp: 9999f); // timestamp is dummy value
 
@@ -95,7 +81,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_FrameDelayMode_NegativeFrameDifference_NoDelay()
         {
-            var sut = new Delayer(DelayMode.DelayByFrameCount, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByFrameCount, new MockReplayStateController())
                 { _lastFrameCount = 7 };
             var nextAction = CreateFakeAction(3);
 
@@ -109,7 +95,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_FrameDelayMode_PositiveFrameDifference_DelaysCorrectly()
         {
-            var sut = new Delayer(DelayMode.DelayByFrameCount, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByFrameCount, new MockReplayStateController())
                 { _lastFrameCount = 3 };
             var nextAction = CreateFakeAction(7);
 
@@ -123,7 +109,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_FrameDelayMode_MultiFrameAction_DelaysCorrectly()
         {
-            var sut = new Delayer(DelayMode.DelayByFrameCount, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByFrameCount, new MockReplayStateController())
                 { _lastFrameCount = 3 };
             var nextAction =
                 CreateFakeMultiFrameAction(frameCount: 10, timestamp: 9999f,
@@ -139,7 +125,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_TimeDelayMode_ZeroTimeDifference_NoDelay()
         {
-            var sut = new Delayer(DelayMode.DelayByTimestamp, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())
                 { _lastTimestamp = 4.5f };
             var nextAction = CreateFakeAction(timestamp: 4.5f);
 
@@ -153,7 +139,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_TimeDelayMode_NegativeTimeDifference_NoDelay()
         {
-            var sut = new Delayer(DelayMode.DelayByTimestamp, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())
                 { _lastTimestamp = 6.7f };
             var nextAction = CreateFakeAction(frameCount: 9999, timestamp: 4.5f); // frameCount is dummy value
 
@@ -169,7 +155,7 @@ namespace Ukai.Internals
         [TimeScale(4.0f)]
         public async Task WaitForNextActionAsync_TimeDelayMode_PositiveTimeDifference_DelaysCorrectly()
         {
-            var sut = new Delayer(DelayMode.DelayByTimestamp, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())
                 { _lastTimestamp = 4.5f };
             var nextAction = CreateFakeAction(frameCount: 9999, timestamp: 6.7f); // frameCount is dummy value
 
@@ -185,7 +171,7 @@ namespace Ukai.Internals
         [TimeScale(4.0f)]
         public async Task WaitForNextActionAsync_TimeDelayMode_MultiFrameAction_DelaysCorrectly()
         {
-            var sut = new Delayer(DelayMode.DelayByTimestamp, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())
                 { _lastTimestamp = 4.5f };
             var nextAction = CreateFakeMultiFrameAction(frameCount: 9999, timestamp: 10.0f,
                 durationFrames: 999, duration: 3.0f); // frameCount and durationFrames is dummy value
@@ -202,7 +188,7 @@ namespace Ukai.Internals
             [Values(DelayMode.DelayByFrameCount, DelayMode.DelayByTimestamp)]
             DelayMode delayMode)
         {
-            var sut = new Delayer(delayMode, true, new MockReplayStateController());
+            var sut = new Delayer(delayMode, new MockReplayStateController());
             var nextAction = CreateFakeAction(3, 4.5f, DelayType.NoDelay);
 
             var startFrame = Time.frameCount;
@@ -215,7 +201,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_UpdateLastFrameCount([Values] DelayType delayType)
         {
-            var sut = new Delayer(DelayMode.NoDelay, true, new MockReplayStateController());
+            var sut = new Delayer(DelayMode.NoDelay, new MockReplayStateController());
             var nextAction = CreateFakeAction(3, 4.5f, delayType);
             await sut.WaitForNextActionAsync(nextAction);
 
@@ -225,7 +211,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_UpdateLastTimestamp([Values] DelayType delayType)
         {
-            var sut = new Delayer(DelayMode.NoDelay, true, new MockReplayStateController());
+            var sut = new Delayer(DelayMode.NoDelay, new MockReplayStateController());
             var nextAction = CreateFakeAction(3, 4.5f, delayType);
             await sut.WaitForNextActionAsync(nextAction);
 
@@ -236,7 +222,7 @@ namespace Ukai.Internals
         public async Task WaitForNextActionAsync_MultiFrameAction_UpdateLastFrameCountNotSubtractedDuration(
             [Values] DelayType delayType)
         {
-            var sut = new Delayer(DelayMode.NoDelay, true, new MockReplayStateController());
+            var sut = new Delayer(DelayMode.NoDelay, new MockReplayStateController());
             var nextAction = CreateFakeMultiFrameAction(13, 14.5f, 5.6f, 7, delayType);
             await sut.WaitForNextActionAsync(nextAction);
 
@@ -247,7 +233,7 @@ namespace Ukai.Internals
         public async Task WaitForNextActionAsync_MultiFrameAction_UpdateLastTimestampNotSubtractedDuration(
             [Values] DelayType delayType)
         {
-            var sut = new Delayer(DelayMode.NoDelay, true, new MockReplayStateController());
+            var sut = new Delayer(DelayMode.NoDelay, new MockReplayStateController());
             var nextAction = CreateFakeMultiFrameAction(13, 14.5f, 5.6f, 7, delayType);
             await sut.WaitForNextActionAsync(nextAction);
 
@@ -257,7 +243,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_FrameDelayMode_WhenCancelled_ThrowsOperationCanceledException()
         {
-            var sut = new Delayer(DelayMode.DelayByFrameCount, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByFrameCount, new MockReplayStateController())
                 { _lastFrameCount = 3 };
             var nextAction = CreateFakeAction(frameCount: 100);
 
@@ -279,7 +265,7 @@ namespace Ukai.Internals
         [Test]
         public async Task WaitForNextActionAsync_TimeDelayMode_WhenCancelled_ThrowsOperationCanceledException()
         {
-            var sut = new Delayer(DelayMode.DelayByTimestamp, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController())
                 { _lastTimestamp = 1.0f };
             var nextAction = CreateFakeAction(timestamp: 100.0f);
 
@@ -305,7 +291,7 @@ namespace Ukai.Internals
             [Values] DelayType delayType)
         {
             var mockReplayStateController = new MockReplayStateController { State = ReplayState.Paused };
-            var sut = new Delayer(delayMode, true, mockReplayStateController);
+            var sut = new Delayer(delayMode, mockReplayStateController);
             var action = CreateFakeAction(frameCount: 1, timestamp: 0.1f, delayType: delayType);
             var completed = false;
             var task = sut.WaitForNextActionAsync(action).ContinueWith(() => completed = true);
@@ -335,7 +321,7 @@ namespace Ukai.Internals
                 PauseDelegate = () => wasPauseCalled = true
             };
 
-            var sut = new Delayer(delayMode, true, mockReplayStateController);
+            var sut = new Delayer(delayMode, mockReplayStateController);
             var action = CreateFakeAction(frameCount: 1, timestamp: 0.1f, delayType: delayType);
 
             await sut.WaitForNextActionAsync(action);
@@ -352,7 +338,7 @@ namespace Ukai.Internals
                 State = ReplayState.Stepping,
                 PauseDelegate = () => { }
             };
-            var sut = new Delayer(DelayMode.DelayByFrameCount, true, mockReplayStateController)
+            var sut = new Delayer(DelayMode.DelayByFrameCount, mockReplayStateController)
                 { _lastFrameCount = 0 };
             var nextAction = CreateFakeAction(frameCount: 1000);
 
@@ -372,7 +358,7 @@ namespace Ukai.Internals
                 State = ReplayState.Stepping,
                 PauseDelegate = () => { }
             };
-            var sut = new Delayer(DelayMode.DelayByTimestamp, true, mockReplayStateController)
+            var sut = new Delayer(DelayMode.DelayByTimestamp, mockReplayStateController)
                 { _lastTimestamp = 0f };
             var nextAction = CreateFakeAction(timestamp: 1000f);
 
@@ -392,7 +378,7 @@ namespace Ukai.Internals
                 State = ReplayState.Paused,
                 PauseDelegate = () => { }
             };
-            var sut = new Delayer(DelayMode.DelayByFrameCount, true, mockReplayStateController)
+            var sut = new Delayer(DelayMode.DelayByFrameCount, mockReplayStateController)
                 { _lastFrameCount = 0 };
             var nextAction = CreateFakeAction(frameCount: 1000);
 
@@ -416,7 +402,7 @@ namespace Ukai.Internals
                 State = ReplayState.Paused,
                 PauseDelegate = () => { }
             };
-            var sut = new Delayer(DelayMode.DelayByTimestamp, true, mockReplayStateController)
+            var sut = new Delayer(DelayMode.DelayByTimestamp, mockReplayStateController)
                 { _lastTimestamp = 0f };
             var nextAction = CreateFakeAction(timestamp: 1000f);
 
@@ -436,7 +422,7 @@ namespace Ukai.Internals
         public async Task
             WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsTrueAndTimeScaleIsZero_DoesNotComplete()
         {
-            var sut = new Delayer(DelayMode.DelayByTimestamp, true, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController(), true)
                 { _lastTimestamp = 4.5f };
             var nextAction = CreateFakeAction(timestamp: 6.7f);
 
@@ -459,7 +445,7 @@ namespace Ukai.Internals
         public async Task
             WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsFalse_WaitsTimeDifferenceInUnscaledTime()
         {
-            var sut = new Delayer(DelayMode.DelayByTimestamp, false, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController(), false)
                 { _lastTimestamp = 4.5f };
             var nextAction = CreateFakeAction(timestamp: 6.7f);
 
@@ -471,12 +457,13 @@ namespace Ukai.Internals
         }
 
         [Test]
+        [TimeScale(1f)] // restores Time.timeScale after the test; the body sets the parameterized value
         public async Task WaitForNextActionAsync_NoDelayMode_InputsOtherThanDelayModeDoNotAffectDelay(
             [Values] bool useTimeScale,
             [Values(0f, 2f)] float timeScale)
         {
             Time.timeScale = timeScale;
-            var sut = new Delayer(DelayMode.NoDelay, useTimeScale, new MockReplayStateController());
+            var sut = new Delayer(DelayMode.NoDelay, new MockReplayStateController(), useTimeScale);
             var nextAction = CreateFakeAction();
 
             var startFrame = Time.frameCount;
@@ -487,13 +474,14 @@ namespace Ukai.Internals
         }
 
         [Test]
+        [TimeScale(1f)] // restores Time.timeScale after the test; the body sets the parameterized value
         public async Task
             WaitForNextActionAsync_FrameDelayMode_PositiveFrameDifference_InputsOtherThanFrameDifferenceDoNotAffectFrameDelay(
                 [Values] bool useTimeScale,
                 [Values(0f, 2f)] float timeScale)
         {
             Time.timeScale = timeScale;
-            var sut = new Delayer(DelayMode.DelayByFrameCount, useTimeScale, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByFrameCount, new MockReplayStateController(), useTimeScale)
                 { _lastFrameCount = 3 };
             var nextAction = CreateFakeAction(frameCount: 7);
 
@@ -506,12 +494,13 @@ namespace Ukai.Internals
 
         [Test]
         [Timeout(10000)]
+        [TimeScale(1f)] // restores Time.timeScale after the test; the body sets the parameterized value
         public async Task
             WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsFalse_InputsOtherThanTimeDifferenceDoNotAffectWaitTime(
                 [Values(0f, 2f)] float timeScale)
         {
             Time.timeScale = timeScale;
-            var sut = new Delayer(DelayMode.DelayByTimestamp, false, new MockReplayStateController())
+            var sut = new Delayer(DelayMode.DelayByTimestamp, new MockReplayStateController(), false)
                 { _lastTimestamp = 4.5f };
             var nextAction = CreateFakeAction(timestamp: 6.7f);
 
