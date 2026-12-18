@@ -94,6 +94,7 @@ namespace Ukai.ReplayableActions
             EndPosition = endPosition;
             Duration = duration;
             DurationFrames = durationFrames;
+            FixedAspectRatio = fixedAspectRatio;
             Notes = notes;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
@@ -110,7 +111,9 @@ namespace Ukai.ReplayableActions
                 cancellationToken: cancellationToken);
 
             var scaledBeginPosition = controller.GetScaledScreenPosition(BeginPosition);
-            var scaledEndPosition = controller.GetScaledScreenPosition(EndPosition);
+            var scaledEndPosition = FixedAspectRatio
+                ? controller.GetScaledScreenEndPositionWithFixedAspectRatio(BeginPosition, EndPosition)
+                : controller.GetScaledScreenPosition(EndPosition);
             var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
             var swipeSpeed = distance / Duration;
             var beginPositionRaycastResult = new RaycastResult()

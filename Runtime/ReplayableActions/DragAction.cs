@@ -89,6 +89,7 @@ namespace Ukai.ReplayableActions
             DragTarget = new ReplayableObject(gameObject);
             BeginPosition = beginPosition;
             EndPosition = default; // Set in CreateEndAction method.
+            FixedAspectRatio = fixedAspectRatio;
             Notes = notes;
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
@@ -142,7 +143,10 @@ namespace Ukai.ReplayableActions
                     cancellationToken: cancellationToken);
 
                 var scaledBeginPosition = controller.GetScaledScreenPosition(BeginPosition);
-                var scaledEndPosition = controller.GetScaledScreenPosition(endAction.EndPosition);
+                // Read from this Start entry rather than endAction, so a hand-edited End entry cannot change the replay.
+                var scaledEndPosition = FixedAspectRatio
+                    ? controller.GetScaledScreenEndPositionWithFixedAspectRatio(BeginPosition, endAction.EndPosition)
+                    : controller.GetScaledScreenPosition(endAction.EndPosition);
                 var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
                 var dragSpeed = distance / endAction.Duration;
                 var beginPositionRaycastResult = new RaycastResult()
