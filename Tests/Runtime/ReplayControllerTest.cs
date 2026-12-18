@@ -264,12 +264,13 @@ screenshot: null
         // actual player resolution and the expected value no longer holds. Editor only.
         [TestCase(600, 480, 183.33f, 75f)] // longRatio=0.667 x shortRatio=0.5
         [TestCase(480, 600, 183.33f, 75f)] // portrait capture: longRatio=0.667 x shortRatio=0.5
-        [TestCase(400, 400, 260f, 90f)] // square capture: longRatio=1.0 x shortRatio=0.6
+        [TestCase(400, 400, 260f, 90f)]    // square capture: longRatio=1.0 x shortRatio=0.6
         [Category("Acceptance")]
         [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]
-        public async Task GetScaledScreenEndPositionWithFixedAspectRatio_RatiosSetByInitialCondition_ReturnsScaledEndPosition(
-            int captureWidth, int captureHeight, float expectedX, float expectedY)
+        public async Task
+            GetScaledScreenEndPositionWithFixedAspectRatio_RatiosSetByInitialCondition_ReturnsScaledEndPosition(
+                int captureWidth, int captureHeight, float expectedX, float expectedY)
         {
             await UniTask.NextFrame();
 
@@ -287,7 +288,8 @@ screenshot: null
         [Category("Acceptance")]
         [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(400, 400)]
-        public async Task GetScaledScreenEndPositionWithFixedAspectRatio_RatiosSetByInitialConditionToSquareReplay_ReturnsScaledEndPosition()
+        public async Task
+            GetScaledScreenEndPositionWithFixedAspectRatio_RatiosSetByInitialConditionToSquareReplay_ReturnsScaledEndPosition()
         {
             await UniTask.NextFrame();
 
