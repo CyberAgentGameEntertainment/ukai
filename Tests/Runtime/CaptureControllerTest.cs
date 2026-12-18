@@ -4,6 +4,7 @@
 
 // Test-basis: docs/design/IntegrationGuide/DataFormat_ja.md
 // Test-basis: GLOSSARY.md
+// Test-basis: docs/design/UserGuide/UsersGuideTemplate_ja.md
 
 #nullable enable
 
