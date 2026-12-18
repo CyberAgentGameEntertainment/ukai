@@ -445,6 +445,8 @@ namespace Ukai
             }
 
             // ScreenshotHelper throws on a scale that yields a zero-size texture, so a non-positive percent means no screenshot.
+            // The percent is checked even for an AlwaysFullSizeScreenshot action: a setting that turns screenshots off
+            // takes precedence over the action type asking for a full-size one.
             if (takeScreenshot && channel.Config.TakeScreenshot && channel.Config.ScreenshotScalePercent > 0)
             {
                 action.Screenshot = channel.Config.ScreenshotFilenameStrategy.GetFilename();
@@ -460,7 +462,7 @@ namespace Ukai
                 ScreenshotHelper.TakeScreenshotAsync(
                         directory: channel.Config.ScreenshotDirectory,
                         filename: action.Screenshot,
-                        scale: 0.01f * channel.Config.ScreenshotScalePercent)
+                        scale: action.AlwaysFullSizeScreenshot ? 1.0f : 0.01f * channel.Config.ScreenshotScalePercent)
                     .ToUniTask().Forget();
                 // Note: Optimization is possible when taking screenshots across multiple channels.
                 //  However, the scale must be specified differently for each channel, and the reduction effect is small.
