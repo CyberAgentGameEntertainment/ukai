@@ -432,9 +432,10 @@ namespace Ukai.Internals
         }
 
         [Test]
-        public async Task WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsTrueAndTimeScaleIsZero_DoesNotComplete()
+        [TimeScale(0f)]
+        public async Task
+            WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsTrueAndTimeScaleIsZero_DoesNotComplete()
         {
-            Time.timeScale = 0f;
             var sut = new Delayer(DelayMode.DelayByTimestamp, true, new MockReplayStateController())
                 { _lastTimestamp = 4.5f };
             var nextAction = CreateFakeAction(timestamp: 6.7f);
@@ -446,7 +447,7 @@ namespace Ukai.Internals
             // Nothing is expected to happen here, so there is no condition to wait for; the window, longer than
             // the time difference, only gives the code under test its chance to complete before the absence is asserted.
 #pragma warning disable UTF4004
-            await UniTask.Delay(TimeSpan.FromSeconds(2.5D), ignoreTimeScale: true);
+            await UniTask.Delay(TimeSpan.FromSeconds(2.5D), ignoreTimeScale: true, cancellationToken: cts.Token);
 #pragma warning restore UTF4004
             cts.Cancel();
 
@@ -455,7 +456,8 @@ namespace Ukai.Internals
 
         [Test]
         [TimeScale(2.0f)]
-        public async Task WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsFalse_WaitsTimeDifferenceInUnscaledTime()
+        public async Task
+            WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsFalse_WaitsTimeDifferenceInUnscaledTime()
         {
             var sut = new Delayer(DelayMode.DelayByTimestamp, false, new MockReplayStateController())
                 { _lastTimestamp = 4.5f };
@@ -504,8 +506,9 @@ namespace Ukai.Internals
 
         [Test]
         [Timeout(10000)]
-        public async Task WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsFalse_InputsOtherThanTimeDifferenceDoNotAffectWaitTime(
-            [Values(0f, 2f)] float timeScale)
+        public async Task
+            WaitForNextActionAsync_DelayByTimestampAndUseTimeScaleIsFalse_InputsOtherThanTimeDifferenceDoNotAffectWaitTime(
+                [Values(0f, 2f)] float timeScale)
         {
             Time.timeScale = timeScale;
             var sut = new Delayer(DelayMode.DelayByTimestamp, false, new MockReplayStateController())

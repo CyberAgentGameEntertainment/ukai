@@ -139,16 +139,8 @@ namespace Ukai.Internals
                     break;
                 }
 
-                if (timeDiff > 1f)
-                {
-                    await UniTask.Delay(TimeSpan.FromSeconds(1D), ignoreTimeScale: !_useTimeScale,
-                        cancellationToken: cancellationToken);
-                }
-                else
-                {
-                    await UniTask.Delay(TimeSpan.FromSeconds(timeDiff), ignoreTimeScale: !_useTimeScale,
-                        cancellationToken: cancellationToken);
-                }
+                await UniTask.Delay(TimeSpan.FromSeconds(Math.Min(timeDiff, 1f)), ignoreTimeScale: !_useTimeScale,
+                    cancellationToken: cancellationToken);
 
                 timeDiff -= 1f;
             }

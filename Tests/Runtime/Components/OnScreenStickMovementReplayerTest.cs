@@ -167,7 +167,8 @@ namespace Ukai.Components
             [Timeout(10000)]
             [Category("Acceptance")]
             [Category("IgnoreCI")] // Flaky test: depends on frame timing
-            public async Task MoveToAsync_StuckAndUnscaledTimeOfStuckDetectionIntervalPlusOneFrameElapsed_RespawnsRabbit()
+            public async Task
+                MoveToAsync_StuckAndUnscaledTimeOfStuckDetectionIntervalPlusOneFrameElapsed_RespawnsRabbit()
             {
                 var startTime = Time.unscaledTime;
                 using var cts = StartMoveWithStuckCapsule();
@@ -182,8 +183,9 @@ namespace Ukai.Components
             [Test]
             [LoadScene(TestScene)]
             [Timeout(10000)]
-            public async Task MoveToAsync_StuckAndUnscaledTimeShorterThanStuckDetectionIntervalElapsed_TimeScaleDoesNotAffectRabbitRespawn(
-                [Values(0.5f, 10f)] float timeScale)
+            public async Task
+                MoveToAsync_StuckAndUnscaledTimeShorterThanStuckDetectionIntervalElapsed_TimeScaleDoesNotAffectRabbitRespawn(
+                    [Values(0.5f, 10f)] float timeScale)
             {
                 Time.timeScale = timeScale;
                 var startTime = Time.unscaledTime;
@@ -199,8 +201,9 @@ namespace Ukai.Components
             [Test]
             [LoadScene(TestScene)]
             [Timeout(10000)]
-            public async Task MoveToAsync_StuckAndUnscaledTimeOfStuckDetectionIntervalElapsed_TimeScaleDoesNotAffectRabbitRespawn(
-                [Values(0.5f, 10f)] float timeScale)
+            public async Task
+                MoveToAsync_StuckAndUnscaledTimeOfStuckDetectionIntervalElapsed_TimeScaleDoesNotAffectRabbitRespawn(
+                    [Values(0.5f, 10f)] float timeScale)
             {
                 Time.timeScale = timeScale;
                 var startTime = Time.unscaledTime;
