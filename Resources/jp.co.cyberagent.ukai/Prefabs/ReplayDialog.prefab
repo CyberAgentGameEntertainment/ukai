@@ -3748,6 +3748,7 @@ MonoBehaviour:
   <StartButton>k__BackingField: {fileID: 9037270355567433081}
   <EditMetadataButton>k__BackingField: {fileID: 6433486517725426794}
   <ReplayTabLayout>k__BackingField: {fileID: 6436027238653908285}
+  <FastReplayLayout>k__BackingField: {fileID: 4610226893486464740}
   <CustomPropertiesLayout>k__BackingField: {fileID: 4685253455788563986}
   <DialogBodyLayout>k__BackingField: {fileID: 7278246935990694903}
 --- !u!1 &4565413334377471580

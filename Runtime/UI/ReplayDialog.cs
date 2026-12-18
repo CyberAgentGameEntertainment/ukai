@@ -92,6 +92,11 @@ namespace Ukai.UI
             _startButton = view.StartButton;
             _editMetadataButton = view.EditMetadataButton;
 
+            if (!_config.UseTimeScale)
+            {
+                HideFastReplayRow(view);
+            }
+
             CreateCustomPropertyComponents(view);
 
             DrawYamlFileDropdown();
@@ -104,7 +109,6 @@ namespace Ukai.UI
                 return;
             }
 
-            var replayTab = view.ReplayTabLayout;
             var parent = view.CustomPropertiesLayout;
             var height = 0f;
 
@@ -134,7 +138,21 @@ namespace Ukai.UI
             var parentRect = parent.GetComponent<RectTransform>();
             parentRect.sizeDelta = new Vector2(parentRect.sizeDelta.x, height);
 
-            var replayTabRect = replayTab.GetComponent<RectTransform>();
+            GrowReplayTab(view, height);
+        }
+
+        // Fast replay rewrites Time.timeScale, which a game title that turns UseTimeScale off keeps to itself.
+        private static void HideFastReplayRow(ReplayDialogView view)
+        {
+            var row = view.FastReplayLayout.gameObject;
+            row.SetActive(false);
+            // Without shrinking, ReplayTab's layout group spreads the freed height between the remaining rows.
+            GrowReplayTab(view, -row.GetComponent<RectTransform>().sizeDelta.y);
+        }
+
+        private static void GrowReplayTab(ReplayDialogView view, float height)
+        {
+            var replayTabRect = view.ReplayTabLayout.GetComponent<RectTransform>();
             var replayTabSize = replayTabRect.sizeDelta;
             replayTabRect.sizeDelta = new Vector2(replayTabSize.x, replayTabSize.y + height);
 
@@ -288,6 +306,23 @@ namespace Ukai.UI
                 _config.TimeoutSeconds = timeout;
             }
 
+            // The Fast Replay row is hidden without UseTimeScale; its controls hold only the saved values,
+            // which must survive for when the game title turns UseTimeScale back on.
+            if (_config.UseTimeScale)
+            {
+                ApplyFastReplaySettingsToConfig(yamlEntity);
+            }
+
+            _config.LogException = _logExceptionToggle.isOn;
+            _config.Verbose = _verboseLogToggle.isOn;
+            _config.Visualiser = _visualiserToggle.isOn;
+
+            SaveCustomPropertiesToConfig();
+            SaveSettings();
+        }
+
+        private void ApplyFastReplaySettingsToConfig(YamlEntity? yamlEntity)
+        {
             _config.FastReplay = _fastReplayToggle.isOn;
 
             if (!string.IsNullOrEmpty(_fastReplayPercentInputField.text) &&
@@ -305,13 +340,6 @@ namespace Ukai.UI
             {
                 _config.FastReplayTimeScale = timescale;
             }
-
-            _config.LogException = _logExceptionToggle.isOn;
-            _config.Verbose = _verboseLogToggle.isOn;
-            _config.Visualiser = _visualiserToggle.isOn;
-
-            SaveCustomPropertiesToConfig();
-            SaveSettings();
         }
 
         private void SaveCustomPropertiesToConfig()
@@ -341,9 +369,12 @@ namespace Ukai.UI
         {
             PlayerPrefs.SetInt(PlayerPrefsKeyDelayMode, (int)_config.DelayMode);
             PlayerPrefs.SetInt(PlayerPrefsKeyTimeout, (int)_config.TimeoutSeconds);
-            PlayerPrefs.SetInt(PlayerPrefsKeyFastReplay, _config.FastReplay ? 1 : 0);
-            PlayerPrefs.SetInt(PlayerPrefsKeyFastReplayPercent, _config.FastReplayPercent);
-            PlayerPrefs.SetInt(PlayerPrefsKeyFastReplayTimeScale, _config.FastReplayTimeScale);
+            if (_config.UseTimeScale)
+            {
+                PlayerPrefs.SetInt(PlayerPrefsKeyFastReplay, _config.FastReplay ? 1 : 0);
+                PlayerPrefs.SetInt(PlayerPrefsKeyFastReplayPercent, _config.FastReplayPercent);
+                PlayerPrefs.SetInt(PlayerPrefsKeyFastReplayTimeScale, _config.FastReplayTimeScale);
+            }
             PlayerPrefs.SetInt(PlayerPrefsKeyLogException, _config.LogException ? 1 : 0);
             PlayerPrefs.SetInt(PlayerPrefsKeyVerboseLog, _config.Verbose ? 1 : 0);
             PlayerPrefs.SetInt(PlayerPrefsKeyVisualiser, _config.Visualiser ? 1 : 0);
