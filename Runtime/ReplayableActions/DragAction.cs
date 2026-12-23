@@ -150,10 +150,7 @@ namespace Ukai.ReplayableActions
                     ? controller.GetScaledScreenEndPositionWithFixedAspectRatio(BeginPosition, endAction.EndPosition)
                     : controller.GetScaledScreenPosition(endAction.EndPosition);
                 var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
-                // 0 selects the operator's default speed, which a speed under 1 px/s must not truncate to.
-                var dragSpeed = endAction.Duration > 0f
-                    ? Math.Max(1, (int)(distance / endAction.Duration * speedFactor))
-                    : 0;
+                var dragSpeed = ReplayController.GetDragSpeed(distance, endAction.Duration, speedFactor);
                 var beginPositionRaycastResult = new RaycastResult()
                 {
                     gameObject = result.GameObject,

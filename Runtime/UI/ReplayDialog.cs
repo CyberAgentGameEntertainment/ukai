@@ -293,10 +293,9 @@ namespace Ukai.UI
         {
             // _yamlEntities can be empty when the selected Source has no entries (e.g. no files
             // downloaded yet); the dialog remains operable, just without a selectable replay target.
-            YamlEntity? yamlEntity = _yamlEntities.Count > 0 ? _yamlEntities[_yamlFileDropdown.value] : null;
-            if (yamlEntity != null)
+            if (_yamlEntities.Count > 0)
             {
-                _config.FilePath = yamlEntity.Value.YamlFilePath;
+                _config.FilePath = _yamlEntities[_yamlFileDropdown.value].YamlFilePath;
             }
 
             _config.DelayMode = (DelayMode)_delayModeDropdown.value;
