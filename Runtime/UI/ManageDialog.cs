@@ -43,7 +43,7 @@ namespace Ukai.UI
             _testYamlEntities = testYamlEntities;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ManageDialog");
+            var prefab = PrefabCatalogs.Ui.Get("ManageDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var view = _dialogRoot.GetComponent<ManageDialogView>();

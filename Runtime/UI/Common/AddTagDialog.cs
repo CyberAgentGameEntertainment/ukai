@@ -42,9 +42,9 @@ namespace Ukai.UI.Common
             _config = config;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/AddTagDialog");
+            var prefab = PrefabCatalogs.Ui.Get("AddTagDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
-            _candidateCellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagCandidateCell");
+            _candidateCellPrefab = PrefabCatalogs.Ui.Get("TagCandidateCell");
 
             var view = _dialogRoot.GetComponent<AddTagDialogView>();
             _tagNameInputField = view.TagNameInputField;

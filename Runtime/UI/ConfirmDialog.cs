@@ -7,6 +7,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -26,7 +27,7 @@ namespace Ukai.UI
         public ConfirmDialog(Config config)
         {
             var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ConfirmDialog");
+            var prefab = PrefabCatalogs.Ui.Get("ConfirmDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var view = _dialogRoot.GetComponent<ConfirmDialogView>();

@@ -7,6 +7,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -37,7 +38,7 @@ namespace Ukai.UI
             _config = config;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CaptureDialog");
+            var prefab = PrefabCatalogs.Ui.Get("CaptureDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var view = _dialogRoot.GetComponent<CaptureDialogView>();

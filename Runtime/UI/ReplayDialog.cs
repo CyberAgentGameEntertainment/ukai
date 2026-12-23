@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -54,7 +55,7 @@ namespace Ukai.UI
             _testYamlEntities = testYamlEntities;
 
             var canvas = UkaiCanvas.GetInstance(_config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ReplayDialog");
+            var prefab = PrefabCatalogs.Ui.Get("ReplayDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var view = _dialogRoot.GetComponent<ReplayDialogView>();
@@ -163,7 +164,7 @@ namespace Ukai.UI
 
         private static GameObject CreateCustomInputField(Transform parent, string label, object? defaultValue)
         {
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CustomInputFieldCell");
+            var prefab = PrefabCatalogs.Ui.Get("CustomInputFieldCell");
             var go = Object.Instantiate(prefab, parent, false);
             go.name = label;
 
@@ -182,7 +183,7 @@ namespace Ukai.UI
 
         private static GameObject CreateCustomToggle(Transform parent, string label, object? defaultValue)
         {
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/CustomToggleCell");
+            var prefab = PrefabCatalogs.Ui.Get("CustomToggleCell");
             var go = Object.Instantiate(prefab, parent, false);
             go.name = label;
 

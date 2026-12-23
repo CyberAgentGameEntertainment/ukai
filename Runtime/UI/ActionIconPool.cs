@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using Ukai.Extensions;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -22,10 +23,10 @@ namespace Ukai.UI
     internal sealed class ActionIconPool
     {
         private static readonly GameObject s_iconBasePrefab =
-            Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ActionIconBase");
+            PrefabCatalogs.Ui.Get("ActionIconBase");
 
         private static readonly GameObject s_defaultIconPrefab =
-            Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ActionIconDefault");
+            PrefabCatalogs.Ui.Get("ActionIconDefault");
 
         private readonly Dictionary<(string, string?), Stack<ActionIcon>> _customIconPool = new();
         private readonly Stack<ActionIcon> _defaultIconPool = new();

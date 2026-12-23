@@ -39,7 +39,7 @@ namespace Ukai.AnjinExtensions.Agents
         /// <inheritdoc />
         public override async UniTask Run(CancellationToken cancellationToken)
         {
-            string? path;
+            string? path = null;
 #if UNITY_EDITOR
             path = AssetDatabase.GetAssetPath(capturedYaml);
 #endif

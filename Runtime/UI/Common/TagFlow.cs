@@ -62,9 +62,9 @@ namespace Ukai.UI.Common
             _scrollHost = scrollHost;
             _scrollHostRect = scrollHost != null ? (RectTransform)scrollHost.transform : null;
 
-            _rowPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagFlowRow");
-            _tagCellPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagLinkCell");
-            var addButtonPrefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/TagAddButtonCell");
+            _rowPrefab = PrefabCatalogs.Ui.Get("TagFlowRow");
+            _tagCellPrefab = PrefabCatalogs.Ui.Get("TagLinkCell");
+            var addButtonPrefab = PrefabCatalogs.Ui.Get("TagAddButtonCell");
 
             // Created once here (not per-Render) so onClick/interactable stay stable across renders --
             // only its parent row changes as the layout is rebuilt.

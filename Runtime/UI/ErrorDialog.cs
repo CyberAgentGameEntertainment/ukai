@@ -7,6 +7,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Ukai.Internals;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -29,7 +30,7 @@ namespace Ukai.UI
         public ErrorDialog(Config config)
         {
             var canvas = UkaiCanvas.GetInstance(config.CanvasSortingOrder).CanvasRoot!;
-            var prefab = Resources.Load<GameObject>("jp.co.cyberagent.ukai/Prefabs/ErrorDialog");
+            var prefab = PrefabCatalogs.Ui.Get("ErrorDialog");
             _dialogRoot = Object.Instantiate(prefab!, canvas.transform, false);
 
             var view = _dialogRoot.GetComponent<ErrorDialogView>();
