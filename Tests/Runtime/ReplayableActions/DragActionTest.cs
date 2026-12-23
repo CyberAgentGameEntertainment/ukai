@@ -362,7 +362,8 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             // The fast replay range ends between the Start and End entries
-            var config = CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: scale, fastReplayActionCount: 1);
+            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: scale,
+                fastReplayActionCount: 1);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -385,9 +386,8 @@ namespace Ukai.ReplayableActions
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             var entries = CreateDragEntries();
             // With a preceding entry, the range of one action ends before the Start entry
-            var precedingEntries = new ReplayableAction[] { new NoteAction() }.Skip(Convert.ToInt32(inRange));
-            var config = CreateReplayConfig(precedingEntries.Concat(entries), fastReplayTimeScale: 5,
-                fastReplayActionCount: 1);
+            if (!inRange) entries = entries.Prepend(new NoteAction()).ToArray();
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 5, fastReplayActionCount: 1);
             config.FastReplay = fastReplay;
             config.UseTimeScale = useTimeScale;
 
@@ -406,7 +406,7 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
-            var config = CreateReplayConfig(CreateDragEntries(duration: 0f), fastReplayTimeScale: 5,
+            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(duration: 0f), fastReplayTimeScale: 5,
                 fastReplayActionCount: 2);
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -425,7 +425,8 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var dragTarget = await FindDraggableImageAsync();
-            var config = CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: 1, fastReplayActionCount: 0);
+            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: 1,
+                fastReplayActionCount: 0);
             config.FastReplay = false;
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -448,7 +449,7 @@ namespace Ukai.ReplayableActions
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             var entries = CreateDragEntries(startEntryFixedAspectRatio: startEntryFixedAspectRatio,
                 endEntryFixedAspectRatio: endEntryFixedAspectRatio);
-            var config = CreateReplayConfig(entries, fastReplayTimeScale: 5, fastReplayActionCount: 2);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 5, fastReplayActionCount: 2);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -501,18 +502,6 @@ namespace Ukai.ReplayableActions
             endAction.Duration = duration;
             return new ReplayableAction[] { startAction, endAction };
         }
-
-        private static Config CreateReplayConfig(System.Collections.Generic.IEnumerable<ReplayableAction> entries,
-            int fastReplayTimeScale, int fastReplayActionCount) => new()
-        {
-            FilePath = CaptureDataUtil.Write(entries),
-            DelayMode = DelayMode.NoDelay,
-            ShowActionSequenceWindow = false,
-            LogException = true,
-            FastReplay = true,
-            FastReplayTimeScale = fastReplayTimeScale,
-            FastReplayActionCount = fastReplayActionCount,
-        };
 
         private static async Task<GameObject> FindDraggableImageAsync()
         {
