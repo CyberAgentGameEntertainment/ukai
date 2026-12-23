@@ -4,9 +4,12 @@
 
 #nullable enable
 
+using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions.Objects;
+using Ukai.TestDoubles;
+using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
@@ -164,6 +167,254 @@ namespace Ukai.ReplayableActions
             var actual = RectTransformUtility.WorldToScreenPoint(null, swipeTarget.transform.position);
             Assert.That(actual, Is.EqualTo(new Vector2(183.33f, 75f)).Using(s_dropPositionComparer));
         }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_InFastReplayRange_SwipesAtCapturedSpeedMultipliedByFastReplayTimeScale(
+            [Values(50, 100)] int percent)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(2), fastReplayTimeScale: 2,
+                fastReplayActionCount: 2 * percent / 100);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.15f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_FastReplayIsOff_SwipesAtCapturedSpeed(
+            [Values(0f, 0.5f, 1f, 2f)] float timeScale)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            Time.timeScale = timeScale;
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1), fastReplayTimeScale: 2,
+                fastReplayActionCount: 2);
+            config.FastReplay = false;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_UseTimeScaleIsFalse_SwipesAtCapturedSpeed(
+            [Values(0f, 0.5f, 1f, 2f)] float timeScale)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            Time.timeScale = timeScale;
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1), fastReplayTimeScale: 2,
+                fastReplayActionCount: 2);
+            config.UseTimeScale = false;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_AfterFastReplayRange_SwipesAtCapturedSpeed(
+            [Values(0, 50)] int percent)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(2), fastReplayTimeScale: 2,
+                fastReplayActionCount: 2 * percent / 100);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.Last();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_TimeScaleIsZero_SwipeCompletesAtDropPosition()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1), fastReplayTimeScale: 1,
+                fastReplayActionCount: 0);
+            config.FastReplay = false;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = RectTransformUtility.WorldToScreenPoint(null, swipeTarget.transform.position);
+            Assert.That(actual, Is.EqualTo(new Vector2(300f, 100f)).Using(s_dropPositionComparer));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_InFastReplayRangeAndDurationIsZero_SwipesAtOperatorDefaultSpeed()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1, duration: 0f), fastReplayTimeScale: 2,
+                fastReplayActionCount: 1);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            // 200 px at the default 1200 px/s
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.Single();
+            Assert.That(actual, Is.EqualTo(200f / 1200f).Within(0.08f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_FastReplayIsOff_InputsOtherThanDistanceAndDurationDoNotAffectSwipeSpeed(
+            [Values] bool useTimeScale, [Values(0, 100)] int percent,
+            [Values] bool fixedAspectRatio)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1, fixedAspectRatio: fixedAspectRatio),
+                fastReplayTimeScale: 2,
+                fastReplayActionCount: percent / 100);
+            config.FastReplay = false;
+            config.UseTimeScale = useTimeScale;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_UseTimeScaleIsFalse_InputsOtherThanDistanceAndDurationDoNotAffectSwipeSpeed(
+            [Values(0, 100)] int percent, [Values] bool fixedAspectRatio)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1, fixedAspectRatio: fixedAspectRatio),
+                fastReplayTimeScale: 2,
+                fastReplayActionCount: percent / 100);
+            config.UseTimeScale = false;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task
+            ReplayActionAsync_AfterFastReplayRange_InputsOtherThanDistanceAndDurationDoNotAffectSwipeSpeed(
+                [Values] bool fixedAspectRatio)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(2, fixedAspectRatio: fixedAspectRatio),
+                fastReplayTimeScale: 2,
+                fastReplayActionCount: 0);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.Last();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_InFastReplayRange_FixedAspectRatioDoesNotAffectSwipeSpeed(
+            [Values] bool fixedAspectRatio)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1, fixedAspectRatio: fixedAspectRatio),
+                fastReplayTimeScale: 2,
+                fastReplayActionCount: 1);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.15f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_TimeScaleIsZero_DurationAndFixedAspectRatioDoNotAffectCompletion(
+            [Values(0f, 0.3f)] float duration, [Values] bool fixedAspectRatio)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var entries = CreateSwipeEntries(1, duration, fixedAspectRatio);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 1, fastReplayActionCount: 0);
+            config.FastReplay = false;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = RectTransformUtility.WorldToScreenPoint(null, swipeTarget.transform.position);
+            Assert.That(actual, Is.EqualTo(new Vector2(300f, 100f)).Using(s_dropPositionComparer));
+        }
+
+        // Swipes of 200 px
+        private static ReplayableAction[] CreateSwipeEntries(int count, float duration = 0.3f,
+            bool fixedAspectRatio = false) => Enumerable.Repeat<ReplayableAction>(new SwipeAction
+        {
+            SwipeTarget = new ReplayableObject(name: "DraggableImage", path: "/Canvas/DraggableImage"),
+            BeginPosition = new Vector2(100f, 100f),
+            EndPosition = new Vector2(300f, 100f),
+            Duration = duration,
+            FixedAspectRatio = fixedAspectRatio,
+        }, count).ToArray();
 
         private static async Task<GameObject> FindDraggableImageAsync()
         {

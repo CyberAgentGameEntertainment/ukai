@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -15,6 +16,9 @@ namespace Ukai.TestDoubles
         public float DragStartTime { get; private set; }
         public float DragEndTime { get; private set; }
 
+        // Real seconds of every completed drag, in order.
+        public List<float> DragDurations { get; } = new();
+
         public void OnBeginDrag(PointerEventData eventData)
         {
             DragStartTime = Time.realtimeSinceStartup;
@@ -23,6 +27,7 @@ namespace Ukai.TestDoubles
         public void OnEndDrag(PointerEventData eventData)
         {
             DragEndTime = Time.realtimeSinceStartup;
+            DragDurations.Add(DragEndTime - DragStartTime);
         }
 
         public void OnDrag(PointerEventData eventData)

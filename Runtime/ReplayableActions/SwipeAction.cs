@@ -105,6 +105,7 @@ namespace Ukai.ReplayableActions
         public override async Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)
         {
+            var speedFactor = controller.DragSpeedFactor; // read before awaiting
             IGameObjectMatcher matcher = new ComponentMatcher(name: SwipeTarget.Name, path: SwipeTarget.Path);
             var finder = controller.Finder;
             var result = await finder.FindByMatcherAsync(matcher, interactable: true,
@@ -115,7 +116,7 @@ namespace Ukai.ReplayableActions
                 ? controller.GetScaledScreenEndPositionWithFixedAspectRatio(BeginPosition, EndPosition)
                 : controller.GetScaledScreenPosition(EndPosition);
             var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
-            var swipeSpeed = distance / Duration;
+            var swipeSpeed = distance / Duration * speedFactor;
             var beginPositionRaycastResult = new RaycastResult()
             {
                 gameObject = result.GameObject,

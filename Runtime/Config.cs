@@ -151,6 +151,7 @@ namespace Ukai
 
         /// <summary>
         /// Fast-replay timescale, set to <see cref="Time.timeScale"/>.
+        /// Drags and swipes run on unscaled time, so their speed is multiplied by it.
         /// </summary>
         public int FastReplayTimeScale { get; set; } = 2;
 

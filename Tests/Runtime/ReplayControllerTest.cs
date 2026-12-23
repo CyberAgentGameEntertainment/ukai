@@ -959,9 +959,7 @@ duration: 2.0
 
             await replayController.StartReplayAsync(replayConfig);
 
-            // SpyDrag records real time, and the drag operator moves on scaled time; switching SpyDrag to
-            // scaled time would break the other tests that compare its times against SpyButton's real time.
-            var actual = (spyDrag.DragEndTime - spyDrag.DragStartTime) * Time.timeScale;
+            var actual = spyDrag.DragEndTime - spyDrag.DragStartTime;
             Assert.That(actual, Is.EqualTo(EndDuration).Within(0.5f));
         }
 

@@ -138,6 +138,7 @@ namespace Ukai.ReplayableActions
                         $"Must be paired with an End entry of type {nameof(DragAction)}, but was {PairedAction?.GetType().Name ?? "null"}.");
                 }
 
+                var speedFactor = controller.DragSpeedFactor; // of this Start entry, so read before awaiting
                 IGameObjectMatcher matcher = new ComponentMatcher(name: DragTarget.Name, path: DragTarget.Path);
                 var finder = controller.Finder;
                 var result = await finder.FindByMatcherAsync(matcher, interactable: true,
@@ -149,7 +150,7 @@ namespace Ukai.ReplayableActions
                     ? controller.GetScaledScreenEndPositionWithFixedAspectRatio(BeginPosition, endAction.EndPosition)
                     : controller.GetScaledScreenPosition(endAction.EndPosition);
                 var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
-                var dragSpeed = distance / endAction.Duration;
+                var dragSpeed = distance / endAction.Duration * speedFactor;
                 var beginPositionRaycastResult = new RaycastResult()
                 {
                     gameObject = result.GameObject,

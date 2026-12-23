@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using Ukai.ReplayableActions.Objects;
 using Ukai.TestDoubles;
+using Ukai.TestUtils;
 using TestHelper.Attributes;
 using TestHelper.RuntimeInternals;
 using TestHelper.UI;
@@ -273,17 +274,18 @@ namespace Ukai.ReplayableActions
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene(ParallelActionTestScenePath)]
         [TimeScale(4.0f)]
+        [Timeout(10000)]
         public async Task ReplayActionAsync_ScreenSizeDiffersFromCapture_DragLastsEndEntryDuration()
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             var sut = CreateDragAction(fixedAspectRatio: false, endEntryFixedAspectRatio: false,
-                endEntryDuration: 2.0f);
+                endEntryDuration: 0.3f);
 
             await sut.ReplayActionAsync(CreateReplayControllerCapturedOn600X480());
 
-            var actual = (spyDrag.DragEndTime - spyDrag.DragStartTime) * Time.timeScale;
-            Assert.That(actual, Is.EqualTo(2.0f).Within(0.5f));
+            var actual = spyDrag.DragEndTime - spyDrag.DragStartTime;
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -328,19 +330,175 @@ namespace Ukai.ReplayableActions
         [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [GameViewResolution(GameViewResolution.WQVGA)]
         [LoadScene(ParallelActionTestScenePath)]
-        [TimeScale(4.0f)]
+        [TimeScale(1.0f)] // restores the time scale the test changes
+        [Timeout(10000)]
         public async Task
             ReplayActionAsync_ScreenSizeDiffersFromCapture_InputsOtherThanEndEntryDurationDoNotAffectDragDuration(
+                [Values] bool startEntryFixedAspectRatio, [Values] bool endEntryFixedAspectRatio,
+                [Values(0f, 0.5f, 4f)] float timeScale)
+        {
+            Time.timeScale = timeScale;
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
+            var sut = CreateDragAction(startEntryFixedAspectRatio, endEntryFixedAspectRatio, endEntryDuration: 0.3f);
+
+            await sut.ReplayActionAsync(CreateReplayControllerCapturedOn600X480());
+
+            var actual = spyDrag.DragEndTime - spyDrag.DragStartTime;
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_FastReplaying_DragLastsDurationDividedByFastReplayTimeScale()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
+            // The fast replay range ends between the Start and End entries
+            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: 2,
+                fastReplayActionCount: 1);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.15f).Within(0.06f));
+        }
+
+        [TestCase(false, true, true)]
+        [TestCase(true, false, true)]
+        [TestCase(true, true, false)]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_NotFastReplaying_DragLastsCapturedDuration(
+            bool fastReplay, bool useTimeScale, bool inRange)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
+            var entries = CreateDragEntries();
+            // With a preceding entry, the range of one action ends before the Start entry
+            if (!inRange) entries = entries.Prepend(new NoteAction()).ToArray();
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 2, fastReplayActionCount: 1);
+            config.FastReplay = fastReplay;
+            config.UseTimeScale = useTimeScale;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.3f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_FastReplayingAndDurationIsZero_DragLastsAtOperatorDefaultSpeed()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(duration: 0f), fastReplayTimeScale: 2,
+                fastReplayActionCount: 2);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            // 200 px at the default 1200 px/s
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(200f / 1200f).Within(0.08f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("Acceptance")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_TimeScaleIsZero_DragCompletesAtEndPosition()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var dragTarget = await FindDraggableImageAsync();
+            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: 1,
+                fastReplayActionCount: 0);
+            config.FastReplay = false;
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            var actual = RectTransformUtility.WorldToScreenPoint(null, dragTarget.transform.position);
+            Assert.That(actual, Is.EqualTo(new Vector2(300f, 100f)).Using(s_dropPositionComparer));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task
+            ReplayActionAsync_FastReplaying_InputsOtherThanFastReplayTimeScaleAndEndEntryDurationDoNotAffectDragDuration(
                 [Values] bool startEntryFixedAspectRatio, [Values] bool endEntryFixedAspectRatio)
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
-            var sut = CreateDragAction(startEntryFixedAspectRatio, endEntryFixedAspectRatio, endEntryDuration: 2.0f);
+            var entries = CreateDragEntries(startEntryFixedAspectRatio: startEntryFixedAspectRatio,
+                endEntryFixedAspectRatio: endEntryFixedAspectRatio);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 2, fastReplayActionCount: 2);
 
-            await sut.ReplayActionAsync(CreateReplayControllerCapturedOn600X480());
+            await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = (spyDrag.DragEndTime - spyDrag.DragStartTime) * Time.timeScale;
-            Assert.That(actual, Is.EqualTo(2.0f).Within(0.5f));
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.15f).Within(0.06f));
+        }
+
+        // GameView resolution cannot be controlled in a player build. Editor only.
+        [TestCase(false, false, false, 200f)]
+        [TestCase(false, false, true, 200f)]
+        [TestCase(false, true, false, 200f)]
+        [TestCase(false, true, true, 200f)]
+        [TestCase(true, false, false, 183.33f)]
+        [TestCase(true, false, true, 183.33f)]
+        [TestCase(true, true, false, 183.33f)]
+        [TestCase(true, true, true, 183.33f)]
+        [Category("Integration")]
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
+        [GameViewResolution(GameViewResolution.WQVGA)]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_TimeScaleIsZero_InputsOtherThanTimeScaleDoNotAffectDropPosition(
+            bool startEntryFixedAspectRatio, bool endEntryFixedAspectRatio, bool useTimeScale, float expectedX)
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var dragTarget = await FindDraggableImageAsync();
+            var sut = CreateDragAction(startEntryFixedAspectRatio, endEntryFixedAspectRatio);
+            var controller = CreateReplayControllerCapturedOn600X480();
+            controller.Config.UseTimeScale = useTimeScale;
+
+            await sut.ReplayActionAsync(controller);
+
+            var actual = RectTransformUtility.WorldToScreenPoint(null, dragTarget.transform.position);
+            Assert.That(actual, Is.EqualTo(new Vector2(expectedX, 75f)).Using(s_dropPositionComparer));
+        }
+
+        // A drag of 200 px
+        private static ReplayableAction[] CreateDragEntries(float duration = 0.3f,
+            bool startEntryFixedAspectRatio = false, bool endEntryFixedAspectRatio = false)
+        {
+            var startAction = new DragAction
+            {
+                DragTarget = new ReplayableObject(name: "DraggableImage", path: "/Canvas/DraggableImage"),
+                BeginPosition = new Vector2(100f, 100f),
+                FixedAspectRatio = startEntryFixedAspectRatio,
+                ActionPhase = ParallelActionPhase.Start,
+            };
+            var endAction = startAction.CreateEndAction(new Vector2(300f, 100f));
+            endAction.FixedAspectRatio = endEntryFixedAspectRatio;
+            endAction.Duration = duration;
+            return new ReplayableAction[] { startAction, endAction };
         }
 
         private static async Task<GameObject> FindDraggableImageAsync()
