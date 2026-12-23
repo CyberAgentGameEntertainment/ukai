@@ -101,7 +101,10 @@ namespace Ukai.UI
             }
 
             var raw = File.ReadAllText(metaFilePath);
-            var meta = config.DeserializeFromString<Metadata>(raw);
+            // An empty file deserializes to null, so it is not passed to the deserializer.
+            var meta = string.IsNullOrWhiteSpace(raw)
+                ? new Metadata()
+                : config.DeserializeFromString<Metadata>(raw);
             if (string.IsNullOrEmpty(meta.Title))
             {
                 meta.Title = fallbackTitle;
