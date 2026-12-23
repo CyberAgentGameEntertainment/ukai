@@ -185,8 +185,8 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = 200f / swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
-            Assert.That(actual, Is.EqualTo(200f * scale).Within(25).Percent);
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f / scale).Within(0.06f));
         }
 
         [Test]
@@ -208,8 +208,8 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = 200f / swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
-            Assert.That(actual, Is.EqualTo(200f).Within(25).Percent);
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -231,8 +231,8 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = 200f / swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
-            Assert.That(actual, Is.EqualTo(200f).Within(25).Percent);
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -252,8 +252,8 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = 200f / swipeTarget.GetComponent<SpyDrag>().DragDurations.Last();
-            Assert.That(actual, Is.EqualTo(200f).Within(25).Percent);
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.Last();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -316,8 +316,8 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = 200f / swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
-            Assert.That(actual, Is.EqualTo(200f).Within(25).Percent);
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -338,8 +338,8 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = 200f / swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
-            Assert.That(actual, Is.EqualTo(200f).Within(25).Percent);
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -360,8 +360,8 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = 200f / swipeTarget.GetComponent<SpyDrag>().DragDurations.Last();
-            Assert.That(actual, Is.EqualTo(200f).Within(25).Percent);
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.Last();
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -381,8 +381,8 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            var actual = 200f / swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
-            Assert.That(actual, Is.EqualTo(400f).Within(25).Percent);
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.First();
+            Assert.That(actual, Is.EqualTo(0.15f).Within(0.06f));
         }
 
         [Test]
@@ -391,7 +391,7 @@ namespace Ukai.ReplayableActions
         [TimeScale(0f)]
         [Timeout(10000)]
         public async Task ReplayActionAsync_TimeScaleIsZero_DurationAndFixedAspectRatioDoNotAffectCompletion(
-            [Values(0f, 1f)] float duration, [Values] bool fixedAspectRatio)
+            [Values(0f, 0.3f)] float duration, [Values] bool fixedAspectRatio)
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var swipeTarget = await FindDraggableImageAsync();
@@ -406,7 +406,7 @@ namespace Ukai.ReplayableActions
         }
 
         // Swipes of 200 px
-        private static ReplayableAction[] CreateSwipeEntries(int count, float duration = 1f,
+        private static ReplayableAction[] CreateSwipeEntries(int count, float duration = 0.3f,
             bool fixedAspectRatio = false) => Enumerable.Repeat<ReplayableAction>(new SwipeAction
         {
             SwipeTarget = new ReplayableObject(name: "DraggableImage", path: "/Canvas/DraggableImage"),

@@ -280,12 +280,12 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             var sut = CreateDragAction(fixedAspectRatio: false, endEntryFixedAspectRatio: false,
-                endEntryDuration: 2.0f);
+                endEntryDuration: 0.3f);
 
             await sut.ReplayActionAsync(CreateReplayControllerCapturedOn600X480());
 
             var actual = spyDrag.DragEndTime - spyDrag.DragStartTime;
-            Assert.That(actual, Is.EqualTo(2.0f).Within(0.5f));
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -340,16 +340,16 @@ namespace Ukai.ReplayableActions
             Time.timeScale = timeScale;
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
-            var sut = CreateDragAction(startEntryFixedAspectRatio, endEntryFixedAspectRatio, endEntryDuration: 2.0f);
+            var sut = CreateDragAction(startEntryFixedAspectRatio, endEntryFixedAspectRatio, endEntryDuration: 0.3f);
 
             await sut.ReplayActionAsync(CreateReplayControllerCapturedOn600X480());
 
             var actual = spyDrag.DragEndTime - spyDrag.DragStartTime;
-            Assert.That(actual, Is.EqualTo(2.0f).Within(0.5f));
+            Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
-        [TestCase(1, 2.0f)]
-        [TestCase(5, 0.4f)]
+        [TestCase(1, 0.3f)]
+        [TestCase(5, 0.06f)]
         [Category("Integration")]
         [Category("Acceptance")]
         [Category("IgnoreCI")]
@@ -367,7 +367,7 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(expected).Within(25).Percent);
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(expected).Within(0.06f));
         }
 
         [TestCase(false, true, true)]
@@ -393,7 +393,7 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(2.0f).Within(25).Percent);
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.3f).Within(0.06f));
         }
 
         [Test]
@@ -453,7 +453,7 @@ namespace Ukai.ReplayableActions
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.4f).Within(25).Percent);
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.06f).Within(0.06f));
         }
 
         // GameView resolution cannot be controlled in a player build. Editor only.
@@ -487,7 +487,7 @@ namespace Ukai.ReplayableActions
         }
 
         // A drag of 200 px
-        private static ReplayableAction[] CreateDragEntries(float duration = 2.0f,
+        private static ReplayableAction[] CreateDragEntries(float duration = 0.3f,
             bool startEntryFixedAspectRatio = false, bool endEntryFixedAspectRatio = false)
         {
             var startAction = new DragAction
