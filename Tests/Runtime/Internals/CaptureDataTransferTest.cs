@@ -90,7 +90,7 @@ namespace Ukai.Internals
             await CaptureDataTransfer.UploadAsync(spyBackend, metadata, _yamlFilePath);
 
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
-            Assert.That(File.Exists(metaPath), Is.True, "local .meta file should be overwritten after upload");
+            Assert.That(File.Exists(metaPath), Is.True, "local .meta.yaml file should be overwritten after upload");
             var deserialized = MetadataYamlSerializer.Deserialize(await File.ReadAllTextAsync(metaPath));
             Assert.That(deserialized.Uploaded, Is.True, "Uploaded flag");
         }
@@ -123,7 +123,7 @@ namespace Ukai.Internals
 
             Assert.That(caught, Is.Not.Null, "the transport failure was thrown");
             var metaPath = Config.GetMetadataPath(_yamlFilePath);
-            Assert.That(File.Exists(metaPath), Is.False, "local .meta file");
+            Assert.That(File.Exists(metaPath), Is.False, "local .meta.yaml file");
         }
 
         [Test]
@@ -367,7 +367,7 @@ namespace Ukai.Internals
             await CaptureDataTransfer.DownloadAsync(spyBackend, metadata, destinationDirectory);
 
             var expectedFileName = captureDateTime.ToString("yyyyMMddHHmmssfff");
-            var metaPath = Path.Combine(destinationDirectory, expectedFileName + ".meta");
+            var metaPath = Path.Combine(destinationDirectory, expectedFileName + ".meta.yaml");
             Assert.That(File.Exists(metaPath), Is.True, "metadata file should be saved");
             Assert.That(await File.ReadAllTextAsync(metaPath), Is.EqualTo("METADATA-YAML-BODY"));
         }

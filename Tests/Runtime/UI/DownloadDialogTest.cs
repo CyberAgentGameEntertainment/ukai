@@ -659,7 +659,7 @@ namespace Ukai.UI
             var expectedFileName = metadata.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat);
             Assert.That(File.Exists(Path.Combine(deviceDirectory, expectedFileName + ".yaml")), Is.True,
                 "capture yaml should be saved under the capture's device directory");
-            Assert.That(File.Exists(Path.Combine(deviceDirectory, expectedFileName + ".meta")), Is.True,
+            Assert.That(File.Exists(Path.Combine(deviceDirectory, expectedFileName + ".meta.yaml")), Is.True,
                 "metadata should be saved under the capture's device directory");
 
             // teardown
