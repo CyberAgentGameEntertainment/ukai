@@ -31,6 +31,8 @@ namespace Ukai.Internals
 
         public void NextAction()
         {
+            if (_fasterActionCount <= 0) return;
+
             _currentActionIndex++;
 
             if (_currentActionIndex == 1)

@@ -116,7 +116,7 @@ namespace Ukai.ReplayableActions
                 ? controller.GetScaledScreenEndPositionWithFixedAspectRatio(BeginPosition, EndPosition)
                 : controller.GetScaledScreenPosition(EndPosition);
             var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
-            var swipeSpeed = distance / Duration * speedFactor;
+            var swipeSpeed = ReplayController.GetDragSpeed(distance, Duration, speedFactor);
             var beginPositionRaycastResult = new RaycastResult()
             {
                 gameObject = result.GameObject,
@@ -127,7 +127,7 @@ namespace Ukai.ReplayableActions
             try
             {
                 await @operator.OperateAsync(result.GameObject, destination: scaledEndPosition,
-                    dragSpeed: (int)swipeSpeed, raycastResult: beginPositionRaycastResult,
+                    dragSpeed: swipeSpeed, raycastResult: beginPositionRaycastResult,
                     cancellationToken: cancellationToken);
             }
             finally

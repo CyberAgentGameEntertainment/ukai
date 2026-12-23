@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 // Test-basis: Packages/jp.co.cyberagent.ukai/Tests/Runtime/ReplayControllerTest.cs
+// Test-basis: docs/design/Design/Replay_ja.md
 
 #nullable enable
 
@@ -361,7 +362,7 @@ namespace Ukai.ReplayableActions
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             // The fast replay range ends between the Start and End entries
             var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: 2,
-                fastReplayActionCount: 1);
+                fastReplayPercent: 50);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -385,7 +386,7 @@ namespace Ukai.ReplayableActions
             var entries = CreateDragEntries();
             // With a preceding entry, the range of one action ends before the Start entry
             if (!inRange) entries = entries.Prepend(new NoteAction()).ToArray();
-            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 2, fastReplayActionCount: 1);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 2, fastReplayPercent: 50);
             config.FastReplay = fastReplay;
             config.UseTimeScale = useTimeScale;
 
@@ -405,7 +406,7 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(duration: 0f), fastReplayTimeScale: 2,
-                fastReplayActionCount: 2);
+                fastReplayPercent: 100);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -424,7 +425,7 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var dragTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: 1,
-                fastReplayActionCount: 0);
+                fastReplayPercent: 0);
             config.FastReplay = false;
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -447,11 +448,30 @@ namespace Ukai.ReplayableActions
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             var entries = CreateDragEntries(startEntryFixedAspectRatio: startEntryFixedAspectRatio,
                 endEntryFixedAspectRatio: endEntryFixedAspectRatio);
-            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 2, fastReplayActionCount: 2);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 2, fastReplayPercent: 100);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
             Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.15f).Within(0.06f));
+        }
+
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_CapturedSpeedIsUnderOnePixelPerSecond_DragsAtOnePixelPerSecond()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
+            var entries = CreateDragEntries(duration: 1f, distance: 0.5f);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 1, fastReplayPercent: 0);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            // Loose against frame hitches: it only has to tell the default speed apart
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.5f).Within(0.25f));
         }
 
         // GameView resolution cannot be controlled in a player build. Editor only.
@@ -484,9 +504,8 @@ namespace Ukai.ReplayableActions
             Assert.That(actual, Is.EqualTo(new Vector2(expectedX, 75f)).Using(s_dropPositionComparer));
         }
 
-        // A drag of 200 px
         private static ReplayableAction[] CreateDragEntries(float duration = 0.3f,
-            bool startEntryFixedAspectRatio = false, bool endEntryFixedAspectRatio = false)
+            bool startEntryFixedAspectRatio = false, bool endEntryFixedAspectRatio = false, float distance = 200f)
         {
             var startAction = new DragAction
             {
@@ -495,7 +514,7 @@ namespace Ukai.ReplayableActions
                 FixedAspectRatio = startEntryFixedAspectRatio,
                 ActionPhase = ParallelActionPhase.Start,
             };
-            var endAction = startAction.CreateEndAction(new Vector2(300f, 100f));
+            var endAction = startAction.CreateEndAction(new Vector2(100f + distance, 100f));
             endAction.FixedAspectRatio = endEntryFixedAspectRatio;
             endAction.Duration = duration;
             return new ReplayableAction[] { startAction, endAction };

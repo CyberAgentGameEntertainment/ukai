@@ -562,7 +562,7 @@ clickPosition: [2, 3]
             await captureController.CaptureActionAsync(action, false); // index=5 (100%)
             await captureController.StopCaptureAsync();
 
-            const int FastReplayActionCount = 4; // 80% of 5 actions = first 4 actions
+            const int FastReplayPercent = 80; // 80% of 5 actions = first 4 actions
             const int FastReplayTimeScale = 5;
 
             // Deserialize
@@ -570,7 +570,7 @@ clickPosition: [2, 3]
             var replayConfig = new Config
             {
                 FilePath = path, TimeoutSeconds = 0.1f, ShowActionSequenceWindow = false, FastReplay = true,
-                FastReplayActionCount = FastReplayActionCount, // note: not required percent
+                FastReplayPercent = FastReplayPercent,
                 FastReplayTimeScale = FastReplayTimeScale,
             };
             var replayController = ReplayController.Instance;
@@ -614,7 +614,7 @@ clickPosition: [2, 3]
             await captureController.CaptureActionAsync(action, false); // index=5 (100%)
             await captureController.StopCaptureAsync();
 
-            const int FastReplayActionCount = 4; // 80% of 5 actions = first 4 actions
+            const int FastReplayPercent = 80; // 80% of 5 actions = first 4 actions
             const int FastReplayTimeScale = 5;
 
             // Deserialize
@@ -623,7 +623,7 @@ clickPosition: [2, 3]
             {
                 FilePath = path, TimeoutSeconds = 0.1f, ShowActionSequenceWindow = true, LogException = true,
                 FastReplay = true,
-                FastReplayActionCount = FastReplayActionCount, // note: not required percent
+                FastReplayPercent = FastReplayPercent,
                 FastReplayTimeScale = FastReplayTimeScale
             };
             var replayController = ReplayController.Instance;
@@ -667,6 +667,37 @@ clickPosition: [2, 3]
             var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);
 
             Assert.That(actual, Is.All.EqualTo(1.0f));
+        }
+
+        [Test]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task StartReplayAsync_FastReplayPercentIsZero_DoesNotChangeTimeScale()
+        {
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart();
+            config.FastReplay = true;
+            config.FastReplayPercent = 0;
+            config.FastReplayTimeScale = 2;
+
+            var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);
+
+            Assert.That(actual, Is.All.EqualTo(1.0f));
+        }
+
+        [Test]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task StartReplayAsync_FastReplayPercentIs100_FastReplaysAllActions()
+        {
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart();
+            config.FastReplay = true;
+            config.FastReplayPercent = 100;
+            config.FastReplayTimeScale = 2;
+
+            var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);
+
+            // Sampled during the first and the second action; the later samples are after the revert
+            Assert.That(actual.Take(2), Is.All.EqualTo(2.0f));
         }
 
         [Test]
@@ -717,7 +748,6 @@ clickPosition: [2, 3]
             config.DelayMode = delayMode;
             config.FastReplay = true;
             config.FastReplayPercent = fastReplayPercent;
-            config.FastReplayActionCount = 2 * fastReplayPercent / 100; // as ReplayDialog does for the 2 actions
             config.FastReplayTimeScale = fastReplayTimeScale;
 
             var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);

@@ -87,6 +87,14 @@ namespace Ukai
         /// </summary>
         internal float DragSpeedFactor => _fastReplayController?.UnscaledSpeedFactor ?? 1f;
 
+        /// <summary>
+        /// Speed in pixels per second to pass to the drag operator for a drag or swipe captured over
+        /// <paramref name="duration"/> seconds.
+        /// </summary>
+        // 0 selects the operator's default speed, which a speed under 1 px/s must not truncate to.
+        internal static int GetDragSpeed(float distance, float duration, float speedFactor) =>
+            duration > 0f ? Math.Max(1, (int)(distance / duration * speedFactor)) : 0;
+
         private FastReplayController? _fastReplayController;
         private ActionSequenceWindow? _actionSequenceWindow;
         private IVisualizer? _uguiVisualizer; // for dispose
@@ -175,7 +183,8 @@ namespace Ukai
             using var yamlReader = new YamlReader(config);
 
             _fastReplayController = config.FastReplay && config.UseTimeScale
-                ? new FastReplayController(config.FastReplayActionCount, config.FastReplayTimeScale)
+                ? new FastReplayController(yamlReader.ActionCount * config.FastReplayPercent / 100,
+                    config.FastReplayTimeScale)
                 : null;
 
             _actionSequenceWindow?.Dispose();

@@ -293,10 +293,9 @@ namespace Ukai.UI
         {
             // _yamlEntities can be empty when the selected Source has no entries (e.g. no files
             // downloaded yet); the dialog remains operable, just without a selectable replay target.
-            YamlEntity? yamlEntity = _yamlEntities.Count > 0 ? _yamlEntities[_yamlFileDropdown.value] : null;
-            if (yamlEntity != null)
+            if (_yamlEntities.Count > 0)
             {
-                _config.FilePath = yamlEntity.Value.YamlFilePath;
+                _config.FilePath = _yamlEntities[_yamlFileDropdown.value].YamlFilePath;
             }
 
             _config.DelayMode = (DelayMode)_delayModeDropdown.value;
@@ -311,7 +310,7 @@ namespace Ukai.UI
             // which must survive for when the game title turns UseTimeScale back on.
             if (_config.UseTimeScale)
             {
-                ApplyFastReplaySettingsToConfig(yamlEntity);
+                ApplyFastReplaySettingsToConfig();
             }
 
             _config.LogException = _logExceptionToggle.isOn;
@@ -322,7 +321,7 @@ namespace Ukai.UI
             SaveSettings();
         }
 
-        private void ApplyFastReplaySettingsToConfig(YamlEntity? yamlEntity)
+        private void ApplyFastReplaySettingsToConfig()
         {
             _config.FastReplay = _fastReplayToggle.isOn;
 
@@ -330,10 +329,6 @@ namespace Ukai.UI
                 int.TryParse(_fastReplayPercentInputField.text, out var percent))
             {
                 _config.FastReplayPercent = percent;
-                if (yamlEntity != null)
-                {
-                    _config.FastReplayActionCount = (int)(yamlEntity.Value.ActionCount * (percent / 100f));
-                }
             }
 
             if (!string.IsNullOrEmpty(_fastReplayTimeScaleInputField.text) &&

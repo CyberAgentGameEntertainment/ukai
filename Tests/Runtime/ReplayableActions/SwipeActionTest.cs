@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/Design/Replay_ja.md
+
 #nullable enable
 
 using System.Linq;
@@ -181,7 +183,7 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var swipeTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(2), fastReplayTimeScale: 2,
-                fastReplayActionCount: 2 * percent / 100);
+                fastReplayPercent: percent);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -203,7 +205,7 @@ namespace Ukai.ReplayableActions
             var swipeTarget = await FindDraggableImageAsync();
             Time.timeScale = timeScale;
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1), fastReplayTimeScale: 2,
-                fastReplayActionCount: 2);
+                fastReplayPercent: 100);
             config.FastReplay = false;
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -226,7 +228,7 @@ namespace Ukai.ReplayableActions
             var swipeTarget = await FindDraggableImageAsync();
             Time.timeScale = timeScale;
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1), fastReplayTimeScale: 2,
-                fastReplayActionCount: 2);
+                fastReplayPercent: 100);
             config.UseTimeScale = false;
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -248,7 +250,7 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var swipeTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(2), fastReplayTimeScale: 2,
-                fastReplayActionCount: 2 * percent / 100);
+                fastReplayPercent: percent);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -267,7 +269,7 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var swipeTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1), fastReplayTimeScale: 1,
-                fastReplayActionCount: 0);
+                fastReplayPercent: 0);
             config.FastReplay = false;
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -287,7 +289,7 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var swipeTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1, duration: 0f), fastReplayTimeScale: 2,
-                fastReplayActionCount: 1);
+                fastReplayPercent: 100);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -310,7 +312,7 @@ namespace Ukai.ReplayableActions
             var swipeTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1, fixedAspectRatio: fixedAspectRatio),
                 fastReplayTimeScale: 2,
-                fastReplayActionCount: percent / 100);
+                fastReplayPercent: percent);
             config.FastReplay = false;
             config.UseTimeScale = useTimeScale;
 
@@ -333,7 +335,7 @@ namespace Ukai.ReplayableActions
             var swipeTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1, fixedAspectRatio: fixedAspectRatio),
                 fastReplayTimeScale: 2,
-                fastReplayActionCount: percent / 100);
+                fastReplayPercent: percent);
             config.UseTimeScale = false;
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -356,7 +358,7 @@ namespace Ukai.ReplayableActions
             var swipeTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(2, fixedAspectRatio: fixedAspectRatio),
                 fastReplayTimeScale: 2,
-                fastReplayActionCount: 0);
+                fastReplayPercent: 50);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -377,7 +379,7 @@ namespace Ukai.ReplayableActions
             var swipeTarget = await FindDraggableImageAsync();
             var config = CaptureDataUtil.CreateReplayConfig(CreateSwipeEntries(1, fixedAspectRatio: fixedAspectRatio),
                 fastReplayTimeScale: 2,
-                fastReplayActionCount: 1);
+                fastReplayPercent: 100);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
@@ -396,7 +398,7 @@ namespace Ukai.ReplayableActions
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var swipeTarget = await FindDraggableImageAsync();
             var entries = CreateSwipeEntries(1, duration, fixedAspectRatio);
-            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 1, fastReplayActionCount: 0);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 1, fastReplayPercent: 0);
             config.FastReplay = false;
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -405,13 +407,32 @@ namespace Ukai.ReplayableActions
             Assert.That(actual, Is.EqualTo(new Vector2(300f, 100f)).Using(s_dropPositionComparer));
         }
 
-        // Swipes of 200 px
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_CapturedSpeedIsUnderOnePixelPerSecond_SwipesAtOnePixelPerSecond()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var entries = CreateSwipeEntries(1, duration: 1f, distance: 0.5f);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 1, fastReplayPercent: 0);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            // Loose against frame hitches: it only has to tell the default speed apart
+            var actual = swipeTarget.GetComponent<SpyDrag>().DragDurations.Single();
+            Assert.That(actual, Is.EqualTo(0.5f).Within(0.25f));
+        }
+
         private static ReplayableAction[] CreateSwipeEntries(int count, float duration = 0.3f,
-            bool fixedAspectRatio = false) => Enumerable.Repeat<ReplayableAction>(new SwipeAction
+            bool fixedAspectRatio = false, float distance = 200f) => Enumerable.Repeat<ReplayableAction>(new SwipeAction
         {
             SwipeTarget = new ReplayableObject(name: "DraggableImage", path: "/Canvas/DraggableImage"),
             BeginPosition = new Vector2(100f, 100f),
-            EndPosition = new Vector2(300f, 100f),
+            EndPosition = new Vector2(100f + distance, 100f),
             Duration = duration,
             FixedAspectRatio = fixedAspectRatio,
         }, count).ToArray();
