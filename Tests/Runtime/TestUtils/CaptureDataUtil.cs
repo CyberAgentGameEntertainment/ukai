@@ -14,9 +14,6 @@ namespace Ukai.TestUtils
 {
     internal static class CaptureDataUtil
     {
-        /// <summary>
-        /// Writes the actions as capture data and returns a config that fast replays it without delays.
-        /// </summary>
         internal static Config CreateReplayConfig(IEnumerable<ReplayableAction> actions, int fastReplayTimeScale,
             int fastReplayActionCount) => new()
         {
@@ -29,9 +26,6 @@ namespace Ukai.TestUtils
             FastReplayActionCount = fastReplayActionCount,
         };
 
-        /// <summary>
-        /// Writes the actions as capture data and returns its path.
-        /// </summary>
         private static string Write(IEnumerable<ReplayableAction> actions)
         {
             var path = PathHelper.CreateTemporaryFilePath("yaml");
