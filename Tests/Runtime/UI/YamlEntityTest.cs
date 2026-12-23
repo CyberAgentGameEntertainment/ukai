@@ -7,8 +7,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TestHelper.RuntimeInternals;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ukai.UI
 {
@@ -342,6 +345,21 @@ runAsAutomatedTest: true
         {
             var directory = CreateTempDeviceDirectory(CreateTempBaseDirectory());
             CreateFiles(directory, "20260101000000000.yaml", "20260101000000000.meta.yaml");
+
+            var entries = YamlEntity.ReadAll(directory, new Config());
+
+            Assert.That(entries.Single().Metadata.Title, Is.EqualTo("20260101000000000"), "title");
+            Assert.That(entries.Single().ActionCount, Is.EqualTo(0), "action count");
+        }
+
+        [Test]
+        public void ReadAll_BrokenMetadataFile_LogsErrorAndEntryShowsFileNameAndZeroActions(
+            [Values("!Metadata\ntitle: [", "# comment only\n")] string content)
+        {
+            var directory = CreateTempDeviceDirectory(CreateTempBaseDirectory());
+            CreateFiles(directory, "20260101000000000.yaml");
+            File.WriteAllText(Path.Combine(directory, "20260101000000000.meta.yaml"), content);
+            LogAssert.Expect(LogType.Error, new Regex(@"20260101000000000\.meta\.yaml"));
 
             var entries = YamlEntity.ReadAll(directory, new Config());
 
