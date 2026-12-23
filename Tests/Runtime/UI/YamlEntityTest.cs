@@ -371,7 +371,8 @@ runAsAutomatedTest: true
         }
 
         [Test]
-        public void ReadAllDownloaded_MetadataFileExists_LegacyMetaFileDoesNotAffectEntry([Values] bool hasLegacyMetaFile)
+        public void ReadAllDownloaded_MetadataFileExists_LegacyMetaFileDoesNotAffectEntry(
+            [Values] bool hasLegacyMetaFile)
         {
             var baseDirectory = CreateTempBaseDirectory();
             var directory = CreateTempDeviceDirectory(baseDirectory);
