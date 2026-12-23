@@ -95,17 +95,44 @@ namespace Ukai
         }
 
         [Test]
-        public void MetadataPath_AfterFilePathChanged_FollowsFilePath()
+        [Category("Acceptance")]
+        public void MetadataPath_FilePathWithExtension_ReturnsMetaYamlPathInSameDirectory()
         {
             var sut = new Config();
-            var yamlPath = PathHelper.CreateTemporaryFilePath("yaml");
+            var directory = Application.temporaryCachePath;
 
-            sut.FilePath = yamlPath;
+            sut.FilePath = Path.Combine(directory, "20260304050607089.yaml");
 
-            var expectedMeta = Path.Combine(
-                Path.GetDirectoryName(yamlPath)!,
-                Path.GetFileNameWithoutExtension(yamlPath) + ".meta");
-            Assert.That(sut.MetadataPath, Is.EqualTo(expectedMeta));
+            Assert.That(sut.MetadataPath, Is.EqualTo(Path.Combine(directory, "20260304050607089.meta.yaml")));
+        }
+
+        [Test]
+        public void MetadataPath_FilePathWithExtension_InputsOtherThanFilePathDoNotAffectMetadataPath(
+            [Values] bool legacyMetaFileExists,
+            [Values] bool captureDataDirectoryIsFilePathDirectory)
+        {
+            var directory = Application.temporaryCachePath;
+            var legacyMetaPath = Path.Combine(directory, "20260304050607089.meta");
+            File.Delete(legacyMetaPath);
+            if (legacyMetaFileExists)
+            {
+                File.WriteAllText(legacyMetaPath, string.Empty);
+            }
+
+            var sut = new Config
+            {
+                FilePath = Path.Combine(directory, "20260304050607089.yaml"),
+                CaptureDataDirectory = captureDataDirectoryIsFilePathDirectory
+                    ? directory
+                    : Path.Combine(directory, "another"),
+            };
+
+            var actual = sut.MetadataPath;
+
+            Assert.That(actual, Is.EqualTo(Path.Combine(directory, "20260304050607089.meta.yaml")));
+
+            // teardown
+            File.Delete(legacyMetaPath);
         }
 
         [Test]

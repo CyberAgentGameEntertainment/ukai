@@ -2,7 +2,7 @@
 name: ukai-yaml-guide
 description: >-
   Rules for reading and writing Ukai capture data: the YAML file of captured
-  actions (`!ClickAction`, `!DragAction`, ...) and its sibling `.meta`
+  actions (`!ClickAction`, `!DragAction`, ...) and its sibling `.meta.yaml`
   metadata file. Use this skill whenever reading, analyzing, creating, or
   editing Ukai capture data or test data YAML,
   including hand-writing a replay scenario, and when diagnosing replay
@@ -44,7 +44,7 @@ The base directory is `Application.persistentDataPath` + `/Ukai`, or the path gi
 <base>/
 ├── MyDevice/                    # captured on this device
 │   ├── 20261127191641029.yaml   # capture file, named by capture start time (yyyyMMddHHmmssfff)
-│   ├── 20261127191641029.meta   # metadata file
+│   ├── 20261127191641029.meta.yaml   # metadata file
 │   └── 20261127191641029/       # screenshot directory
 │       ├── Capture_0001.png
 │       └── Capture_0002.png
@@ -228,10 +228,12 @@ Other pageable components (e.g., carousels) need a paginator the game title regi
 
 ## Metadata file
 
-Each capture file `X.yaml` has a sibling metadata file `X.meta`, a Ukai file unrelated to Unity's `.meta`.
+Each capture file `X.yaml` has a sibling metadata file `X.meta.yaml`, a Ukai file unrelated to Unity's `.meta`.
+Ukai does not read a legacy `X.meta` file.
 Replay needs only the capture file.
 The metadata file is optional, so a hand-written scenario may omit it.
-Without it, the replay dialog shows the file name as the title and treats `actionCount` as `0`.
+Without it, the replay dialog shows the file name without extension as the title and treats `actionCount` as `0`.
+An empty metadata file reads the same way, and so does a broken one, which also logs an error.
 
 It is a single YAML mapping with no `---` and no root tag, with these keys:
 
