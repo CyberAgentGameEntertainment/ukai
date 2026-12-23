@@ -15,7 +15,7 @@ namespace Ukai.TestUtils
     internal static class CaptureDataUtil
     {
         internal static Config CreateReplayConfig(IEnumerable<ReplayableAction> actions, int fastReplayTimeScale,
-            int fastReplayActionCount) => new()
+            int fastReplayPercent) => new()
         {
             FilePath = Write(actions),
             DelayMode = DelayMode.NoDelay,
@@ -23,7 +23,7 @@ namespace Ukai.TestUtils
             LogException = true,
             FastReplay = true,
             FastReplayTimeScale = fastReplayTimeScale,
-            FastReplayActionCount = fastReplayActionCount,
+            FastReplayPercent = fastReplayPercent,
         };
 
         private static string Write(IEnumerable<ReplayableAction> actions)

@@ -175,7 +175,8 @@ namespace Ukai
             using var yamlReader = new YamlReader(config);
 
             _fastReplayController = config.FastReplay && config.UseTimeScale
-                ? new FastReplayController(config.FastReplayActionCount, config.FastReplayTimeScale)
+                ? new FastReplayController(yamlReader.ActionCount * config.FastReplayPercent / 100,
+                    config.FastReplayTimeScale)
                 : null;
 
             _actionSequenceWindow?.Dispose();

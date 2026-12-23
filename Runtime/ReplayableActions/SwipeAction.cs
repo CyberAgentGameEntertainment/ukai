@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System;
 using System.Threading;
 using Ukai.ReplayableActions.Objects;
 using TestHelper.UI.GameObjectMatchers;
@@ -116,7 +117,8 @@ namespace Ukai.ReplayableActions
                 ? controller.GetScaledScreenEndPositionWithFixedAspectRatio(BeginPosition, EndPosition)
                 : controller.GetScaledScreenPosition(EndPosition);
             var distance = Vector2.Distance(scaledBeginPosition, scaledEndPosition);
-            var swipeSpeed = distance / Duration * speedFactor;
+            // 0 selects the operator's default speed, which a speed under 1 px/s must not truncate to.
+            var swipeSpeed = Duration > 0f ? Math.Max(1, (int)(distance / Duration * speedFactor)) : 0;
             var beginPositionRaycastResult = new RaycastResult()
             {
                 gameObject = result.GameObject,
@@ -127,7 +129,7 @@ namespace Ukai.ReplayableActions
             try
             {
                 await @operator.OperateAsync(result.GameObject, destination: scaledEndPosition,
-                    dragSpeed: (int)swipeSpeed, raycastResult: beginPositionRaycastResult,
+                    dragSpeed: swipeSpeed, raycastResult: beginPositionRaycastResult,
                     cancellationToken: cancellationToken);
             }
             finally

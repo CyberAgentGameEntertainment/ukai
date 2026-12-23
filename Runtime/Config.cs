@@ -145,11 +145,6 @@ namespace Ukai
         public int FastReplayPercent { get; set; } = 90;
 
         /// <summary>
-        /// Fast-replay action count calculated from <see cref="FastReplayPercent"/>.
-        /// </summary>
-        internal int FastReplayActionCount { get; set; }
-
-        /// <summary>
         /// Fast-replay timescale, set to <see cref="Time.timeScale"/>.
         /// Drags and swipes run on unscaled time, so their speed is multiplied by it.
         /// </summary>

@@ -28,6 +28,11 @@ namespace Ukai.Internals
         /// </summary>
         public Queue<ReplayableAction> ReadForwardQueue { get; } = new();
 
+        /// <summary>
+        /// Number of actions in the capture data.
+        /// </summary>
+        public int ActionCount => _documents.Count;
+
         public void Dispose() { }
 
         /// <summary>

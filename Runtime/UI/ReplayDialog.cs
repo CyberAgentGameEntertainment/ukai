@@ -311,7 +311,7 @@ namespace Ukai.UI
             // which must survive for when the game title turns UseTimeScale back on.
             if (_config.UseTimeScale)
             {
-                ApplyFastReplaySettingsToConfig(yamlEntity);
+                ApplyFastReplaySettingsToConfig();
             }
 
             _config.LogException = _logExceptionToggle.isOn;
@@ -322,7 +322,7 @@ namespace Ukai.UI
             SaveSettings();
         }
 
-        private void ApplyFastReplaySettingsToConfig(YamlEntity? yamlEntity)
+        private void ApplyFastReplaySettingsToConfig()
         {
             _config.FastReplay = _fastReplayToggle.isOn;
 
@@ -330,10 +330,6 @@ namespace Ukai.UI
                 int.TryParse(_fastReplayPercentInputField.text, out var percent))
             {
                 _config.FastReplayPercent = percent;
-                if (yamlEntity != null)
-                {
-                    _config.FastReplayActionCount = (int)(yamlEntity.Value.ActionCount * (percent / 100f));
-                }
             }
 
             if (!string.IsNullOrEmpty(_fastReplayTimeScaleInputField.text) &&
