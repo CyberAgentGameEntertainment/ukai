@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -161,7 +162,8 @@ namespace Ukai.UI
         // composed from both is structurally unique.
         private static string ResultRowName(Metadata metadata) =>
             $"Result:{metadata.CaptureConditions.DeviceUniqueIdentifier}:" +
-            metadata.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat);
+            metadata.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat,
+                CultureInfo.InvariantCulture);
 
         // Thin adapters over ListViewTestUtils: they bind this dialog's scroll/content names and the
         // Metadata-to-row-name mapping once, so test bodies keep the domain vocabulary.
@@ -656,7 +658,9 @@ namespace Ukai.UI
             Assert.That(spyBackend.DownloadCalls, Has.Count.EqualTo(1), "download call count");
 
             var deviceDirectory = Path.Combine(_baseDirectory, "device-1");
-            var expectedFileName = metadata.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat);
+            var expectedFileName =
+                metadata.CaptureConditions.CaptureDateTime.ToString(Config.CaptureTimestampFormat,
+                    CultureInfo.InvariantCulture);
             Assert.That(File.Exists(Path.Combine(deviceDirectory, expectedFileName + ".yaml")), Is.True,
                 "capture yaml should be saved under the capture's device directory");
             Assert.That(File.Exists(Path.Combine(deviceDirectory, expectedFileName + ".meta.yaml")), Is.True,
