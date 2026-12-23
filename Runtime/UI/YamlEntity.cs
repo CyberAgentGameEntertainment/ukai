@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using Ukai.Datastore;
 using UnityEngine.UI;
+using UnityEngine;
 
 namespace Ukai.UI
 {
@@ -89,28 +90,37 @@ namespace Ukai.UI
         {
             // Not derived from metaFilePath: stripping its last extension leaves ".meta" in the title.
             var fallbackTitle = Path.GetFileNameWithoutExtension(yamlFilePath);
+            var fallback = ("No metadata", new Metadata { Title = fallbackTitle, ActionCount = 0 });
             if (!File.Exists(metaFilePath))
             {
-                return (
-                    "No metadata",
-                    new Metadata
-                    {
-                        Title = fallbackTitle,
-                        ActionCount = 0
-                    });
+                return fallback;
             }
 
-            var raw = File.ReadAllText(metaFilePath);
-            // An empty file deserializes to null, so it is not passed to the deserializer.
-            var meta = string.IsNullOrWhiteSpace(raw)
-                ? new Metadata()
-                : config.DeserializeFromString<Metadata>(raw);
-            if (string.IsNullOrEmpty(meta.Title))
+            try
             {
-                meta.Title = fallbackTitle;
-            }
+                var raw = File.ReadAllText(metaFilePath);
+                // An empty file deserializes to null, so it is not passed to the deserializer.
+                Metadata? meta = string.IsNullOrWhiteSpace(raw)
+                    ? new Metadata()
+                    : config.DeserializeFromString<Metadata>(raw);
+                if (meta == null)
+                {
+                    throw new InvalidDataException("No metadata mapping.");
+                }
 
-            return (raw, meta);
+                if (string.IsNullOrEmpty(meta.Title))
+                {
+                    meta.Title = fallbackTitle;
+                }
+
+                return (raw, meta);
+            }
+            // Not narrowed: one unreadable file must not hide every capture, whatever it throws.
+            catch (Exception e)
+            {
+                Debug.LogError($"Failed to read the metadata file: {metaFilePath}\n{e}");
+                return fallback;
+            }
         }
     }
 }
