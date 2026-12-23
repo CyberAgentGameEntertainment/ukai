@@ -208,8 +208,9 @@ runAsAutomatedTest: true
         {
             var baseDirectory = CreateTempBaseDirectory();
             var directory = CreateTempDeviceDirectory(baseDirectory);
-            CreateFiles(directory, "20260101000000000.yaml", "20260101000000000.meta.yaml",
-                "20260102000000000.meta.yaml");
+            CreateFiles(directory, "20260101000000000.yaml");
+            File.WriteAllText(Path.Combine(directory, "20260101000000000.meta.yaml"), MetadataContent);
+            File.WriteAllText(Path.Combine(directory, "20260102000000000.meta.yaml"), MetadataContent);
 
             var entries = YamlEntity.ReadAll(directory, new Config());
 
@@ -221,8 +222,9 @@ runAsAutomatedTest: true
         {
             var baseDirectory = CreateTempBaseDirectory();
             var directory = CreateTempDeviceDirectory(baseDirectory);
-            CreateFiles(directory, "20260101000000000.yaml", "20260101000000000.meta.yaml",
-                "20260102000000000.meta.yaml");
+            CreateFiles(directory, "20260101000000000.yaml");
+            File.WriteAllText(Path.Combine(directory, "20260101000000000.meta.yaml"), MetadataContent);
+            File.WriteAllText(Path.Combine(directory, "20260102000000000.meta.yaml"), MetadataContent);
 
             var entries = YamlEntity.ReadAllDownloaded(baseDirectory, new Config());
 

@@ -35,7 +35,7 @@ namespace Ukai
     public sealed class Config
     {
         private const string YamlExtension = ".yaml";
-        private const string MetaExtension = ".meta.yaml";
+        internal const string MetaExtension = ".meta.yaml";
         private const string ScreenshotPrefix = "Capture";
         internal const string MyDeviceDirectoryName = "MyDevice";
         internal const string CaptureTimestampFormat = "yyyyMMddHHmmssfff";
