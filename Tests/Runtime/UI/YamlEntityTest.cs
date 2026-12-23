@@ -1,5 +1,7 @@
 #nullable enable
 
+// Test-basis: Packages/jp.co.cyberagent.ukai/Skills~/ukai-yaml-guide/SKILL.md
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -333,6 +335,18 @@ runAsAutomatedTest: true
             var entries = YamlEntity.ReadAllDownloaded(baseDirectory, new Config());
 
             Assert.That(entries.Single().Metadata.Title, Is.EqualTo("20260101000000000"));
+        }
+
+        [Test]
+        public void ReadAll_EmptyMetadataFile_EntryShowsFileNameAndZeroActions()
+        {
+            var directory = CreateTempDeviceDirectory(CreateTempBaseDirectory());
+            CreateFiles(directory, "20260101000000000.yaml", "20260101000000000.meta.yaml");
+
+            var entries = YamlEntity.ReadAll(directory, new Config());
+
+            Assert.That(entries.Single().Metadata.Title, Is.EqualTo("20260101000000000"), "title");
+            Assert.That(entries.Single().ActionCount, Is.EqualTo(0), "action count");
         }
 
         [Test]
