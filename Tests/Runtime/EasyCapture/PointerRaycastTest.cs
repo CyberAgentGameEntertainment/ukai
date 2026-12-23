@@ -15,6 +15,7 @@ using TestHelper.Attributes;
 using Ukai.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
 
 namespace Ukai.EasyCapture
@@ -247,6 +248,8 @@ namespace Ukai.EasyCapture
         };
 
         [Test]
+        // Editor only: [ValueSource] gets no arguments on a player built with High managed stripping
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [CreateScene(unloadOthers: true)]
         public void
             ExceedsDragThreshold_DistanceIsLessThanThreshold_InputsOtherThanDistanceAndThresholdDoNotAffectResult(
@@ -264,6 +267,8 @@ namespace Ukai.EasyCapture
         }
 
         [Test]
+        // Editor only: [ValueSource] gets no arguments on a player built with High managed stripping
+        [UnityPlatform(RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor)]
         [CreateScene(unloadOthers: true)]
         public void
             ExceedsDragThreshold_DistanceIsEqualToOrGreaterThanThreshold_InputsOtherThanDistanceAndThresholdDoNotAffectResult(
