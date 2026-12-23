@@ -233,6 +233,7 @@ Ukai does not read a legacy `X.meta` file.
 Replay needs only the capture file.
 The metadata file is optional, so a hand-written scenario may omit it.
 Without it, the replay dialog shows the file name without extension as the title and treats `actionCount` as `0`.
+An empty metadata file reads the same way.
 
 It is a single YAML mapping with no `---` and no root tag, with these keys:
 
