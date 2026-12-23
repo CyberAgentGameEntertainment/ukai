@@ -11,6 +11,7 @@ using Ukai.Internals;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Compilation;
 using Object = UnityEngine.Object;
 #if UNITY_6000_0_OR_NEWER
 // Build profiles, which carry their own scripting define symbols, exist since Unity 6.
@@ -30,9 +31,6 @@ namespace Ukai.Editor
     internal sealed class PrefabCatalogBuildProvider : BuildPlayerProcessor, IPostprocessBuildWithReport
     {
         private const string CscRspPath = "Assets/csc.rsp";
-        private static readonly char[] s_optionSeparators = { ' ', '\t', '\r', '\n' };
-        private static readonly string[] s_defineOptionPrefixes = { "-define:", "/define:", "-d:", "/d:" };
-        private static readonly char[] s_symbolSeparators = { ';', ',' };
 
         /// <inheritdoc cref="IPostprocessBuildWithReport.callbackOrder"/>
         public override int callbackOrder => 0;
@@ -78,35 +76,27 @@ namespace Ukai.Editor
                 defines.UnionWith(buildProfile.scriptingDefines);
             }
 #endif
-            AddCscRspDefines(defines);
+            defines.UnionWith(GetCscRspDefines(CscRspPath));
             return defines.Contains("ENABLE_CYBERAGENT_UKAI");
         }
 
         /// <summary>
-        /// Adds the symbols that the <c>-define:</c> options in <c>Assets/csc.rsp</c> define.
+        /// Returns the symbols that the <c>-define:</c> options in a csc.rsp define.
         /// </summary>
+        /// <param name="cscRspPath">Path of the csc.rsp, relative to the project folder</param>
         /// <remarks>
         /// Why not read a csc.rsp in an asmdef folder: the Ukai.asmdef folder has none, and another assembly's
         /// csc.rsp does not reach Ukai.asmdef's define constraints.
+        /// <br/>
+        /// Why not split the file by whitespace and match <c>-define:</c>: Unity evaluates the define constraints
+        /// with its own response file rules (comments, quotes, case-sensitive option names), so any other parser
+        /// disagrees with whether the Ukai assembly compiles.
         /// </remarks>
-        private static void AddCscRspDefines(HashSet<string> defines)
+        internal static string[] GetCscRspDefines(string cscRspPath)
         {
-            if (!File.Exists(CscRspPath))
-            {
-                return;
-            }
-
-            foreach (var option in File.ReadAllText(CscRspPath).Split(s_optionSeparators, StringSplitOptions.RemoveEmptyEntries))
-            {
-                foreach (var prefix in s_defineOptionPrefixes)
-                {
-                    if (option.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                    {
-                        defines.UnionWith(option.Substring(prefix.Length).Split(s_symbolSeparators));
-                        break;
-                    }
-                }
-            }
+            return CompilationPipeline
+                .ParseResponseFile(cscRspPath, Directory.GetCurrentDirectory(), Array.Empty<string>())
+                .Defines;
         }
 
         private static void AddCatalogs()
