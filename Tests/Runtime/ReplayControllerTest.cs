@@ -670,6 +670,36 @@ clickPosition: [2, 3]
         }
 
         [Test]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task StartReplayAsync_FastReplayPercentIsZero_DoesNotChangeTimeScale()
+        {
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart();
+            config.FastReplay = true;
+            config.FastReplayPercent = 0;
+            config.FastReplayTimeScale = 2;
+
+            var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);
+
+            Assert.That(actual, Is.All.EqualTo(1.0f));
+        }
+
+        [Test]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task StartReplayAsync_FastReplayPercentIs100_FastReplaysAllActions()
+        {
+            var config = CreateConfigWithTwoDelayedActionsOneSecondApart();
+            config.FastReplay = true;
+            config.FastReplayPercent = 100;
+            config.FastReplayTimeScale = 2;
+
+            var actual = await TimeScaleReplayUtil.ReplayAndObserveTimeScaleAsync(config);
+
+            Assert.That(actual.SkipLast(1), Is.All.EqualTo(2.0f)); // the last sample is after the revert
+        }
+
+        [Test]
         [Category("Acceptance")]
         [TimeScale(1.0f)]
         [Timeout(10000)] // the replay does not complete when it waits in scaled time at time scale 0

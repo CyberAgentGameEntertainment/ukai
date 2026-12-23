@@ -2,6 +2,8 @@
 // Copyright 2026 CyberAgent, Inc.
 // --------------------------------------------------------------
 
+// Test-basis: docs/design/Design/Replay_ja.md
+
 #nullable enable
 
 using System.Linq;
@@ -405,13 +407,30 @@ namespace Ukai.ReplayableActions
             Assert.That(actual, Is.EqualTo(new Vector2(300f, 100f)).Using(s_dropPositionComparer));
         }
 
-        // Swipes of 200 px
+        [Test]
+        [Category("Integration")]
+        [Category("IgnoreCI")]
+        [LoadScene(ParallelActionTestScenePath)]
+        [TimeScale(1.0f)]
+        [Timeout(10000)]
+        public async Task ReplayActionAsync_CapturedSpeedIsUnderOnePixelPerSecond_SwipesAtOnePixelPerSecond()
+        {
+            await Awaitable.NextFrameAsync(); // Ready for Raycaster
+            var swipeTarget = await FindDraggableImageAsync();
+            var entries = CreateSwipeEntries(1, duration: 1f, distance: 0.5f);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 1, fastReplayActionCount: 0);
+
+            await ReplayController.Instance.StartReplayAsync(config);
+
+            Assert.That(swipeTarget.GetComponent<SpyDrag>().DragDurations.Single(), Is.EqualTo(0.5f).Within(0.06f));
+        }
+
         private static ReplayableAction[] CreateSwipeEntries(int count, float duration = 0.3f,
-            bool fixedAspectRatio = false) => Enumerable.Repeat<ReplayableAction>(new SwipeAction
+            bool fixedAspectRatio = false, float distance = 200f) => Enumerable.Repeat<ReplayableAction>(new SwipeAction
         {
             SwipeTarget = new ReplayableObject(name: "DraggableImage", path: "/Canvas/DraggableImage"),
             BeginPosition = new Vector2(100f, 100f),
-            EndPosition = new Vector2(300f, 100f),
+            EndPosition = new Vector2(100f + distance, 100f),
             Duration = duration,
             FixedAspectRatio = fixedAspectRatio,
         }, count).ToArray();
