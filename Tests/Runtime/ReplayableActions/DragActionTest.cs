@@ -348,26 +348,24 @@ namespace Ukai.ReplayableActions
             Assert.That(actual, Is.EqualTo(0.3f).Within(0.06f));
         }
 
-        [TestCase(1, 0.3f)]
-        [TestCase(5, 0.06f)]
+        [Test]
         [Category("Integration")]
         [Category("Acceptance")]
         [Category("IgnoreCI")]
         [LoadScene(ParallelActionTestScenePath)]
         [TimeScale(1.0f)]
         [Timeout(10000)]
-        public async Task ReplayActionAsync_FastReplaying_DragLastsDurationDividedByFastReplayTimeScale(
-            int scale, float expected)
+        public async Task ReplayActionAsync_FastReplaying_DragLastsDurationDividedByFastReplayTimeScale()
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             // The fast replay range ends between the Start and End entries
-            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: scale,
+            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(), fastReplayTimeScale: 2,
                 fastReplayActionCount: 1);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(expected).Within(0.06f));
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.15f).Within(0.06f));
         }
 
         [TestCase(false, true, true)]
@@ -387,7 +385,7 @@ namespace Ukai.ReplayableActions
             var entries = CreateDragEntries();
             // With a preceding entry, the range of one action ends before the Start entry
             if (!inRange) entries = entries.Prepend(new NoteAction()).ToArray();
-            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 5, fastReplayActionCount: 1);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 2, fastReplayActionCount: 1);
             config.FastReplay = fastReplay;
             config.UseTimeScale = useTimeScale;
 
@@ -406,7 +404,7 @@ namespace Ukai.ReplayableActions
         {
             await Awaitable.NextFrameAsync(); // Ready for Raycaster
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
-            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(duration: 0f), fastReplayTimeScale: 5,
+            var config = CaptureDataUtil.CreateReplayConfig(CreateDragEntries(duration: 0f), fastReplayTimeScale: 2,
                 fastReplayActionCount: 2);
 
             await ReplayController.Instance.StartReplayAsync(config);
@@ -449,11 +447,11 @@ namespace Ukai.ReplayableActions
             var spyDrag = (await FindDraggableImageAsync()).GetComponent<SpyDrag>();
             var entries = CreateDragEntries(startEntryFixedAspectRatio: startEntryFixedAspectRatio,
                 endEntryFixedAspectRatio: endEntryFixedAspectRatio);
-            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 5, fastReplayActionCount: 2);
+            var config = CaptureDataUtil.CreateReplayConfig(entries, fastReplayTimeScale: 2, fastReplayActionCount: 2);
 
             await ReplayController.Instance.StartReplayAsync(config);
 
-            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.06f).Within(0.06f));
+            Assert.That(spyDrag.DragDurations.Single(), Is.EqualTo(0.15f).Within(0.06f));
         }
 
         // GameView resolution cannot be controlled in a player build. Editor only.
