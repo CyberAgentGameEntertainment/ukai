@@ -24,6 +24,11 @@ namespace Ukai.Internals
             _currentActionIndex = 0;
         }
 
+        /// <summary>
+        /// Speed factor for the operations that run on unscaled time, which the time scale does not speed up.
+        /// </summary>
+        public float UnscaledSpeedFactor { get; private set; } = 1f;
+
         public void NextAction()
         {
             _currentActionIndex++;
@@ -31,12 +36,14 @@ namespace Ukai.Internals
             if (_currentActionIndex == 1)
             {
                 Time.timeScale = _fasterTimeScale;
+                UnscaledSpeedFactor = _fasterTimeScale;
                 return;
             }
 
             if (_currentActionIndex > _fasterActionCount)
             {
                 Time.timeScale = _beforeTimeScale;
+                UnscaledSpeedFactor = 1f;
             }
         }
 

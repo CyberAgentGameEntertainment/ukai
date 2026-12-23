@@ -81,6 +81,13 @@ namespace Ukai
         /// </summary>
         public ILogger? VerboseLogger { get; private set; }
 
+        /// <summary>
+        /// Factor to multiply the captured drag and swipe speed by while fast replaying.
+        /// It changes as the replay advances, so read it before the first <c>await</c> of an action.
+        /// </summary>
+        internal float DragSpeedFactor => _fastReplayController?.UnscaledSpeedFactor ?? 1f;
+
+        private FastReplayController? _fastReplayController;
         private ActionSequenceWindow? _actionSequenceWindow;
         private IVisualizer? _uguiVisualizer; // for dispose
 
@@ -167,7 +174,7 @@ namespace Ukai
 
             using var yamlReader = new YamlReader(config);
 
-            var fastReplayController = config.FastReplay && config.UseTimeScale
+            _fastReplayController = config.FastReplay && config.UseTimeScale
                 ? new FastReplayController(config.FastReplayActionCount, config.FastReplayTimeScale)
                 : null;
 
@@ -188,8 +195,7 @@ namespace Ukai
                 var delayer = new Delayer(config.DelayMode, this, config.UseTimeScale, _actionSequenceWindow);
                 var parallelActionTasks = new Dictionary<uint, UniTask>();
 
-                await RunReplayLoopAsync(yamlReader, delayer, fastReplayController, parallelActionTasks,
-                    linkedTokenSource);
+                await RunReplayLoopAsync(yamlReader, delayer, parallelActionTasks, linkedTokenSource);
 
                 VerboseLogger?.Log(nameof(ReplayController), $"Replay completed.");
             }
@@ -207,7 +213,8 @@ namespace Ukai
             finally
             {
                 MovementVisualizer?.ClearDestinationAndPath();
-                fastReplayController?.RevertTimeScale();
+                _fastReplayController?.RevertTimeScale();
+                _fastReplayController = null;
                 _actionSequenceWindow?.Dispose();
                 _actionSequenceWindow = null;
                 _cancelByStopButtonTokenSource?.Dispose();
@@ -317,7 +324,7 @@ namespace Ukai
         }
 
         private async UniTask RunReplayLoopAsync(YamlReader yamlReader, Delayer delayer,
-            FastReplayController? fastReplayController, Dictionary<uint, UniTask> parallelActionTasks,
+            Dictionary<uint, UniTask> parallelActionTasks,
             CancellationTokenSource linkedTokenSource)
         {
             while (true)
@@ -332,7 +339,7 @@ namespace Ukai
 
                 var action = yamlReader.ReadForwardQueue.Dequeue();
                 LogNextAction(action);
-                fastReplayController?.NextAction();
+                _fastReplayController?.NextAction();
 
                 await delayer.WaitForNextActionAsync(action, linkedTokenSource.Token);
 
