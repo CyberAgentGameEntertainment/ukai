@@ -34,8 +34,8 @@ The YAML is written to a new file under `Application.temporaryCachePath`/Ukai an
 
 Copy the following skill directories to the skills directory of your coding agent, either in the user scope or in the project scope:
 
-- `Assets/Samples/Ukai/<version>/PipelineCommands/Skills~/ukai-replay/` (this sample)
-- `Packages/jp.co.cyberagent.ukai/Skills~/ukai-yaml-guide/` (the Ukai package)
+- Packages/jp.co.cyberagent.ukai/Skills~/ukai-replay/
+- Packages/jp.co.cyberagent.ukai/Skills~/ukai-yaml-guide/
 
 Then ask the agent with a prompt like:
 

@@ -6,10 +6,10 @@ description: >-
   hand-written replay scenario to reproduce or verify game behavior, and when
   a `ukai replay` run fails.
 license: MIT
-compatibility: Requires jp.co.cyberagent.ukai v0.17.0 or newer, and com.unity.pipeline v1.0.1 or newer
+compatibility: Requires jp.co.cyberagent.ukai v1.0.0 or newer with PipelineCommands sample, and com.unity.pipeline v1.0.1 or newer
 metadata:
   author: CyberAgent, Inc.
-  version: 0.17.0
+  version: 1.0.0
 ---
 
 # Replaying Ukai Capture Data
