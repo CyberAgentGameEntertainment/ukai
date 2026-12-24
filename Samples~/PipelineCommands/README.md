@@ -34,13 +34,13 @@ The YAML is written to a new file under `Application.temporaryCachePath`/Ukai an
 
 Copy the following skill directories to the skills directory of your coding agent, either in the user scope or in the project scope:
 
-- `Assets/Samples/Ukai/<version>/PipelineCommands/Skills~/ukai-replay/` (this sample)
-- `Packages/jp.co.cyberagent.ukai/Skills~/ukai-yaml-guide/` (the Ukai package)
+- Packages/jp.co.cyberagent.ukai/Skills~/replaying-ukai-capture-data/
+- Packages/jp.co.cyberagent.ukai/Skills~/editing-ukai-capture-data/
 
 Then ask the agent with a prompt like:
 
 ```
-/ukai-replay Do the following in order:
+/replaying-ukai-capture-data Do the following in order:
 1. Click "uGUI demo"
 2. Drag "Draggable" from (652, 268) to (642, 268) on a 1920x1080 screen
 3. Click "Button10"
@@ -48,5 +48,5 @@ Then ask the agent with a prompt like:
 ```
 
 ```
-/ukai-replay Replace "Button10" with "Button30" in path/to/scenario.yaml and run it
+/replaying-ukai-capture-data Replace "Button10" with "Button30" in path/to/scenario.yaml and run it
 ```

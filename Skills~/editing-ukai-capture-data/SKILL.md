@@ -1,5 +1,5 @@
 ---
-name: ukai-yaml-guide
+name: editing-ukai-capture-data
 description: >-
   Rules for reading and writing Ukai capture data: the YAML file of captured
   actions (`!ClickAction`, `!DragAction`, ...) and its sibling `.meta.yaml`
@@ -8,11 +8,11 @@ description: >-
   including hand-writing a replay scenario, and when diagnosing replay
   errors or warnings. Not for Unity asset YAML.
 license: MIT
-compatibility: Requires jp.co.cyberagent.ukai v0.17.0 or newer
+compatibility: Requires jp.co.cyberagent.ukai v1.0.0 or newer
 user-invocable: false
 metadata:
   author: CyberAgent, Inc.
-  version: 0.17.0
+  version: 1.0.0
 ---
 
 # Ukai Capture Data YAML
