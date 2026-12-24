@@ -7,8 +7,8 @@ A capture and replay framework for games made with Unity.
 
 ## Agent Skills
 
-The `ukai-yaml-guide` skill teaches a coding agent the rules for reading and writing Ukai capture data YAML.
-To use it, copy `Packages/jp.co.cyberagent.ukai/Skills~/ukai-yaml-guide/` to the skills directory of your coding agent, either in the user scope or in the project scope.
+The `editing-ukai-capture-data` skill teaches a coding agent the rules for reading and writing Ukai capture data YAML.
+To use it, copy `Packages/jp.co.cyberagent.ukai/Skills~/editing-ukai-capture-data/` to the skills directory of your coding agent, either in the user scope or in the project scope.
 
 ## Samples
 

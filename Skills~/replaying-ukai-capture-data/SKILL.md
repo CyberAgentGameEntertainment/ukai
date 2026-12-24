@@ -1,5 +1,5 @@
 ---
-name: ukai-replay
+name: replaying-ukai-capture-data
 description: >-
   Replays Ukai capture data in the running Unity Editor or Player with the
   `ukai replay` pipeline command. Use this skill whenever replaying a capture data YAML or a
@@ -18,8 +18,8 @@ Pipes a capture data YAML into `unity command ukai replay`, which replays it in 
 
 ## Prerequisites
 
-1. Load the `ukai-yaml-guide` skill: every YAML you read, write, or fix here follows its rules.
-   When it is not installed, tell the user to install the `ukai-yaml-guide` skill shipped with the Ukai package, and stop.
+1. Load the `editing-ukai-capture-data` skill: every YAML you read, write, or fix here follows its rules.
+   When it is not installed, tell the user to install the `editing-ukai-capture-data` skill shipped with the Ukai package, and stop.
 2. Load the `unity-pipeline` skill, and confirm the Editor or Player answers with `unity status --until-ready`.
 3. Run `unity command ukai`, and confirm it lists `replay`.
    When it does not, tell the user to import the **Pipeline Commands** sample of the Ukai package from the Package Manager window, and stop.
@@ -28,7 +28,7 @@ Pipes a capture data YAML into `unity command ukai replay`, which replays it in 
 
 1. **Prepare the YAML file.**
    Use the capture data file the user gives, or write the scenario to a file in the scratchpad directory.
-   Done when the file exists and satisfies `ukai-yaml-guide`.
+   Done when the file exists and satisfies `editing-ukai-capture-data`.
 2. **Replay.**
 
    ```bash
@@ -51,7 +51,7 @@ Pipes a capture data YAML into `unity command ukai replay`, which replays it in 
    |------|---------|------------|
    | `0` | Every action replayed. | Report success. |
    | `2` | Bad arguments or empty standard input; nothing replayed. | Fix the command line or the input redirection, and retry. |
-   | `6` | Not in Play Mode, or an action failed. | For "Not in Play Mode", tell the user. Otherwise follow the error with `ukai-yaml-guide`'s troubleshooting, fix the YAML, and ask the user to bring the game back to the start state before redoing step 2. |
+   | `6` | Not in Play Mode, or an action failed. | For "Not in Play Mode", tell the user. Otherwise follow the error with `editing-ukai-capture-data`'s troubleshooting, fix the YAML, and ask the user to bring the game back to the start state before redoing step 2. |
    | `14` | `--timeout` ran out mid-replay. | Raise `--timeout`, and ask the user to bring the game back to the start state before redoing step 2. |
    | other | The CLI or the connection to the Editor or Player failed. | Follow the `unity-pipeline` skill. |
 

@@ -1,5 +1,5 @@
 ---
-name: ukai-yaml-guide
+name: editing-ukai-capture-data
 description: >-
   Rules for reading and writing Ukai capture data: the YAML file of captured
   actions (`!ClickAction`, `!DragAction`, ...) and its sibling `.meta.yaml`

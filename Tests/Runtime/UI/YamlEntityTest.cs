@@ -1,6 +1,6 @@
 #nullable enable
 
-// Test-basis: Packages/jp.co.cyberagent.ukai/Skills~/ukai-yaml-guide/SKILL.md
+// Test-basis: Packages/jp.co.cyberagent.ukai/Skills~/editing-ukai-capture-data/SKILL.md
 
 using System;
 using System.Collections.Generic;

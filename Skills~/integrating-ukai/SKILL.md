@@ -1,5 +1,5 @@
 ---
-name: ukai-integration
+name: integrating-ukai
 description: >-
   Integrates the Ukai capture and replay package (jp.co.cyberagent.ukai) into
   an existing Unity game project: installing the package, opening the
@@ -24,8 +24,8 @@ Covers installing Ukai into an existing Unity project, opening its dialogs from 
 
 Out of scope:
 
-- The capture data YAML format — see the `ukai-yaml-guide` skill
-- Replaying capture data from a coding agent — see the `ukai-replay` skill
+- The capture data YAML format — see the `editing-ukai-capture-data` skill
+- Replaying capture data from a coding agent — see the `replaying-ukai-capture-data` skill
 
 ## What the integration is for
 
@@ -315,8 +315,8 @@ Done when each debug menu item opens its dialog in Play Mode, and every harness 
 
 1. Confirm the project compiles in the Editor, and with the symbols of each kind of player build the title makes.
 2. In Play Mode, start a capture from the debug menu, operate one of each component type wired in steps 3 and 4, and stop.
-3. Read the capture data with the `ukai-yaml-guide` skill: every operation is one document, in order, with the expected tag.
-4. Bring the game back to the capture's start state and replay it from the debug menu, or with the `ukai-replay` skill.
+3. Read the capture data with the `editing-ukai-capture-data` skill: every operation is one document, in order, with the expected tag.
+4. Bring the game back to the capture's start state and replay it from the debug menu, or with the `replaying-ukai-capture-data` skill.
 
 Items 2 and 4 need a running game; when the Editor cannot be driven from here, hand them to the user as a checklist.
 
