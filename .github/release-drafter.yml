@@ -11,7 +11,7 @@ categories:
       labels:
         - 'skip-changelog'
   - title: '💔 Breaking Changes'
-    semver-increment: minor # temporary until v1.0.0 is released
+    semver-increment: major
     when:
       labels:
         - 'breaking-change'
