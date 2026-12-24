@@ -7,8 +7,16 @@ A capture and replay framework for games made with Unity.
 
 ## Agent Skills
 
-The `editing-ukai-capture-data` skill teaches a coding agent the rules for reading and writing Ukai capture data YAML.
-To use it, copy `Packages/jp.co.cyberagent.ukai/Skills~/editing-ukai-capture-data/` to the skills directory of your coding agent, either in the user scope or in the project scope.
+The package bundles the following skills for coding agents.
+
+- `integrating-ukai`: integrates Ukai into a game project
+- `editing-ukai-capture-data`: teaches the rules for reading and writing Ukai capture data YAML
+- `replaying-ukai-capture-data`: replays capture data with the `ukai replay` command of the Pipeline Commands sample
+
+To add them to your project, select one of the following menu items. It overwrites the files of the same name.
+
+- **Window > Ukai > Add Agent Skills to Project > Claude Code (.claude)**
+- **Window > Ukai > Add Agent Skills to Project > Codex and others (.agents)**
 
 ## Samples
 
