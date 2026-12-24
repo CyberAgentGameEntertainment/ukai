@@ -16,7 +16,13 @@ using UnityEngine;
 
 namespace Ukai.Extensions
 {
-    internal static class PaginatorPoolExtensions
+    /// <summary>
+    /// Extension methods of <see cref="PaginatorPool"/> for actions whose target can be on a pageable or scrollable UI component.
+    /// </summary>
+    /// <remarks>
+    /// Call them on the main thread only.
+    /// </remarks>
+    public static class PaginatorPoolExtensions
     {
         // A shared buffer instead of GetComponents<T>() which allocates an array per call; safe because Unity APIs
         // are called on the main thread only.
@@ -54,7 +60,7 @@ namespace Ukai.Extensions
         /// <param name="finder">Finder to find the pageable object.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Paginator, or null if <paramref name="pageableObject"/> is null or no paginator can be rented.</returns>
-        public static async UniTask<IPaginator?> RentPaginatorAsync(this PaginatorPool pool,
+        internal static async UniTask<IPaginator?> RentPaginatorAsync(this PaginatorPool pool,
             IReplayableObject? pageableObject, GameObjectFinder finder,
             CancellationToken cancellationToken = default)
         {
@@ -111,7 +117,7 @@ namespace Ukai.Extensions
         /// <param name="gameObject">GameObject to search.</param>
         /// <param name="component">Found pageable component.</param>
         /// <returns>True if found.</returns>
-        public static bool TryGetPageableComponent(this PaginatorPool pool, GameObject gameObject,
+        internal static bool TryGetPageableComponent(this PaginatorPool pool, GameObject gameObject,
             [NotNullWhen(true)] out MonoBehaviour? component)
         {
             s_components.Clear(); // GetComponents appends to the list since Unity 6000.5

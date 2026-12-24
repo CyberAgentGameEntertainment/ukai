@@ -65,7 +65,7 @@ namespace Ukai
         /// <remarks>
         /// Channels are assumed to share paginator registrations.
         /// </remarks>
-        internal PaginatorPool PaginatorPool
+        public PaginatorPool PaginatorPool
         {
             get
             {
