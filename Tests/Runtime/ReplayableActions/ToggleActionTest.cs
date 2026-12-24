@@ -59,6 +59,31 @@ namespace Ukai.ReplayableActions
             Assert.That(actualToggle.Text, Is.EqualTo(toggleText));
         }
 
+        [Test]
+        [SuppressMessage("ReSharper", "ConvertToConstant.Local")]
+        public void ConstructorWithGameObject_SetsProperties([Values] bool isOn)
+        {
+            var frameCount = Time.frameCount;
+            var unscaledTime = Time.unscaledTime;
+
+            var parentName = "Parent";
+            var parent = new GameObject(parentName);
+
+            var toggleName = "Constructor test toggle";
+            var togglePath = $"/{parentName}/{toggleName}";
+            var gameObject = new GameObject(toggleName);
+            gameObject.transform.SetParent(parent.transform);
+
+            var actual = new ToggleAction(gameObject, isOn);
+            Assert.That(actual.FrameCount, Is.EqualTo(frameCount));
+            Assert.That(actual.UnscaledTime, Is.EqualTo(unscaledTime));
+            Assert.That(actual.Screenshot, Is.Null);
+            Assert.That(actual.ToggleTarget, Is.TypeOf<ReplayableObject>());
+            Assert.That(actual.ToggleTarget.Name, Is.EqualTo(toggleName));
+            Assert.That(actual.ToggleTarget.Path, Is.EqualTo(togglePath));
+            Assert.That(actual.IsOn, Is.EqualTo(isOn));
+        }
+
         private static IEnumerable<TestCaseData> ReplayActionAsync_ToggleTargetFactoryCases()
         {
             yield return new TestCaseData(
@@ -176,6 +201,19 @@ namespace Ukai.ReplayableActions
             var toggle = result.GameObject.GetComponent<Toggle>();
 
             var actual = new ToggleAction(toggle);
+
+            Assert.That(actual.Paginator, Is.Not.Null);
+            Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));
+        }
+
+        [Test]
+        [LoadScene("../../Scenes/ToggleOnScrollView.unity")]
+        public async Task ConstructorWithGameObject_ToggleInsideScrollRect_PaginatorIsScrollViewObject()
+        {
+            var result =
+                await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(Toggle)), reachable: false);
+
+            var actual = new ToggleAction(result.GameObject, false);
 
             Assert.That(actual.Paginator, Is.Not.Null);
             Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));
