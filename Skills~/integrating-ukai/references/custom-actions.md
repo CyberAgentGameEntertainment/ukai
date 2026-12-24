@@ -33,6 +33,7 @@ Optional overrides, each with `[YamlIgnore]` as well:
 
 - `IconText`: the label of the action's icon during replay; the class name when `null`.
 - `AlwaysFullSizeScreenshot => true`: saves this action's screenshot at full size whatever `Config.ScreenshotScalePercent` is, e.g., for visual regression testing.
+  No screenshot is taken where screenshots are turned off (`takeScreenshot: false`, `Config.TakeScreenshot` off, or a scale of `0` or less).
 
 ## Level of abstraction
 
@@ -40,6 +41,8 @@ A custom action can capture at a higher level than a click.
 In a tactics game, the two clicks "unit at (x1, y1)" and "cell at (x2, y2)" can become one action "move unit A to cell (X, Y)", which survives layout and camera changes.
 The cost: a bug that depends on the low-level operations (e.g., combined with a camera operation) is no longer reproduced.
 Choose by which bugs the title wants to reproduce, and ask the user when the answer is not evident.
+
+For the opposite, capture and replay at the device level, use `InputEventTrace` and `InputEventTrace.ReplayController` of the Input System package instead of Ukai; such a replay drifts between machines.
 
 ## Choosing the base class
 
@@ -85,6 +88,7 @@ finally
 | `ReplayableAction`, `MultiFrameReplayableAction` | Throw an exception                                    | Replay pauses on the error; retry or skip    |
 | `ParallelReplayableAction`                       | Call `controller.OnError(exception, this)`, not throw | Replay pauses; no retry or skip              |
 
+- An exception thrown from a `ParallelReplayableAction` surfaces at its `End` entry, with the same pause and no retry or skip.
 - With `Config.ShowActionSequenceWindow` off (automated runs), the replay stops instead of pausing.
 - Pass the finder's `TimeoutException` on unwrapped (thrown, or given to `OnError`): an action captured with `AutoSkippable = true` is skipped only on that exception type.
 
@@ -146,6 +150,7 @@ if (captureController.IsCapturing)
   This action replays right after the action that started the cutscene, so "no cutscene is playing" would already hold before the cutscene starts.
 - Bound the wait and throw when it runs out.
   `UniTask.Timeout` throws `TimeoutException`, so capturing with `AutoSkippable = true` skips the action when the bound runs out.
+- In the `DelayByFrameCount`/`DelayByTimestamp` modes, the wait before the next action counts from this action's capture, so the gap between the cutscene end and the next operation replays as captured.
 
 ### Skip the operation by the game state
 
@@ -188,7 +193,7 @@ During capture, the tester's **Verify** button enters a mode where a click lists
 Text is built in (`VerifyTextStrategy`); add an `IVerifyStrategy` for anything else:
 
 - `FindCandidates(Vector2 screenPosition)` returns the candidates at the clicked position, or an empty list.
-  A `VerifyCandidate` holds only `Path` (shown in the expected-value dialog) and `Value` (the dialog's initial text).
+  A `VerifyCandidate` holds only `Path` (shown in the expected-value dialog) and `Value` (the dialog's initial text); the candidate list shows it as `"Value" in Path`.
 - `CaptureAsync(VerifyCandidate candidate, string expected, ...)` captures the verify action for the chosen candidate with the tester's `expected`.
   Create the action here, so that its timestamps are the moment the tester confirmed, not the moment of the click.
 
@@ -246,8 +251,8 @@ config.ReplayableTypes.Add(typeof(YourVerifyAction));
 
 `YourVerifyAction` is an ordinary custom action whose `ReplayActionAsync` finds the target and throws when the value differs from the expected one.
 
-While the tester picks a target, Ukai blocks clicks with a full-screen transparent `Image` on its own Canvas.
-Clicks still reach a game Canvas whose `sortingOrder` exceeds `Config.CanvasSortingOrder`, and input read outside the EventSystem (Input System actions, `Input.GetMouseButton`).
+The candidate list shows the candidates of every registered strategy; a single candidate in total skips the list and opens the expected-value dialog.
+When several channels capture at once, the `Config.VerifyStrategies` of the channel showing the `CapturingWindow` is used.
 
 ## Validation
 

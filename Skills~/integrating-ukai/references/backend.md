@@ -23,6 +23,7 @@ With `Backend` left `null`, capture and replay work as usual and the backend UI 
 2. Define the scripting symbol `ENABLE_CYBERAGENT_UKAI_BIGQUERY`.
    Without it the `Ukai.Backends.BigQuery` assembly is not compiled, so the project builds without the SDK.
    With `csc.rsp`, use the one directly under `Assets/`: one inside an assembly definition folder replaces it for that assembly.
+   When the assembly stays uncompiled after the symbol is toggled in `csc.rsp` with the Editor open, re-save `Ukai.Backends.BigQuery.asmdef`: Unity re-evaluates `defineConstraints` only when that file changes.
 3. Add the `Ukai.Backends.BigQuery` reference to the assembly definition that creates the backend.
    Guard the creating code with `#if ENABLE_CYBERAGENT_UKAI_BIGQUERY`, keeping the method signature outside the `#if`, so that callers compile either way.
 4. Create the tables — see [Tables](#tables).
@@ -48,6 +49,7 @@ Which credential to use is the user's decision, so ask.
 - The token provider is called on every request; cache and refresh the token inside it.
   The scope is `https://www.googleapis.com/auth/bigquery`.
 - `GoogleCredential` sources: `GoogleCredential.FromJson(json)`, `FromAccessToken(token)` (no refresh), `GetApplicationDefault()` (after `gcloud auth application-default login`).
+  `FromJson(string)` is deprecated in the Google SDK (`CS0618`); its replacement `CredentialFactory.FromJson<T>` needs the credential type fixed before the call.
 
 The principal needs `roles/bigquery.dataEditor` on the dataset and `roles/bigquery.jobUser` on the project.
 

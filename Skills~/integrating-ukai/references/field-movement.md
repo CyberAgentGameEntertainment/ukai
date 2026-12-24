@@ -53,6 +53,7 @@ Use exactly one `MovementReplayer` per scene.
 ### NavMeshMovementReplayer
 
 Attach it to the player character; it moves that `GameObject` with the character's own `NavMeshAgent`.
+It waits for the `movingObject` of the capture data to appear, but moves the `GameObject` it is attached to.
 It uses the agent's parameters, except `speed`, which it overrides during the move and restores afterwards.
 When the character does not stop at the destination, enable the agent's `autoBraking` or raise its `stoppingDistance`.
 
@@ -80,4 +81,6 @@ It steers toward a `Rabbit`, a hidden `NavMeshAgent` that runs ahead to the dest
 Settable from code:
 
 - `ReferenceNavMeshAgent`: the agent whose parameters the Rabbit copies; set it when the player character has no `NavMeshAgent`.
+  Unset, the Rabbit copies from the player character's agent, or keeps the `NavMeshAgent` defaults when there is none.
+  A `Rabbit` already in the scene is used as is, with no copy.
 - `GetScreenPoint`: returns the screen position where the drag starts; the stick's pivot by default.

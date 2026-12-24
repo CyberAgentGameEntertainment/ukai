@@ -194,6 +194,7 @@ public override void OnPointerClick(PointerEventData eventData)
 Capturing first means a click whose processing crashes the game is already in the capture data.
 Awaiting the call, where the handler can, also keeps a click from being lost when the game crashes before the write finishes.
 Create a new action instance for each capture, and leave it unmodified afterwards: it is serialized after the preceding captures finish.
+The call completes without waiting for its screenshot, so even an awaited capture does not guarantee a screenshot of the frame before the operation.
 
 Call the capture API from the event each action is designed for:
 
@@ -261,6 +262,10 @@ Place the `PointerClickCapturer` and `PointerDragCapturer` components once in a 
 
 Verifying text needs no code: during capture, the tester's **Verify** button captures a `VerifyTextAction` for a uGUI `Text` or TextMeshPro text.
 It finds the text by name and hierarchy path, so give each `Text` worth verifying a unique path.
+
+While the tester picks a target, Ukai blocks clicks with a full-screen transparent `Image` on its own Canvas.
+Clicks still reach a game Canvas whose `sortingOrder` exceeds `Config.CanvasSortingOrder`, and input read outside the EventSystem (Input System actions, `Input.GetMouseButton`).
+Entering the mode throws when `EventSystem.current` is `null`.
 
 ### 5. Open the dialogs from the debug menu
 
