@@ -87,6 +87,22 @@ namespace Ukai.ReplayableActions
             Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
+        /// <summary>
+        /// Constructor to use when capturing an action of a toggle that is not a <see cref="UnityEngine.UI.Toggle"/>.
+        /// You must call it when the value has changed, instead of <c>OnPointerClick</c>.
+        /// </summary>
+        /// <param name="gameObject">Toggle target <see cref="UnityEngine.GameObject"/></param>
+        /// <param name="isOn">Changed value</param>
+        public ToggleAction(GameObject gameObject, bool isOn)
+        {
+            ToggleTarget = new ReplayableObject(gameObject);
+            IsOn = isOn;
+            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(gameObject);
+            FrameCount = Time.frameCount;
+            UnscaledTime = Time.unscaledTime;
+            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
+        }
+
         /// <inheritdoc/>
         public override async Awaitable ReplayActionAsync(ReplayController controller,
             CancellationToken cancellationToken = default)

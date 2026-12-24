@@ -28,7 +28,7 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [SuppressMessage("ReSharper", "ConvertToConstant.Local")]
-        public void ConstructorWithInputField_SetsProperties()
+        public void Constructor_GameObjectWithInputField_SetsProperties()
         {
             var frameCount = Time.frameCount;
             var unscaledTime = Time.unscaledTime;
@@ -48,7 +48,7 @@ namespace Ukai.ReplayableActions
             inputField.textComponent = text;
             inputField.text = EnterText;
 
-            var actual = new TextInputAction(inputField);
+            var actual = new TextInputAction(inputField.gameObject);
             Assert.That(actual.FrameCount, Is.EqualTo(frameCount));
             Assert.That(actual.UnscaledTime, Is.EqualTo(unscaledTime));
             Assert.That(actual.Screenshot, Is.Null);
@@ -56,6 +56,25 @@ namespace Ukai.ReplayableActions
             Assert.That(actual.InputTarget.Name, Is.EqualTo(inputFieldName));
             Assert.That(actual.InputTarget.Path, Is.EqualTo(inputFieldPath));
             Assert.That(actual.Text, Is.EqualTo(EnterText));
+        }
+
+        [Test]
+        public void Constructor_GameObjectWithTmpInputField_SetsText()
+        {
+            var inputField = new GameObject().AddComponent<TMP_InputField>();
+            inputField.text = EnterText;
+
+            var actual = new TextInputAction(inputField.gameObject);
+
+            Assert.That(actual.Text, Is.EqualTo(EnterText));
+        }
+
+        [Test]
+        public void Constructor_GameObjectWithoutInputField_ThrowsArgumentException()
+        {
+            var gameObject = new GameObject();
+
+            Assert.That(() => new TextInputAction(gameObject), Throws.ArgumentException);
         }
 
         [Test]
@@ -126,7 +145,7 @@ namespace Ukai.ReplayableActions
                 await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField)), reachable: false);
             var inputField = inputFieldResult.GameObject.GetComponent<InputField>();
             await new UguiTextInputOperator().OperateAsync(inputFieldResult.GameObject, EnterText);
-            var action = new TextInputAction(inputField);
+            var action = new TextInputAction(inputField.gameObject);
 
             // Serialize
             await CaptureController.DisposeInstanceAsync();
@@ -162,7 +181,7 @@ namespace Ukai.ReplayableActions
                 await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(TMP_InputField)), reachable: false);
             var inputField = inputFieldResult.GameObject.GetComponent<TMP_InputField>();
             await new UguiTextInputOperator().OperateAsync(inputFieldResult.GameObject, EnterText);
-            var action = new TextInputAction(inputField);
+            var action = new TextInputAction(inputField.gameObject);
 
             // Serialize
             await CaptureController.DisposeInstanceAsync();
@@ -188,13 +207,13 @@ namespace Ukai.ReplayableActions
 
         [Test]
         [LoadScene("../../Scenes/InputFieldOnScrollView.unity")]
-        public async Task ConstructorWithInputField_InputFieldInsideScrollRect_PaginatorIsScrollViewObject()
+        public async Task Constructor_InputFieldInsideScrollRect_PaginatorIsScrollViewObject()
         {
             var result =
                 await s_finder.FindByMatcherAsync(new ComponentMatcher(typeof(InputField)), reachable: false);
             var inputField = result.GameObject.GetComponent<InputField>();
 
-            var actual = new TextInputAction(inputField);
+            var actual = new TextInputAction(inputField.gameObject);
 
             Assert.That(actual.Paginator, Is.Not.Null);
             Assert.That(actual.Paginator!.Name, Is.EqualTo("Scroll View"));

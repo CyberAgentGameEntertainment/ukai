@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using System;
 using System.Threading;
 using Ukai.ReplayableActions.Objects;
 using Ukai.Extensions;
@@ -61,34 +62,39 @@ namespace Ukai.ReplayableActions
 
         /// <summary>
         /// Constructor to use when capturing an action.
-        /// You must call it from <see cref="InputField.onEndEdit"/> instead of <see cref="InputField.onValueChanged"/>, which captures an action for each keystroke.
-        /// You must call it after set text to <see cref="InputField.text"/>.
+        /// You must call it from <c>onEndEdit</c> of the <see cref="InputField"/> or <see cref="TMP_InputField"/> instead of <c>onValueChanged</c>, which captures an action for each keystroke.
+        /// You must call it after the text is set to the <c>text</c> property.
         /// </summary>
-        /// <param name="inputField">Text input target <c>GameObject</c> with a <see cref="UnityEngine.UI.InputField"/></param>
-        public TextInputAction(InputField inputField)
+        /// <remarks>
+        /// Why not overloads taking <see cref="InputField"/> and <see cref="TMP_InputField"/>?
+        /// Overload resolution would then require every caller's assembly to reference <c>Unity.TextMeshPro</c> (CS0012), even one that only uses <see cref="InputField"/>.
+        /// </remarks>
+        /// <param name="gameObject">Text input target <c>GameObject</c> with an <see cref="InputField"/> or a <see cref="TMP_InputField"/></param>
+        /// <exception cref="ArgumentException">When <paramref name="gameObject"/> has neither an <see cref="InputField"/> nor a <see cref="TMP_InputField"/></exception>
+        public TextInputAction(GameObject gameObject)
         {
-            InputTarget = new ReplayableObject(inputField.gameObject);
-            Text = inputField.text;
-            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(inputField.gameObject);
+            InputTarget = new ReplayableObject(gameObject);
+            Text = GetText(gameObject);
+            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(gameObject);
             FrameCount = Time.frameCount;
             UnscaledTime = Time.unscaledTime;
             Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
         }
 
-        /// <summary>
-        /// Constructor to use when capturing an action.
-        /// You must call it from <see cref="TMP_InputField.onEndEdit"/> instead of <see cref="TMP_InputField.onValueChanged"/>, which captures an action for each keystroke.
-        /// You must call it after set text to <see cref="TMP_InputField.text"/>.
-        /// </summary>
-        /// <param name="inputField">Text input target <c>GameObject</c> with a <see cref="TMP_InputField"/></param>
-        public TextInputAction(TMP_InputField inputField)
+        private static string GetText(GameObject gameObject)
         {
-            InputTarget = new ReplayableObject(inputField.gameObject);
-            Text = inputField.text;
-            Paginator = CaptureController.Instance.PaginatorPool.FindPageableObjectInParent(inputField.gameObject);
-            FrameCount = Time.frameCount;
-            UnscaledTime = Time.unscaledTime;
-            Screenshot = null; // Set in CaptureController.CaptureActionAsync method.
+            if (gameObject.TryGetComponent<InputField>(out var inputField))
+            {
+                return inputField.text;
+            }
+
+            if (gameObject.TryGetComponent<TMP_InputField>(out var tmpInputField))
+            {
+                return tmpInputField.text;
+            }
+
+            throw new ArgumentException("GameObject has neither an InputField nor a TMP_InputField",
+                nameof(gameObject));
         }
 
         /// <inheritdoc/>
