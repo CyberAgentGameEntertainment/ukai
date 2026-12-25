@@ -2,8 +2,8 @@
 
 A capture and replay framework for games made with Unity.
 
-![](Documentation~/Images/ukai_logo_fix_a_wh.svg#gh-dark-mode-only)
-![](Documentation~/Images/ukai_logo_fix_a_bk.svg#gh-light-mode-only)
+![](Documentation~/LogoImages/ukai_logo_fix_a_wh.svg#gh-dark-mode-only)
+![](Documentation~/LogoImages/ukai_logo_fix_a_bk.svg#gh-light-mode-only)
 
 ## Agent Skills
 
@@ -49,4 +49,6 @@ See the bundled [agent skills](#agent-skills):
 
 ## License
 
-MIT License
+This software is licensed under the [MIT License](LICENSE.txt).
+
+The Ukai logo images in [Documentation~/LogoImages/](Documentation~/LogoImages/) are © 2026 CyberAgent, Inc. and licensed under [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/).
