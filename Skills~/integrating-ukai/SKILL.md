@@ -16,7 +16,7 @@ license: MIT
 compatibility: Requires jp.co.cyberagent.ukai v1.0.0 or newer
 metadata:
   author: CyberAgent, Inc.
-  version: 1.0.0
+  last-updated: "2026-12-25"
 ---
 
 # Integrating Ukai into a Game Title
