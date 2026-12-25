@@ -310,7 +310,7 @@ public static class UkaiDebugMenu
     internal static Config CreateConfig()
     {
         var config = new Config();
-        // Game-title settings go here: the harnesses of step 3, CanvasSortingOrder, ...
+        // Game-title settings go here: the harnesses of step 3, UseTimeScale, CanvasSortingOrder, ...
         return config;
     }
 
@@ -336,13 +336,15 @@ public static class UkaiDebugMenu
   - each custom Paginator, in `PaginatorPool`
 
   A custom GameObjectMatcher and Operator need no registration: the custom ReplayableAction uses them directly.
+- When step 1 found that the game changes `Time.timeScale`, set `config.UseTimeScale = false` in `CreateConfig`.
+  Fast replay writes `Time.timeScale`, overwriting the value the game sets; with `false`, Ukai leaves it alone and the replay dialog hides fast replay.
 - When the game has no runtime debug menu, ask the user where to put the items.
   For Editor-only use, `[MenuItem]` methods are enough.
 - Ukai draws on its own Canvas with `sortingOrder` `10000`.
   When a game Canvas has a larger one, set `config.CanvasSortingOrder` above it.
   The Canvas is created once, so the value must be the same in every `Config`.
 
-Done when each debug menu item opens its dialog in Play Mode, and every harness is registered.
+Done when each debug menu item opens its dialog in Play Mode, every harness is registered, and `UseTimeScale` is `false` where the game changes `Time.timeScale`.
 
 ### 6. Verify
 
@@ -366,7 +368,7 @@ After the base integration, tell the user which conditions the survey found to h
 | The tester must verify something other than text                                                                  | [references/custom-actions.md](references/custom-actions.md) |
 | The player moves a character on a field                                                                           | [references/field-movement.md](references/field-movement.md) |
 | The game state at the start or the end of a capture must be recorded, and restored or verified at replay           | [references/customization.md](references/customization.md)   |
-| The game changes `Time.timeScale`, a background capture is wanted, a replay must run without the dialog, or the replay behavior or icons need changing | [references/customization.md](references/customization.md)   |
+| A background capture is wanted, a replay must run without the dialog, or the replay behavior or icons need changing | [references/customization.md](references/customization.md)   |
 | Capture data must be uploaded, and searched and downloaded on another device                                      | [references/backend.md](references/backend.md)               |
 
 The backend needs a Google Cloud project, or the title's own `IBackend` implementation.

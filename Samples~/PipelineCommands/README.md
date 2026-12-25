@@ -4,7 +4,7 @@ The `ukai replay` command for the [com.unity.pipeline](https://docs.unity3d.com/
 
 ## Requirements
 
-- com.unity.pipeline v1.0.1 or later
+- [Unity Pipeline](https://docs.unity3d.com/Packages/com.unity.pipeline@latest) v1.0.1 or newer - required for **Pipeline Commands** sample
 
 ## Usage
 
