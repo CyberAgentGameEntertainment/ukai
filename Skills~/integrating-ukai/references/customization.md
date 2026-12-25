@@ -13,7 +13,7 @@ Set everything on the one `Config` the debug menu builds, so that every dialog g
 
 ```csharp
 config.ScreenshotScalePercent = 50;
-config.HideCapturingWindowInScreenshot = true;
+config.HideCapturingWindowInScreenshot = false;
 ```
 
 A value the tester saved in a dialog earlier takes precedence over these.
