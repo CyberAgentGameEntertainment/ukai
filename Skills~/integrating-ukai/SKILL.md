@@ -9,13 +9,14 @@ description: >-
   field movement capturable, writing the harness of a custom UI component (a
   custom ReplayableObject, GameObjectMatcher, Operator, and ReplayableAction
   for, e.g., a custom Button; a custom Paginator for a scroller, infinite
-  scroll, or carousel), writing a custom ReplayableAction, or connecting the
-  upload/download backend.
+  scroll, or carousel), writing a custom ReplayableAction, connecting the
+  upload/download backend, or fixing Ukai runtime errors in an IL2CPP player
+  build with managed code stripping.
 license: MIT
 compatibility: Requires jp.co.cyberagent.ukai v1.0.0 or newer
 metadata:
   author: CyberAgent, Inc.
-  version: 1.0.0
+  last-updated: "2026-12-25"
 ---
 
 # Integrating Ukai into a Game Title
@@ -82,15 +83,22 @@ Done when each item above has an answer naming files.
 
 Do only the items the project lacks.
 
-1. Add the OpenUPM scoped registry to `Packages/manifest.json`, or add the missing scopes to an existing `package.openupm.com` entry:
+1. Install the **VYaml** NuGet package v1.3.0 or newer.
+   The project already has it when it holds `VYaml.dll`, `VYaml.Annotations.dll`, and exactly one VYaml source generator DLL labeled `RoslynAnalyzer`, however they got there; leave them as they are.
+   Otherwise install it with NuGetForUnity (**NuGet > Manage NuGet Packages**); when the project lacks [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity), install that first.
+   Installing VYaml needs the Unity Editor UI, so ask the user to do it.
+   Use NuGetForUnity, never UnityNuGet (`org.nuget.*` scope): Unity ignores the Define Constraints that UnityNuGet relies on to select one of VYaml's two source generators, so both run and their output conflicts.
+   When `org.nuget.vyaml` is already in `Packages/manifest.json`, replace it with the NuGetForUnity one.
+2. Install the Ukai package from one of these:
+   - [OpenUPM](https://openupm.com/packages/jp.co.cyberagent.ukai/): the package `jp.co.cyberagent.ukai`.
+     Register the scoped registry below with the scope `jp.co.cyberagent` and the scopes of the dependencies.
+   - [GitHub](https://github.com/CyberAgentGameEntertainment/ukai): the git URL `https://github.com/CyberAgentGameEntertainment/ukai.git`, or a submodule at `Packages/jp.co.cyberagent.ukai`.
+     Package Manager installs the dependencies of such a package only from a registry the project has, so register the scoped registry below with the scopes of the dependencies.
+
+   The scoped registry goes in `Packages/manifest.json`; add it, or add the missing scopes to an existing `package.openupm.com` entry:
    - URL: `https://package.openupm.com`
-   - Scopes: `com.cysharp`, `com.nowsprinting`, `jp.hadashikick.vyaml`
-2. Add the package by git URL `https://github.com/CyberAgentGameEntertainment/ukai.git`, or as a submodule at `Packages/jp.co.cyberagent.ukai`.
-   Package Manager resolves the `dependencies` of its `package.json`.
-3. Install the **VYaml** NuGet package v1.3.0 or newer with NuGetForUnity (**NuGet > Manage NuGet Packages**).
-   This needs the Unity Editor UI, so ask the user to do it when NuGetForUnity or VYaml is missing.
-   Use NuGetForUnity, never UnityNuGet (`org.nuget.*` scope): on Unity 6 or newer the VYaml source generator then generates no formatter for `[YamlObject]` types.
-4. Define the scripting symbols for the player builds that use Ukai:
+   - Scopes of the dependencies: `com.cysharp`, `com.nowsprinting`, `jp.hadashikick.vyaml`
+3. Define the scripting symbols for the player builds that use Ukai:
 
    - `ENABLE_CYBERAGENT_UKAI`
    - `INCLUDE_COM_NOWSPRINTING_TEST_HELPER`
@@ -104,13 +112,33 @@ Do only the items the project lacks.
 
    Defined anywhere else, the assembly compiles but opening a dialog throws for the missing assets.
    In the Editor, `UNITY_INCLUDE_TESTS` compiles both assemblies, so neither symbol is needed.
+4. When the title builds IL2CPP players with managed code stripping on a Unity version without the fix for [UUM-132447](https://issuetracker.unity3d.com/issues/ios-stripping-issue-on-xcode-26-when-use-incremental-gc-is-disabled), exclude the VYaml assembly from stripping with a `link.xml` under `Assets/`; Unity ignores a `link.xml` inside a UPM package.
+
+   ```xml
+   <linker>
+     <assembly fullname="VYaml" preserve="all"/>
+   </linker>
+   ```
+
+   The fix is included in:
+
+   - Unity 2022.3.76f1 or newer
+   - Unity 6000.3.14f1 or newer
+   - Unity 6000.4.4f1 or newer
+   - Unity 6000.5.0a2 or newer
+
+   Unity 6000.0 and 6000.2 have no backport of it (as of July 2026).
+
+   The bug is in IL2CPP code generation (C++ pointer aliasing), and whether it surfaces depends on the code layout that stripping produces (e.g., with Managed Stripping Level: High).
+   So preserve the whole assembly; preserving individual types or members leaves the layout to chance.
+   The symptoms in the player are `NullReferenceException` thrown from `VYaml.Emitter.Utf8YamlEmitter` methods during capture, and `await` continuations that never resume.
 
 A build without `ENABLE_CYBERAGENT_UKAI` contains no Ukai code or assets, though the package stays installed.
 When the title makes such builds, every call site added in the later steps must compile there too: guard each with `#if ENABLE_CYBERAGENT_UKAI || UNITY_INCLUDE_TESTS`, or put the Ukai-calling code in an assembly definition with that expression as its `defineConstraints`.
 
 After a player build, Ukai's assets can remain in `preloadedAssets` of `ProjectSettings/ProjectSettings.asset`; leave that diff uncommitted, since the next player build removes it.
 
-Done when the package and VYaml are installed and the project compiles.
+Done when the package and VYaml are installed, the `link.xml` is in place where item 4 applies, and the project compiles.
 
 ### 3. Write the harnesses
 
@@ -282,7 +310,7 @@ public static class UkaiDebugMenu
     internal static Config CreateConfig()
     {
         var config = new Config();
-        // Game-title settings go here: the harnesses of step 3, CanvasSortingOrder, ...
+        // Game-title settings go here: the harnesses of step 3, UseTimeScale, CanvasSortingOrder, ...
         return config;
     }
 
@@ -308,13 +336,15 @@ public static class UkaiDebugMenu
   - each custom Paginator, in `PaginatorPool`
 
   A custom GameObjectMatcher and Operator need no registration: the custom ReplayableAction uses them directly.
+- When step 1 found that the game changes `Time.timeScale`, set `config.UseTimeScale = false` in `CreateConfig`.
+  Fast replay writes `Time.timeScale`, overwriting the value the game sets; with `false`, Ukai leaves it alone and the replay dialog hides fast replay.
 - When the game has no runtime debug menu, ask the user where to put the items.
   For Editor-only use, `[MenuItem]` methods are enough.
 - Ukai draws on its own Canvas with `sortingOrder` `10000`.
   When a game Canvas has a larger one, set `config.CanvasSortingOrder` above it.
   The Canvas is created once, so the value must be the same in every `Config`.
 
-Done when each debug menu item opens its dialog in Play Mode, and every harness is registered.
+Done when each debug menu item opens its dialog in Play Mode, every harness is registered, and `UseTimeScale` is `false` where the game changes `Time.timeScale`.
 
 ### 6. Verify
 
@@ -338,7 +368,7 @@ After the base integration, tell the user which conditions the survey found to h
 | The tester must verify something other than text                                                                  | [references/custom-actions.md](references/custom-actions.md) |
 | The player moves a character on a field                                                                           | [references/field-movement.md](references/field-movement.md) |
 | The game state at the start or the end of a capture must be recorded, and restored or verified at replay           | [references/customization.md](references/customization.md)   |
-| The game changes `Time.timeScale`, a background capture is wanted, a replay must run without the dialog, or the replay behavior or icons need changing | [references/customization.md](references/customization.md)   |
+| A background capture is wanted, a replay must run without the dialog, or the replay behavior or icons need changing | [references/customization.md](references/customization.md)   |
 | Capture data must be uploaded, and searched and downloaded on another device                                      | [references/backend.md](references/backend.md)               |
 
 The backend needs a Google Cloud project, or the title's own `IBackend` implementation.

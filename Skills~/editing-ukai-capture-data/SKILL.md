@@ -12,7 +12,7 @@ compatibility: Requires jp.co.cyberagent.ukai v1.0.0 or newer
 user-invocable: false
 metadata:
   author: CyberAgent, Inc.
-  version: 1.0.0
+  last-updated: "2026-12-24"
 ---
 
 # Ukai Capture Data YAML
