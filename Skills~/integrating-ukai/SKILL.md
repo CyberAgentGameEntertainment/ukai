@@ -9,8 +9,9 @@ description: >-
   field movement capturable, writing the harness of a custom UI component (a
   custom ReplayableObject, GameObjectMatcher, Operator, and ReplayableAction
   for, e.g., a custom Button; a custom Paginator for a scroller, infinite
-  scroll, or carousel), writing a custom ReplayableAction, or connecting the
-  upload/download backend.
+  scroll, or carousel), writing a custom ReplayableAction, connecting the
+  upload/download backend, or fixing Ukai runtime errors in an IL2CPP player
+  build with managed code stripping.
 license: MIT
 compatibility: Requires jp.co.cyberagent.ukai v1.0.0 or newer
 metadata:
@@ -104,13 +105,33 @@ Do only the items the project lacks.
 
    Defined anywhere else, the assembly compiles but opening a dialog throws for the missing assets.
    In the Editor, `UNITY_INCLUDE_TESTS` compiles both assemblies, so neither symbol is needed.
+5. When the title builds IL2CPP players with managed code stripping on a Unity version without the fix for [UUM-132447](https://issuetracker.unity3d.com/issues/ios-stripping-issue-on-xcode-26-when-use-incremental-gc-is-disabled), exclude the VYaml assembly from stripping with a `link.xml` under `Assets/`; Unity ignores a `link.xml` inside a UPM package.
+
+   ```xml
+   <linker>
+     <assembly fullname="VYaml" preserve="all"/>
+   </linker>
+   ```
+
+   The fix is included in:
+
+   - Unity 2022.3.76f1 or newer
+   - Unity 6000.3.14f1 or newer
+   - Unity 6000.4.4f1 or newer
+   - Unity 6000.5.0a2 or newer
+
+   Unity 6000.0 and 6000.2 have no backport of it (as of July 2026).
+
+   The bug is in IL2CPP code generation (C++ pointer aliasing), and whether it surfaces depends on the code layout that stripping produces (e.g., with Managed Stripping Level: High).
+   So preserve the whole assembly; preserving individual types or members leaves the layout to chance.
+   The symptoms in the player are `NullReferenceException` thrown from `VYaml.Emitter.Utf8YamlEmitter` methods during capture, and `await` continuations that never resume.
 
 A build without `ENABLE_CYBERAGENT_UKAI` contains no Ukai code or assets, though the package stays installed.
 When the title makes such builds, every call site added in the later steps must compile there too: guard each with `#if ENABLE_CYBERAGENT_UKAI || UNITY_INCLUDE_TESTS`, or put the Ukai-calling code in an assembly definition with that expression as its `defineConstraints`.
 
 After a player build, Ukai's assets can remain in `preloadedAssets` of `ProjectSettings/ProjectSettings.asset`; leave that diff uncommitted, since the next player build removes it.
 
-Done when the package and VYaml are installed and the project compiles.
+Done when the package and VYaml are installed, the `link.xml` is in place where item 5 applies, and the project compiles.
 
 ### 3. Write the harnesses
 
