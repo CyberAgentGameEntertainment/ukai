@@ -1,7 +1,7 @@
 {
   "name": "jp.co.cyberagent.ukai",
   "description": "Capture and replay framework for games made with Unity",
-  "version": "0.18.0",
+  "version": "1.0.0",
   "author": "CyberAgent, Inc.",
   "dependencies": {
     "com.nowsprinting.test-helper.ui": "1.5.3",
