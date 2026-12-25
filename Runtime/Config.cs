@@ -84,7 +84,7 @@ namespace Ukai
         /// <remarks>
         /// All <see cref="CapturingWindow"/>s on the screen disappear for that frame, the screen being shared by all channels.
         /// </remarks>
-        public bool HideCapturingWindowInScreenshot { get; set; }
+        public bool HideCapturingWindowInScreenshot { get; set; } = true;
 
         /// <summary>
         /// Show the <see cref="CapturingWindow"/> during capture.
