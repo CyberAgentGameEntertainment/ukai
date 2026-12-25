@@ -83,15 +83,22 @@ Done when each item above has an answer naming files.
 
 Do only the items the project lacks.
 
-1. Add the OpenUPM scoped registry to `Packages/manifest.json`, or add the missing scopes to an existing `package.openupm.com` entry:
+1. Install the **VYaml** NuGet package v1.3.0 or newer.
+   The project already has it when it holds `VYaml.dll`, `VYaml.Annotations.dll`, and exactly one VYaml source generator DLL labeled `RoslynAnalyzer`, however they got there; leave them as they are.
+   Otherwise install it with NuGetForUnity (**NuGet > Manage NuGet Packages**); when the project lacks [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity), install that first.
+   Installing VYaml needs the Unity Editor UI, so ask the user to do it.
+   Use NuGetForUnity, never UnityNuGet (`org.nuget.*` scope): Unity ignores the Define Constraints that UnityNuGet relies on to select one of VYaml's two source generators, so both run and their output conflicts.
+   When `org.nuget.vyaml` is already in `Packages/manifest.json`, replace it with the NuGetForUnity one.
+2. Install the Ukai package from one of these:
+   - [OpenUPM](https://openupm.com/packages/jp.co.cyberagent.ukai/): the package `jp.co.cyberagent.ukai`.
+     Register the scoped registry below with the scope `jp.co.cyberagent` and the scopes of the dependencies.
+   - [GitHub](https://github.com/CyberAgentGameEntertainment/ukai): the git URL `https://github.com/CyberAgentGameEntertainment/ukai.git`, or a submodule at `Packages/jp.co.cyberagent.ukai`.
+     Package Manager installs the dependencies of such a package only from a registry the project has, so register the scoped registry below with the scopes of the dependencies.
+
+   The scoped registry goes in `Packages/manifest.json`; add it, or add the missing scopes to an existing `package.openupm.com` entry:
    - URL: `https://package.openupm.com`
-   - Scopes: `com.cysharp`, `com.nowsprinting`, `jp.hadashikick.vyaml`
-2. Add the package by git URL `https://github.com/CyberAgentGameEntertainment/ukai.git`, or as a submodule at `Packages/jp.co.cyberagent.ukai`.
-   Package Manager resolves the `dependencies` of its `package.json`.
-3. Install the **VYaml** NuGet package v1.3.0 or newer with NuGetForUnity (**NuGet > Manage NuGet Packages**).
-   This needs the Unity Editor UI, so ask the user to do it when NuGetForUnity or VYaml is missing.
-   Use NuGetForUnity, never UnityNuGet (`org.nuget.*` scope): on Unity 6 or newer the VYaml source generator then generates no formatter for `[YamlObject]` types.
-4. Define the scripting symbols for the player builds that use Ukai:
+   - Scopes of the dependencies: `com.cysharp`, `com.nowsprinting`, `jp.hadashikick.vyaml`
+3. Define the scripting symbols for the player builds that use Ukai:
 
    - `ENABLE_CYBERAGENT_UKAI`
    - `INCLUDE_COM_NOWSPRINTING_TEST_HELPER`
@@ -105,7 +112,7 @@ Do only the items the project lacks.
 
    Defined anywhere else, the assembly compiles but opening a dialog throws for the missing assets.
    In the Editor, `UNITY_INCLUDE_TESTS` compiles both assemblies, so neither symbol is needed.
-5. When the title builds IL2CPP players with managed code stripping on a Unity version without the fix for [UUM-132447](https://issuetracker.unity3d.com/issues/ios-stripping-issue-on-xcode-26-when-use-incremental-gc-is-disabled), exclude the VYaml assembly from stripping with a `link.xml` under `Assets/`; Unity ignores a `link.xml` inside a UPM package.
+4. When the title builds IL2CPP players with managed code stripping on a Unity version without the fix for [UUM-132447](https://issuetracker.unity3d.com/issues/ios-stripping-issue-on-xcode-26-when-use-incremental-gc-is-disabled), exclude the VYaml assembly from stripping with a `link.xml` under `Assets/`; Unity ignores a `link.xml` inside a UPM package.
 
    ```xml
    <linker>
@@ -131,7 +138,7 @@ When the title makes such builds, every call site added in the later steps must 
 
 After a player build, Ukai's assets can remain in `preloadedAssets` of `ProjectSettings/ProjectSettings.asset`; leave that diff uncommitted, since the next player build removes it.
 
-Done when the package and VYaml are installed, the `link.xml` is in place where item 5 applies, and the project compiles.
+Done when the package and VYaml are installed, the `link.xml` is in place where item 4 applies, and the project compiles.
 
 ### 3. Write the harnesses
 
